@@ -6205,7 +6205,7 @@ setTimeout(wrap, 500);
                             <div class="ledger-main">
                                 <div class="ledger-head">
                                     <div class="ledger-title"><i class="fas fa-chart-pie"></i> Income Summary</div>
-                                    <span class="ledger-chip"><b id="total-entries">0</b> entries</span>
+                                    <span class="ledger-chip"><b id="total-entries">0</b> <span id="total-entries-w">Jobs</span></span>
                                 </div>
                                 <div class="ledger-row"><span class="dot" style="background: #22c55e;"></span><span class="lbl">Base amount</span><span class="val" id="total-base">$0.00</span></div>
                                 <div class="ledger-row"><span class="dot" style="background: rgb(var(--acc));"></span><span class="lbl">Additional services</span><span class="val" id="total-extras">$0.00</span></div>
@@ -10952,6 +10952,7 @@ bootstrap();
             const grandTotal = filteredEntries.reduce((sum, entry) => sum + entry.total, 0);
             
             document.getElementById('total-entries').textContent = totalEntries;
+            var tew = document.getElementById('total-entries-w'); if (tew) tew.textContent = totalEntries === 1 ? 'Job' : 'Jobs';
             document.getElementById('total-base').textContent = formatCurrency(totalAmount);
             document.getElementById('total-extras').textContent = formatCurrency(totalExtras);
             document.getElementById('total-gst').textContent = formatCurrency(totalGst);
@@ -11019,7 +11020,7 @@ bootstrap();
                     
                     <div class="monthly-tile-entries">
                         <i class="fas fa-file-alt"></i>
-                        <span>${data.entries} entries</span>
+                        <span>${data.entries} ${data.entries === 1 ? 'Job' : 'Jobs'}</span>
                     </div>
                     
                     <div class="monthly-tile-details">
@@ -25240,7 +25241,8 @@ function tuneLabels() {
 function tune() {
     var grid = document.querySelector('#theme-settings-section .theme-card'); grid = grid && grid.parentNode; if (!grid) return false;
     var box = document.getElementById('sk-tune');
-    if (!box) { box = document.createElement('div'); box.id = 'sk-tune'; box.innerHTML = tuneHtml(); grid.parentNode.insertBefore(box, grid.nextSibling); tuneLabels(); }
+    if (!box) { box = document.createElement('div'); box.id = 'sk-tune'; box.innerHTML = tuneHtml(); tuneLabels(); }
+    if (box.previousElementSibling !== grid) { grid.parentNode.insertBefore(box, grid.nextSibling); tuneLabels(); }   // v80: always right under the themes
     box.hidden = !isOn();
     return true;
 }
@@ -25286,6 +25288,9 @@ CSS += '\n' + [
 (function () {
     var n = 0, t = setInterval(function () { if (tune() || ++n > 120) { if (n <= 120) clearInterval(t); } }, 300);
     try { new MutationObserver(function () { tune(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) { /* ignore */ }
+    // v80: Settings > Appearance rebuilds its list after this box is made; put the box back under the themes each time Settings opens
+    try { var sp = document.getElementById('settings-page'); if (sp) new MutationObserver(function () { if (sp.classList.contains('active')) tune(); }).observe(sp, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.ap-head, .ap-item, .acc-head')) setTimeout(tune, 60); }, true);
     setInterval(tune, 2000);
 })();
 /* Text that another theme paints with a see-through colour gradient (titles, big totals): in Sleek it is plain solid text,
@@ -28368,7 +28373,8 @@ function dropSess() { try { appStore.removeItem(SKEY); } catch (e) { /* ignore *
 var getting = null;
 function fetchSess(hdr) {                                       // quietly, in the background
     if (getting) return getting;
-    getting = fetch(server() + '/session', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr), body: '{}' })
+    var sb = '{}'; try { if (window.IncDev) sb = JSON.stringify({ dev: IncDev.info() }); } catch (e) { sb = '{}'; }
+    getting = fetch(server() + '/session', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr), body: sb })
         .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j) keepSess(j); getting = null; return j; }, function () { getting = null; return null; });
     return getting;
 }
@@ -29243,6 +29249,23 @@ window.IncMail = { api: api, forget: dropSess, hasPass: function () { return !!s
 })();
 
 </script>
+<script id="incator-devid">
+/* v80: this device's own ID (made once, kept on this device), sent when it signs in so Settings > Signed-in devices can
+   tell your devices apart and sign one out. Nothing else about the device is stored here. */
+(function () {
+    if (window.IncDev) return;
+    var K = 'inc.devId', id = '';
+    try { id = localStorage.getItem(K) || ''; } catch (e) { id = ''; }
+    if (!/^[A-Za-z0-9_-]{16,48}$/.test(id)) {
+        var a = new Uint8Array(18); try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+        id = btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        try { localStorage.setItem(K, id); } catch (e) { /* private mode: a new one each time */ }
+    }
+    function app() { try { return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; } }
+    function tz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
+    window.IncDev = { id: function () { return id; }, info: function () { return { id: id, app: app(), tz: tz() }; } };
+})();
+</script>
 <script id="incator-access">
 /* =================================================================================================================
    Who may use IncAtor. Your IncAtor server keeps the list: only you (the owner) are always in. Anyone else who signs
@@ -29320,7 +29343,9 @@ function gate(cred, info, go) {
     var base = srv(); if (!base) { go(); return; }                    // no server: nothing to check against
     note('Checking that you have access…');
     function ask(done) {
-        post(base + '/access/signin', typeof cred === 'string' ? { id_token: cred } : cred).then(function (r) {
+        var cb = typeof cred === 'string' ? { id_token: cred } : Object.assign({}, cred);
+        try { if (window.IncDev) cb.dev = IncDev.info(); } catch (e) { /* ignore */ }   // v80: which device this is (Settings > Signed-in devices)
+        post(base + '/access/signin', cb).then(function (r) {
             if (r.status === 404 || r.status === 401) { go(); return; }   // your server is not updated yet: it cannot check
             return r.json().catch(function () { return {}; }).then(function (j) {
                 if (r.ok && j.allowed) {
@@ -29330,6 +29355,7 @@ function gate(cred, info, go) {
                 }
                 if (r.ok) { waiting(info.email, j.status, ask); return; }
                 if (j.again) { note('That sign-in has expired. Please sign in again.'); setTimeout(signOutHere, 1600); return; }
+                if (j.devblocked) { note(j.error || 'This device was signed out of IncAtor.'); var gb0 = document.getElementById('ic-gsignin'); if (gb0) gb0.disabled = false; if (done) done(); return; }
                 throw new Error(j.error || 'server ' + r.status);
             });
         }).catch(function () {
@@ -33726,7 +33752,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.27 (v79)';
+var VERSION = '2026.11.28 (v80)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35556,8 +35582,7 @@ window.IncVersion = VERSION;
     /* ---------- where to find it ---------- */
     function addEntryPoints() {
         var old = document.getElementById('mh-ask'); if (old) old.remove();   // phones: the chat lives in the nav bar, not on Home
-        var hc = document.querySelector('.home-cards-container');
-        if (hc && !document.getElementById('hd-ask')) { hc.insertAdjacentHTML('beforebegin', '<button type="button" class="ask-bar ask-bar-d" id="hd-ask" data-askopen="1"><i class="fas fa-magic"></i><span></span><i class="fas fa-chevron-right"></i></button>'); paintNames(); }
+        var hd = document.getElementById('hd-ask'); if (hd) hd.remove();      // v80: no Ask bar on Home in any theme (the Ask button in the navigation bar opens it)
     }
     addEntryPoints(); setTimeout(addEntryPoints, 1500);
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-askopen]')) open(); });
@@ -36007,6 +36032,8 @@ window.IncVersion = VERSION;
         }
         body.innerHTML = html;
     }
+    var paint0 = paint;
+    paint = function () { paint0(); try { if (window.IncShfSet) IncShfSet.paint(); } catch (e) { /* ignore */ } };
     // straight away instead of once a day (server v69 + Shiftora's "IncAtor instant" SQL step)
     function pushHtml() {
         if (!push) return '';
@@ -36026,9 +36053,9 @@ window.IncVersion = VERSION;
         var c = COUNTS.indexOf(share.n) < 0 ? COUNTS.concat([share.n]).sort(function (a, b) { return a - b; }) : COUNTS;
         return '<div class="shf-share">' +
             '<label class="shf-opt"><span><b>Share the latest job first</b><small>The work order that just arrived, or the job you just created or made from an uploaded picture or PDF, goes to Shiftora first, so it always gets a job site.</small></span>' +
-            '<input type="checkbox" id="shf-latest" class="shf-sw"' + (share.latest ? ' checked' : '') + (saving ? ' disabled' : '') + ' aria-label="Share the latest job first"></label>' +
+            '<input type="checkbox" data-shf="latest" class="shf-sw"' + (share.latest ? ' checked' : '') + (saving ? ' disabled' : '') + ' aria-label="Share the latest job first"></label>' +
             '<label class="shf-opt"><span><b>Jobs to share each time</b><small>How many of your latest jobs and work orders go to Shiftora when you create a job, Auto Import brings a work order, or you upload a picture or PDF. Shiftora makes job sites only for the first ones, up to its own “how many jobs” setting.</small></span>' +
-            '<select id="shf-n" class="year-filter-select"' + (saving ? ' disabled' : '') + '>' + c.map(function (n) { return '<option value="' + n + '"' + (n === share.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
+            '<select data-shf="n" class="year-filter-select"' + (saving ? ' disabled' : '') + '>' + c.map(function (n) { return '<option value="' + n + '"' + (n === share.n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>' +
             '</div>';
     }
     async function saveShare(patch) {
@@ -36039,9 +36066,9 @@ window.IncVersion = VERSION;
         saving = false; paint();
     }
     document.addEventListener('change', function (e) {
-        var t = e.target; if (!t || !t.id) return;
-        if (t.id === 'shf-latest') saveShare({ latest: !!t.checked });
-        else if (t.id === 'shf-n') saveShare({ n: parseInt(t.value, 10) });
+        var t = e.target, k = t && t.getAttribute && t.getAttribute('data-shf'); if (!k) return;   // here and in Settings > Shiftora
+        if (k === 'latest') saveShare({ latest: !!t.checked });
+        else if (k === 'n') saveShare({ n: parseInt(t.value, 10) });
     });
     async function refresh(force) {
         var m = M();
@@ -36057,7 +36084,9 @@ window.IncVersion = VERSION;
     });
     // the Data page: show the summary line without opening the list
     try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'data') refresh(false); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
-    window.IncShiftoraLog = { open: function () { open = true; paint(); refresh(true); }, refresh: refresh, list: function () { return list; } };
+    window.IncShiftoraLog = { open: function () { open = true; paint(); refresh(true); }, refresh: refresh, list: function () { return list; },
+        // v80: Settings > Shiftora shows the same status and choices
+        settingsHtml: function () { return pushHtml() + shareHtml(); }, state: function () { return { list: list, linked: linked, push: push, share: share, err: err, loading: loading }; } };
     var st = document.createElement('style'); st.id = 'incator-shiftora-log-css';
     st.textContent = '.shf-ic{background:rgba(234,88,12,.2)!important;color:#fb923c!important}' +
         '.shf-a{margin-top:4px;font-size:.76rem}.shf-a summary{cursor:pointer;opacity:.85;font-weight:600;padding:2px 0}' +
@@ -37123,6 +37152,320 @@ window.IncVersion = VERSION;
     function boot() { inject(); setTimeout(inject, 1500); paint(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     window.IncEarn = { refresh: function () { return load(true); }, paint: paint, data: function () { return sh; }, rows: function () { return rows(); }, parse: parse, streetNorm: streetNorm, strength: strength, tally: tally };
+})();
+</script>
+<script id="incator-v80-look">
+/* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
+   (2) Sleek: dates in JobNest are plain text like the rest of the line (no grey banners), and a quieter, cleaner finish:
+   badges become small grey text, round buttons lose their outlines, thin even lines, a soft highlight under the mouse. */
+(function () {
+    'use strict';
+    if (window.IncNavTip) return;
+    var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Income Analytics', data: 'Backup & Data',
+        settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings', roofcalc: 'RoofVision', quotes: 'Quotes' };
+    var tip = null, cur = null, hideT = 0;
+    function nameOf(el) {
+        var n = el.getAttribute('data-tooltip') || el.getAttribute('aria-label') || el.getAttribute('data-name') || '';
+        if (!n) { var pg = el.getAttribute('data-page'); n = (pg && NAMES[pg]) || ''; }
+        if (!n && el.classList.contains('nav-ask')) n = 'Ask IncAtor';
+        if (!n && /more/i.test(el.className + ' ' + (el.getAttribute('onclick') || ''))) n = 'More';
+        return String(n).trim();
+    }
+    function show(el) {
+        var n = nameOf(el); if (!n) return hide();
+        if (!tip) { tip = document.createElement('div'); tip.id = 'nav-tip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+        clearTimeout(hideT); cur = el; tip.textContent = n; tip.className = 'show';
+        var r = el.getBoundingClientRect(), t = tip.getBoundingClientRect(), side = el.closest('#rg-side');
+        var x = side ? r.right + 10 : r.left + r.width / 2 - t.width / 2, y = side ? r.top + r.height / 2 - t.height / 2 : r.top - t.height - 10;
+        if (!side && y < 6) y = r.bottom + 10;                                    // a bar at the top: below the icon
+        x = Math.max(6, Math.min(innerWidth - t.width - 6, x));
+        tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(y) + 'px';
+    }
+    function hide() { cur = null; if (tip) { tip.className = ''; } }
+    var SEL = '.floating-nav .nav-item, #rg-nav [data-page], #rg-nav button, #rg-side [data-page], #rg-side button';
+    document.addEventListener('pointerover', function (e) {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;   // fingers: no hover
+        var el = e.target.closest && e.target.closest(SEL);
+        if (el && el !== cur) show(el); else if (!el && cur) hideT = setTimeout(hide, 60);
+    }, true);
+    document.addEventListener('pointerdown', hide, true);
+    window.addEventListener('scroll', hide, true);
+    var css = document.createElement('style'); css.id = 'v80-look-css';
+    var S = 'html[data-theme="sleek"][data-theme] body';
+    css.textContent = [
+        '#nav-tip{position:fixed;z-index:2147483000;left:0;top:0;padding:5px 10px;border-radius:8px;font:600 12px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:.01em;white-space:nowrap;pointer-events:none;' +
+            'background:rgba(20,20,24,.92);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}',
+        '#nav-tip.show{opacity:1;transform:none}',
+        'html.lm #nav-tip{background:rgba(17,17,19,.9)}',
+        '.floating-nav .nav-item[data-tooltip]::after{display:none!important}',     // the old tooltip (it didn't show in every theme): replaced by the one above
+        /* ---- Sleek: dates as plain text ---- */
+        S + ' .entry-date-badge{background:none!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;gap:5px!important;font-size:.8rem!important;font-weight:500!important;color:var(--sk-mut)!important;-webkit-text-fill-color:var(--sk-mut)!important;min-height:0!important;width:auto!important}',
+        S + ' .entry-date-badge span{color:var(--sk-mut)!important;-webkit-text-fill-color:var(--sk-mut)!important;background:none!important;border:0!important;padding:0!important;box-shadow:none!important}',
+        S + ' .entry-date-badge i{display:inline-block!important;font-size:.76rem!important;background-color:var(--sk-mut)!important;background-image:none!important;opacity:.85}',
+        /* ---- Sleek: quieter JobNest lines ---- */
+        S + ' .iconic-entry-card .wo-badge,' + S + ' .iconic-entry-card .invoiced-badge,' + S + ' .iconic-entry-card .paid-badge{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;font-size:.78rem!important;font-weight:500!important;color:var(--sk-mut)!important;-webkit-text-fill-color:var(--sk-mut)!important;min-height:0!important}',
+        S + ' .iconic-entry-card .wo-badge *,' + S + ' .iconic-entry-card .invoiced-badge *,' + S + ' .iconic-entry-card .paid-badge *{color:inherit!important;-webkit-text-fill-color:inherit!important}',
+        S + ' .iconic-entry-card .wo-badge:hover{color:var(--sk-fg)!important;-webkit-text-fill-color:var(--sk-fg)!important;text-decoration:underline;text-underline-offset:3px}',
+        S + ' .iconic-entry-card .entry-meta{gap:4px 12px!important;align-items:center!important}',
+        S + ' .iconic-entry-card .entry-title{font-weight:600!important;letter-spacing:-.01em!important}',
+        S + ' .iconic-entry-card .entry-compact-total{font-weight:600!important;letter-spacing:-.01em!important}',
+        S + ' .iconic-entry-card .entry-action-btn{border-color:transparent!important;background:transparent!important;width:34px!important;height:34px!important;color:var(--sk-mut)!important;transition:background .15s,color .15s}',
+        S + ' .iconic-entry-card .entry-action-btn i{color:inherit!important;-webkit-text-fill-color:currentColor!important;font-size:.85rem!important}',
+        S + ' .iconic-entry-card .entry-action-btn:hover,' + S + ' .iconic-entry-card .entry-action-btn:focus-visible{background:var(--sk-soft)!important;color:var(--sk-fg)!important}',
+        S + ' .iconic-entry-card .entry-action-btn.active{color:var(--sk-fg)!important}',
+        S + ' .iconic-entry-card .entry-main-icon{color:var(--sk-faint)!important;background:transparent!important}',
+        S + ' .iconic-entry-card .entry-main-icon i{background-color:var(--sk-faint)!important;background-image:none!important;-webkit-text-fill-color:currentColor!important}',
+        S + ' .checkbox-custom{border:1.5px solid var(--sk-line2)!important;border-radius:6px!important;background:transparent!important;box-shadow:none!important}',
+        S + ' .entry-checkbox:checked + .checkbox-custom{background:var(--sk-fg)!important;border-color:var(--sk-fg)!important}',
+        /* lines and the mouse */
+        '@media (hover:hover){' + S + ' .page:not(#home-page) .iconic-entry-card,' + S + ' .page:not(#home-page) .setting-item,' + S + ' .page:not(#home-page) .ap-item>.ap-head{transition:background .15s}' +
+            S + ' .page:not(#home-page) .iconic-entry-card:hover,' + S + ' .page:not(#home-page) .ap-item>.ap-head:hover,' + S + ' .page:not(#home-page) .acc-head:hover{background:var(--sk-soft)!important}}',
+        S + ' :focus-visible{outline:2px solid var(--sk-fg)!important;outline-offset:2px}',
+        S + ' ::selection{background:var(--sk-fg);color:var(--sk-bg)}',
+        /* buttons and fields: one radius, a touch more calm */
+        S + ' .app-btn,' + S + ' .magic-btn,' + S + ' .secondary-magic,' + S + ' .primary-magic,' + S + ' .ic-btn{border-radius:10px!important;font-weight:600!important;letter-spacing:0!important;transition:background .15s,opacity .15s}',
+        S + ' input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),' + S + ' select,' + S + ' textarea,' + S + ' .app-input{border-radius:10px!important}',
+        S + ' .floating-nav{border-radius:22px!important}',
+        S + ' .floating-nav .nav-item{transition:color .15s,background .15s}',
+        '@media (hover:hover){' + S + ' .floating-nav .nav-item:not(.nav-ask):hover,' + S + ' .floating-nav .nav-item:not(.nav-ask):hover i{color:var(--sk-fg)!important;-webkit-text-fill-color:var(--sk-fg)!important}}',
+        S + ' .mh-tile{border-radius:16px!important;transition:background .15s,transform .15s}',
+        '@media (hover:hover){' + S + ' .mh-tile:hover{background:var(--sk-press)!important}}',
+        S + ' .mh-tile:active{transform:scale(.98)}',
+        S + ' .notification,' + S + ' .modal-content,' + S + ' .confirmation-content,' + S + ' .ic-dialog{border-radius:16px!important}',
+        /* the slim bar at the top when you scroll: a flat strip across the screen with one thin line, not a floating card */
+        S + ' .inc-mini{padding-left:0!important;padding-right:0!important;background:color-mix(in srgb,var(--sk-bg) 88%,transparent);-webkit-backdrop-filter:saturate(180%) blur(18px)!important;backdrop-filter:saturate(180%) blur(18px)!important;border-bottom:1px solid var(--sk-line)}',
+        S + ' .inc-mini:not(.on){border-bottom-color:transparent}',
+        S + ' .inc-mini-in{max-width:none!important;margin:0 auto!important;height:46px!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}',
+        S + ' .inc-mini-in .im-title{font-size:.98rem!important;font-weight:650!important;letter-spacing:-.01em!important}'
+    ].join('\n');
+    document.head.appendChild(css);
+    window.IncNavTip = { show: show, hide: hide };
+})();
+</script>
+<script id="incator-v80-settings">
+/* v80: two new sections in Settings.
+   - Shiftora: the same status and choices as Data Management > Shiftora check-ins (instant updates, the latest job
+     first, how many jobs to share), plus Open Snapora and the check-in history.
+   - Signed-in devices: every device signed in to IncAtor with your Google account, what it is, roughly where (from its
+     internet address) and when it was last used. Sign out any other device, allow a signed-out one back in, or sign out
+     every other device at once. A device you sign out can't sign in again until you allow it (unless no other device is
+     signed in, so you can never lock yourself out). Needs server v71. */
+(function () {
+    'use strict';
+    if (window.IncDevices) return;
+    function $(id) { return document.getElementById(id); }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+    function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'Active now' : m < 60 ? 'Last used ' + m + ' min ago' : m < 1440 ? 'Last used ' + Math.round(m / 60) + ' h ago' : 'Last used ' + Math.round(m / 1440) + ' day' + (Math.round(m / 1440) === 1 ? '' : 's') + ' ago'; }
+    function day(t) { var d = new Date(t); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+    /* ---------------- this device's pass (the one IncAtor got when you signed in) ---------------- */
+    function base() { try { return (window.IncAccess && IncAccess.server && IncAccess.server()) || ''; } catch (e) { return ''; } }
+    function sub() { try { var c = window.IncAtorCloud, s = c && !c.setupMode && c.session && c.session(); return s && s.sub; } catch (e) { return null; } }
+    function accKey() { var s = sub(); return s ? 'incator:acc:' + s : ''; }
+    function readAcc() { try { var k = accKey(), o = k && JSON.parse(localStorage.getItem(k) || 'null'); return o && o.s && o.exp > Date.now() ? o : null; } catch (e) { return null; } }
+    function readSrv() { try { var o = JSON.parse(appStore.getItem('incator:srvSession') || 'null'); return o && o.s && o.exp > Date.now() ? o : null; } catch (e) { return null; } }
+    function token() { var a = readAcc(), b = readSrv(); return (a && a.s) || (b && b.s) || ''; }
+    function keep(t, days) {                                     // a fresh pass for this device: both places that keep one
+        var exp = Date.now() + (days || 180) * 864e5 - 864e5;
+        try { var k = accKey(), a = readAcc(); if (k && a) { a.s = t; a.exp = exp; a.at = Date.now(); localStorage.setItem(k, JSON.stringify(a)); } } catch (e) { /* ignore */ }
+        try { var b = readSrv(); if (b) { b.s = t; b.exp = exp; b.at = Date.now(); appStore.setItem('incator:srvSession', JSON.stringify(b)); } } catch (e) { /* ignore */ }
+    }
+    function api(path, body) {
+        var b = base(), t = token();
+        if (!b || !t) return Promise.reject(Object.assign(new Error('Sign in to IncAtor with Google to see your devices.'), { signin: true }));
+        return fetch(b + path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', 'x-inc-session': t }, body: body ? JSON.stringify(body) : undefined })
+            .then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (j) {
+                    if (r.status === 404) throw Object.assign(new Error('Your IncAtor server needs its latest update (index.ts) for this.'), { old: true });
+                    if (r.status === 401) throw new Error('This device needs to sign in again.');
+                    if (!r.ok) throw new Error(j.error || 'Your IncAtor server answered ' + r.status);
+                    return j;
+                });
+            });
+    }
+    // a pass from before v80 doesn't say which device it is: swap it once for one that does
+    var upgrading = null;
+    function upgrade() {
+        if (upgrading || !window.IncDev || !token()) return upgrading || Promise.resolve(false);
+        var flag = ''; try { flag = localStorage.getItem('inc.devPass') || ''; } catch (e) { flag = ''; }
+        if (flag === IncDev.id() + '|' + base()) return Promise.resolve(false);
+        upgrading = api('/session', { dev: IncDev.info() }).then(function (j) {
+            upgrading = null;
+            if (j && j.session && j.did) { keep(j.session, j.days); try { localStorage.setItem('inc.devPass', IncDev.id() + '|' + base()); } catch (e) { /* ignore */ } return true; }
+            return false;
+        }, function () { upgrading = null; return false; });
+        return upgrading;
+    }
+    setTimeout(upgrade, 7000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(upgrade, 1500); });
+
+    /* ---------------- Settings > Signed-in devices ---------------- */
+    var IC = {
+        phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+        tablet: '<rect x="4.5" y="2.5" width="15" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+        laptop: '<rect x="4" y="5" width="16" height="10.5" rx="1.6"/><path d="M2 19h20"/>',
+        out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/>'
+    };
+    function ic(k) { return '<svg class="dv-svg" viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + '</svg>'; }
+    function kind(os) { return /iPhone|Android phone/.test(os) ? 'phone' : /iPad|tablet/.test(os) ? 'tablet' : 'laptop'; }
+    var dv = { list: null, err: '', loading: false, at: 0, busy: '' };
+    function where(d) { return [d.city, d.region, d.country].filter(Boolean).join(', '); }
+    function rowHtml(d) {
+        var name = d.os + (d.br ? ' · ' + d.br : ''), w = where(d);
+        var sub1 = [w || (d.tz ? d.tz.replace(/_/g, ' ') : 'Location unknown'), d.out ? 'Signed out ' + day(d.out) : d.me ? 'This device' : (d.last ? ago(Date.parse(d.last)) : '')].filter(Boolean).join(' · ');
+        var sub2 = 'Signed in ' + day(d.first) + (d.app ? ' · Home Screen app' : '');
+        var act = d.me ? '<span class="dv-me">This device</span>'
+            : d.out ? '<button type="button" class="dv-btn" data-dv="allow" data-id="' + esc(d.id) + '"' + (dv.busy ? ' disabled' : '') + '>Allow again</button><button type="button" class="dv-btn dv-q" data-dv="forget" data-id="' + esc(d.id) + '"' + (dv.busy ? ' disabled' : '') + '>Remove</button>'
+            : '<button type="button" class="dv-btn dv-red" data-dv="out" data-id="' + esc(d.id) + '"' + (dv.busy ? ' disabled' : '') + '>' + (dv.busy === d.id ? 'Signing out…' : 'Sign out') + '</button>';
+        return '<div class="dv-row' + (d.out ? ' is-out' : '') + (d.me ? ' is-me' : '') + '"><span class="dv-ic">' + ic(d.out ? 'out' : kind(d.os)) + '</span>' +
+            '<span class="dv-t"><b>' + esc(name) + '</b><small>' + esc(sub1) + '</small><small>' + esc(sub2) + '</small></span><span class="dv-a">' + act + '</span></div>';
+    }
+    function paintDev() {
+        var box = $('dv-body'); if (!box) return;
+        var h = '';
+        if (dv.err) h += '<p class="dv-msg">' + esc(dv.err) + '</p>';
+        else if (!dv.list) h += '<p class="dv-msg">' + (dv.loading ? 'Asking your IncAtor server…' : 'Open this to see your devices.') + '</p>';
+        else {
+            var on = dv.list.filter(function (d) { return !d.out; }), off = dv.list.filter(function (d) { return d.out; });
+            h += '<p class="dv-sum">' + on.length + ' device' + (on.length === 1 ? '' : 's') + ' signed in' + (off.length ? ' · ' + off.length + ' signed out' : '') + '</p>';
+            h += '<div class="dv-list">' + on.concat(off).map(rowHtml).join('') + '</div>';
+            if (dv.old) h += '<p class="dv-note">Devices that signed in before this update show up after they open IncAtor once. To be sure, tap Sign out all other devices.</p>';
+        }
+        h += '<div class="dv-foot"><button type="button" class="app-btn dv-all" data-dv="others"' + (dv.busy || !token() ? ' disabled' : '') + '>Sign out all other devices</button>' +
+            '<button type="button" class="dv-btn dv-q" data-dv="reload"' + (dv.loading ? ' disabled' : '') + '>Refresh</button></div>' +
+            '<p class="dv-note">A new device signing in sends you a notification. A device you sign out stops working at once and can’t sign in again until you allow it. Locations are approximate, from the device’s internet address.</p>';
+        box.innerHTML = h;
+        var s = $('dv-sum0'); if (s) s.textContent = dv.list ? dv.list.filter(function (d) { return !d.out; }).length + ' signed in' : 'Where you’re signed in';
+    }
+    function loadDev(force) {
+        if (dv.loading || (!force && dv.list && Date.now() - dv.at < 60000)) return Promise.resolve();
+        dv.loading = true; dv.err = ''; paintDev();
+        return upgrade().then(function () { return api('/devices'); }).then(function (j) {
+            dv.list = j.devices || []; dv.old = !!j.oldPasses; dv.at = Date.now();
+        }, function (e) { dv.err = e.message || 'Could not reach your IncAtor server.'; }).then(function () { dv.loading = false; paintDev(); });
+    }
+    function ask(o) { return typeof showConfirmation === 'function' ? showConfirmation(o) : Promise.resolve(window.confirm(o.message)); }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-dv]'); if (!b || !$('dv-section') || !$('dv-section').contains(b)) return;
+        var a = b.getAttribute('data-dv'), id = b.getAttribute('data-id'), d = (dv.list || []).filter(function (x) { return x.id === id; })[0];
+        if (a === 'reload') { loadDev(true); return; }
+        if (a === 'out' && d) {
+            ask({ title: 'Sign out this device?', message: (d.os + (d.br ? ' · ' + d.br : '')) + (where(d) ? ' near ' + where(d) : '') + ' will be signed out of IncAtor straight away, and can’t sign in again until you allow it here.', confirmText: 'Sign out', type: 'danger' }).then(function (y) {
+                if (!y) return; dv.busy = id; paintDev();
+                api('/devices/signout', { id: id }).then(function () { toast('Signed out', 'success'); }, function (er) { toast(er.message, 'error'); }).then(function () { dv.busy = ''; loadDev(true); });
+            });
+            return;
+        }
+        if (a === 'allow' || a === 'forget') {
+            dv.busy = id; paintDev();
+            api('/devices/allow', { id: id, forget: a === 'forget' }).then(function () { toast(a === 'forget' ? 'Removed from the list' : 'Allowed again. It can sign in with Google once more.', 'success'); }, function (er) { toast(er.message, 'error'); })
+                .then(function () { dv.busy = ''; loadDev(true); });
+            return;
+        }
+        if (a === 'others') {
+            ask({ title: 'Sign out all other devices?', message: 'Every device except this one is signed out of IncAtor straight away, including ones signed in before this update. They can’t sign in again until you allow them here.', confirmText: 'Sign out others', type: 'danger' }).then(function (y) {
+                if (!y) return; dv.busy = 'all'; paintDev();
+                api('/devices/signout', { others: true }).then(function (j) { if (j.session) keep(j.session, j.days); toast('All other devices are signed out', 'success'); }, function (er) { toast(er.message, 'error'); })
+                    .then(function () { dv.busy = ''; loadDev(true); });
+            });
+        }
+    });
+
+    /* ---------------- Settings > Shiftora ---------------- */
+    var shf = { at: 0 };
+    function paintShf() {
+        var box = $('shs-body'); if (!box) return;
+        var L = window.IncShiftoraLog, st = L && L.state ? L.state() : {}, h = '';
+        if (!L) h = '<p class="dv-msg">Shiftora settings need the latest IncAtor.</p>';
+        else if (st.err) h = '<p class="dv-msg">' + esc(st.err) + '</p>';
+        else if (!st.share && !st.push) h = '<p class="dv-msg">' + (st.loading ? 'Asking your IncAtor server…' : 'Your IncAtor server needs its latest update (index.ts) for these settings.') + '</p>';
+        else h = L.settingsHtml();
+        var n = st.list ? st.list.length : 0;
+        h += '<div class="dv-foot"><button type="button" class="app-btn" data-shs="snapora">Open Snapora</button><button type="button" class="dv-btn dv-q" data-shs="log">Check-in history' + (n ? ' (' + n + ')' : '') + '</button></div>';
+        box.innerHTML = h;
+    }
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('[data-shs]'); if (!b) return;
+        var a = b.getAttribute('data-shs');
+        if (a === 'snapora') { try { navigateToPage('snapora'); } catch (x) { showPage('snapora'); } }
+        if (a === 'log') { try { navigateToPage('data'); } catch (x) { showPage('data'); } setTimeout(function () { try { IncShiftoraLog.open(); var el = $('shf-log'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ } }, 700); }
+    });
+    window.IncShfSet = { paint: paintShf };
+
+    /* ---------------- the two sections ---------------- */
+    function section(id, icon, color, title, sub, bodyId, sumId) {
+        var sec = document.createElement('div'); sec.className = 'magic-calc-display animate-item'; sec.id = id;
+        sec.style.cssText = 'margin: 20px 0; padding: 20px;';
+        sec.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, ' + color + '33, ' + color + '55); color: ' + color + ';"><i class="fas ' + icon + '"></i></div>' +
+            '<div><h3 class="live-calc-title" style="color: ' + color + ';">' + title + '</h3><p class="text-gray-400 text-sm"' + (sumId ? ' id="' + sumId + '"' : '') + '>' + sub + '</p></div></div><div id="' + bodyId + '" class="dv-wrap"></div>';
+        return sec;
+    }
+    function ensure() {
+        var page = $('settings-page'), grid = page && page.querySelector('.form-grid'); if (!grid) return false;
+        var after = $('um-section') || $('theme-settings-section') || null;
+        if (!$('dv-section')) {
+            var a = section('dv-section', 'fa-mobile-alt', '#38bdf8', 'Signed-in devices', 'Where you’re signed in', 'dv-body', 'dv-sum0');
+            if (after && after.parentNode === grid) grid.insertBefore(a, after.nextSibling); else grid.appendChild(a);
+            paintDev();
+        }
+        if (!$('shs-section')) {
+            var b = section('shs-section', 'fa-snapora', '#f97316', 'Shiftora', 'What IncAtor shares with Shiftora', 'shs-body');
+            var dvs = $('dv-section'); grid.insertBefore(b, dvs.nextSibling);
+            paintShf();
+        }
+        return true;
+    }
+    function onOpen(sec) {
+        if (sec.id === 'dv-section') loadDev(false);
+        if (sec.id === 'shs-section' && window.IncShiftoraLog && Date.now() - shf.at > 60000) { shf.at = Date.now(); IncShiftoraLog.refresh(true); }
+    }
+    document.addEventListener('click', function (e) {
+        var s = e.target.closest && e.target.closest('#dv-section, #shs-section'); if (!s) return;
+        if (e.target.closest('.acc-head, .live-calc-header')) setTimeout(function () { onOpen(s); }, 50);
+    }, true);
+    var sp = null;
+    function watch() {
+        sp = $('settings-page'); if (!sp) return setTimeout(watch, 800);
+        ensure();
+        new MutationObserver(function () { if (sp.classList.contains('active')) { ensure(); var a = $('dv-section'), b = $('shs-section'); if (a && a.classList.contains('open')) onOpen(a); if (b && b.classList.contains('open')) onOpen(b); } })
+            .observe(sp, { attributes: true, attributeFilter: ['class'] });
+    }
+    watch();
+    // a "New sign-in" notification opens here
+    function fromHash() {
+        if (!/^#devices\b/.test(location.hash)) return;
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+        goDevices();
+    }
+    function goDevices() {
+        try { navigateToPage('settings'); } catch (e) { showPage('settings'); }
+        setTimeout(function () {
+            ensure(); var s = $('dv-section'); if (!s) return;
+            var hd = s.querySelector('.acc-head'); if (hd && !s.classList.contains('open')) hd.click();
+            loadDev(true); s.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        }, 600);
+    }
+    window.addEventListener('hashchange', fromHash); setTimeout(fromHash, 1500);
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'incator-open' && /#devices\b/.test(e.data.url || '')) goDevices(); }); } catch (e) { /* ignore */ }
+    var sp0 = window.showPage;
+    if (typeof sp0 === 'function') window.showPage = function (p) { if (p === 'devices') { goDevices(); return; } return sp0.apply(this, arguments); };
+
+    var css = document.createElement('style'); css.id = 'v80-set-css';
+    css.textContent =
+        '.dv-wrap{display:grid;gap:10px}.dv-msg{margin:0;font-size:.88rem;opacity:.8}.dv-sum{margin:0;font-size:.85rem;font-weight:600;opacity:.85}' +
+        '.dv-list{display:grid;gap:2px}.dv-row{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(127,127,127,.18)}.dv-row:last-child{border-bottom:0}' +
+        '.dv-row.is-out{opacity:.62}.dv-ic{flex:none;width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.12)}' +
+        '.dv-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+        '.dv-t{flex:1;min-width:0;display:grid;gap:2px}.dv-t b{font-size:.92rem;font-weight:650}.dv-t small{font-size:.76rem;opacity:.72;line-height:1.3;overflow-wrap:anywhere}' +
+        '.dv-a{flex:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}' +
+        '.dv-me{font-size:.72rem;font-weight:700;padding:4px 9px;border-radius:999px;background:rgba(34,197,94,.16);color:#16a34a}html:not(.lm) .dv-me{color:#4ade80}' +
+        '.dv-btn{padding:7px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font:600 .8rem/1.1 inherit;cursor:pointer;white-space:nowrap}' +
+        '.dv-btn:disabled,.dv-all:disabled{opacity:.5;cursor:default}.dv-btn.dv-red{border-color:rgba(239,68,68,.6);color:#ef4444}.dv-btn.dv-q{border-color:transparent;text-decoration:underline;text-underline-offset:3px}' +
+        '.dv-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}.dv-note{margin:0;font-size:.74rem;opacity:.65;line-height:1.4}' +
+        'html[data-theme="sleek"] .dv-ic{background:var(--sk-soft)}html[data-theme="sleek"] .dv-row{border-bottom-color:var(--sk-line)}';
+    document.head.appendChild(css);
+    window.IncDevices = { load: loadDev, open: goDevices, upgrade: upgrade, data: function () { return dv; } };
 })();
 </script>
 </body>
