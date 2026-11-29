@@ -33756,7 +33756,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.29 (v82)';
+var VERSION = '2026.11.29 (v83)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37709,13 +37709,36 @@ window.IncVersion = VERSION;
 <script id="incator-v82-select">
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
    Select all (and Deselect all once everything is ticked), and a Done button appears to put the tick boxes away again
-   (it also unticks everything). Ticking a job any other way (for example a long press) turns Select on by itself. */
+   (it also unticks everything). Ticking a job any other way (for example a long press) turns Select on by itself.
+   v83: no tick boxes at all. While Select is on, tap anywhere on a job to pick it (tap again to unpick); picked jobs are
+   highlighted with a tick. Taps don't open the job or its buttons while Select is on. */
 (function () {
     'use strict';
     if (window.IncSelMode) return;
     var on = false, painting = false;
     function $(id) { return document.getElementById(id); }
     function boxes() { return Array.prototype.slice.call(document.querySelectorAll('#view-page .entry-checkbox')); }
+    function marks() {                                            // highlight the picked jobs
+        Array.prototype.forEach.call(document.querySelectorAll('#view-page .iconic-entry-card'), function (c) {
+            var cb = c.querySelector('.entry-checkbox'), p = !!(on && cb && cb.checked);
+            if (c.classList.contains('jn-picked') !== p) c.classList.toggle('jn-picked', p);
+            c.setAttribute('aria-selected', String(p));
+        });
+    }
+    // while Select is on, a tap anywhere on a job picks it (and does nothing else)
+    function pick(e) {
+        if (!on) return;
+        var c = e.target.closest && e.target.closest('#view-page .iconic-entry-card'); if (!c) return;
+        e.stopImmediatePropagation(); e.preventDefault();
+        if (e.type !== 'click') return;
+        var cb = c.querySelector('.entry-checkbox'); if (!cb) return;
+        cb.checked = !cb.checked;
+        try { updateSelectedCount(); } catch (x) { /* ignore */ }
+        marks(); label();
+        try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) { /* ignore */ }
+    }
+    ['click', 'dblclick', 'contextmenu'].forEach(function (t) { document.addEventListener(t, pick, true); });
+    try { (function w() { var box = document.getElementById('entries-container') || document.getElementById('view-page'); if (!box) return setTimeout(w, 600); new MutationObserver(function () { if (on) marks(); }).observe(box, { childList: true, subtree: true }); })(); } catch (e) { /* ignore */ }
     function label() {
         var b = $('select-all-btn'); if (!b || painting) return;
         painting = true;
@@ -37725,6 +37748,7 @@ window.IncVersion = VERSION;
         b.setAttribute('aria-pressed', String(on));
         var d = $('sel-done-btn'); if (d) d.hidden = !on;
         painting = false;
+        marks();
     }
     function set(v) {
         on = !!v; document.documentElement.classList.toggle('jn-sel', on);
@@ -37762,18 +37786,29 @@ window.IncVersion = VERSION;
     watch();
     var css = document.createElement('style'); css.id = 'v82-sel-css';
     css.textContent = [
-        'html:not(.jn-sel) #view-page .entry-checkbox-wrapper{display:none!important}',
+        '#view-page .entry-checkbox-wrapper{display:none!important}',
+        'html.jn-sel #view-page .iconic-entry-card{cursor:pointer;-webkit-user-select:none;user-select:none;position:relative}',
+        'html.jn-sel #view-page .iconic-entry-card *{pointer-events:none}',
+        'html[data-theme][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked{outline:2px solid rgb(var(--pr4,139,92,246))!important;outline-offset:-2px;background-image:linear-gradient(rgba(var(--pr4,139,92,246),.14),rgba(var(--pr4,139,92,246),.14))!important}',
+        'html[data-theme="sleek"][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked{outline-color:var(--sk-fg)!important;background-image:linear-gradient(var(--sk-soft),var(--sk-soft))!important}',
+        'html[data-theme="regular"][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked{outline-color:var(--rg-acc,#2563eb)!important}',
+        'html[data-theme][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked::after{content:"✓"!important;display:flex!important;position:absolute!important;top:8px!important;left:8px!important;right:auto!important;bottom:auto!important;width:22px!important;height:22px!important;border-radius:50%!important;align-items:center!important;justify-content:center!important;font:700 13px/1 system-ui,sans-serif!important;color:#fff!important;-webkit-text-fill-color:#fff!important;background:rgb(var(--pr4,139,92,246))!important;z-index:3!important;opacity:1!important;transform:none!important;box-shadow:0 2px 6px rgba(0,0,0,.25)!important}',
+        'html[data-theme="sleek"][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked::after{background:var(--sk-fg)!important;color:var(--sk-bg)!important;-webkit-text-fill-color:var(--sk-bg)!important}',
+        'html[data-theme="regular"][data-theme].jn-sel body #view-page.page .iconic-entry-card.jn-picked::after{background:var(--rg-acc,#2563eb)!important}',
+        'html[data-theme][data-theme].jn-list.jn-sel body #view-page.page .iconic-entry-card.jn-picked::after{top:50%!important;margin-top:-11px!important;left:8px!important;right:auto!important}',
+        'html[data-theme][data-theme].jn-list.jn-sel body #view-page.page .iconic-entry-card{transition:padding .15s}',
+        'html[data-theme][data-theme].jn-list.jn-sel body #view-page.page .iconic-entry-card.jn-picked{padding-left:40px!important}',
         '#sel-done-btn[hidden]{display:none!important}',
         'html.jn-sel #view-page .entry-checkbox-wrapper{animation:jnSelIn .18s ease-out}@keyframes jnSelIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}',
         '@media (max-width: 700px){html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-done-btn{order:7;flex:0 0 auto!important;width:auto!important;grid-column:auto!important;min-height:0!important;height:30px!important;padding:4px 11px!important;font-size:.72rem!important;border-radius:999px!important;display:inline-flex;align-items:center}' +
             'html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-done-btn i{font-size:11px!important;margin-right:5px!important}}',
         /* list view: Invoiced and Paid in colour, and room for them on phones */
         'html.jn-list body #view-page .entry-meta{flex-wrap:wrap!important;row-gap:2px!important}',
-        'html.jn-list body #view-page .entry-meta > .invoiced-badge:not(.paid-badge), html.jn-list body #view-page .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#d97706!important;-webkit-text-fill-color:#d97706!important;opacity:1!important}',
-        'html.jn-list body #view-page .entry-meta > .paid-badge, html.jn-list body #view-page .entry-meta > .paid-badge *{color:#16a34a!important;-webkit-text-fill-color:#16a34a!important;opacity:1!important}',
-        'html.jn-list:not(.lm) body #view-page .entry-meta > .invoiced-badge:not(.paid-badge), html.jn-list:not(.lm) body #view-page .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important}',
-        'html.jn-list:not(.lm) body #view-page .entry-meta > .paid-badge, html.jn-list:not(.lm) body #view-page .entry-meta > .paid-badge *{color:#4ade80!important;-webkit-text-fill-color:#4ade80!important}',
-        'html.jn-list body #view-page .entry-meta > .invoiced-badge i{background-color:currentColor!important}'
+        'html[data-theme][data-theme].jn-list body #view-page.page .iconic-entry-card .entry-meta > .invoiced-badge:not(.paid-badge), html[data-theme][data-theme].jn-list body #view-page.page .iconic-entry-card .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#d97706!important;-webkit-text-fill-color:#d97706!important;opacity:1!important}',
+        'html[data-theme][data-theme].jn-list body #view-page.page .iconic-entry-card .entry-meta > .paid-badge, html[data-theme][data-theme].jn-list body #view-page.page .iconic-entry-card .entry-meta > .paid-badge *{color:#16a34a!important;-webkit-text-fill-color:#16a34a!important;opacity:1!important}',
+        'html[data-theme][data-theme].jn-list:not(.lm) body #view-page.page .iconic-entry-card .entry-meta > .invoiced-badge:not(.paid-badge), html[data-theme][data-theme].jn-list:not(.lm) body #view-page.page .iconic-entry-card .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important}',
+        'html[data-theme][data-theme].jn-list:not(.lm) body #view-page.page .iconic-entry-card .entry-meta > .paid-badge, html[data-theme][data-theme].jn-list:not(.lm) body #view-page.page .iconic-entry-card .entry-meta > .paid-badge *{color:#4ade80!important;-webkit-text-fill-color:#4ade80!important}',
+        'html[data-theme][data-theme].jn-list body #view-page.page .iconic-entry-card .entry-meta > .invoiced-badge i{background-color:currentColor!important}'
     ].join('\n');
     document.head.appendChild(css);
     window.IncSelMode = { on: function () { return on; }, set: set };
