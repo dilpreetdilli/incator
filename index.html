@@ -24627,7 +24627,7 @@ function mapColors(val, fn, og) { var changed = false; var v = val.replace(COL, 
 var TEXT = ['color', '-webkit-text-fill-color', 'fill', 'caret-color', '-webkit-text-stroke-color'];
 var FILL = ['background', 'background-color', 'background-image'];
 var LINE = ['border', 'border-color', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline', 'outline-color', 'stroke', 'column-rule-color'];
-var SKIP = /#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
+var SKIP = /#nav-tip|#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
 var SKIP_OG = new RegExp(SKIP.source.replace('|html\\.lm', ''));      // the hand-made light touches are read too (Sleek in light)
 function skipped(sel, og) { return (og ? SKIP_OG : SKIP).test(sel) || /\.theme-prev/.test(sel) || (SLEEK && OTHER_THEME.test(sel)) || (ORB && /\.mh-ring|\.mh-orb/.test(sel)); }
 var SHORT = { background: 'fill', border: 'line', 'border-color': 'line', 'border-top': 'line', 'border-right': 'line', 'border-bottom': 'line', 'border-left': 'line', outline: 'line' };
@@ -24715,7 +24715,7 @@ function build() {
     ORB = SLEEK && /^(rings|full)$/.test(document.documentElement.getAttribute('data-sk-orb') || '');
     Array.prototype.forEach.call(document.styleSheets, function (sh) {
         var id = sh.ownerNode && sh.ownerNode.id;
-        if (id === 'incator-light-css' || id === 'incator-sleek-css' || id === 'incator-light-vars') return;
+        if (id === 'incator-light-css' || id === 'incator-sleek-css' || id === 'incator-light-vars' || id === 'v81-nav-css') return;   // v81: the nav bar styles pick their own light and dark colours
         var og = id === 'incator-light-fix';                              // the hand-made light touches: already light, only made grey (Sleek)
         if (og && !(SLEEK && LIGHT)) return;
         var rs; try { rs = sh.cssRules; } catch (e) { return; }
@@ -24743,7 +24743,7 @@ function fixInline(el) {
     }
     el.setAttribute('data-lm-done', el.getAttribute('style'));
 }
-var SKIPEL = '#ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
+var SKIPEL = '#nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
 function fixAll(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[style]'), fixInline); }
 function undoInline() { Array.prototype.forEach.call(document.querySelectorAll('[' + ORIG + ']'), function (el) { el.setAttribute('style', el.getAttribute(ORIG)); el.removeAttribute(ORIG); el.removeAttribute('data-lm-done'); }); }
 var mo = null, hm = null, t = 0;
@@ -25299,7 +25299,7 @@ var solidSig = '';
 function solidText() {
     var sels = [];
     Array.prototype.forEach.call(document.styleSheets, function (sh) {
-        var id = sh.ownerNode && sh.ownerNode.id; if (id === 'incator-sleek-solid' || id === 'incator-light-css') return;
+        var id = sh.ownerNode && sh.ownerNode.id; if (id === 'incator-sleek-solid' || id === 'incator-light-css' || id === 'v81-nav-css') return;
         var rs; try { rs = sh.cssRules; } catch (e) { return; }
         (function walk(list) {
             for (var i = 0; i < list.length; i++) {
@@ -26461,7 +26461,7 @@ window.IncRoof = { calc: calc, job: () => job, len: len, lenInfo: lenInfo, plan:
 'use strict';
 if (window.IncInk) return;
 var BRIGHT = { alpine: 1, canyon: 1, seaset: 1, hills: 1, partly: 1, overcast: 1, rooftops: 1, snowpines: 1, waves: 1, pines: 1 };
-var SKIP = '#ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, .bgx, #inc-sky, #inc-stars, .floating-bubbles, .rc-cam, .jp-view, .pn-ed, .bgpv, .sky-pv, .cel-layer, svg, canvas, .lgx-lens, .ie-scene';
+var SKIP = '#nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, .bgx, #inc-sky, #inc-stars, .floating-bubbles, .rc-cam, .jp-view, .pn-ed, .bgpv, .sky-pv, .cel-layer, svg, canvas, .lgx-lens, .ie-scene';
 function bgKey() { try { return window.IncSky ? IncSky.mode() : 'theme'; } catch (e) { return 'theme'; } }
 function active() { var k = bgKey(); return !!k && k !== 'theme' && !document.documentElement.classList.contains('lm'); }
 function bright() { return active() && !!BRIGHT[bgKey()]; }
@@ -29881,7 +29881,7 @@ if (window.IncTextSize) return;
 var DEF = 30, root = document.documentElement, base = 0, done = new WeakSet(), cur = null;
 function S() { try { var v = +appSettings.textSize; return v >= 1 && v <= 100 ? Math.round(v) : DEF; } catch (e) { return DEF; } }
 function factor(v) { v = Math.max(1, Math.min(100, +v || DEF)); return v <= DEF ? 0.85 + (v - 1) / (DEF - 1) * 0.15 : 1 + (v - DEF) / (100 - DEF) * 0.5; }
-var SKIP = /#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
+var SKIP = /#nav-tip|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
 function fixRules(list) {                                               // text set in fixed pixels follows the same factor
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
@@ -33752,7 +33752,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.28 (v80)';
+var VERSION = '2026.11.29 (v81)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35749,7 +35749,7 @@ window.IncVersion = VERSION;
     'use strict';
     var ON = false, T = 0, busy = false;
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
-    var SKIP = 'html[data-theme="sleek"] .floating-nav, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
+    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
     var SCOPE = '.page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
     function parse(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
     function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
@@ -35896,9 +35896,9 @@ window.IncVersion = VERSION;
         '  html:not(.jn-x) #view-page .filter-bar.filter-bar > .jn-br { display: block !important; order: 4; flex: 0 0 100% !important; width: 100% !important; height: 0; margin: -4px 0 0; }',
         '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #view-filter-summary { display: inline-block !important; order: 5; flex: 0 0 auto !important; width: auto !important; grid-column: auto !important; font-size: .8rem !important; font-weight: 600; opacity: .85; margin: 0 !important; }',
         '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #jn-count { display: inline-block !important; order: 6; flex: 1 1 auto !important; width: auto !important; margin: 0 0 0 -2px !important; font-size: .8rem; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
-        '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #select-all-btn, html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-actions-btn { order: 7; flex: 0 0 auto !important; width: auto !important; grid-column: auto !important; min-height: 0 !important; height: 30px !important; padding: 4px 11px !important; font-size: .72rem !important; border-radius: 999px !important; display: inline-flex; align-items: center; }',
+        '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #select-all-btn, html:not(.jn-x) #view-page .filter-bar.filter-bar > #jn-view-btn, html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-actions-btn { order: 7; flex: 0 0 auto !important; width: auto !important; grid-column: auto !important; min-height: 0 !important; height: 30px !important; padding: 4px 11px !important; font-size: .72rem !important; border-radius: 999px !important; display: inline-flex; align-items: center; }',
         '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-actions-btn { order: 8; }',
-        '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #select-all-btn i, html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-actions-btn i { font-size: 11px !important; margin-right: 5px !important; }',
+        '  html:not(.jn-x) #view-page .filter-bar.filter-bar > #select-all-btn i, html:not(.jn-x) #view-page .filter-bar.filter-bar > #jn-view-btn i, html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-actions-btn i { font-size: 11px !important; margin-right: 5px !important; }',
         '  html:not(.jn-x) #view-page #view-summary-line { display: none !important; }',
         '  html.si-on #view-page .filter-bar.si-row-open > .si-float { top: 0 !important; transform: none !important; }',
         '}'
@@ -36103,7 +36103,7 @@ window.IncVersion = VERSION;
 })();
 </script>
 <script id="incator-pull">
-/* Pull down to refresh, on every page (phones and tablets): at the top of a page, pull down and let go.
+/* Pull down to refresh, on every page (phones, tablets and computers; v81: with a mouse or trackpad too): at the top of a page, pull down and let go.
    IncAtor then checks Google Drive for changes from your other devices (they come in straight away), asks your IncAtor
    server for new work orders, notifications and check-ins, updates the weather and redraws the page you're on.
    Inside Snapora it reloads Snapora's job folders and photos. Nothing you are typing is lost. */
@@ -36200,7 +36200,8 @@ window.IncVersion = VERSION;
         doc.addEventListener('touchcancel', function () { y0 = null; on = false; hide(); }, { passive: true });
     }
     // IncAtor's own pages
-    attach(document, {
+    var mainCfg;
+    attach(document, mainCfg = {
         allowed: function (t) {
             if (document.documentElement.classList.contains('sn-on') || document.querySelector('.ic-dialog-layer, dialog[open]')) return false;
             return !editable(t) && !inFixed(t, document);
@@ -36208,6 +36209,51 @@ window.IncVersion = VERSION;
         top: function () { var pg = document.getElementById('pg-head'); var r = pg && pg.offsetHeight ? pg.getBoundingClientRect() : null; return Math.max(0, r && r.bottom < 200 ? r.bottom : 0) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0); },
         refresh: refreshApp
     });
+    /* v81: with a mouse or trackpad too (computers, and iPads with a trackpad or mouse). At the top of a page: scroll up
+       once more with two fingers or the mouse wheel, or press and drag down on an empty spot, then let go. A scroll that
+       only just arrived at the top doesn't count, so reading up a page never refreshes by surprise. */
+    var wy = 0, wT = 0, wOn = false, wTop = false, wLast = 0;
+    window.addEventListener('wheel', function (e) {
+        if (busy || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        var t = Date.now(), fresh = t - wLast > 400; wLast = t;
+        if (fresh) { wTop = !scrolledDown(e.target, document) && mainCfg.allowed(e.target); wy = 0; wOn = false; }
+        if (!wTop) return;
+        if (e.deltaY > 0) { if (wOn) { wOn = false; wy = 0; hide(); } wTop = false; return; }
+        wy += -e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1);
+        if (wy > 24) { wOn = true; show(Math.min(wy * 0.45, MAX), mainCfg.top()); }
+        clearTimeout(wT);
+        wT = setTimeout(function () { var go = wOn && wy * 0.45 >= TH; wOn = false; wy = 0; wTop = false; if (go) run(refreshApp); else hide(); }, 260);
+    }, { passive: true });
+    var md = null, eatClick = false;
+    function plain(t) { return !(t.closest && t.closest('a, button, input, select, textarea, label, summary, video, canvas, [onclick], [role=button], [role=slider], [draggable=true], [contenteditable], .nav-item, .floating-nav, #rg-nav, #rg-side, [data-noptr]')); }
+    document.addEventListener('pointerdown', function (e) {
+        md = null;
+        if (e.pointerType !== 'mouse' || e.button !== 0 || busy || !plain(e.target) || !mainCfg.allowed(e.target) || scrolledDown(e.target, document)) return;
+        md = { x: e.clientX, y: e.clientY, on: false, dy: 0 };
+    }, true);
+    document.addEventListener('pointermove', function (e) {
+        if (!md || e.pointerType !== 'mouse') return;
+        if (!(e.buttons & 1)) { md = null; hide(); return; }
+        var dy = e.clientY - md.y, dx = Math.abs(e.clientX - md.x);
+        if (!md.on) {
+            if (dy < -4 || dx > 14 && dx > dy) { md = null; return; }
+            if (dy < 12) return;
+            md.on = true; md.y = e.clientY - 1; document.documentElement.classList.add('ptr-drag');
+            try { var sel = window.getSelection(); if (sel) sel.removeAllRanges(); } catch (x) { /* ignore */ }
+        }
+        md.dy = Math.max(0, e.clientY - md.y);
+        show(md.dy * 0.85, mainCfg.top());
+    }, true);
+    function mUp() {
+        if (!md) return; var go = md.on && md.dy * 0.85 >= TH, was = md.on; md = null;
+        document.documentElement.classList.remove('ptr-drag');
+        if (was) { eatClick = true; setTimeout(function () { eatClick = false; }, 400); }
+        if (go) run(refreshApp); else hide();
+    }
+    document.addEventListener('pointerup', mUp, true);
+    document.addEventListener('pointercancel', function () { md = null; document.documentElement.classList.remove('ptr-drag'); hide(); }, true);
+    document.addEventListener('click', function (e) { if (eatClick) { eatClick = false; e.stopPropagation(); e.preventDefault(); } }, true);   // the drag isn't also a tap
+
     // inside Snapora (same website, so IncAtor can listen there too)
     var hooked = null;
     setInterval(function () {
@@ -36224,7 +36270,8 @@ window.IncVersion = VERSION;
     window.IncPull = { refresh: function () { return run(refreshApp); } };
     var st = document.createElement('style'); st.id = 'incator-pull-css';
     st.textContent = [
-        'html, body { overscroll-behavior-y: none; }',                  // no second, built-in pull (or rubber band) on top of IncAtor's own
+        'html, body { overscroll-behavior-y: none; }',
+        'html.ptr-drag, html.ptr-drag * { user-select: none !important; -webkit-user-select: none !important; cursor: grabbing !important; }',                  // no second, built-in pull (or rubber band) on top of IncAtor's own
         '#ptr { position: fixed; left: 50%; top: 0; z-index: 9800; width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none;',
         '  opacity: 0; transform: translate(-50%, -46px); transition: opacity .15s, background .2s, color .2s; background: rgba(28,18,58,.9); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); font-size: 16px; }',
         '#ptr.show { transition: opacity .15s, background .2s; } #ptr.spin, #ptr.done { transition: transform .25s ease, opacity .2s, background .2s; }',
@@ -37197,6 +37244,8 @@ window.IncVersion = VERSION;
             'background:rgba(20,20,24,.92);color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}',
         '#nav-tip.show{opacity:1;transform:none}',
         'html.lm #nav-tip{background:rgba(17,17,19,.9)}',
+        'html body #nav-tip#nav-tip,html[data-theme][data-theme] body #nav-tip#nav-tip{color:#fff!important;-webkit-text-fill-color:#fff!important;background-color:rgba(20,20,24,.94)!important;background-image:none!important;text-shadow:none!important;filter:none!important;mix-blend-mode:normal!important;opacity:0}',
+        'html body #nav-tip#nav-tip.show,html[data-theme][data-theme] body #nav-tip#nav-tip.show{opacity:1!important}',
         '.floating-nav .nav-item[data-tooltip]::after{display:none!important}',     // the old tooltip (it didn't show in every theme): replaced by the one above
         /* ---- Sleek: dates as plain text ---- */
         S + ' .entry-date-badge{background:none!important;background-image:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;gap:5px!important;font-size:.8rem!important;font-weight:500!important;color:var(--sk-mut)!important;-webkit-text-fill-color:var(--sk-mut)!important;min-height:0!important;width:auto!important}',
@@ -37466,6 +37515,191 @@ window.IncVersion = VERSION;
         'html[data-theme="sleek"] .dv-ic{background:var(--sk-soft)}html[data-theme="sleek"] .dv-row{border-bottom-color:var(--sk-line)}';
     document.head.appendChild(css);
     window.IncDevices = { load: loadDev, open: goDevices, upgrade: upgrade, data: function () { return dv; } };
+})();
+</script>
+<script id="incator-v81-nav">
+/* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
+   - Style on phones: "Modern" (the floating bar you have now) or "Like other apps" (a bar across the bottom of the
+     screen with the page name under each icon, like most iPhone apps).
+   - Position 1 to 10: 1 is where the bar sits now, 10 is right at the bottom of the screen.
+   - Icon size 1 to 5: 1 is today's size. Only the icons grow; the bar stays the same size. */
+(function () {
+    'use strict';
+    if (window.IncNavLook) return;
+    var DEF = { style: 'modern', down: 1, icon: 1 };
+    var NAMES = { home: 'Home', add: 'Create', view: 'JobNest', projects: 'Projects', quotes: 'Quotes', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup', settings: 'Settings',
+        trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Earnings', roofcalc: 'RoofVision' };
+    function get() {
+        var a = {}; try { a = appSettings || {}; } catch (e) { a = {}; }
+        return { style: a.navStyle === 'classic' ? 'classic' : 'modern', down: Math.max(1, Math.min(10, parseInt(a.navDown, 10) || 1)), icon: Math.max(1, Math.min(5, parseInt(a.navIcon, 10) || 1)) };
+    }
+    function save(k, v) { try { appSettings[k] = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+    function phone() { return innerWidth <= 700; }
+    function bars() { return Array.prototype.slice.call(document.querySelectorAll('.floating-nav, #rg-nav')); }
+    function label(it) {
+        var n = it.getAttribute('data-tooltip') || ''; var pg = it.getAttribute('data-page');
+        if (pg && NAMES[pg]) n = NAMES[pg];
+        if (it.classList.contains('nav-ask')) n = 'Ask';
+        if (!n && /more/i.test(it.className + ' ' + (it.getAttribute('onclick') || '') + ' ' + (it.id || ''))) n = 'More';
+        return n;
+    }
+    var busy = false;
+    function apply() {
+        if (busy) return; busy = true;
+        var o = get(), root = document.documentElement, classic = o.style === 'classic' && phone();
+        root.classList.toggle('nav-classic', classic);
+        root.style.setProperty('--nav-icon-k', String(1 + (o.icon - 1) * 0.13));
+        if (classic) Array.prototype.forEach.call(document.querySelectorAll('.floating-nav .nav-item'), function (it) { var n = label(it); if (it.getAttribute('data-nm') !== n) it.setAttribute('data-nm', n); });
+        // position: how far down from where it sits now (10 = touching the bottom of the screen)
+        bars().forEach(function (b) {
+            var was = parseFloat(b.getAttribute('data-nav-down') || '0') || 0;
+            if (classic && b.classList.contains('floating-nav')) { b.style.removeProperty('translate'); b.setAttribute('data-nav-down', '0'); return; }
+            var r = b.getBoundingClientRect(); if (!r.height) return;
+            var bot = r.bottom - was, gap;
+            if (bot <= innerHeight + 1 && r.top < innerHeight - 4) { gap = Math.max(0, innerHeight - bot); b.setAttribute('data-nav-gap', String(gap)); }   // measured while it's showing
+            else gap = parseFloat(b.getAttribute('data-nav-gap') || '');                                                                                   // hidden for the moment: the last measure
+            if (!(gap >= 0)) return;
+            var d = Math.round(gap * (o.down - 1) / 9);
+            if (Math.abs(d - was) > 0.5) { if (d) b.style.setProperty('translate', '0 ' + d + 'px'); else b.style.removeProperty('translate'); b.setAttribute('data-nav-down', String(d)); }
+        });
+        busy = false;
+    }
+    var t = 0; function soon() { clearTimeout(t); t = setTimeout(apply, 120); }
+    window.addEventListener('resize', soon); window.addEventListener('orientationchange', soon);
+    try { new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] }); } catch (e) { /* ignore */ }
+    setInterval(function () { if (!document.hidden) apply(); }, 2500);   // bars that are built or rebuilt later
+
+    /* ---------------- Settings ---------------- */
+    function html() {
+        var o = get();
+        return '<div class="nvl-h">Look and place</div>' +
+            '<div class="nvl-row"><div class="nvl-t"><b>Style on phones</b><small>Modern is the floating bar. Like other apps puts a bar across the bottom of the screen with the page names, like most iPhone apps.</small></div>' +
+            '<div class="nvl-seg" role="group" aria-label="Navigation bar style"><button type="button" data-nvl-style="modern" aria-pressed="' + (o.style === 'modern') + '">Modern</button><button type="button" data-nvl-style="classic" aria-pressed="' + (o.style === 'classic') + '">Like other apps</button></div></div>' +
+            '<div class="nvl-row"><div class="nvl-t"><b>Position <span class="nvl-v" id="nvl-down-v">' + o.down + '</span></b><small>1 is where it sits now; 10 is right at the bottom of the screen.</small></div>' +
+            '<input type="range" id="nvl-down" min="1" max="10" step="1" value="' + o.down + '" aria-label="Navigation bar position, 1 to 10"></div>' +
+            '<div class="nvl-row"><div class="nvl-t"><b>Icon size <span class="nvl-v" id="nvl-icon-v">' + o.icon + '</span></b><small>1 is today’s size. The icons grow; the bar stays the same size.</small></div>' +
+            '<input type="range" id="nvl-icon" min="1" max="5" step="1" value="' + o.icon + '" aria-label="Navigation bar icon size, 1 to 5"></div>' +
+            '<button type="button" class="app-btn" id="nvl-reset"><i class="fas fa-undo-alt mr-2"></i> Back to how it was</button>';
+    }
+    function inject() {
+        var host = document.getElementById('navglass-block'); if (!host) return false;
+        if (document.getElementById('nvl-box')) return true;
+        var box = document.createElement('div'); box.id = 'nvl-box'; box.innerHTML = html();
+        host.appendChild(box);
+        box.addEventListener('input', function (e) {
+            if (e.target.id === 'nvl-down') { document.getElementById('nvl-down-v').textContent = e.target.value; try { appSettings.navDown = +e.target.value; } catch (x) { /* ignore */ } apply(); }
+            if (e.target.id === 'nvl-icon') { document.getElementById('nvl-icon-v').textContent = e.target.value; try { appSettings.navIcon = +e.target.value; } catch (x) { /* ignore */ } apply(); }
+        });
+        box.addEventListener('change', function (e) {
+            if (e.target.id === 'nvl-down') save('navDown', +e.target.value);
+            if (e.target.id === 'nvl-icon') save('navIcon', +e.target.value);
+        });
+        box.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-nvl-style]');
+            if (b) { save('navStyle', b.getAttribute('data-nvl-style')); paintBox(); apply(); if (!phone() && window.showToast) showToast('This style shows on phones (narrow screens). Here the bar keeps its look.', 'info'); return; }
+            if (e.target.closest('#nvl-reset')) { save('navStyle', DEF.style); save('navDown', DEF.down); save('navIcon', DEF.icon); paintBox(); apply(); if (window.showToast) showToast('Navigation bar back to how it was', 'success'); }
+        });
+        return true;
+    }
+    function paintBox() { var b = document.getElementById('nvl-box'); if (b) b.innerHTML = html(); }
+    (function wait(n) { if (!inject() && n < 60) setTimeout(function () { wait(n + 1); }, 1000); })(0);
+    apply(); setTimeout(apply, 1500);
+
+    var css = document.createElement('style'); css.id = 'v81-nav-css';
+    var C = 'html.nav-classic body .floating-nav';
+    css.textContent = [
+        /* bigger icons, same bar */
+        '.floating-nav .nav-item > i, .floating-nav .nav-item > svg, .floating-nav .nav-item .nav-ic, #rg-nav i, #rg-nav svg { scale: var(--nav-icon-k, 1); transition: scale .15s; }',
+        '#nvl-box{margin-top:18px;padding-top:14px;border-top:1px solid rgba(127,127,127,.2);display:grid;gap:14px}.nvl-h{font-weight:700;font-size:.95rem}',
+        '.nvl-row{display:grid;gap:8px}.nvl-t{display:grid;gap:2px}.nvl-t b{font-size:.9rem}.nvl-t small{font-size:.76rem;opacity:.7;line-height:1.35}.nvl-v{display:inline-block;min-width:1.6em;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(127,127,127,.18);font-size:.78rem;text-align:center}',
+        '.nvl-row input[type=range]{width:100%}',
+        '.nvl-seg{display:inline-flex;padding:3px;border-radius:999px;background:rgba(127,127,127,.15);gap:2px;justify-self:start}',
+        '.nvl-seg button{border:0;background:transparent;color:inherit;padding:7px 14px;border-radius:999px;font:600 .82rem/1.1 inherit;cursor:pointer}',
+        '.nvl-seg button[aria-pressed="true"]{background:rgba(127,127,127,.38)}html[data-theme="sleek"] .nvl-seg button[aria-pressed="true"]{background:var(--sk-fg);color:var(--sk-bg)}',
+        /* "Like other apps" on phones: a bar across the bottom with the page names */
+        C + '{left:0!important;right:0!important;bottom:0!important;width:auto!important;max-width:none!important;transform:none!important;translate:none!important;margin:0!important;border-radius:0!important;' +
+            'padding:6px 4px calc(4px + env(safe-area-inset-bottom, 0px))!important;gap:0!important;display:flex!important;justify-content:space-around!important;align-items:flex-start!important;' +
+            'border:0!important;border-top:1px solid rgba(127,127,127,.25)!important;box-shadow:none!important;background:rgba(18, 14, 34, .94)!important;-webkit-backdrop-filter:blur(20px) saturate(1.6)!important;backdrop-filter:blur(20px) saturate(1.6)!important}',
+        'html.nav-classic.lm body .floating-nav{background:rgba(250,250,250,.94)!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav{background:color-mix(in srgb,var(--sk-bg) 94%,transparent)!important;background-image:none!important;border-top-color:var(--sk-line)!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask{background:transparent!important;color:var(--sk-fg)!important;box-shadow:none!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask > i{background-color:var(--sk-fg)!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-ask .na-orb{background:transparent!important;width:26px!important;height:24px!important;min-width:0!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-ask .na-orb i{color:var(--sk-fg)!important;-webkit-text-fill-color:var(--sk-fg)!important;background-color:var(--sk-fg)!important;font-size:20px!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item::after{color:var(--sk-fg)!important;opacity:.8!important}',
+        'html.nav-classic body .floating-nav .nav-ask .na-orb{width:30px!important;height:24px!important;border-radius:12px!important}',
+        'html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav{border-radius:0!important;left:0!important;right:0!important;bottom:0!important;width:auto!important;transform:none!important;translate:none!important;margin:0!important}',
+        'html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask, html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask *{opacity:1!important;filter:none!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask, html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask *, html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item::after{-webkit-text-fill-color:var(--sk-fg)!important;color:var(--sk-fg)!important}',
+        'html.nav-classic[data-theme="sleek"][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask::after{opacity:.8!important}',
+        'html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav .nav-item.nav-ask::before, html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav .na-orb::before, html.nav-classic[data-theme][data-theme] body .floating-nav.floating-nav .na-orb::after{display:none!important}',
+        C + ' .lgx-lens,' + C + ' .lg-spec,' + C + ' .nav-indicator,' + C + '::before,' + C + '::after{display:none!important}',
+        C + ' .nav-item:not(.nm-off):not([style*="display: none"]):not([style*="display:none"]){flex:1 1 0!important;min-width:0!important;max-width:84px!important;width:auto!important;height:auto!important;min-height:46px!important;border-radius:10px!important;background:transparent!important;box-shadow:none!important;border:0!important;' +
+            'display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;padding:4px 0 0!important;transform:none!important}',
+        C + ' .nav-item::after{content:attr(data-nm)!important;display:block!important;position:static!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;border-radius:0!important;inset:auto!important;transform:none!important;opacity:.85!important;visibility:visible!important;background:none!important;box-shadow:none!important;border:0!important;' +
+            'padding:0!important;margin:0!important;font:600 10px/1.15 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.01em!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;max-width:100%!important;color:inherit!important;pointer-events:none!important}',
+        C + ' .nav-item > i{font-size:20px!important;width:24px!important;height:24px!important;line-height:24px!important}',
+        C + ' .nav-item.active, ' + C + ' .nav-item.active::after{color:rgb(var(--pr4, 139, 92, 246))!important}',
+        'html.nav-classic[data-theme="sleek"] body .floating-nav .nav-item.active, html.nav-classic[data-theme="sleek"] body .floating-nav .nav-item.active::after{color:var(--sk-fg)!important}',
+        C + ' .nav-item.nav-ask{background:transparent!important;color:inherit!important;width:auto!important;height:auto!important}',
+        C + ' .nav-item.nav-ask > i{background-color:currentColor!important}',
+        'html.nav-classic body .page{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}'
+    ].join('\n');
+    document.head.appendChild(css);
+    window.IncNavLook = { apply: apply, get: get };
+})();
+</script>
+<script id="incator-v81-list">
+/* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
+   number and total, with the ••• menu for everything else; tap the line to open the job as before. IncAtor remembers
+   your choice on this device. Tap Cards to go back. */
+(function () {
+    'use strict';
+    if (window.IncJobList) return;
+    function on() { try { return !!appSettings.jobListView; } catch (e) { return false; } }
+    function save(v) { try { appSettings.jobListView = !!v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+    function paint() {
+        var l = on(); document.documentElement.classList.toggle('jn-list', l);
+        var b = document.getElementById('jn-view-btn'); if (!b) return;
+        b.setAttribute('aria-pressed', String(l)); b.setAttribute('aria-label', l ? 'Show jobs as cards' : 'Show jobs as a list');
+        b.innerHTML = l ? '<i class="fas fa-th-large mr-2"></i><span>Cards</span>' : '<i class="fas fa-list mr-2"></i><span>List</span>';
+    }
+    function inject() {
+        var sa = document.getElementById('select-all-btn'); if (!sa) return false;
+        if (!document.getElementById('jn-view-btn')) {
+            var b = document.createElement('button'); b.type = 'button'; b.id = 'jn-view-btn'; b.className = 'app-btn';
+            b.addEventListener('click', function () { save(!on()); paint(); });
+            sa.parentNode.insertBefore(b, sa.nextSibling);
+        }
+        paint(); return true;
+    }
+    (function wait(n) { if (!inject() && n < 40) setTimeout(function () { wait(n + 1); }, 500); })(0);
+    var V = 'html.jn-list body #view-page';
+    var css = document.createElement('style'); css.id = 'v81-list-css';
+    css.textContent = [
+        '#jn-view-btn i.fa-list,#jn-view-btn i.fa-th-large{margin-right:.5rem}',
+        V + ' #entries-container, ' + V + ' .entries-grid{display:block!important;gap:0!important}',
+        V + ' .iconic-entry-card{content-visibility:visible!important;contain-intrinsic-size:auto 56px!important;height:auto!important;display:block!important;margin:0!important;padding:10px 12px!important;border-radius:0!important;min-height:0!important;box-shadow:none!important;transform:none!important;animation:none!important;' +
+            'border:0!important;border-bottom:1px solid rgba(127,127,127,.2)!important;background:transparent!important}',
+        V + ' .iconic-entry-card:first-child{border-top:1px solid rgba(127,127,127,.2)!important}',
+        '@media (hover:hover){' + V + ' .iconic-entry-card:hover{background:rgba(127,127,127,.08)!important}}',
+        V + ' .iconic-entry-card::before, ' + V + ' .iconic-entry-card::after{display:none!important}',
+        V + ' .iconic-entry-card > :not(.entry-card-header), ' + V + ' .entry-footer-actions, ' + V + ' .entry-card-body, ' + V + ' .entry-card-footer, ' + V + ' .entry-main-icon, ' + V + ' .entry-actions > .paid-btn, ' + V + ' .entry-actions > .edit-btn{display:none!important}',
+        V + ' .entry-card-header{display:flex!important;align-items:center!important;gap:10px!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important}',
+        V + ' .entry-icon-section{flex:none!important;width:auto!important;margin:0!important;padding:0!important;display:flex!important;align-items:center!important}',
+        V + ' .entry-header-content{flex:1!important;min-width:0!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:10px!important;row-gap:2px!important;margin:0!important;padding:0!important}',
+        V + ' .entry-title{grid-column:1!important;font-size:.92rem!important;line-height:1.3!important;margin:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;-webkit-line-clamp:unset!important}',
+        V + ' .entry-meta{grid-column:1!important;grid-row:2!important;display:flex!important;flex-wrap:nowrap!important;gap:10px!important;margin:0!important;overflow:hidden!important;font-size:.76rem!important;align-items:center!important}',
+        V + ' .entry-meta > *{flex:none!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;font-size:.76rem!important;min-height:0!important;opacity:.8}',
+        V + ' .entry-right{grid-column:2!important;grid-row:1 / span 2!important;display:flex!important;align-items:center!important;gap:4px!important;margin:0!important;padding:0!important}',
+        V + ' .entry-compact-total{font-size:.95rem!important;font-weight:700!important;margin:0!important;white-space:nowrap!important}',
+        V + ' .entry-actions{gap:0!important;margin:0!important}',
+        V + ' .entry-actions > .entry-more-btn{width:32px!important;height:32px!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}',
+        '@media (min-width: 900px){' + V + ' .entry-header-content{grid-template-columns:minmax(0,1fr) auto auto!important;column-gap:24px!important}' +
+            V + ' .entry-meta{grid-column:2!important;grid-row:1!important}' + V + ' .entry-right{grid-column:3!important;grid-row:1!important}}'
+    ].join('\n');
+    document.head.appendChild(css);
+    window.IncJobList = { on: on, set: function (v) { save(v); paint(); } };
 })();
 </script>
 </body>
