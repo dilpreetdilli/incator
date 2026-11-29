@@ -10188,7 +10188,9 @@ bootstrap();
                     <p style="margin-bottom: 5px;"><strong>Address:</strong> ${data.address}</p>
                     <p style="margin-bottom: 5px;"><strong>Date:</strong> ${formatDate(data.date)}</p>
                     ${data.notes ? `<p style="margin-bottom: 5px;"><strong>Notes:</strong> ${data.notes}</p>` : ''}
-                    ${data.invoiced ? `<p style="margin-bottom: 5px; color: ${data.paid ? '#38bdf8' : '#4ade80'};"><strong>Status:</strong> ${data.paid ? 'Paid' + (data.paidDate ? ' on ' + formatDate(data.paidDate) : '') : 'Invoiced, awaiting payment'}</p>` : ''}
+                    ${data.invoiced ? `<p style="margin-bottom: 5px; color: ${data.paid ? '#38bdf8' : '#4ade80'};"><strong>Status:</strong> ${data.paid ? 'Paid' : 'Invoiced, awaiting payment'}</p>` : (data.isNewEntry ? '' : `<p style="margin-bottom: 5px;"><strong>Status:</strong> Not invoiced yet</p>`)}
+                    ${data.invoiced ? `<p style="margin-bottom: 5px;"><strong>Invoiced on:</strong> ${data.invoicedDate ? formatDate(data.invoicedDate) : '<span style="opacity:.7">date not recorded</span>'}</p>` : ''}
+                    ${data.paid ? `<p style="margin-bottom: 5px;"><strong>Paid on:</strong> ${data.paidDate ? formatDate(data.paidDate) : '<span style="opacity:.7">date not recorded</span>'}</p>` : ''}
                     ${data.invoiceNo ? `<p style="margin-bottom: 5px;"><strong>Invoice #:</strong> ${data.invoiceNo}</p>` : ''}
                 </div>
                 
@@ -10871,12 +10873,13 @@ bootstrap();
 
         function setInvoiced(entry, flag) {
             entry.invoiced = flag;
-            if (!flag) { entry.paid = false; delete entry.paidDate; clearInvoiceLink(entry); }
+            if (flag && !entry.invoicedDate) entry.invoicedDate = todayStr();   // v82: when it was marked invoiced (Job details)
+            if (!flag) { entry.paid = false; delete entry.paidDate; delete entry.invoicedDate; clearInvoiceLink(entry); }
         }
 
         function setPaid(entry, flag) {
             entry.paid = flag;
-            if (flag) { entry.invoiced = true; entry.paidDate = todayStr(); }
+            if (flag) { entry.invoiced = true; entry.paidDate = todayStr(); if (!entry.invoicedDate) entry.invoicedDate = entry.invoiceDate || todayStr(); }
             else delete entry.paidDate;
         }
 
@@ -12406,6 +12409,7 @@ bootstrap();
                 invoiced: !!entry.invoiced,
                 paid: !!entry.paid,
                 paidDate: entry.paidDate,
+                invoicedDate: entry.invoiceDate || entry.invoicedDate || '',
                 invoiceNo: entry.invoiceNo,
                 baseAmount: entry.baseAmount,
                 gst: entry.gst,
@@ -33752,7 +33756,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.29 (v81)';
+var VERSION = '2026.11.29 (v82)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37700,6 +37704,79 @@ window.IncVersion = VERSION;
     ].join('\n');
     document.head.appendChild(css);
     window.IncJobList = { on: on, set: function (v) { save(v); paint(); } };
+})();
+</script>
+<script id="incator-v82-select">
+/* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
+   Select all (and Deselect all once everything is ticked), and a Done button appears to put the tick boxes away again
+   (it also unticks everything). Ticking a job any other way (for example a long press) turns Select on by itself. */
+(function () {
+    'use strict';
+    if (window.IncSelMode) return;
+    var on = false, painting = false;
+    function $(id) { return document.getElementById(id); }
+    function boxes() { return Array.prototype.slice.call(document.querySelectorAll('#view-page .entry-checkbox')); }
+    function label() {
+        var b = $('select-all-btn'); if (!b || painting) return;
+        painting = true;
+        var all = on && boxes().length && boxes().every(function (c) { return c.checked; });
+        var want = !on ? '<i class="fas fa-check-square mr-2"></i><span>Select</span>' : all ? '<i class="fas fa-square mr-2"></i><span>Deselect all</span>' : '<i class="fas fa-check-square mr-2"></i><span>Select all</span>';
+        if (b.innerHTML !== want) b.innerHTML = want;
+        b.setAttribute('aria-pressed', String(on));
+        var d = $('sel-done-btn'); if (d) d.hidden = !on;
+        painting = false;
+    }
+    function set(v) {
+        on = !!v; document.documentElement.classList.toggle('jn-sel', on);
+        if (!on) { var any = false; boxes().forEach(function (c) { if (c.checked) { c.checked = false; any = true; } }); if (any || true) { try { updateSelectedCount(); } catch (e) { /* ignore */ } } }
+        label();
+    }
+    function inject() {
+        var b = $('select-all-btn'); if (!b) return false;
+        if (!$('sel-done-btn')) {
+            var d = document.createElement('button'); d.type = 'button'; d.id = 'sel-done-btn'; d.className = b.className; d.hidden = true;
+            d.innerHTML = '<i class="fas fa-times mr-2"></i><span>Done</span>';
+            d.addEventListener('click', function () { set(false); });
+            b.parentNode.insertBefore(d, b.nextSibling);
+            // Select first; once it's on, the usual Select all / Deselect all
+            b.addEventListener('click', function (e) { if (!on) { e.stopImmediatePropagation(); e.preventDefault(); set(true); } }, true);
+            b.removeAttribute('onclick');
+            b.addEventListener('click', function () { if (on) { try { toggleSelectAll(); } catch (x) { /* ignore */ } label(); } });
+            try { new MutationObserver(function () { if (!painting) setTimeout(label, 0); }).observe(b, { childList: true, subtree: true, characterData: true }); } catch (e) { /* ignore */ }
+        }
+        label(); return true;
+    }
+    (function wait(n) { if (!inject() && n < 40) setTimeout(function () { wait(n + 1); }, 500); })(0);
+    // a job ticked another way: Select turns on
+    var u0 = window.updateSelectedCount;
+    if (typeof u0 === 'function') window.updateSelectedCount = function () {
+        var r = u0.apply(this, arguments);
+        if (!on && boxes().some(function (c) { return c.checked; })) set(true); else label();
+        return r;
+    };
+    // leaving JobNest puts the tick boxes away
+    function watch() {
+        var pg = $('view-page'); if (!pg) return setTimeout(watch, 600);
+        new MutationObserver(function () { if (!pg.classList.contains('active') && on) set(false); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+    }
+    watch();
+    var css = document.createElement('style'); css.id = 'v82-sel-css';
+    css.textContent = [
+        'html:not(.jn-sel) #view-page .entry-checkbox-wrapper{display:none!important}',
+        '#sel-done-btn[hidden]{display:none!important}',
+        'html.jn-sel #view-page .entry-checkbox-wrapper{animation:jnSelIn .18s ease-out}@keyframes jnSelIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}',
+        '@media (max-width: 700px){html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-done-btn{order:7;flex:0 0 auto!important;width:auto!important;grid-column:auto!important;min-height:0!important;height:30px!important;padding:4px 11px!important;font-size:.72rem!important;border-radius:999px!important;display:inline-flex;align-items:center}' +
+            'html:not(.jn-x) #view-page .filter-bar.filter-bar > #sel-done-btn i{font-size:11px!important;margin-right:5px!important}}',
+        /* list view: Invoiced and Paid in colour, and room for them on phones */
+        'html.jn-list body #view-page .entry-meta{flex-wrap:wrap!important;row-gap:2px!important}',
+        'html.jn-list body #view-page .entry-meta > .invoiced-badge:not(.paid-badge), html.jn-list body #view-page .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#d97706!important;-webkit-text-fill-color:#d97706!important;opacity:1!important}',
+        'html.jn-list body #view-page .entry-meta > .paid-badge, html.jn-list body #view-page .entry-meta > .paid-badge *{color:#16a34a!important;-webkit-text-fill-color:#16a34a!important;opacity:1!important}',
+        'html.jn-list:not(.lm) body #view-page .entry-meta > .invoiced-badge:not(.paid-badge), html.jn-list:not(.lm) body #view-page .entry-meta > .invoiced-badge:not(.paid-badge) *{color:#fbbf24!important;-webkit-text-fill-color:#fbbf24!important}',
+        'html.jn-list:not(.lm) body #view-page .entry-meta > .paid-badge, html.jn-list:not(.lm) body #view-page .entry-meta > .paid-badge *{color:#4ade80!important;-webkit-text-fill-color:#4ade80!important}',
+        'html.jn-list body #view-page .entry-meta > .invoiced-badge i{background-color:currentColor!important}'
+    ].join('\n');
+    document.head.appendChild(css);
+    window.IncSelMode = { on: function () { return on; }, set: set };
 })();
 </script>
 </body>
