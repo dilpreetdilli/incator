@@ -33216,7 +33216,7 @@ function build() {
         '<div id="inv-sh" role="dialog" aria-modal="true" aria-label="Share this invoice"><div class="ish-back"></div><div class="ish-card">' +
           '<div class="ish-grip"></div><div class="ish-head">Share this invoice</div>' +
           row('native', 'fa-share', 'Share&hellip;', 'Mail, Messages, AirDrop or Save to Files') +
-          row('mail', 'fa-envelope', 'Email the invoice', 'The PDF attached, subject "Invoice for" the address - choose Mail') +
+          row('mail', 'fa-envelope', 'Email the invoice', 'From your Gmail: subject, message and PDF filled in') +
           row('pdf', 'fa-download', 'Save the PDF', 'Keeps a copy on this device') +
           row('print', 'fa-print', 'Print or save as PDF', 'Opens your printer page') +
           '<button type="button" class="ish-cancel">Cancel</button>' +
@@ -33442,6 +33442,109 @@ function mailIt() {                                                    // Email 
     }
     mailTo(); return Promise.resolve();
 }
+/* ---------------------------------------------------------------- v85: Email the invoice from your Gmail
+   A small sheet with To, Subject and Message filled in, and the PDF attached. Send goes out from your own Gmail through
+   your IncAtor server (connect it once: Google asks "Send email on your behalf"). "Use the Mail app instead" is the old
+   way. The address you send to is remembered for the next invoice to the same customer (on this device and synced). */
+var gm = null, gmState = null;
+function gmKey() { var b = String(ctx && ctx.o && ctx.o.billTo || '').split('\n')[0].trim(), a = String(ctx && ctx.group && ctx.group[0] && ctx.group[0].address || '').trim(); return (b || a).toLowerCase().slice(0, 80); }
+function gmGuess() {
+    var bt = String(ctx && ctx.o && ctx.o.billTo || ''), m = bt.match(/[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[A-Za-z]{2,}/);
+    if (m) return m[0];
+    try { var mem = appSettings.invMailTo || {}; return mem[gmKey()] || ''; } catch (e) { return ''; }
+}
+function gmRemember(to) { try { var mem = Object.assign({}, appSettings.invMailTo || {}); mem[gmKey()] = to; var ks = Object.keys(mem); if (ks.length > 300) delete mem[ks[0]]; appSettings.invMailTo = mem; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* ignore */ } }
+function gmApi(path, body) { if (!window.IncMail || !IncMail.api) return Promise.reject(Object.assign(new Error('no server'), { noserver: true })); return IncMail.api(path, body); }
+function gmBuild() {
+    if (gm) return gm;
+    gm = document.createElement('div'); gm.id = 'gm-sheet'; gm.setAttribute('role', 'dialog'); gm.setAttribute('aria-modal', 'true'); gm.setAttribute('aria-label', 'Email the invoice');
+    gm.innerHTML = '<div class="gm-back"></div><div class="gm-card"><div class="ish-grip"></div><div class="gm-head"><b>Email the invoice</b><button type="button" class="gm-x" aria-label="Close"><i class="fas fa-times"></i></button></div><div class="gm-body"></div></div>';
+    (el || document.body).appendChild(gm);
+    gm.querySelector('.gm-back').addEventListener('click', gmClose);
+    gm.querySelector('.gm-x').addEventListener('click', gmClose);
+    gm.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-gm]'); if (!b) return;
+        var a = b.getAttribute('data-gm');
+        if (a === 'mailapp') { gmClose(); mailIt(); finalized(); }
+        else if (a === 'connect') { b.disabled = true; gmApi('/gsend/connect', { back: location.href.replace(/#.*$/, '') + '#gsend' }).then(function (j) { if (j && j.url) location.href = j.url; else throw new Error('No answer'); }).catch(function (er) { b.disabled = false; gmMsg(er.message || 'Could not reach your IncAtor server', true); }); }
+        else if (a === 'send') gmSend(b);
+        else if (a === 'disconnect') { gmApi('/gsend/disconnect', {}).then(function () { gmState = { connected: false }; gmPaint(); }, function (er) { gmMsg(er.message, true); }); }
+    });
+    return gm;
+}
+function gmMsg(t, bad) { var m = gm && gm.querySelector('.gm-msg'); if (m) { m.textContent = t || ''; m.className = 'gm-msg' + (bad ? ' bad' : ''); } }
+function gmPaint() {
+    var b = gm.querySelector('.gm-body'), nm = ''; try { nm = IncInvPdf.name(ctx && ctx.o); } catch (e) { nm = 'Invoice.pdf'; }
+    var mailapp = '<button type="button" class="gm-alt" data-gm="mailapp">Use the Mail app instead</button>';
+    if (!gmState) { b.innerHTML = '<p class="gm-note">Checking your Gmail…</p>' + mailapp; return; }
+    if (gmState.noserver) { b.innerHTML = '<p class="gm-note">Sending from Gmail needs your IncAtor server (Settings &gt; Work Orders).</p>' + mailapp; return; }
+    if (!gmState.connected) {
+        b.innerHTML = '<p class="gm-note"><b>Send invoices straight from your Gmail</b>, with the subject, the message and the PDF all filled in. Connect once: Google will ask to let IncAtor <i>send email on your behalf</i>. IncAtor only sends what you tap Send on, and this permission can’t read your mail.</p>' +
+            '<button type="button" class="app-btn gm-go" data-gm="connect"><i class="fas fa-envelope mr-2"></i>Connect Gmail for sending</button><p class="gm-msg"></p>' + mailapp;
+        return;
+    }
+    b.innerHTML = '<label class="gm-f"><span>To</span><input type="email" id="gm-to" class="app-input" inputmode="email" autocomplete="email" placeholder="customer@example.com" value="' + escA(gmGuess()) + '"></label>' +
+        '<label class="gm-f"><span>Subject</span><input type="text" id="gm-subj" class="app-input" value="' + escA(mailSubject()) + '"></label>' +
+        '<label class="gm-f"><span>Message</span><textarea id="gm-text" class="app-input" rows="6">' + escA(mailBody()) + '</textarea></label>' +
+        '<div class="gm-att"><i class="fas fa-file-alt"></i><span>' + escA(nm) + '</span></div>' +
+        '<p class="gm-from">From your Gmail: <b>' + escA(gmState.email || '') + '</b> · <button type="button" class="gm-link" data-gm="disconnect">Disconnect</button></p>' +
+        '<p class="gm-msg"></p><button type="button" class="app-btn gm-go" data-gm="send"><i class="fas fa-envelope mr-2"></i>Send</button>' + mailapp;
+}
+function escA(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function gmOpen() {
+    gmBuild(); gmState = null; gmPaint(); gm.classList.add('on');
+    if (pdfReady() && !pdfCache) { try { pdfSoon().catch(function () { /* later */ }); } catch (e) { /* ignore */ } }   // the PDF gets ready while you check the email
+    gmApi('/gsend/status').then(function (j) { gmState = j || { connected: false }; }, function (e) { gmState = e && e.noserver ? { noserver: true } : { connected: false, err: e && e.message }; }).then(gmPaint);
+}
+function gmClose() { if (gm) gm.classList.remove('on'); }
+function blobB64(b) { return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { var s = String(r.result); ok(s.slice(s.indexOf(',') + 1)); }; r.onerror = bad; r.readAsDataURL(b); }); }
+function gmSend(btn) {
+    var to = (gm.querySelector('#gm-to').value || '').trim(), subj = gm.querySelector('#gm-subj').value || '', text = gm.querySelector('#gm-text').value || '';
+    if (!/^[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[A-Za-z]{2,}(\s*[,;]\s*[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[A-Za-z]{2,})*$/.test(to)) { gmMsg('Type the customer’s email address.', true); gm.querySelector('#gm-to').focus(); return; }
+    if (!pdfReady()) { gmMsg('The PDF builder did not load. Use the Mail app instead.', true); return; }
+    btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Sending…'; gmMsg('');
+    var co = ''; try { co = appSettings.invoiceName || appSettings.userName || ''; } catch (e) { co = ''; }
+    (pdfCache ? Promise.resolve(pdfCache) : pdfSoon()).then(function (f) {
+        return blobB64(f).then(function (data) {
+            var nm = f.name || (function () { try { return IncInvPdf.name(ctx && ctx.o); } catch (e) { return 'Invoice.pdf'; } })();
+            return gmApi('/mail/send', { to: to, subject: subj, body: text, fromName: co, files: [{ name: nm, type: 'application/pdf', data: data }] });
+        });
+    }).then(function (j) {
+        gmRemember(to); finalized(); gmClose();
+        try { showToast('Invoice emailed to ' + to + (j && j.from ? ' from ' + j.from : ''), 'success'); } catch (e) { /* ignore */ }
+    }, function (er) {
+        btn.disabled = false; btn.innerHTML = '<i class="fas fa-envelope mr-2"></i>Send';
+        if (er && er.status === 409 && /connect/i.test(er.message || '')) { gmState = { connected: false }; gmPaint(); }
+        gmMsg((er && er.message) || 'Could not send it.', true);
+    });
+}
+// back from Google after connecting
+(function () {
+    var m = /#gsend=(\w+)/.exec(location.hash); if (!m) return;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    var msg = { connected: 'Gmail is connected for emailing invoices. Open the invoice again and tap Email the invoice.', cancelled: 'Gmail was not connected (cancelled).', noscope: 'Google didn’t give permission to send. Try again and tick the box for sending email.', norefresh: 'Google didn’t give lasting access. Try connecting again.', expired: 'That took too long. Try connecting again.' }[m[1]] || 'Gmail could not be connected. Try again.';
+    setTimeout(function () { try { showToast(msg, m[1] === 'connected' ? 'success' : 'error'); } catch (e) { /* ignore */ } }, 1500);
+})();
+(function () {
+    var c = document.createElement('style'); c.id = 'gm-css';
+    c.textContent = '#gm-sheet{position:fixed;inset:0;z-index:100060;display:none}#gm-sheet.on{display:block}' +
+        '#gm-sheet .gm-back{position:absolute;inset:0;background:rgba(0,0,0,.45)}' +
+        '#gm-sheet .gm-card{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(560px,100%);max-height:92vh;overflow:auto;background:#fff;color:#111;border-radius:20px 20px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 40px rgba(0,0,0,.3)}' +
+        '@media (min-width:700px){#gm-sheet .gm-card{bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:20px}}' +
+        '#gm-sheet .gm-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}#gm-sheet .gm-head b{font-size:1.05rem}' +
+        '#gm-sheet .gm-x{border:0;background:#f1f1f3;width:34px;height:34px;border-radius:50%;cursor:pointer;color:#111}' +
+        '#gm-sheet .gm-body{display:grid;gap:10px}#gm-sheet .gm-f{display:grid;gap:4px}#gm-sheet .gm-f>span{font-size:.75rem;font-weight:700;color:#555;text-transform:uppercase;letter-spacing:.04em}' +
+        '#gm-sheet input,#gm-sheet textarea{width:100%;font-size:16px!important;color:#111!important;-webkit-text-fill-color:#111!important;background:#f6f6f8!important;border:1px solid #ddd!important;border-radius:10px!important;padding:10px 12px!important;box-shadow:none!important}' +
+        '#gm-sheet textarea{resize:vertical;min-height:110px;font-family:inherit}' +
+        '#gm-sheet .gm-att{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#fdf2f2;color:#b91c1c;font-size:.85rem;font-weight:600}#gm-sheet .gm-att i{background-color:#dc2626}' +
+        '#gm-sheet .gm-from{margin:0;font-size:.8rem;color:#555}#gm-sheet .gm-link{border:0;background:none;color:#555;text-decoration:underline;cursor:pointer;font:inherit;padding:0}' +
+        '#gm-sheet .gm-note{margin:0;font-size:.9rem;line-height:1.45;color:#333}' +
+        '#gm-sheet .gm-go{width:100%;justify-content:center;padding:13px!important;font-size:1rem!important;background:#111!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;border-radius:12px!important}' +
+        '#gm-sheet .gm-go i{background-color:#fff!important}#gm-sheet .gm-go:disabled{opacity:.6}' +
+        '#gm-sheet .gm-alt{border:0;background:none;color:#555;font:600 .88rem inherit;padding:8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}' +
+        '#gm-sheet .gm-msg{margin:0;font-size:.85rem;color:#15803d;min-height:0}#gm-sheet .gm-msg:empty{display:none}#gm-sheet .gm-msg.bad{color:#b91c1c}';
+    document.head.appendChild(c);
+})();
 function savePdf() {
     return (pdfCache ? Promise.resolve(pdfCache) : pdfSoon()).then(function (b) {
         var nm = IncInvPdf.name(ctx && ctx.o), u = URL.createObjectURL(b);
@@ -33477,7 +33580,7 @@ function doShare(act, btn) {
     if (!ctx) return;
     if (act === 'print') { closeShare(); setTimeout(print, 120); return; }
     if (ctx.validate && !ctx.validate()) return;
-    if (act === 'mail') { mailIt(); finalized(); return; }
+    if (act === 'mail') { closeShare(); gmOpen(); return; }       // v85: send it from your Gmail (subject and PDF included), or use the Mail app
     if (!pdfReady()) { try { showToast('The PDF builder did not load - use Print / Save instead', 'error'); } catch (e) { /* ignore */ } return; }
     if (btn) btn.classList.add('busy');
     var job = act === 'native' ? nativeShare() : savePdf();
@@ -33783,7 +33886,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.30 (v84)';
+var VERSION = '2026.11.30 (v85)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
