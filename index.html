@@ -5502,18 +5502,20 @@ function restore() {
     var goal = ret;                                                 // opening IncAtor always starts on Home; only IncAtor's own
                                                                     // restart (after a sync) puts you back where you were
 
-    if (!goal || !goal.p || !document.getElementById(goal.p + '-page')) return;
+    if (!goal || !goal.p) return;
     if (goal.p === 'home' && !(goal.y > 0)) return;
     var n = 0, tm = setInterval(function () {
         var ov = document.getElementById('ic-overlay'), gate = ov && ov.style.display !== 'none' && ov.offsetParent !== null, lock = document.documentElement.classList.contains('inc-locked');
         if (++n > 120) { clearInterval(tm); return; }
         if (gate || lock || typeof window.showPage !== 'function' || !document.body.getAttribute('data-pg')) return;
+        if (!document.getElementById(goal.p + '-page')) return;          // RoofVision, Snapora and others are built a moment after start: wait for them
         clearInterval(tm);
         if (cur() !== goal.p) { backing = true; try { window.showPage(goal.p); } finally { backing = false; } }
         window.IncBack.restored = goal.p;
         setTimeout(function () {                                    // the same section open, the same place on the page
             (goal.open || []).forEach(function (id) { var sec = document.getElementById(id); if (sec && !sec.classList.contains('acc-open')) { var h = sec.querySelector(':scope > .acc-head'); if (h) h.click(); } });
             if (goal.ap && window.IncApMenu) try { IncApMenu.open(goal.ap); } catch (e) { /* ignore */ }
+            if (goal.rm && window.IncRoofMeasure && IncRoofMeasure.reopen) try { IncRoofMeasure.reopen(goal.rm); } catch (e) { /* ignore */ }
             var put = function () { if (goal.y) try { window.scrollTo(0, goal.y); } catch (e) { /* ignore */ } };
             setTimeout(put, 450); setTimeout(put, 1100);            // again once everything has settled (pictures, sections)
         }, 650);
@@ -8690,7 +8692,8 @@ function icReload(why, delay) {
         var pg = document.body.getAttribute('data-pg') || 'home';
         var open = Array.prototype.map.call(document.querySelectorAll('.page.active .acc-section.acc-open'), function (x) { return x.id; }).filter(Boolean);
         var ap = document.querySelector('#ap-menu .ap-item.ap-open');
-        sessionStorage.setItem('incator:return', JSON.stringify({ p: pg, y: Math.round(window.scrollY || 0), open: open, ap: ap ? ap.getAttribute('data-ap') : '', at: Date.now() }));
+        var rmk = ''; try { rmk = document.querySelector('#rm-sheet.on') && window.IncRoofMeasure ? (IncRoofMeasure.key() || 'open') : ''; } catch (e3) { rmk = ''; }
+        sessionStorage.setItem('incator:return', JSON.stringify({ p: pg, y: Math.round(window.scrollY || 0), open: open, ap: ap ? ap.getAttribute('data-ap') : '', rm: rmk, at: Date.now() }));
         var log = []; try { log = JSON.parse(localStorage.getItem('incator:reloads') || '[]') || []; } catch (e2) { log = []; }
         log.unshift({ at: Date.now(), why: String(why || 'restart').slice(0, 160), p: pg }); localStorage.setItem('incator:reloads', JSON.stringify(log.slice(0, 15)));
     } catch (e) { /* storage blocked: still restart */ }
@@ -8719,7 +8722,11 @@ function merge3(local, c, base) {
     m.entries = keep(m.entries, 'e', 'entry'); m.quotes = keep(m.quotes, 'q', 'quote'); m.projects = keep(m.projects, 'p', 'project'); m.receipts = keep(m.receipts, 'r', 'receipt');
     return m;
 }
+var lastAct = Date.now();                                             // v96: when you last touched, typed or scrolled
+['pointerdown', 'keydown', 'wheel', 'touchmove', 'scroll'].forEach(function (t) { window.addEventListener(t, function () { lastAct = Date.now(); }, { passive: true, capture: true }); });
 function userBusy() {
+    if (Date.now() - lastAct < 45000) return true;                     // you are using it: the other device's changes wait until you pause
+    if (document.querySelector('#rm-sheet.on')) return true;
     var a = document.activeElement;
     if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|file|button)$/.test(a.type || '')) return true;
     if (window.editingOriginal) return true;
@@ -25861,7 +25868,7 @@ function injectPage() {
         `<div class="rf-actions"><button type="button" class="app-btn" data-rf="save"><i class="fas fa-save mr-2"></i>Save estimate</button><button type="button" class="app-btn rf-main" data-rf="quote"><i class="fas fa-file-alt mr-2"></i>Make a quote</button><button type="button" class="app-btn" data-rf="share"><i class="fas fa-share mr-2"></i>Share</button><button type="button" class="app-btn" data-rf="new"><i class="fas fa-plus mr-2"></i>New estimate</button></div>` +
         card('rf-saved', 'folder-open', '#c084fc', 'Saved estimates', '', `<div id="rf-savedlist"></div>`);
     const html = `<div id="roofcalc-page" class="page">
-        <div class="back-btn animate-item" onclick="showPage('home')"><i class="fas fa-arrow-left"></i> Back to Home</div>
+        <div class="rf-topbar animate-item"><div class="back-btn" onclick="showPage('home')"><i class="fas fa-arrow-left"></i> Back to Home</div><button type="button" class="rf-reset" data-rf="reset" aria-label="Reset this project"><i class="fas fa-rotate-left"></i> Reset</button></div>
         <div class="stunning-form-container animate-item">
             <div class="magical-header"><div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div><div class="floating-orb orb-3"></div>
                 <div class="header-content"><div class="magic-icon"><i class="fas fa-house-roof"></i><div class="icon-glow"></div></div>
@@ -26165,6 +26172,7 @@ async function onClick(e) {
     else if (a === 'save') saveJob();
     else if (a === 'quote') toQuote();
     else if (a === 'share') share();
+    else if (a === 'reset') { const ok = await ask({ title: 'Reset this project?', message: 'This clears the roof sections, edges, counts, extras and notes on this screen so you can start fresh. Your saved estimates and your prices are not touched.', type: 'warning', confirmText: 'Reset', cancelText: 'Cancel' }); if (!ok) return; job = newJob(); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Project reset', 'success'); }
     else if (a === 'new') { const c = calc(); if (c.area > 0 && !job.id) { const ok = await ask({ title: 'Start a new estimate?', message: 'This estimate is not saved. Start a new one anyway?', type: 'warning', confirmText: 'Start new', cancelText: 'Keep this one' }); if (!ok) return; } job = newJob(); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (a === 'open') { const s = (sget('roofJobs', []) || []).find(x => x.id === b.getAttribute('data-id')); if (!s) return; job = Object.assign(newJob(), clone(s.job), { id: s.id, snap: s.prices ? clone(s.prices) : null }); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Estimate opened', 'success'); }
     else if (a === 'delsaved') { const id = b.getAttribute('data-id'); const ok = await ask({ title: 'Delete this estimate?', message: 'The saved estimate is removed. Quotes made from it stay.', type: 'danger', confirmText: 'Delete', cancelText: 'Keep' }); if (!ok) return; sset('roofJobs', (sget('roofJobs', []) || []).filter(x => x.id !== id)); if (job.id === id) { job.id = null; keep(); } paintAll(); toast('Estimate deleted', 'info'); }
@@ -33911,7 +33919,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v95)';
+var VERSION = '2026.12.05 (v96)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38455,10 +38463,27 @@ function measure(L, ins, opt) {
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k < 0) continue; const q = bb[k]; if (c < q[0]) q[0] = c; if (r < q[1]) q[1] = r; if (c > q[2]) q[2] = c; if (r > q[3]) q[3] = r; }
         const m2 = Math.round(2 / px), live = [];
         planes.forEach((p, k) => { if (!p.dead && !p.box && bb[k][2] >= 0) live.push([p, bb[k][0] - m2, bb[k][1] - m2, bb[k][2] + m2, bb[k][3] + m2]); });
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const z0 = nearZ(i, c, r); if (!(z0 - Z[i] > 0.6)) continue;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const z0 = nearZ(i, c, r); if (isFinite(z0) && !(z0 - Z[i] > 0.6)) continue;
             let zmin = 1e9; for (const q of live) { if (c < q[1] || r < q[2] || c > q[3] || r > q[4]) continue; const z = zOf(q[0], c, r); if (z < zmin) zmin = z; } if (zmin - Z[i] > 0.6) low[i] = 1; }   // lower than every face nearby would be there
         const q2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (low[i] && (outside(c - 1, r) || outside(c + 1, r) || outside(c, r - 1) || outside(c, r + 1))) { low[i] = 2; q2.push(i); } }
         for (let h2 = 0; h2 < q2.length; h2++) { const i = q2[h2], r = (i / W) | 0, c = i - r * W; [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1].forEach((j) => { if (j >= 0 && low[j] === 1) { low[j] = 2; q2.push(j); } }); }
+        // v96: before cutting, look for real roofs down there (a lower garage, porch or addition, or a deck floor): big, smooth, flat patches
+        { const inL = new Uint8Array(NPX); for (const i of q2) inL[i] = 1;
+          const RC = Math.max(3, Math.round(0.4 / px)), core = new Uint8Array(NPX);
+          for (const i of q2) { const r = (i / W) | 0, c = i - r * W; let all = 1; for (let d = -RC; d <= RC && all; d++) { if (c + d < 0 || c + d >= W || r + d < 0 || r + d >= H || !inL[i + d] || !inL[i + d * W]) all = 0; } core[i] = all; }
+          const seenC = new Uint8Array(NPX), SL = slopes();
+          for (const s1 of q2) { if (!core[s1] || seenC[s1]) continue; const comp = [s1]; seenC[s1] = 1; let gx = SL.GX2[s1], gy = SL.GY2[s1];   // one patch = one slope (a gable garage is two)
+              for (let q = 0; q < comp.length; q++) { const j = comp[q], rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && core[n2] && !seenC[n2] && Math.hypot(SL.GX2[n2] - gx / comp.length, SL.GY2[n2] - gy / comp.length) < 0.1) { seenC[n2] = 1; comp.push(n2); gx += SL.GX2[n2]; gy += SL.GY2[n2]; } }
+              if (comp.length * px * px < 1.5) continue;
+              let pts = []; for (const j of comp) { const rr = (j / W) | 0, cc = j - rr * W; pts.push(X(cc), Y(rr), Z[j]); }
+              let pl = lstsq(pts); if (!pl) continue;
+              for (let it = 0; it < 2; it++) { const keep2 = []; for (let k = 0; k < pts.length; k += 3) if (Math.abs(pts[k + 2] - (pl.a + pl.b * pts[k] + pl.c * pts[k + 1])) < 0.12) keep2.push(pts[k], pts[k + 1], pts[k + 2]); const p2 = lstsq(keep2); if (!p2) break; pl = p2; if (it === 1) pts = keep2.length / pts.length > 0 ? pts : pts; }
+              let nin = 0, e2 = 0; for (let k = 0; k < pts.length; k += 3) { const rz = pts[k + 2] - (pl.a + pl.b * pts[k] + pl.c * pts[k + 1]); if (Math.abs(rz) < 0.12) { nin++; e2 += rz * rz; } }
+              if (nin / (pts.length / 3) < 0.75 || Math.sqrt(e2 / Math.max(1, nin)) > 0.07 || Math.hypot(pl.b, pl.c) > 2) continue;
+              let bx0 = W, by0 = H, bx1 = 0, by1 = 0; for (const j of comp) { const rr = (j / W) | 0, cc = j - rr * W; if (cc < bx0) bx0 = cc; if (cc > bx1) bx1 = cc; if (rr < by0) by0 = rr; if (rr > by1) by1 = rr; }
+              const mg = RC + Math.round(0.5 / px); pl.box = [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg]; pl.low = true; const id = planes.length; planes.push(pl);
+              for (const i of q2) { if (!inL[i]) continue; const r = (i / W) | 0, c = i - r * W; if (c < pl.box[0] || c > pl.box[2] || r < pl.box[1] || r > pl.box[3]) continue; if (Math.abs(Z[i] - zOf(pl, c, r)) < 0.25) { inL[i] = 0; lab[i] = id; } } }
+          for (let k = q2.length - 1; k >= 0; k--) if (!inL[q2[k]]) q2.splice(k, 1); }
         let cut = 0; for (const i of q2) { B[i] = 0; lab[i] = -1; cut++; }
         // put back the roof's own edge: the drop is blurred, so the real edge is where it is half-way down
         const zOut = (c, r) => { let zo = 1e9; for (let dr = -5; dr <= 5; dr++) for (let dc = -5; dc <= 5; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W || B[rr * W + cc]) continue; const z = Z[rr * W + cc]; if (isFinite(z) && z > -500 && z < zo) zo = z; } return zo; };
@@ -38483,10 +38508,8 @@ function measure(L, ins, opt) {
         return cut;
     }
     function nearLab(c, r) { for (let d = 1; d <= 12; d++) for (let k = 0; k < 4; k++) { const cc = c + (k === 0 ? d : k === 1 ? -d : 0), rr = r + (k === 2 ? d : k === 3 ? -d : 0); if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue; const l = lab[rr * W + cc]; if (l >= 0) return l; } return -1; }
-    // (b) faces Google did not list (dormers, small add-ons): patches that fit no face, found from their own slopes
-    function discover() {
-        const bad = new Uint8Array(NPX); let added = 0;
-        // steadier slopes for this: averaged over about 0.7 m (single-pixel slopes are too noisy for small faces)
+    function slopes() {
+        // steadier slopes: averaged over about 0.7 m (single-pixel slopes are too noisy for small faces)
         const RW = Math.max(2, Math.round(0.3 / px)), iw = W + 1, SZ2 = new Float64Array(iw * (H + 1)), SN = new Float64Array(iw * (H + 1));
         for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const i = r * W + c, o = (r + 1) * iw + c + 1, v = B[i] ? 1 : 0; SZ2[o] = (v ? Z[i] : 0) + SZ2[o - iw] + SZ2[o - 1] - SZ2[o - iw - 1]; SN[o] = v + SN[o - iw] + SN[o - 1] - SN[o - iw - 1]; }
         const bs = (A2, x0, y0, x1, y1) => A2[(y1 + 1) * iw + x1 + 1] - A2[y0 * iw + x1 + 1] - A2[(y1 + 1) * iw + x0] + A2[y0 * iw + x0];
@@ -38496,6 +38519,12 @@ function measure(L, ins, opt) {
             const n1 = (2 * RW + 1) * RW, d = (RW + 1) * px;
             GX2[i] = (bs(SZ2, c + 1, r - RW, c + RW, r + RW) - bs(SZ2, c - RW, r - RW, c - 1, r + RW)) / n1 / d;
             GY2[i] = (bs(SZ2, c - RW, r - RW, c + RW, r - 1) - bs(SZ2, c - RW, r + 1, c + RW, r + RW)) / n1 / d; okG[i] = 1; }
+        return { GX2, GY2, okG };
+    }
+    // (b) faces Google did not list (dormers, small add-ons): patches that fit no face, found from their own slopes
+    function discover() {
+        const bad = new Uint8Array(NPX); let added = 0;
+        const { GX2, GY2, okG } = slopes();
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const k = lab[i];
             if (k < 0) { bad[i] = Z[i] > zOf(planes[nearLab(c, r) >= 0 ? nearLab(c, r) : 0], c, r) - 0.6 ? 1 : 0; continue; }
             const p = planes[k]; if (Math.abs(Z[i] - zOf(p, c, r)) > 0.15 || (okG[i] && Math.hypot(GX2[i] - p.b, GY2[i] - p.c) > 0.14)) bad[i] = 1; }
@@ -38528,7 +38557,8 @@ function measure(L, ins, opt) {
     // faces that are really the same plane (Google sometimes splits one): join them
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) {
         const p = planes[i], o = planes[j]; if (p.dead || o.dead) continue;
-        if (Math.hypot(p.b - o.b, p.c - o.c) < 0.06) { const mc = (c0 + c1) / 2, mr = (r0 + r1) / 2; if (Math.abs(zOf(p, mc, mr) - zOf(o, mc, mr)) < 0.25) o.dead = true; }
+        if (p.box && o.box && (p.box[2] < o.box[0] || o.box[2] < p.box[0] || p.box[3] < o.box[1] || o.box[3] < p.box[1])) continue;   // two separate patches (a deck and a porch) stay separate
+        if (Math.hypot(p.b - o.b, p.c - o.c) < 0.06) { const mc = (c0 + c1) / 2, mr = (r0 + r1) / 2; if (Math.abs(zOf(p, mc, mr) - zOf(o, mc, mr)) < 0.25) { o.dead = true; if (p.box && o.box) p.box = [Math.min(p.box[0], o.box[0]), Math.min(p.box[1], o.box[1]), Math.max(p.box[2], o.box[2]), Math.max(p.box[3], o.box[3])]; else p.box = null; } }
     }
     assign(); refit(); assign();
     // tidy the edges between faces (a 5x5 majority vote), then fill the bits that stick up from their neighbours
@@ -38539,6 +38569,19 @@ function measure(L, ins, opt) {
             if (bk !== lab[i] && cnt[bk] >= 14 && Math.abs(Z[i] - zOf(planes[bk], c, r)) < 0.4) nl[i] = bk; }
         lab.set(nl);
     }
+    // v96: a face in two places is a mistake: its smaller loose pieces go to the face around them
+    for (let pass = 0; pass < 2; pass++) { const seenP = new Uint8Array(NPX), pieces = [];
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || seenP[i]) continue; const comp = [i]; seenP[i] = 1;
+            for (let q = 0; q < comp.length; q++) { const j = comp[q], rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && !seenP[n2] && lab[n2] === k) { seenP[n2] = 1; comp.push(n2); } }
+            pieces.push({ k, comp }); }
+        const biggest = {}; pieces.forEach((p) => { if (!biggest[p.k] || p.comp.length > biggest[p.k].comp.length) biggest[p.k] = p; });
+        let moved = 0;
+        pieces.forEach((p) => { if (biggest[p.k] === p) return; const cnt = {};
+            for (const j of p.comp) { const rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && lab[n2] >= 0 && lab[n2] !== p.k) cnt[lab[n2]] = (cnt[lab[n2]] || 0) + 1; }
+            const to = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (to == null) return;
+            if (p.comp.length * px * px > 2.5 && Math.abs(Z[p.comp[0]] - zOf(planes[+to], p.comp[0] % W, (p.comp[0] / W) | 0)) > 0.4) return;   // a big separate piece that really is that plane: leave it
+            for (const j of p.comp) lab[j] = +to; moved++; });
+        if (!moved) break; }
     // things sticking up: count them (chimneys, skylights, vents) before filling
     const bumps = []; { const seen = new Uint8Array(NPX);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== -2 || seen[i]) continue; const reg = [i]; seen[i] = 1;
@@ -38553,7 +38596,7 @@ function measure(L, ins, opt) {
     const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
     const remap = {}; used.forEach((k, n) => { remap[k] = n; });
     for (let i = 0; i < NPX; i++) if (lab[i] >= 0) lab[i] = remap[lab[i]];
-    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g, gp: p.g && p.g.pitchDegrees != null ? 12 * Math.tan(p.g.pitchDegrees * Math.PI / 180) : null, found: !!p.found }; });
+    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g, gp: p.g && p.g.pitchDegrees != null ? 12 * Math.tan(p.g.pitchDegrees * Math.PI / 180) : null, found: !!(p.found || p.low) }; });
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
     faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.e2 = 0; f.zlo = 1e9; f.zhi = -1e9; f.p0 = f.pitch12; });
     const R4 = Math.max(3, Math.round(0.35 / px));
@@ -38601,7 +38644,7 @@ function measure(L, ins, opt) {
         for (let i = 0; i < NPX; i++) if (lab[i] === -4) { const r = (i / W) | 0, c = i - r * W; let k = -1; for (let d = 1; d <= RO + 2 && k < 0; d++) for (const [dc, dr] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < W && rr < H && lab[rr * W + cc] >= 0) { k = lab[rr * W + cc]; break; } } lab[i] = k >= 0 ? k : -1; if (k < 0) B[i] = 0; }
           faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
           faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, found, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -38648,9 +38691,10 @@ function edges(m, off) {
         segs.push(face != null ? { k: kind, s: e.seg, f: face, st: step ? 1 : 0, l3: len } : { k: kind, s: e.seg, l3: len });
         if (e.t === 'p') { const key = e.g + kind, L2 = byPair[key] = byPair[key] || { k: kind, a: e.a, b: e.b, len: 0, pts: [], f3: f3 || 1, tx: e.tx, ty: e.ty }; L2.len += len; L2.pts.push(e.mx * px, -e.my * px); }
     };
-    const vote = {};
+    const vote = {}, stepN = {}, allN = {};
+    rec.forEach((e) => { if (e.t !== 'p') return; allN[e.g] = (allN[e.g] || 0) + 1; if (Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)) > 0.22) stepN[e.g] = (stepN[e.g] || 0) + 1; });
     rec.forEach((e) => { if (e.t !== 'p') return; const fa = faces[e.a], fb = faces[e.b], gx = fa.b - fb.b, gy = fa.c - fb.c; if (Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)) > 0.22) return; vote[e.g] = (vote[e.g] || 0) + Math.sign(gx * e.intoLo[0] + gy * e.intoLo[1]); });
-    const outerKind = (f, nx, ny) => { if (f.slope <= 0.02) return 'eave'; const u = down(f), d = nx * u[0] + ny * u[1]; return d > 0.5 ? 'eave' : 'rake'; };
+    const outerKind = (f, nx, ny) => { if (f.slope <= 0.1) return 'eave'; /* flat and low-slope roofs: the whole outside edge is drip edge */ const u = down(f), d = nx * u[0] + ny * u[1]; return d > 0.5 ? 'eave' : 'rake'; };
     rec.forEach((e) => {
         if (e.t === 'o') {
             const f = faces[e.k]; let nx = e.ty, ny = -e.tx; if (nx * e.out[0] + ny * e.out[1] < 0) { nx = -nx; ny = -ny; }   // outward
@@ -38847,6 +38891,7 @@ function sheet() {
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div></div>
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
+          <div class="rm-order" id="rm-order"></div>
           <div class="rm-card rm-pitch" id="rm-pitch"></div>
           <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
           <div class="rm-card"><div class="rm-ct">Edges</div><div id="rm-edges"></div></div>
@@ -38941,14 +38986,14 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
         res = r; M = m; off = {}; baseCache = {}; curKey = seedPix ? null : (cacheKey || curKey);
         m.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; });        // sundecks, patios and bumpy bits start left out
-        if (r.pitchSet && !seedPix) RS.adjustPitch(m, r.pitchSet);
+        if (r.pitchSet != null && !seedPix) RS.adjustPitch(m, r.pitchSet);
         const Tq = RS.totals(m, off), nOut = m.faces.filter((f) => f.notRoof).length;
-        step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' small face' + (m.dbg.found === 1 ? '' : 's') + ' (dormer) found' : ''));
+        step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' extra face' + (m.dbg.found === 1 ? '' : 's') + ' found (dormers, lower roofs)' : ''));
         step(3, 'run', 'Following every edge between faces…');
         await wait(fromPhone ? 260 : 140);
         recalc();
         const F = E.ft, parts = [['eaves', 'eaves'], ['rakes', 'rakes'], ['ridge', 'ridges'], ['hips', 'hips'], ['valleys', 'valleys'], ['walls', 'walls']].filter((x) => F[x[0]] > 0.4).map((x) => Math.round(F[x[0]]) + ' ft ' + x[1]);
-        step(3, 'done', parts.join(' · '));
+        { const T3 = RS.totals(M, off), w3 = RS.suggestWaste(M, off, E); step(3, 'done', parts.join(' · ') + ' · <b>' + n1(T3.squares * (1 + w3 / 100)) + ' squares to order with ' + w3 + '% waste</b>'); }
         await wait(450);
         scanOn(false);
         $('rm-res').hidden = false; msg('');
@@ -38961,7 +39006,7 @@ async function show(r, fromPhone, seedPix, cacheKey) {
     } catch (e) { scanOn(false); msg('Could not read Google’s roof files: ' + h(e && e.message || e), 'bad'); }
 }
 function countUp() {
-    const els = Array.from(document.querySelectorAll('#rm-big b[data-to]')), t0 = performance.now(), D = 900;
+    const els = Array.from(document.querySelectorAll('#rm-big b[data-to], #rm-order b[data-to]')), t0 = performance.now(), D = 900;
     const f = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
         els.forEach((b) => { const v = +b.getAttribute('data-to') * e; b.textContent = (b.getAttribute('data-d') ? n1(v) : n0(v)) + (b.getAttribute('data-s') || ''); });
         if (p < 1) requestAnimationFrame(f); };
@@ -38969,8 +39014,8 @@ function countUp() {
 }
 function pTxt(f) { const p = f.pitch12, r = Math.round(p); return r + '/12' + (!f.adj && Math.abs(p - r) > 0.25 ? ' <em class="rm-dec">(' + p.toFixed(1) + ')</em>' : '') + (f.gp != null && !f.adj && Math.abs(f.gp - p) > 0.6 ? ' <em class="rm-dec">Google ' + f.gp.toFixed(1) + '</em>' : ''); }
 async function setPitch(d) {
-    const RS = S(), T = RS.totals(M, off), cur = M.pitchSet || T.pitch;
-    const nv = d === 0 ? null : Math.max(1, Math.min(18, cur + d));
+    const RS = S(), T = RS.totals(M, off), cur = M.pitchSet != null ? M.pitchSet : T.pitch;
+    const nv = d === 0 ? null : Math.max(0, Math.min(18, cur + d));
     RS.adjustPitch(M, nv); revT = 1; baseCache = {}; recalc(); draw();
     const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];   // the house is saved under its address and the spot
     for (const kk of keys) { try { const r = await cacheGet(kk); if (r && r.res) { r.res.pitchSet = nv; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
@@ -38988,12 +39033,14 @@ function recalc() {
     const RS = S(); E = RS.edges(M, off);
     const T = RS.totals(M, off), waste = RS.suggestWaste(M, off, E), F = E.ft;
     $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>waste suggested</span></div>`;
+    const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
+    $('rm-order').innerHTML = `<span><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b></span><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em>`;
     countUp();
-    const WHY = { deck: 'Looks like a sundeck or patio (flat, below the eaves)', rough: 'Bumpy: railings, furniture or a tree?', flat: 'Flat area: a deck or flat roof?' };
-    $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}${f.notRoof ? ' flag' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${pTxt(f)} · faces ${RS.facing(f.az)}${f.found ? ' · dormer / small face' : ''}${f.pitch12 < 2 && !f.notRoof ? ' · low slope' : ''}</small>${f.notRoof ? `<small class="rm-why">${WHY[f.notRoof]}</small>` : ''}</span><em>${off[k] ? (f.notRoof ? 'Left out · tap to add' : 'Left out') : 'Included'}</em></button>`).join('');
+    const WHY = { deck: 'Flat, below the roof: a sundeck, or a flat roof? Tap to count it as roof', rough: 'Bumpy: railings, furniture or a tree? Tap to count it as roof', flat: 'Flat area: a sundeck, or a flat roof? Tap to count it as roof' };
+    $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}${f.notRoof ? ' flag' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${pTxt(f)} · faces ${RS.facing(f.az)}${f.found && !f.notRoof ? (f.area * RS.M2SQFT < 80 ? ' · dormer / small face' : ' · found by IncAtor (Google did not list it)') : ''}${f.pitch12 < 2 && !f.notRoof ? ' · flat / low slope: membrane, not shingles' : ''}</small>${f.notRoof ? `<small class="rm-why">${WHY[f.notRoof]}</small>` : ''}</span><em>${off[k] ? (f.notRoof ? 'Left out · tap to add' : 'Left out') : 'Included'}</em></button>`).join('');
     const mp = M.faces.reduce((a, f, k) => (off[k] ? a : a.concat([[f.area, f.p0]])), []), mw = mp.reduce((t, x) => t + x[0], 0), meas = mw ? mp.reduce((t, x) => t + x[0] * x[1], 0) / mw : 0;
-    $('rm-pitch').innerHTML = `<div class="rm-pr"><span><b>Pitch</b><small>${M.pitchSet ? 'Set by you · measured ' + meas.toFixed(1) + '/12' : 'Measured ' + meas.toFixed(1) + '/12 from Google’s heights'}</small></span><button type="button" data-rm="p-" aria-label="Lower pitch">−</button><b class="rm-pv">${T.pitch}/12</b><button type="button" data-rm="p+" aria-label="Higher pitch">+</button></div>` +
-        (M.pitchSet ? '<button type="button" class="rm-plink" data-rm="p0">Back to measured pitch</button>' : '<p>Know the real pitch from site? Set it here: area and lengths update for every face at that pitch.</p>');
+    $('rm-pitch').innerHTML = `<div class="rm-pr"><span><b>Pitch</b><small>${M.pitchSet != null ? 'Set by you · measured ' + meas.toFixed(1) + '/12' : 'Measured ' + meas.toFixed(1) + '/12 from Google’s heights'}</small></span><button type="button" data-rm="p-" aria-label="Lower pitch">−</button><b class="rm-pv">${T.pitch}/12</b><button type="button" data-rm="p+" aria-label="Higher pitch">+</button></div>` +
+        (M.pitchSet != null ? '<button type="button" class="rm-plink" data-rm="p0">Back to measured pitch</button>' : '<p>Know the real pitch from site? Set it here: area and lengths update for every face at that pitch.</p>');
     const rows = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
     $('rm-edges').innerHTML = rows.map((r) => `<div class="rm-er"><i style="background:${KIND[r[2]][1]}"></i><span>${r[1]}</span><b>${F[r[0]] > 0.4 ? ftTxt(F[r[0]]) : '—'}</b></div>`).join('');
     const ga = res.insights && res.insights.wholeRoofStats && res.insights.wholeRoofStats.areaMeters2, mine = T.areaM2;
@@ -39215,13 +39262,26 @@ async function useIt(add) {
     const secs = []; let n = 0;
     M.faces.forEach((f, k) => { if (off[k]) return; n++; secs.push({ id: 's' + Date.now().toString(36) + k, name: 'Face ' + (k + 1) + ' (faces ' + RS.facing(f.az) + ')', shape: 'area', a: String(Math.round(f.area * RS.M2SQFT)), b: '', c: '', pitch: Math.max(0, Math.round(f.pitch12)), meas: 'slope', n: 1 }); });
     const map = { eaves: F.eaves, rakes: F.rakes, ridge: F.ridge, hips: F.hips, valleys: F.valleys, walls: F.walls };
-    if (add) { job.sections = (job.sections || []).concat(secs); Object.keys(map).forEach((k) => { const was = IncRoof.len(job.lines[k]); const v = was + map[k]; job.lines[k] = v > 0.4 ? ftin(v) : (job.lines[k] || ''); }); }
-    else { job.sections = secs; job.lines = {}; Object.keys(map).forEach((k) => { if (map[k] > 0.4) job.lines[k] = ftin(map[k]); }); job.waste = String(waste); }
+    // v96: each measured house is remembered in the project, so adding the same house again replaces it instead of stacking its edges twice
+    const hk = (res.lat != null ? res.lat.toFixed(5) + ',' + res.lng.toFixed(5) : '') + '|' + (res.address || '') + (curKey ? '' : '|tap');
+    let replaced = false;
+    if (add) {
+        job.satAdds = job.satAdds || {};
+        const prev = job.satAdds[hk];
+        if (prev) {                                                     // take the earlier copy of this house out first
+            replaced = true;
+            job.sections = (job.sections || []).filter((x) => prev.ids.indexOf(x.id) < 0);
+            Object.keys(prev.lines || {}).forEach((k) => { const v = IncRoof.len(job.lines[k]) - prev.lines[k]; job.lines[k] = v > 0.4 ? ftin(v) : ''; });
+        }
+        job.sections = (job.sections || []).concat(secs); Object.keys(map).forEach((k) => { const was = IncRoof.len(job.lines[k]); const v = was + map[k]; job.lines[k] = v > 0.4 ? ftin(v) : (job.lines[k] || ''); });
+        job.satAdds[hk] = { ids: secs.map((x) => x.id), lines: map };
+    }
+    else { job.sections = secs; job.lines = {}; Object.keys(map).forEach((k) => { if (map[k] > 0.4) job.lines[k] = ftin(map[k]); }); job.waste = String(waste); job.satAdds = { [hk]: { ids: secs.map((x) => x.id), lines: map } }; }
     if (!job.address && res.address) job.address = res.address;
     job.sat = { at: new Date().toISOString(), address: res.address || '', lat: res.lat, lng: res.lng, quality: res.quality, squares: Math.round(T.squares * 10) / 10, faces: n };
     if (IncRoof.save) IncRoof.save(); IncRoof.paint();
     close();
-    toast((add ? 'Added ' : 'Measured: ') + n1(T.squares) + ' squares, ' + n + ' face' + (n === 1 ? '' : 's') + (add ? '' : ', waste ' + waste + '%'), 'success');
+    toast((add ? (replaced ? 'Updated this house: ' : 'Added ') : 'Measured: ') + n1(T.squares) + ' squares, ' + n + ' face' + (n === 1 ? '' : 's') + (add ? '' : ', waste ' + waste + '%'), 'success');
     setTimeout(() => { const c = $('rf-est') || $('rf-secs'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
 }
 
@@ -39327,13 +39387,19 @@ css.textContent = [
 '.rm-pitch .rm-pr button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; } .rm-pv { min-width: 54px; text-align: center; font-size: 1.15rem; }',
 '.rm-pitch p { margin: 8px 0 0; font-size: .76rem; opacity: .65; } .rm-plink { margin-top: 8px; padding: 0; border: 0; background: none; color: #0ea5e9; font-weight: 600; font-size: .82rem; cursor: pointer; text-align: left; }',
 '.rm-face .rm-why { color: #f59e0b; opacity: 1 !important; } .rm-face.flag i { box-shadow: 0 0 0 2px #f59e0b; } .rm-dec { font-style: normal; opacity: .75; }',
+'.rm-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 12px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(14,165,233,.22), rgba(99,102,241,.2)); border: 1px solid rgba(56,189,248,.45); }',
+'.rm-order span { display: grid; } .rm-order small { font-size: .78rem; font-weight: 700; letter-spacing: .02em; opacity: .85; } .rm-order b { font-size: 2rem; font-weight: 800; line-height: 1.1; } .rm-order em { font-style: normal; text-align: right; font-size: .8rem; opacity: .85; line-height: 1.4; }',
+'.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
+'.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
+'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
 '@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }'
 ].join('\n');
 document.head.appendChild(css);
 const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
 window.addEventListener('resize', () => { if ($('rm-sheet') && $('rm-sheet').classList.contains('on') && M) draw(); });
-window.IncRoofMeasure = { open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt };
+window.IncRoofMeasure = { open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, key: () => (res ? curKey : '') || '',
+    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
 })();
 </script>
 
