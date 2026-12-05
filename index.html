@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v90)';
+var VERSION = '2026.12.05 (v91)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35931,11 +35931,13 @@ window.IncVersion = VERSION;
     function avgOf(list) { var n = list.length, a = [0, 0, 0, 0]; list.forEach(function (c) { a[0] += c[0] / n; a[1] += c[1] / n; a[2] += c[2] / n; a[3] += c[3] / n; }); return a; }
     // v87: the colour really at the back of the page: your wallpaper photo, the background scene, or the page's own colours
     var baseC = null, baseT = 0;
+    // v91: only when the background scene is really on screen (Sleek and Regular hide it; your photo covers it)
+    function skyShown() { var k = document.getElementById('inc-sky'); if (!k) return false; var cs = getComputedStyle(k); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.2; }
     function base() {
         if (baseC && Date.now() - baseT < 1500) return baseC;
         var out = null, r = document.documentElement;
         try { if (window.IncWall && IncWall.tone) out = IncWall.tone(); } catch (e) { out = null; }
-        if (!out && r.classList.contains('inc-sky-on') && !r.classList.contains('lm-sky')) out = hexC(r.style.getPropertyValue('--sky-base')) || parse(getComputedStyle(r).getPropertyValue('--sky-base'));
+        if (!out && r.classList.contains('inc-sky-on') && !r.classList.contains('lm-sky') && skyShown()) out = hexC(r.style.getPropertyValue('--sky-base')) || parse(getComputedStyle(r).getPropertyValue('--sky-base'));
         if (!out) {
             var cs = getComputedStyle(document.body), b = parse(cs.backgroundColor), bi = cs.backgroundImage;
             var hb = parse(getComputedStyle(r).backgroundColor), under = b && b[3] > 0.9 ? b : hb && hb[3] > 0.9 ? hb : (r.classList.contains('lm') ? [244, 241, 255, 1] : [16, 12, 32, 1]);
@@ -38218,7 +38220,12 @@ TL + '.bub-glass .bubble.jb { box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 
 /* v88: bubbles stand out on a photo */
 'html.inc-wall-on .floating-bubbles .bubble.jb { opacity: calc(var(--bo, .4) * 1.9) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -8px 16px rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.28) !important; }',
 'html.inc-wall-on[data-theme="sleek"] .floating-bubbles .bubble.jb:not(.x) { background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.45) 45%, rgba(255,255,255,.18) 75%) !important; }',
-'html.inc-wall-on .cbub { opacity: .85 !important; }'
+'html.inc-wall-on .cbub { opacity: .85 !important; }',
+/* v91: Dark mode on your photo (colour themes): cards get a dark tint under their glass, so white text never sits on a bright part of the photo */
+CARDS.concat(['.summary-ledger', '.chart-container', '.ins-card', '.wo-card', '.qt-card', '.pj-card', '.gf-box', '.rc-hero', '.rc-scan', '.live-calc-display', '.ern-card', '.ern-sum', '.ap-sub']).map(function (c) { return 'html.inc-wall-on:not(.lm):not([data-theme="sleek"]):not([data-theme="regular"]) body ' + c; }).join(', ') + ' { background-color: rgba(12,10,24,.55) !important; -webkit-backdrop-filter: blur(18px) saturate(1.3) !important; backdrop-filter: blur(18px) saturate(1.3) !important; }',
+/* v91: Neon: its buttons are bright cyan, so their writing is dark (white on cyan could hardly be read) */
+'html[data-theme="neon"][data-theme] body .mh-cta, html[data-theme="neon"][data-theme] body .mh-cta *, html[data-theme="neon"][data-theme] body .bz-tab.on, html[data-theme="neon"][data-theme] body .bz-tab.on *, html[data-theme="neon"][data-theme] body .rc-mode.on, html[data-theme="neon"][data-theme] body .rc-mode.on * { color: #04141c !important; -webkit-text-fill-color: #04141c !important; text-shadow: none !important; }',
+'html[data-theme="neon"][data-theme] body .mh-cta i, html[data-theme="neon"][data-theme] body .bz-tab.on i, html[data-theme="neon"][data-theme] body .rc-mode.on i { background-color: #04141c !important; }'
 ].join('\n');
 document.head.appendChild(css);
 
@@ -38350,7 +38357,7 @@ function paintSet() {
     var del = document.getElementById('wl-del'); if (del) del.style.display = hasIt ? '' : 'none';
     var pk = document.getElementById('wl-pick'); if (pk) pk.innerHTML = '<i class="fas fa-image mr-2"></i> ' + (hasIt ? 'Change photo' : 'Choose a photo');
     var tg = document.getElementById('wl-on'); if (tg) { tg.classList.toggle('active', wantOn() && hasIt); tg.setAttribute('aria-checked', String(wantOn() && hasIt)); }
-    Array.prototype.forEach.call(box.querySelectorAll('.wl-dep'), function (r) { r.classList.toggle('v87-off', !(wantOn() && hasIt)); });
+    Array.prototype.forEach.call(box.querySelectorAll('.wl-dep'), function (r) { r.style.display = wantOn() && hasIt ? '' : 'none'; });   // v91: Blur and Fade only show while your photo is on
     [['blur', blur()], ['dim', dim()]].forEach(function (p) { var r = document.getElementById('wl-' + p[0]), o = document.getElementById('wl-' + p[0] + '-val'); if (r && document.activeElement !== r) r.value = p[1]; if (o) o.textContent = p[1] + o.getAttribute('data-suf'); });
     var st = document.getElementById('wl-status'); if (st && hasIt) st.textContent = '';
     try { if (window.IncApMenu) IncApMenu.refresh(); } catch (e) { /* ignore */ }
@@ -38427,7 +38434,8 @@ function glInit() {
 function rgbVar(n) { var v = getComputedStyle(R).getPropertyValue(n).trim().split(/[\s,]+/).map(Number); return v.length >= 3 && !v.some(isNaN) ? [v[0], v[1], v[2]] : [200, 200, 210]; }
 function pageColours() {                                                  // what the page behind the bubbles looks like, roughly
     var t = tone(); if (t) return { a: t, b: t };
-    if (R.classList.contains('inc-sky-on') && !R.classList.contains('lm-sky')) { var m = /#([0-9a-f]{6})/i.exec(R.style.getPropertyValue('--sky-base')); if (m) { var h = m[1], c = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; return { a: c, b: c }; } }
+    var skEl = document.getElementById('inc-sky');
+    if (R.classList.contains('inc-sky-on') && !R.classList.contains('lm-sky') && skEl && getComputedStyle(skEl).display !== 'none') { var m = /#([0-9a-f]{6})/i.exec(R.style.getPropertyValue('--sky-base')); if (m) { var h = m[1], c = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; return { a: c, b: c }; } }
     var cs = getComputedStyle(document.body), st = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/g), bc = (cs.backgroundColor.match(/[\d.]+/g) || [20, 20, 30]).map(Number);
     if (st) st = st.filter(function (x) { var v = x.match(/[\d.]+/g); return v.length < 4 || +v[3] > 0.6; });
     if (st && st.length >= 2) { var p = function (s) { return s.match(/[\d.]+/g).slice(0, 3).map(Number); }; return { a: p(st[0]), b: p(st[st.length - 1]) }; }
