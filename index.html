@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v87)';
+var VERSION = '2026.12.05 (v88)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35947,8 +35947,11 @@ window.IncVersion = VERSION;
         }
         baseC = out; baseT = Date.now(); return out;
     }
+    var cover = 1;                                                          // v87: how much the cards in front hide the page background (1 = fully)
     function bgOf(el) {                                                    // the colour really behind this element
-        var stack = [], e = el, B = base();
+        var stack = [], e = el, B = null;
+        if (wallOn() && window.IncWall && IncWall.toneAt) { try { B = IncWall.toneAt(el.getBoundingClientRect()); } catch (x) { B = null; } }   // v88: the part of your photo right under it
+        if (!B) B = base();
         while (e && e !== document.body && e !== document.documentElement) {
             var cs = getComputedStyle(e), bi = cs.backgroundImage;
             if (/text/.test((cs.webkitBackgroundClip || '') + (cs.backgroundClip || ''))) { e = e.parentElement; continue; }   // v87: a colour gradient that fills the letters is not behind them
@@ -35960,7 +35963,12 @@ window.IncVersion = VERSION;
             var c = parse(cs.backgroundColor); if (c && c[3] > 0) { stack.push(c); if (c[3] >= 0.95) break; }
             e = e.parentElement;
         }
-        var col = B; for (var i = stack.length - 1; i >= 0; i--) col = blend(stack[i], col); return col;
+        var col = B, see = 1; for (var i = stack.length - 1; i >= 0; i--) { col = blend(stack[i], col); see *= 1 - stack[i][3]; } cover = 1 - see; return col;
+    }
+    // v88: text standing straight on your photo gets a soft glow in the opposite colour, so busy parts of the photo never hide it
+    function halo(el, c) {
+        var want = wallOn() && cover < 0.6 ? (lum(c) < 0.25 ? 'd' : 'l') : '';
+        if ((el.getAttribute('data-cg-halo') || '') !== want) { if (want) el.setAttribute('data-cg-halo', want); else el.removeAttribute('data-cg-halo'); }
     }
     function pick(fg, bg, need) {
         var dark = ratio([17, 17, 17, 1], bg) >= ratio([255, 255, 255, 1], bg), h = hsl(fg), out = [], hb = hsl(bg); if (hb[1] > 0.45 && hb[2] > 0.2 && hb[2] < 0.8) h = [hb[0], Math.max(hb[1], 0.6), h[2]];   // on a coloured button: a deep shade of the button's own colour   // v87: dark text where dark reads better, light where light does
@@ -35972,11 +35980,12 @@ window.IncVersion = VERSION;
     function recheck(el) {                                                // something changed (a tab turned on, a hover): still right?
         var o = parse(el.getAttribute('data-cg-fg')), bg = bgOf(el.tagName === 'I' ? el.parentElement : el); if (!o || !bg) return;
         var cs = getComputedStyle(el), need = el.tagName === 'I' ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6);
-        if (ratio(blend(o, bg), bg) >= need) { var st = el.getAttribute(ORIG); if (st) el.setAttribute('style', st); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); return; }
-        var now = parse(cs.color); if (now && ratio(now, bg) >= need) return;
+        need += wallOn() ? 1.2 : 0;
+        if (ratio(blend(o, bg), bg) >= need) { halo(el, blend(o, bg)); var st = el.getAttribute(ORIG); if (st) el.setAttribute('style', st); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); return; }
+        var now = parse(cs.color); if (now && ratio(now, bg) >= need) { halo(el, now); return; }
         var hb2 = hsl(bg); if (el.tagName !== 'I' && now && hsl(now)[2] > 0.9 && hb2[1] > 0.45 && hb2[2] > 0.25 && hb2[2] < 0.72 && ratio(now, bg) >= 2.2) return;   // white on a coloured button
         var nc = pick(o, bg, need + 0.6);
-        el.style.setProperty('color', css(nc), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc), 'important');
+        el.style.setProperty('color', css(nc), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc), 'important'); halo(el, nc);
     }
     function check(el) {
         if (el.hasAttribute(MARK)) {
@@ -35998,8 +36007,8 @@ window.IncVersion = VERSION;
             fg = parse(fgS); if (!fg || fg[3] < 0.2) return;
         }
         var bg = bgOf(icon ? el.parentElement : el); if (!bg) return;
-        var f = blend(fg, bg), rt = ratio(f, bg), need = (icon ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6)) + (wallOn() ? 0.6 : 0);
-        if (rt >= need) return;
+        var f = blend(fg, bg), rt = ratio(f, bg), need = (icon ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6)) + (wallOn() ? 1.2 : 0);
+        if (rt >= need) { halo(el, f); return; }
         // v87: bold text on a strongly coloured button keeps white letters (as buttons are meant to look)
         var W = [255, 255, 255, 1], hb = hsl(bg);
         if (!icon && hb[1] > 0.45 && hb[2] > 0.25 && hb[2] < 0.72 && +cs.fontWeight >= 600 && ratio(W, bg) >= 2.2) { if (hsl(f)[2] > 0.9) return; var nc0 = W; el.setAttribute(ORIG, el.getAttribute('style') || ''); el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')')); el.setAttribute(MARK, '1'); el.style.setProperty('color', css(nc0), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc0), 'important'); return; }
@@ -36009,6 +36018,7 @@ window.IncVersion = VERSION;
         el.setAttribute(MARK, '1');
         el.style.setProperty('color', css(nc), 'important');
         el.style.setProperty('-webkit-text-fill-color', css(nc), 'important');
+        halo(el, nc);
     }
     function scan() {
         T = 0; if (!ON || busy) return; busy = true;
@@ -36023,6 +36033,7 @@ window.IncVersion = VERSION;
     }
     function later(ms) { if (!ON || T) return; T = setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(scan, { timeout: 500 }); else scan(); }, ms || 250); }   // animated themes are never idle: do it within half a second anyway
     function undo() {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-cg-halo]'), function (el) { el.removeAttribute('data-cg-halo'); });
         Array.prototype.forEach.call(document.querySelectorAll('[' + MARK + ']'), function (el) { var o = el.getAttribute(ORIG); if (o) el.setAttribute('style', o); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); });
     }
     function apply() {
@@ -36038,7 +36049,7 @@ window.IncVersion = VERSION;
     function boot() {
         mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-pg', 'hidden', 'aria-expanded'] });
         new MutationObserver(function () { apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-        window.addEventListener('incmode', apply); window.addEventListener('incglow', apply); window.addEventListener('incwall', function () { baseC = null; apply(true); });
+        window.addEventListener('incmode', apply); window.addEventListener('incglow', apply); window.addEventListener('incwall', function () { baseC = null; apply(true); }); window.addEventListener('scroll', function () { if (ON && wallOn()) later(260); }, { passive: true, capture: true }); window.addEventListener('resize', function () { if (ON && wallOn()) later(300); });
         apply();
     }
     // html class changes all the time (e.g. while scrolling) - only react when the light class or the theme really changed
@@ -38139,7 +38150,19 @@ TL + '.bub-glass .bubble.jb { box-shadow: inset 0 1px 1px rgba(255,255,255,.9), 
 '.v87-pv { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: rgba(127,127,127,.15) center / cover no-repeat; border: 1px solid rgba(127,127,127,.25); display: flex; align-items: center; justify-content: center; font-size: .85rem; opacity: .95; margin-bottom: 12px; overflow: hidden; position: relative; }',
 '.v87-pv span { padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; }',
 '.v87-btns { display: flex; gap: 8px; flex-wrap: wrap; }',
-'.v87-off { opacity: .45; pointer-events: none; }'
+'.v87-off { opacity: .45; pointer-events: none; }',
+/* v88: text standing straight on your photo: a soft glow in the opposite colour */
+'html.inc-wall-on body [data-cg-halo="d"]:not(#v88a):not(#v88b) { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 6px rgba(255,255,255,.85), 0 0 14px rgba(255,255,255,.7) !important; }',
+'html.inc-wall-on body [data-cg-halo="l"]:not(#v88a):not(#v88b) { text-shadow: 0 0 1px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.6) !important; }',
+'html.inc-wall-on body i[data-cg-halo="d"]:not(#v88a):not(#v88b) { filter: drop-shadow(0 0 3px rgba(255,255,255,.9)) !important; } html.inc-wall-on body i[data-cg-halo="l"]:not(#v88a):not(#v88b) { filter: drop-shadow(0 0 3px rgba(0,0,0,.85)) !important; }',
+/* v88: Sleek on your photo: the page sits on a frosted sheet and the Home tiles are frosted, so every word reads clearly */
+'html[data-theme="sleek"][data-theme].inc-wall-on body .page:not(#home-page) .stunning-form-container, html[data-theme="sleek"][data-theme].inc-wall-on body #home-page .mh-tile, html[data-theme="sleek"][data-theme].inc-wall-on body #home-page .home-card { background: rgba(14,14,16,.58) !important; -webkit-backdrop-filter: blur(24px) saturate(1.5) !important; backdrop-filter: blur(24px) saturate(1.5) !important; border: 1px solid rgba(255,255,255,.12) !important; }',
+'html.lm[data-theme="sleek"][data-theme].inc-wall-on body .page:not(#home-page) .stunning-form-container, html.lm[data-theme="sleek"][data-theme].inc-wall-on body #home-page .mh-tile, html.lm[data-theme="sleek"][data-theme].inc-wall-on body #home-page .home-card { background: rgba(250,250,249,.7) !important; border-color: rgba(255,255,255,.65) !important; }',
+'html[data-theme="sleek"][data-theme].inc-wall-on body .page:not(#home-page) .stunning-form-container { border-radius: 22px !important; padding: 14px 14px 18px !important; }',
+/* v88: bubbles stand out on a photo */
+'html.inc-wall-on .floating-bubbles .bubble.jb { opacity: calc(var(--bo, .4) * 1.9) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55), inset 0 -8px 16px rgba(0,0,0,.18), 0 6px 18px rgba(0,0,0,.28) !important; }',
+'html.inc-wall-on[data-theme="sleek"] .floating-bubbles .bubble.jb:not(.x) { background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.95), rgba(255,255,255,.45) 45%, rgba(255,255,255,.18) 75%) !important; }',
+'html.inc-wall-on .cbub { opacity: .85 !important; }'
 ].join('\n');
 document.head.appendChild(css);
 
@@ -38179,13 +38202,35 @@ function tone() {
     var d = dim() / 100, o = R.classList.contains('lm') ? 255 : 0;
     return [c[0] * (1 - d) + o * d, c[1] * (1 - d) + o * d, c[2] * (1 - d) + o * d, 1];
 }
+// v88: a small copy of the photo (with its fade), to know how light or dark each part of the screen is
+var smp = null;
+function buildSample() {
+    smp = null; if (!img || !img.complete || !img.naturalWidth) return;
+    try {
+        var W = 48, H = Math.max(8, Math.round(48 * (innerHeight || 800) / (innerWidth || 400))), c = document.createElement('canvas'); c.width = W; c.height = H;
+        var x = c.getContext('2d'), sc = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * sc, ih = img.naturalHeight * sc;
+        x.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+        smp = { w: W, h: H, d: x.getImageData(0, 0, W, H).data, vw: innerWidth, vh: innerHeight };
+    } catch (e) { smp = null; }
+}
+function toneAt(r) {
+    if (!R.classList.contains('inc-wall-on')) return null;
+    if (!smp || smp.vw !== innerWidth || smp.vh !== innerHeight) buildSample();
+    if (!smp || !r) return tone();
+    var x0 = clamp(Math.floor(r.left / smp.vw * smp.w), 0, smp.w - 1), x1 = clamp(Math.ceil(r.right / smp.vw * smp.w), x0 + 1, smp.w),
+        y0 = clamp(Math.floor(r.top / smp.vh * smp.h), 0, smp.h - 1), y1 = clamp(Math.ceil(r.bottom / smp.vh * smp.h), y0 + 1, smp.h);
+    var t = [0, 0, 0], n = 0;
+    for (var y = y0; y < y1; y++) for (var xx = x0; xx < x1; xx++) { var k = (y * smp.w + xx) * 4; t[0] += smp.d[k]; t[1] += smp.d[k + 1]; t[2] += smp.d[k + 2]; n++; }
+    var d = dim() / 100, o = R.classList.contains('lm') ? 255 : 0;
+    return [t[0] / n * (1 - d) + o * d, t[1] / n * (1 - d) + o * d, t[2] / n * (1 - d) + o * d, 1];
+}
 function load() {
     if (!S('wallHas', false)) { paintWall(); return; }
     paintWall();                                                        // the tiny saved preview first, so it shows at once
     dbGet().then(function (rec) {
         if (!rec || !rec.buf) { save('wallHas', false); url = ''; paintWall(); return; }
         url = URL.createObjectURL(new Blob([rec.buf], { type: rec.type || 'image/jpeg' }));
-        img = new Image(); img.onload = function () { G.backDirty = true; }; img.src = url;
+        img = new Image(); img.onload = function () { G.backDirty = true; buildSample(); fire('incwall'); }; img.src = url;
         paintWall();
     }).catch(function () { paintWall(); });
 }
@@ -38216,7 +38261,7 @@ function take(f) {
                         save('wallTone', [Math.round(r / n), Math.round(g / n), Math.round(b / n)]); save('wallHas', true); save('wallOn', true);
                         try { localStorage.setItem('inc.wallThumb', small); } catch (e) { /* ignore */ }
                         if (url) URL.revokeObjectURL(url);
-                        url = URL.createObjectURL(blob); img = new Image(); img.onload = function () { G.backDirty = true; }; img.src = url;
+                        url = URL.createObjectURL(blob); img = new Image(); img.onload = function () { G.backDirty = true; buildSample(); fire('incwall'); }; img.src = url;
                         paintWall(); toast('Your wallpaper is on', 'success');
                     }).catch(fail);
                 };
@@ -38288,9 +38333,9 @@ function mirrorPref() { return S('bubblesMirror', true) !== false; }
 function glOK() { return glInit(); }
 var VS = 'attribute vec2 aP; uniform vec2 uRes; uniform vec2 uC; uniform float uR; uniform vec2 uSc; uniform float uAng; varying vec2 vL; varying vec2 vB; varying vec2 vK;' +
     'void main(){ float c=cos(uAng), s=sin(uAng); vec2 q=vec2(c*aP.x+s*aP.y,-s*aP.x+c*aP.y); q*=uSc; q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);' +
-    ' vec2 px=uC+q*uR*1.03; vL=aP*1.03; vB=uC/uRes; vK=vec2(uR)/uRes; gl_Position=vec4(px.x/uRes.x*2.0-1.0,1.0-px.y/uRes.y*2.0,0.0,1.0); }';
-var FS = 'precision mediump float; uniform sampler2D uBack; uniform sampler2D uEnv; varying vec2 vB; varying vec2 vK; uniform vec3 uTint; uniform float uA; uniform float uLight; uniform float uPh; uniform float uEdge; uniform float uFilm; varying vec2 vL;' +
-    'void main(){ float r2=dot(vL,vL); if(r2>1.0) discard; float r=sqrt(r2); float z=sqrt(max(0.0,1.0-r2)); vec2 dir=r>0.0001?vL/r:vec2(0.0);' +
+    ' vec2 px=uC+q*uR*1.22; vL=aP*1.22; vB=uC/uRes; vK=vec2(uR)/uRes; gl_Position=vec4(px.x/uRes.x*2.0-1.0,1.0-px.y/uRes.y*2.0,0.0,1.0); }';
+var FS = 'precision mediump float; uniform sampler2D uBack; uniform sampler2D uEnv; varying vec2 vB; varying vec2 vK; uniform vec3 uTint; uniform float uA; uniform float uLight; uniform float uPh; uniform float uEdge; uniform float uFilm; uniform float uShadow; uniform float uPop; varying vec2 vL;' +
+    'void main(){ float r2=dot(vL,vL); if(r2>1.0){ float sd=length(vL-vec2(0.0,0.07)); float sa=uShadow*(1.0-smoothstep(0.96,1.2,sd)); if(sa<0.004) discard; gl_FragColor=vec4(0.0,0.0,0.0,sa); return; } float r=sqrt(r2); float z=sqrt(max(0.0,1.0-r2)); vec2 dir=r>0.0001?vL/r:vec2(0.0);' +
     // refraction through a glass ball: the view behind is upside down and squeezed towards the edge (a little colour split at the rim)
     ' float bend=asin(min(r,0.9999))/1.5708; vec2 b0=vB; vec2 k=vK; vec3 rf;' +
     ' rf.r=texture2D(uBack,clamp(b0-dir*bend*1.50*k,0.0,1.0)).r; rf.g=texture2D(uBack,clamp(b0-dir*bend*1.58*k,0.0,1.0)).g; rf.b=texture2D(uBack,clamp(b0-dir*bend*1.67*k,0.0,1.0)).b;' +
@@ -38300,6 +38345,7 @@ var FS = 'precision mediump float; uniform sampler2D uBack; uniform sampler2D uE
     ' float sw=atan(vL.y,vL.x)*0.32+vL.y*0.9+r*1.4+uPh; vec3 film=0.5+0.5*cos(6.2832*(vec3(0.0,0.33,0.67)+sw)); col+=(film-0.5)*pow(r,3.0)*uFilm;' +
     ' vec2 h1=(vL-vec2(-0.36,-0.42))*vec2(3.2,4.6); vec2 h2=(vL-vec2(0.42,0.5))*7.0; col+=vec3(1.0)*(exp(-dot(h1,h1))*0.85+exp(-dot(h2,h2))*0.35);' +
     ' float rim=smoothstep(0.84,1.0,r); col=mix(col,uLight>0.5?col*0.5:min(col+0.28,vec3(1.0)),rim*0.6);' +
+    ' col=mix(col,vec3(1.0),smoothstep(0.80,0.93,r)*(1.0-smoothstep(0.93,0.985,r))*0.55*uPop); col=mix(col,vec3(0.05),smoothstep(0.955,1.0,r)*0.55*uPop);' +
     ' float a=uA*(1.0-smoothstep(1.0-uEdge,1.0,r)); gl_FragColor=vec4(clamp(col,0.0,1.0)*a,a); }';
 function glInit() {
     if (G.gl) return true; if (G.fail) return false;
@@ -38313,7 +38359,7 @@ function glInit() {
         gl.useProgram(p);
         var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         var aP = gl.getAttribLocation(p, 'aP'); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
-        ['uRes', 'uC', 'uR', 'uSc', 'uAng', 'uBack', 'uEnv', 'uTint', 'uA', 'uLight', 'uPh', 'uEdge', 'uFilm'].forEach(function (n) { G.u[n] = gl.getUniformLocation(p, n); });
+        ['uRes', 'uC', 'uR', 'uSc', 'uAng', 'uBack', 'uEnv', 'uTint', 'uA', 'uLight', 'uPh', 'uEdge', 'uFilm', 'uShadow', 'uPop'].forEach(function (n) { G.u[n] = gl.getUniformLocation(p, n); });
         function tex(unit) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
         G.back = tex(0); G.env = tex(1);
         gl.uniform1i(G.u.uBack, 0); gl.uniform1i(G.u.uEnv, 1);
@@ -38398,7 +38444,7 @@ function frame() {
     if (sig !== G.sig) {                                                 // only draw again when something moved
         G.sig = sig;
         gl.viewport(0, 0, G.cv.width, G.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.uniform2f(G.u.uRes, w, h); gl.uniform1f(G.u.uLight, light ? 1 : 0); gl.uniform1f(G.u.uFilm, sleek ? 0.16 : 0.26);
+        gl.uniform2f(G.u.uRes, w, h); gl.uniform1f(G.u.uLight, light ? 1 : 0); gl.uniform1f(G.u.uFilm, sleek ? 0.16 : 0.26); var onPhoto = R.classList.contains('inc-wall-on'); gl.uniform1f(G.u.uShadow, onPhoto ? 0.26 : (light ? 0.1 : 0)); gl.uniform1f(G.u.uPop, onPhoto ? 1 : 0.35);
         for (var j = 0; j < items.length; j++) {
             var it = items[j]; if (!it.el.parentNode) continue;
             var c = it.c || 0, wb = it.w || 0, pop = it.el.classList.contains('bub-pop');
@@ -38448,7 +38494,7 @@ function boot() {
     setTimeout(kickGL, 600);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-window.IncWall = { tone: tone, on: function () { return R.classList.contains('inc-wall-on'); }, pick: pick, take: take, remove: removeWall, paint: paintWall,
+window.IncWall = { tone: tone, toneAt: toneAt, on: function () { return R.classList.contains('inc-wall-on'); }, pick: pick, take: take, remove: removeWall, paint: paintWall,
     blur: function (v) { if (v !== undefined) { save('wallBlur', clamp(+v, 0, 30)); paintWall(); } return blur(); },
     dim: function (v) { if (v !== undefined) { save('wallDim', clamp(+v, 0, 80)); paintWall(); } return dim(); } };
 window.IncMirror = { on: function () { return R.classList.contains('bub-mirror'); }, ok: glOK, pref: function (v) { if (v !== undefined) { save('bubblesMirror', !!v); paintMirrorRow(); kickGL(); } return mirrorPref(); }, kick: kickGL, state: function () { return { fail: G.fail, err: G.err || '', vis: G.vis, w: G.w, h: G.h, raf: !!G.raf }; } };
