@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v93)';
+var VERSION = '2026.12.05 (v94)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38281,11 +38281,15 @@ async function readTiff(bytes) {
         }
     }
     // where it is: pixel size and the corner, in the map grid (UTM)
-    const scale = tags[33550] || [1, 1], tie = tags[33922] || [0, 0, 0, 0, 0, 0];
+    // v94: three ways a file can say where it is: scale + corner tags, a transformation matrix (34264), or nothing at all
+    let scale = tags[33550], tie = tags[33922], geo = !!(scale && tie);
+    const mt = tags[34264];
+    if (!geo && mt && mt.length >= 8 && mt[0]) { scale = [mt[0], -mt[5] || mt[0]]; tie = [0, 0, 0, mt[3], mt[7], 0]; geo = true; }
+    if (!geo) { scale = [0.1, 0.1]; tie = [0, 0, 0, 0, 0, 0]; }
     let epsg = 0; const gk = tags[34735];
     if (gk) for (let i = 4; i + 3 < gk.length; i += 4) if (gk[i] === 3072 || gk[i] === 2048) { if (gk[i] === 3072 || !epsg) epsg = gk[i + 3]; }
     const nod = tags[42113] != null ? parseFloat(tags[42113]) : NaN;
-    return { w: W, h: H, spp, data, sx: scale[0], sy: scale[1], x0: tie[3] - tie[0] * scale[0], y0: tie[4] + tie[1] * scale[1], epsg, nodata: nod };
+    return { w: W, h: H, spp, data, sx: scale[0], sy: scale[1], x0: tie[3] - tie[0] * scale[0], y0: tie[4] + tie[1] * scale[1], epsg, nodata: nod, geo, tagList: Object.keys(tags).filter((k) => +k > 30000).join('/') };
 }
 function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
 
@@ -38311,6 +38315,19 @@ function fromUTM(x, y, zone, south) {
 }
 // a picture's grid: pixel <-> map metres <-> latitude/longitude
 function grid(t, lat0, lng0) {
+    const g = grid0(t, lat0, lng0);
+    if (lat0 || lng0) {                                                // safety: if the house centre lands far outside the picture, the file's position is wrong -> assume it is centred on the house
+        const p = g.toPix(lat0, lng0);
+        if (!(p[0] > -t.w * 0.25 && p[0] < t.w * 1.25 && p[1] > -t.h * 0.25 && p[1] < t.h * 1.25)) return centred(t, lat0, lng0, t.geo && Math.abs(t.sx) < 2 && Math.abs(t.sx) > 0.01 ? Math.abs(t.sx) : 0.1);
+    }
+    return g;
+}
+function centred(t, lat0, lng0, px) {
+    const k = 111320 * Math.cos(lat0 * Math.PI / 180);
+    return { toPix: (lat, lng) => [t.w / 2 + (lng - lng0) * k / px, t.h / 2 - (lat - lat0) * 111320 / px], toLL: (c, r) => [lat0 - (r - t.h / 2) * px / 111320, lng0 + (c - t.w / 2) * px / k], px, centred: true };
+}
+function grid0(t, lat0, lng0) {
+    if (!t.geo) return centred(t, lat0, lng0, 0.1);
     const z = t.epsg >= 32601 && t.epsg <= 32660 ? t.epsg - 32600 : t.epsg >= 32701 && t.epsg <= 32760 ? t.epsg - 32700 : 0, south = t.epsg >= 32701;
     if (z) return { toPix: (lat, lng) => { const p = toUTM(lat, lng, z, south); return [(p[0] - t.x0) / t.sx, (t.y0 - p[1]) / t.sy]; },
         toLL: (c, r) => fromUTM(t.x0 + c * t.sx, t.y0 - r * t.sy, z, south), px: t.sx };
@@ -38337,8 +38354,9 @@ function lstsq(pts) {                                                   // z = a
    L = { dsm, mask, rgb } read with readTiff; ins = Google's building insights; opt.seedPix = [col,row] to measure another building. */
 function measure(L, ins, opt) {
     opt = opt || {};
-    const D = L.dsm, W = D.w, H = D.h, Z = D.data, px = Math.abs(D.sx) || 0.1, NPX = W * H;
+    const D = L.dsm, W = D.w, H = D.h, Z = D.data, NPX = W * H; let px = Math.abs(D.sx) || 0.1;
     const g = grid(D, ins && ins.center ? ins.center.latitude : 0, ins && ins.center ? ins.center.longitude : 0);
+    if (g.centred) px = g.px;
     // the building mask may come at another size: read it at the DSM's pixels
     const Mk = L.mask, mk = new Uint8Array(NPX);
     for (let r = 0; r < H; r++) { const mr = Math.min(Mk.h - 1, Math.floor(r * Mk.h / H)); for (let c = 0; c < W; c++) { const mc = Math.min(Mk.w - 1, Math.floor(c * Mk.w / W)); mk[r * W + c] = Mk.data[(mr * Mk.w + mc) * Mk.spp] > 0 ? 1 : 0; } }
@@ -38361,7 +38379,7 @@ function measure(L, ins, opt) {
         for (let r = Math.max(0, sr - rad2); r < Math.min(H, sr + rad2); r++) for (let c = Math.max(0, sc - rad2); c < Math.min(W, sc + rad2); c++) { const i = r * W + c; if (mk[i]) { const d = (c - sc) ** 2 + (r - sr) ** 2; if (d < best) { best = d; s0 = i; } } }
         fromHeights = true;
     }
-    if (s0 < 0) { let cnt = 0; for (let i = 0; i < NPX; i += 7) cnt += mk[i]; return { error: 'nobuilding', dbg: 'grid ' + W + 'x' + H + ' px ' + px.toFixed(3) + ' epsg ' + D.epsg + ' seed ' + Math.round(seed[0]) + ',' + Math.round(seed[1]) + ' mask ' + Mk.w + 'x' + Mk.h + ' on ' + cnt }; }
+    if (s0 < 0) { let cnt = 0; for (let i = 0; i < NPX; i += 7) cnt += mk[i]; return { error: 'nobuilding', dbg: 'grid ' + W + 'x' + H + ' px ' + px.toFixed(3) + ' epsg ' + D.epsg + ' seed ' + Math.round(seed[0]) + ',' + Math.round(seed[1]) + ' mask ' + Mk.w + 'x' + Mk.h + ' on ' + cnt + (D.geo ? '' : ' nogeo') + (g.centred ? ' centred' : '') + ' tags ' + (D.tagList || '') }; }
     const B = new Uint8Array(NPX), q = new Int32Array(NPX); let qh = 0, qt = 0; q[qt++] = s0; B[s0] = 1;
     let c0 = W, c1 = 0, r0 = H, r1 = 0, nB = 0;
     while (qh < qt) { const i = q[qh++], r = (i / W) | 0, c = i - r * W; nB++; if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r;
