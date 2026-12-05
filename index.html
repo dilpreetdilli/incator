@@ -24668,7 +24668,7 @@ function mapColors(val, fn, og) { var changed = false; var v = val.replace(COL, 
 var TEXT = ['color', '-webkit-text-fill-color', 'fill', 'caret-color', '-webkit-text-stroke-color'];
 var FILL = ['background', 'background-color', 'background-image'];
 var LINE = ['border', 'border-color', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline', 'outline-color', 'stroke', 'column-rule-color'];
-var SKIP = /#nav-tip|#inc-wall|\.v87-|#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
+var SKIP = /#nav-tip|#inc-wall|\.v87-|#rm-|\.rm-|#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
 var SKIP_OG = new RegExp(SKIP.source.replace('|html\\.lm', ''));      // the hand-made light touches are read too (Sleek in light)
 function skipped(sel, og) { return (og ? SKIP_OG : SKIP).test(sel) || /\.theme-prev/.test(sel) || (SLEEK && OTHER_THEME.test(sel)) || (ORB && /\.mh-ring|\.mh-orb/.test(sel)); }
 var SHORT = { background: 'fill', border: 'line', 'border-color': 'line', 'border-top': 'line', 'border-right': 'line', 'border-bottom': 'line', 'border-left': 'line', outline: 'line' };
@@ -24784,7 +24784,7 @@ function fixInline(el) {
     }
     el.setAttribute('data-lm-done', el.getAttribute('style'));
 }
-var SKIPEL = '#nav-tip, #inc-wall, .v87-pv, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
+var SKIPEL = '#nav-tip, #inc-wall, .v87-pv, #rm-sheet, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
 function fixAll(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[style]'), fixInline); }
 function undoInline() { Array.prototype.forEach.call(document.querySelectorAll('[' + ORIG + ']'), function (el) { el.setAttribute('style', el.getAttribute(ORIG)); el.removeAttribute(ORIG); el.removeAttribute('data-lm-done'); }); }
 var mo = null, hm = null, t = 0;
@@ -26487,7 +26487,7 @@ function boot() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 window.IncRoof = { calc: calc, job: () => job, len: len, lenInfo: lenInfo, plan: secPlan, pitchF: pitchF, scope: () => scope(calc()), text: () => summaryText(calc()), materials: matList, labour: labList, opts: opts,
-    reload: () => { loadDraft(); resetDom(); paintAll(); }, paint: paintAll, settings: paintSettings };
+    reload: () => { loadDraft(); resetDom(); paintAll(); }, paint: paintAll, settings: paintSettings, save: () => keep() };
 })();
 
 </script>
@@ -29922,7 +29922,7 @@ if (window.IncTextSize) return;
 var DEF = 30, root = document.documentElement, base = 0, done = new WeakSet(), cur = null;
 function S() { try { var v = +appSettings.textSize; return v >= 1 && v <= 100 ? Math.round(v) : DEF; } catch (e) { return DEF; } }
 function factor(v) { v = Math.max(1, Math.min(100, +v || DEF)); return v <= DEF ? 0.85 + (v - 1) / (DEF - 1) * 0.15 : 1 + (v - DEF) / (100 - DEF) * 0.5; }
-var SKIP = /#nav-tip|#inc-wall|\.v87-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
+var SKIP = /#nav-tip|#inc-wall|\.v87-|#rm-|\.rm-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
 function fixRules(list) {                                               // text set in fixed pixels follows the same factor
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v91)';
+var VERSION = '2026.12.05 (v92)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35909,7 +35909,7 @@ window.IncVersion = VERSION;
     var ON = false, T = 0, busy = false;
     function wallOn() { return document.documentElement.classList.contains('inc-wall-on'); }
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
-    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #inc-wall, .v87-pv, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
+    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #inc-wall, .v87-pv, #rm-sheet, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
     var SCOPE = '#main-header, .page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
     function parse(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
     function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
@@ -38154,6 +38154,800 @@ window.IncVersion = VERSION;
     window.IncLookBy = { apply: applyLook, kind: kind, all: all };
 })();
 </script>
+<script id="incator-roofsat-core">
+/* RoofVision > Measure from satellite: the maths (no screen here).
+   Google sends three GeoTIFF pictures of the area around the house, 10 cm a pixel: the height of every spot (DSM),
+   the aerial photo (RGB) and which pixels are buildings (mask). This file reads those files (they are compressed),
+   finds the house, splits its roof into flat faces from the real heights, and measures each face (area, pitch,
+   which way it faces) and every edge: eaves, rakes, ridges, hips, valleys and where a roof meets a wall. */
+(function () {
+'use strict';
+if (window.IncRoofSat) return;
+
+/* ---------------------------------------------------------------- GeoTIFF reader ---------------------------------------------------------------- */
+async function inflate(bytes) {
+    if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old to open Google’s roof files. Please update your iPhone (iOS 16.4 or newer).');
+    const ds = new DecompressionStream('deflate');
+    const buf = await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();
+    return new Uint8Array(buf);
+}
+function lzw(input, outLen) {                                        // TIFF LZW (MSB first, early change)
+    const out = new Uint8Array(outLen || input.length * 4); let op = 0;
+    const tab = []; let bitPos = 0, codeLen = 9, prev = null;
+    const reset = () => { tab.length = 258; for (let i = 0; i < 256; i++) tab[i] = [i]; codeLen = 9; };
+    reset();
+    const read = () => { let v = 0; for (let i = 0; i < codeLen; i++) { const B = input[(bitPos >> 3)]; if (B === undefined) return 257; v = (v << 1) | ((B >> (7 - (bitPos & 7))) & 1); bitPos++; } return v; };
+    const put = (arr) => { for (let i = 0; i < arr.length && op < out.length; i++) out[op++] = arr[i]; };
+    for (;;) {
+        const code = read();
+        if (code === 257) break;
+        if (code === 256) { reset(); prev = null; continue; }
+        let entry;
+        if (code < tab.length) { entry = tab[code]; if (prev) tab.push(prev.concat([entry[0]])); }
+        else { entry = prev.concat([prev[0]]); tab.push(entry); }
+        put(entry); prev = entry;
+        if (tab.length + 1 >= (1 << codeLen) && codeLen < 12) codeLen++;
+    }
+    return out.subarray(0, op);
+}
+function packbits(input, outLen) {
+    const out = new Uint8Array(outLen); let i = 0, o = 0;
+    while (i < input.length && o < outLen) { const n = (input[i++] << 24) >> 24; if (n >= 0) { for (let k = 0; k <= n; k++) out[o++] = input[i++]; } else if (n !== -128) { const b = input[i++]; for (let k = 0; k < 1 - n; k++) out[o++] = b; } }
+    return out;
+}
+async function readTiff(bytes) {
+    bytes = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const le = bytes[0] === 0x49;
+    const u16 = (o) => dv.getUint16(o, le), u32 = (o) => dv.getUint32(o, le);
+    if (u16(2) !== 42) throw new Error('Not a TIFF file');
+    const SZ = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 10: 8, 11: 4, 12: 8, 16: 8 };
+    const ifd = u32(4), n = u16(ifd), tags = {};
+    for (let i = 0; i < n; i++) {
+        const e = ifd + 2 + i * 12, tag = u16(e), type = u16(e + 2), cnt = u32(e + 4), size = (SZ[type] || 1) * cnt;
+        const off = size <= 4 ? e + 8 : u32(e + 8), vals = [];
+        for (let k = 0; k < cnt && k < 100000; k++) {
+            const o = off + k * (SZ[type] || 1);
+            vals.push(type === 3 || type === 8 ? (type === 8 ? dv.getInt16(o, le) : u16(o)) : type === 4 ? u32(o) : type === 9 ? dv.getInt32(o, le) : type === 11 ? dv.getFloat32(o, le) : type === 12 ? dv.getFloat64(o, le) : type === 5 ? u32(o) / (u32(o + 4) || 1) : bytes[o]);
+        }
+        tags[tag] = type === 2 ? String.fromCharCode.apply(null, vals).replace(/\0+$/, '') : vals;
+    }
+    const W = tags[256][0], H = tags[257][0], spp = (tags[277] || [1])[0], bps = (tags[258] || [8])[0], comp = (tags[259] || [1])[0];
+    const pred = (tags[317] || [1])[0], planar = (tags[284] || [1])[0], fmt = (tags[339] || [1])[0];
+    const Bpp = bps / 8, tiled = !!tags[322];
+    const tw = tiled ? tags[322][0] : W, th = tiled ? tags[323][0] : (tags[278] || [H])[0];
+    const offs = tiled ? tags[324] : tags[273], cnts = tiled ? tags[325] : tags[279];
+    const across = Math.ceil(W / tw), down = Math.ceil(H / th), perPlane = across * down;
+    const sampPerPix = planar === 2 ? 1 : spp;
+    const out = new Uint8Array(W * H * spp * Bpp);
+    for (let b = 0; b < offs.length; b++) {
+        const plane = planar === 2 ? Math.floor(b / perPlane) : 0, bi = b % perPlane, tx = bi % across, ty = Math.floor(bi / across);
+        const rows = Math.min(th, H - ty * th); if (rows <= 0) continue;
+        const rowBytes = tw * sampPerPix * Bpp, need = rowBytes * (tiled ? th : rows);
+        let raw = bytes.subarray(offs[b], offs[b] + cnts[b]);
+        if (comp === 8 || comp === 32946) raw = await inflate(raw);
+        else if (comp === 5) raw = lzw(raw, need);
+        else if (comp === 32773) raw = packbits(raw, need);
+        else if (comp !== 1) throw new Error('Unsupported TIFF compression ' + comp);
+        let blk = new Uint8Array(need); blk.set(raw.subarray(0, Math.min(raw.length, need)));
+        const brows = tiled ? th : rows;
+        if (pred === 2) {                                          // horizontal differencing
+            for (let r = 0; r < brows; r++) {
+                const o = r * rowBytes;
+                if (Bpp === 1) { for (let i = sampPerPix; i < rowBytes; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255; }
+                else {
+                    const dv2 = new DataView(blk.buffer, blk.byteOffset + o, rowBytes);
+                    for (let i = sampPerPix; i < tw * sampPerPix; i++) {
+                        if (Bpp === 2) dv2.setUint16(i * 2, (dv2.getUint16(i * 2, le) + dv2.getUint16((i - sampPerPix) * 2, le)) & 65535, le);
+                        else dv2.setUint32(i * 4, (dv2.getUint32(i * 4, le) + dv2.getUint32((i - sampPerPix) * 4, le)) >>> 0, le);
+                    }
+                }
+            }
+        } else if (pred === 3) {                                   // floating point: bytes split into planes, then differenced
+            const tmp = new Uint8Array(rowBytes), cnt = tw * sampPerPix;
+            for (let r = 0; r < brows; r++) {
+                const o = r * rowBytes;
+                for (let i = 1; i < rowBytes; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255;
+                for (let i = 0; i < cnt; i++) for (let k = 0; k < Bpp; k++) tmp[i * Bpp + (le ? Bpp - 1 - k : k)] = blk[o + k * cnt + i];
+                blk.set(tmp, o);
+            }
+        }
+        // copy into the full picture
+        for (let r = 0; r < rows; r++) {
+            const y = ty * th + r; if (y >= H) break;
+            const cols = Math.min(tw, W - tx * tw);
+            for (let c = 0; c < cols; c++) {
+                const x = tx * tw + c, src = (r * tw + c) * sampPerPix * Bpp;
+                if (planar === 2) { const dst = ((y * W + x) * spp + plane) * Bpp; for (let k = 0; k < Bpp; k++) out[dst + k] = blk[src + k]; }
+                else { const dst = (y * W + x) * spp * Bpp; for (let k = 0; k < spp * Bpp; k++) out[dst + k] = blk[src + k]; }
+            }
+        }
+    }
+    // typed values (little-endian copy so typed arrays work on every phone)
+    let data;
+    if (Bpp === 1) data = out;
+    else {
+        const dvo = new DataView(out.buffer), cnt = W * H * spp;
+        data = fmt === 3 ? (Bpp === 8 ? new Float64Array(cnt) : new Float32Array(cnt)) : Bpp === 2 ? (fmt === 2 ? new Int16Array(cnt) : new Uint16Array(cnt)) : (fmt === 2 ? new Int32Array(cnt) : new Uint32Array(cnt));
+        for (let i = 0; i < cnt; i++) {
+            const o = i * Bpp;
+            data[i] = fmt === 3 ? (Bpp === 8 ? dvo.getFloat64(o, le) : dvo.getFloat32(o, le)) : Bpp === 2 ? (fmt === 2 ? dvo.getInt16(o, le) : dvo.getUint16(o, le)) : (fmt === 2 ? dvo.getInt32(o, le) : dvo.getUint32(o, le));
+        }
+    }
+    // where it is: pixel size and the corner, in the map grid (UTM)
+    const scale = tags[33550] || [1, 1], tie = tags[33922] || [0, 0, 0, 0, 0, 0];
+    let epsg = 0; const gk = tags[34735];
+    if (gk) for (let i = 4; i + 3 < gk.length; i += 4) if (gk[i] === 3072 || gk[i] === 2048) { if (gk[i] === 3072 || !epsg) epsg = gk[i + 3]; }
+    const nod = tags[42113] != null ? parseFloat(tags[42113]) : NaN;
+    return { w: W, h: H, spp, data, sx: scale[0], sy: scale[1], x0: tie[3] - tie[0] * scale[0], y0: tie[4] + tie[1] * scale[1], epsg, nodata: nod };
+}
+function b64bytes(s) { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
+
+/* ---------------------------------------------------------------- latitude/longitude <-> UTM ---------------------------------------------------------------- */
+const A = 6378137, F = 1 / 298.257223563, K0 = 0.9996, E2 = F * (2 - F), EP2 = E2 / (1 - E2);
+function toUTM(lat, lng, zone, south) {
+    const φ = lat * Math.PI / 180, λ0 = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180, λ = lng * Math.PI / 180;
+    const N = A / Math.sqrt(1 - E2 * Math.sin(φ) ** 2), T = Math.tan(φ) ** 2, C = EP2 * Math.cos(φ) ** 2, Aa = Math.cos(φ) * (λ - λ0);
+    const M = A * ((1 - E2 / 4 - 3 * E2 * E2 / 64 - 5 * E2 ** 3 / 256) * φ - (3 * E2 / 8 + 3 * E2 * E2 / 32 + 45 * E2 ** 3 / 1024) * Math.sin(2 * φ) + (15 * E2 * E2 / 256 + 45 * E2 ** 3 / 1024) * Math.sin(4 * φ) - (35 * E2 ** 3 / 3072) * Math.sin(6 * φ));
+    const x = K0 * N * (Aa + (1 - T + C) * Aa ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * EP2) * Aa ** 5 / 120) + 500000;
+    let y = K0 * (M + N * Math.tan(φ) * (Aa * Aa / 2 + (5 - T + 9 * C + 4 * C * C) * Aa ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * EP2) * Aa ** 6 / 720));
+    if (south) y += 10000000;
+    return [x, y];
+}
+function fromUTM(x, y, zone, south) {
+    x -= 500000; if (south) y -= 10000000;
+    const M = y / K0, μ = M / (A * (1 - E2 / 4 - 3 * E2 * E2 / 64 - 5 * E2 ** 3 / 256)), e1 = (1 - Math.sqrt(1 - E2)) / (1 + Math.sqrt(1 - E2));
+    const φ1 = μ + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * μ) + (21 * e1 * e1 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * μ) + (151 * e1 ** 3 / 96) * Math.sin(6 * μ);
+    const N1 = A / Math.sqrt(1 - E2 * Math.sin(φ1) ** 2), T1 = Math.tan(φ1) ** 2, C1 = EP2 * Math.cos(φ1) ** 2, R1 = A * (1 - E2) / Math.pow(1 - E2 * Math.sin(φ1) ** 2, 1.5), D = x / (N1 * K0);
+    const φ = φ1 - (N1 * Math.tan(φ1) / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * EP2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * EP2 - 3 * C1 * C1) * D ** 6 / 720);
+    const λ = ((zone - 1) * 6 - 180 + 3) * Math.PI / 180 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * EP2 + 24 * T1 * T1) * D ** 5 / 120) / Math.cos(φ1);
+    return [φ * 180 / Math.PI, λ * 180 / Math.PI];
+}
+// a picture's grid: pixel <-> map metres <-> latitude/longitude
+function grid(t, lat0, lng0) {
+    const z = t.epsg >= 32601 && t.epsg <= 32660 ? t.epsg - 32600 : t.epsg >= 32701 && t.epsg <= 32760 ? t.epsg - 32700 : 0, south = t.epsg >= 32701;
+    if (z) return { toPix: (lat, lng) => { const p = toUTM(lat, lng, z, south); return [(p[0] - t.x0) / t.sx, (t.y0 - p[1]) / t.sy]; },
+        toLL: (c, r) => fromUTM(t.x0 + c * t.sx, t.y0 - r * t.sy, z, south), px: t.sx };
+    if (t.sx < 0.01) {                                                 // plain latitude/longitude grid
+        const mx = 111320 * Math.cos(lat0 * Math.PI / 180);
+        return { toPix: (lat, lng) => [(lng - t.x0) / t.sx, (t.y0 - lat) / t.sy], toLL: (c, r) => [t.y0 - r * t.sy, t.x0 + c * t.sx], px: t.sy * 111320, sxm: t.sx * mx };
+    }
+    // unknown map grid: assume the picture is centred on the house
+    return { toPix: (lat, lng) => [t.w / 2 + (lng - lng0) * 111320 * Math.cos(lat0 * Math.PI / 180) / t.sx, t.h / 2 - (lat - lat0) * 111320 / t.sy], toLL: (c, r) => [lat0 - (r - t.h / 2) * t.sy / 111320, lng0 + (c - t.w / 2) * t.sx / (111320 * Math.cos(lat0 * Math.PI / 180))], px: t.sx };
+}
+
+/* ---------------------------------------------------------------- the roof ---------------------------------------------------------------- */
+const M2FT = 3.28084, M2SQFT = 10.7639;
+function lstsq(pts) {                                                   // z = a + b*x + c*y through the points
+    let n = 0, sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0;
+    for (let i = 0; i < pts.length; i += 3) { const x = pts[i], y = pts[i + 1], z = pts[i + 2]; n++; sx += x; sy += y; sz += z; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * z; syz += y * z; }
+    if (n < 6) return null;
+    const mx = sx / n, my = sy / n, mz = sz / n, cxx = sxx / n - mx * mx, cyy = syy / n - my * my, cxy = sxy / n - mx * my, cxz = sxz / n - mx * mz, cyz = syz / n - my * mz;
+    const det = cxx * cyy - cxy * cxy; if (Math.abs(det) < 1e-9) return null;
+    const b = (cxz * cyy - cyz * cxy) / det, c = (cyz * cxx - cxz * cxy) / det;
+    return { a: mz - b * mx - c * my, b, c };
+}
+/* measure(): everything about the roof.
+   L = { dsm, mask, rgb } read with readTiff; ins = Google's building insights; opt.seedPix = [col,row] to measure another building. */
+function measure(L, ins, opt) {
+    opt = opt || {};
+    const D = L.dsm, W = D.w, H = D.h, Z = D.data, px = Math.abs(D.sx) || 0.1, NPX = W * H;
+    const g = grid(D, ins && ins.center ? ins.center.latitude : 0, ins && ins.center ? ins.center.longitude : 0);
+    // the building mask may come at another size: read it at the DSM's pixels
+    const Mk = L.mask, mk = new Uint8Array(NPX);
+    for (let r = 0; r < H; r++) { const mr = Math.min(Mk.h - 1, Math.floor(r * Mk.h / H)); for (let c = 0; c < W; c++) { const mc = Math.min(Mk.w - 1, Math.floor(c * Mk.w / W)); mk[r * W + c] = Mk.data[(mr * Mk.w + mc) * Mk.spp] > 0 ? 1 : 0; } }
+    // metres east (x) and north (y) of a pixel (from the top-left corner)
+    const X = (c) => c * px, Y = (r) => -r * px;
+    // 1. the house: the building pixels joined to the point Google gave (or the one you tapped)
+    let seed = opt.seedPix;
+    if (!seed && ins && ins.center) seed = g.toPix(ins.center.latitude, ins.center.longitude);
+    if (!seed) seed = [W / 2, H / 2];
+    let s0 = -1, best = 1e18;
+    const sc = Math.round(seed[0]), sr = Math.round(seed[1]), rad = Math.round(6 / px);
+    for (let r = Math.max(0, sr - rad); r < Math.min(H, sr + rad); r++) for (let c = Math.max(0, sc - rad); c < Math.min(W, sc + rad); c++) { const i = r * W + c; if (mk[i]) { const d = (c - sc) ** 2 + (r - sr) ** 2; if (d < best) { best = d; s0 = i; } } }
+    if (s0 < 0) return { error: 'nobuilding' };
+    const B = new Uint8Array(NPX), q = new Int32Array(NPX); let qh = 0, qt = 0; q[qt++] = s0; B[s0] = 1;
+    let c0 = W, c1 = 0, r0 = H, r1 = 0, nB = 0;
+    while (qh < qt) { const i = q[qh++], r = (i / W) | 0, c = i - r * W; nB++; if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r;
+        const nb = [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1];
+        for (const j of nb) if (j >= 0 && !B[j] && mk[j]) { B[j] = 1; q[qt++] = j; } }
+    if (nB * px * px < 6) return { error: 'tiny' };
+    // ground height near the house (for the 3D view and wall checks)
+    const gs = []; for (let r = Math.max(0, r0 - 30); r <= Math.min(H - 1, r1 + 30); r += 2) for (let c = Math.max(0, c0 - 30); c <= Math.min(W - 1, c1 + 30); c += 2) { const i = r * W + c; if (!mk[i] && isFinite(Z[i]) && Z[i] > -500) gs.push(Z[i]); }
+    gs.sort((a, b) => a - b); const ground = gs.length ? gs[Math.floor(gs.length * 0.1)] : 0;
+    // 2. smoothed heights and their slope at every roof pixel
+    const Zs = new Float32Array(NPX);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; let s = 0, n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W) continue; const j = rr * W + cc; if (B[j]) { s += Z[j]; n++; } } Zs[i] = s / n; }
+    const GX = new Float32Array(NPX), GY = new Float32Array(NPX);
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue;
+        const l = c > 0 && B[i - 1] ? Zs[i - 1] : Zs[i], rt = c < W - 1 && B[i + 1] ? Zs[i + 1] : Zs[i], up = r > 0 && B[i - W] ? Zs[i - W] : Zs[i], dn = r < H - 1 && B[i + W] ? Zs[i + W] : Zs[i];
+        const wx = (c > 0 && B[i - 1] ? 1 : 0) + (c < W - 1 && B[i + 1] ? 1 : 0), wy = (r > 0 && B[i - W] ? 1 : 0) + (r < H - 1 && B[i + W] ? 1 : 0);
+        GX[i] = wx ? (rt - l) / (wx * px) : 0; GY[i] = wy ? (up - dn) / (wy * px) : 0; }
+    // 3. the faces: start from Google's faces, then let the real heights decide which pixel belongs to which face
+    let planes = [];
+    const segs = (ins && ins.roofSegmentStats) || [];
+    segs.forEach((s) => {
+        if (!s.center) return;
+        const p = g.toPix(s.center.latitude, s.center.longitude), pc = Math.round(p[0]), pr = Math.round(p[1]);
+        if (pc < 0 || pr < 0 || pc >= W || pr >= H || !B[pr * W + pc]) return;
+        const t = Math.tan((s.pitchDegrees || 0) * Math.PI / 180), az = (s.azimuthDegrees || 0) * Math.PI / 180;
+        const b = -t * Math.sin(az), c = -t * Math.cos(az);                // uphill gradient (east, north)
+        // Google's heights and the height map can sit on different zero points: line them up near the face's middle
+        const offs = []; for (let dr = -4; dr <= 4; dr++) for (let dc = -4; dc <= 4; dc++) { const rr = pr + dr, cc = pc + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W) continue; const j = rr * W + cc; if (B[j]) offs.push(Z[j] - ((s.planeHeightAtCenterMeters || 0) + b * (X(cc) - X(pc)) + c * (Y(rr) - Y(pr)))); }
+        offs.sort((x, y) => x - y); const off = offs.length ? offs[offs.length >> 1] : 0;
+        const z0 = (s.planeHeightAtCenterMeters || 0) + off;
+        planes.push({ a: z0 - b * X(pc) - c * Y(pr), b, c, g: s });
+    });
+    const lab = new Int16Array(NPX).fill(-1);
+    function grow() {                                                    // no faces from Google: find them from the slopes (region growing)
+        const seen = new Uint8Array(NPX), out = []; let id = 0;
+        const order = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (B[i]) order.push(i); }
+        // start in the flattest-looking spots (smooth slope around)
+        const rough = (i) => { let s = 0; const nb = [i - 1, i + 1, i - W, i + W]; for (const j of nb) if (j >= 0 && j < NPX && B[j]) s += Math.abs(GX[j] - GX[i]) + Math.abs(GY[j] - GY[i]); return s; };
+        order.sort((x, y) => rough(x) - rough(y));
+        for (const s0 of order) {
+            if (seen[s0]) continue;
+            const reg = [s0]; seen[s0] = 1; let gx = GX[s0], gy = GY[s0], n = 1;
+            for (let k = 0; k < reg.length; k++) { const i = reg[k], r = (i / W) | 0, c = i - r * W;
+                const nb = [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1];
+                for (const j of nb) { if (j < 0 || seen[j] || !B[j]) continue; const mx = gx / n, my = gy / n; if (Math.hypot(GX[j] - mx, GY[j] - my) > 0.12 + 0.06 * Math.hypot(mx, my)) continue; seen[j] = 1; reg.push(j); gx += GX[j]; gy += GY[j]; n++; } }
+            if (reg.length * px * px >= 2) { const pts = []; for (const i of reg) { const r = (i / W) | 0, c = i - r * W; pts.push(X(c), Y(r), Z[i]); } const pl = lstsq(pts); if (pl) { out.push(pl); id++; } }
+        }
+        return out;
+    }
+    if (planes.length < 1) planes = grow();
+    if (!planes.length) return { error: 'noplanes' };
+    const zOf = (p, c, r) => p.a + p.b * X(c) + p.c * Y(r);
+    function assign() {
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue;
+            let bi = -1, be = 1e9; for (let k = 0; k < planes.length; k++) { const p = planes[k]; if (p.dead) continue; const e = Math.abs(Z[i] - zOf(p, c, r)) + 0.35 * Math.hypot(GX[i] - p.b, GY[i] - p.c); if (e < be) { be = e; bi = k; } }
+            lab[i] = be < 0.6 ? bi : -2; }                                     // -2: something sticking up (chimney, tree), filled in later
+    }
+    function refit() {
+        const P = planes.map(() => []);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k >= 0 && Math.abs(Z[i] - zOf(planes[k], c, r)) < 0.25) P[k].push(X(c), Y(r), Z[i]); }
+        planes.forEach((p, k) => { if (P[k].length / 3 * px * px < 1.2) { p.dead = true; return; } const f2 = lstsq(P[k]); if (f2) { p.a = f2.a; p.b = f2.b; p.c = f2.c; } });
+    }
+    assign(); refit(); assign(); refit();
+    // faces that are really the same plane (Google sometimes splits one): join them
+    for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) {
+        const p = planes[i], o = planes[j]; if (p.dead || o.dead) continue;
+        if (Math.hypot(p.b - o.b, p.c - o.c) < 0.06) { const mc = (c0 + c1) / 2, mr = (r0 + r1) / 2; if (Math.abs(zOf(p, mc, mr) - zOf(o, mc, mr)) < 0.25) o.dead = true; }
+    }
+    assign(); refit(); assign();
+    // tidy the edges between faces (a 5x5 majority vote), then fill the bits that stick up from their neighbours
+    for (let pass = 0; pass < 2; pass++) {
+        const nl = lab.slice();
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i] || lab[i] < 0) continue; const cnt = {}; let bk = lab[i], bn = 0;
+            for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W) continue; const k = lab[rr * W + cc]; if (k < 0) continue; cnt[k] = (cnt[k] || 0) + 1; if (cnt[k] > bn) { bn = cnt[k]; bk = k; } }
+            if (bk !== lab[i] && cnt[bk] >= 14 && Math.abs(Z[i] - zOf(planes[bk], c, r)) < 0.4) nl[i] = bk; }
+        lab.set(nl);
+    }
+    // things sticking up: count them (chimneys, skylights, vents) before filling
+    const bumps = []; { const seen = new Uint8Array(NPX);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== -2 || seen[i]) continue; const reg = [i]; seen[i] = 1;
+            for (let k = 0; k < reg.length; k++) { const j = reg[k], rr = (j / W) | 0, cc = j - rr * W; [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1].forEach((m) => { if (m >= 0 && !seen[m] && lab[m] === -2) { seen[m] = 1; reg.push(m); } }); }
+            const a2 = reg.length * px * px; if (a2 >= 0.25 && a2 <= 8) { let sx = 0, sy = 0; reg.forEach((j) => { sx += j % W; sy += (j / W) | 0; }); bumps.push({ c: sx / reg.length, r: sy / reg.length, area: a2 }); } } }
+    for (let it = 0; it < 60; it++) { let left = 0; const nl = lab.slice();
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i] || lab[i] >= 0) continue; left++;
+            const nb = [c > 0 ? lab[i - 1] : -1, c < W - 1 ? lab[i + 1] : -1, r > 0 ? lab[i - W] : -1, r < H - 1 ? lab[i + W] : -1].filter((k) => k >= 0);
+            if (nb.length) nl[i] = nb[0]; }
+        lab.set(nl); if (!left) break; }
+    // 4. one entry per face
+    const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
+    const remap = {}; used.forEach((k, n) => { remap[k] = n; });
+    for (let i = 0; i < NPX; i++) if (lab[i] >= 0) lab[i] = remap[lab[i]];
+    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g }; });
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
+    faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); });
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null };
+}
+/* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
+   little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
+   angle t crosses |cos t| + |sin t| pixel edges per pixel length. */
+function edges(m, off) {
+    off = off || {};
+    const { W, H, px, lab, Z, faces } = m, [c0, r0, c1, r1] = m.box;
+    const inc = (k) => k >= 0 && !off[k];
+    const outer = faces.map(() => ({ eave: 0, rake: 0, top: 0, wall: 0 })), pair = {}, segs = [];
+    const zAt = (k, c, r) => faces[k].a + faces[k].b * c * px + faces[k].c * (-r * px);
+    // which way the outside edge really faces: from a softened copy of the roof's outline (a single pixel step is
+    // always straight across or straight down, which would call part of a slanted eave a rake)
+    const bx0 = Math.max(0, c0 - 6), by0 = Math.max(0, r0 - 6), bx1 = Math.min(W - 1, c1 + 6), by1 = Math.min(H - 1, r1 + 6), bw = bx1 - bx0 + 2, bh = by1 - by0 + 2;
+    const sat = new Float64Array(bw * bh);
+    for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const v = inc(lab[r * W + c]) ? 1 : 0, y = r - by0 + 1, x = c - bx0 + 1; sat[y * bw + x] = v + sat[(y - 1) * bw + x] + sat[y * bw + x - 1] - sat[(y - 1) * bw + x - 1]; }
+    const box = (c, r, R) => { const x0 = Math.max(bx0, c - R) - bx0, y0 = Math.max(by0, r - R) - by0, x1 = Math.min(bx1, c + R) - bx0 + 1, y1 = Math.min(by1, r + R) - by0 + 1; return (sat[y1 * bw + x1] - sat[y0 * bw + x1] - sat[y1 * bw + x0] + sat[y0 * bw + x0]) / ((x1 - x0) * (y1 - y0)); };
+    const outN = (c, r) => { const gx = box(c + 2, r, 3) - box(c - 2, r, 3), gy = box(c, r - 2, 3) - box(c, r + 2, 3), l = Math.hypot(gx, gy); return l > 1e-6 ? [-gx / l, -gy / l] : null; };
+    for (let r = r0 - 1; r <= r1 + 1; r++) for (let c = c0 - 1; c <= c1 + 1; c++) {
+        if (r < 0 || c < 0 || r >= H || c >= W) continue;
+        const i = r * W + c, a = lab[i];
+        // look right (dx=1) and down (dy=1): each pixel edge once
+        [[1, 0], [0, 1]].forEach(([dc, dr]) => {
+            const cc = c + dc, rr = r + dr; if (cc >= W || rr >= H) return;
+            const j = rr * W + cc, b = lab[j], ia = inc(a), ib = inc(b);
+            if (ia === ib && (!ia || a === b)) return;
+            // the edge's middle (in pixels) and its two ends
+            const ex = dc ? c + 1 : c, ey = dr ? r + 1 : r, seg = dc ? [ex, ey, ex, ey + 1] : [ex, ey, ex + 1, ey];
+            if (ia && ib) {                                               // between two faces
+                const lo = Math.min(a, b), hi = Math.max(a, b), key = lo + '-' + hi;
+                const P = pair[key] || (pair[key] = { a: lo, b: hi, n: 0, nx: 0, ny: 0, dz: 0, segs: [] });
+                // direction from face lo to face hi, in metres east/north
+                const fromLo = a === lo; let nx = dc, ny = -dr; if (!fromLo) { nx = -nx; ny = -ny; }
+                P.n++; P.nx += nx; P.ny += ny; P.dz += Math.abs(zAt(a, c + 0.5 + dc / 2, r + 0.5 + dr / 2) - zAt(b, c + 0.5 + dc / 2, r + 0.5 + dr / 2)); P.segs.push(seg);
+            } else {                                                      // the roof's outside edge
+                const k = ia ? a : b, out = ia ? [dc, -dr] : [-dc, dr], f = faces[k];
+                const ux = f.slope > 0.02 ? -f.b / f.slope : 0, uy = f.slope > 0.02 ? -f.c / f.slope : 0;   // downhill
+                const ic = ia ? c : cc, ir = ia ? r : rr, sn = outN(ic, ir) || out;
+                const d = sn[0] * ux + sn[1] * uy;
+                const inside = ia ? i : j, outside = ia ? j : i, step = Z[outside] - Z[inside];
+                const kind = step > 1.0 ? 'wall' : f.slope <= 0.02 ? 'eave' : d > 0.55 ? 'eave' : d < -0.55 ? 'top' : 'rake';
+                outer[k][kind]++; segs.push({ k: kind === 'top' ? 'rake' : kind, s: seg, f: k });
+            }
+        });
+    }
+    const T = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0, breaks: 0 };
+    const steps = (tx, ty) => Math.max(0.5, Math.abs(tx) + Math.abs(ty));
+    faces.forEach((f, k) => {
+        if (!inc(k)) return;
+        const ux = f.slope > 0.02 ? -f.b / f.slope : 0, uy = f.slope > 0.02 ? -f.c / f.slope : 1;
+        const o = outer[k], ex = -uy, ey = ux;                           // eaves run across the slope, rakes along it
+        let rk = (o.rake + o.top) * px / steps(ux, uy), ev = o.eave * px / steps(ex, ey);
+        if (rk < 0.8) { ev += rk; rk = 0; }                              // a few pixels at a hip corner are not a rake
+        T.eaves += ev;
+        T.rakes += rk * Math.sqrt(1 + f.slope * f.slope);
+        T.walls += o.wall * px / steps(ex, ey);
+    });
+    const lines = [];
+    Object.keys(pair).forEach((key) => {
+        const P = pair[key], fa = faces[P.a], fb = faces[P.b], nl = Math.hypot(P.nx, P.ny) || 1, nx = P.nx / nl, ny = P.ny / nl;
+        const tx = -ny, ty = nx, dz = P.dz / P.n;
+        // uphill gradients: going away from the line into each face, does the roof go down (a peak) or up (a valley)?
+        const intoA = -(fa.b * nx + fa.c * ny), intoB = fb.b * nx + fb.c * ny;
+        const along = fa.b * tx + fa.c * ty, hl = P.n * px / steps(tx, ty), tl = hl * Math.sqrt(1 + along * along);
+        let kind;
+        if (dz > 0.45) kind = 'walls';                                   // one roof is higher: a wall between them
+        else if (intoA < -0.03 && intoB < -0.03) kind = Math.abs(along) < 0.12 ? 'ridge' : 'hips';
+        else if (intoA > 0.03 && intoB > 0.03) kind = 'valleys';
+        else kind = 'breaks';                                            // a change of pitch on the same slope
+        const ln = (kind === 'walls' ? hl : tl) + (kind === 'breaks' ? 0 : 0.12);   // the last pixels where three faces meet
+        T[kind] += ln;
+        if (kind === 'walls') {                                          // the higher roof's own edge above the lower one still needs its eave or rake materials
+            const mc = (m.box[0] + m.box[2]) / 2, mr = (m.box[1] + m.box[3]) / 2, up = zAt(P.a, mc, mr) > zAt(P.b, mc, mr) ? P.a : P.b, fu = faces[up];
+            const on = up === P.a ? [nx, ny] : [-nx, -ny], su = fu.slope > 0.02 ? [-fu.b / fu.slope, -fu.c / fu.slope] : [0, 0], dd = on[0] * su[0] + on[1] * su[1];
+            if (dd > 0.55) T.eaves += hl; else if (Math.abs(dd) <= 0.55) T.rakes += hl * Math.sqrt(1 + fu.slope * fu.slope);
+        }
+        lines.push({ k: kind, a: P.a, b: P.b, len: ln });
+        P.segs.forEach((s) => segs.push({ k: kind === 'walls' ? 'wall' : kind === 'ridge' ? 'ridge' : kind === 'hips' ? 'hip' : kind === 'valleys' ? 'valley' : 'break', s }));
+    });
+    return { m: T, ft: Object.fromEntries(Object.keys(T).map((k) => [k, T[k] * M2FT])), segs, lines };
+}
+function totals(m, off) {
+    off = off || {};
+    let area = 0, plan = 0, w = 0, wp = 0; const pitches = {};
+    m.faces.forEach((f, k) => { if (off[k]) return; area += f.area; plan += f.plan; w += f.area; wp += f.area * f.pitch12; const p = Math.round(f.pitch12); pitches[p] = (pitches[p] || 0) + f.area; });
+    const main = Object.keys(pitches).sort((a, b) => pitches[b] - pitches[a])[0];
+    return { areaM2: area, sqft: area * M2SQFT, squares: area * M2SQFT / 100, planSqft: plan * M2SQFT, pitch: main == null ? 0 : +main, avgPitch: w ? wp / w : 0, faces: m.faces.filter((f, k) => !off[k]).length };
+}
+function suggestWaste(m, off, e) {
+    const n = totals(m, off).faces, v = e.ft.valleys, hp = e.ft.hips;
+    let w = 7 + Math.min(10, n) * 0.8 + (v > 0 ? 2 : 0) + Math.min(4, (v + hp) / 40);
+    if (n <= 2 && !v) w = 10;
+    return Math.max(10, Math.min(22, Math.round(w)));
+}
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const facing = (az) => COMPASS[Math.round(az / 45) % 8];
+window.IncRoofSat = { readTiff, b64bytes, toUTM, fromUTM, grid, measure, edges, totals, suggestWaste, facing, M2FT, M2SQFT };
+})();
+</script>
+
+<script id="incator-roofsat-ui">
+/* RoofVision > Measure from satellite: the screen.
+   Type (or keep) the job address and tap Measure. IncAtor's server asks Google for the house's 3D roof data, then this
+   phone works out every face and edge (IncRoofSat). You see the aerial photo with the faces and edges drawn on it, or
+   a 3D model you can turn with your finger. Tap a face to leave it out (a garage, a neighbour's part of a duplex).
+   Tap another building to measure that one instead (free: it uses the data already here).
+   "Use in RoofVision" puts the faces (area and pitch), the edges and a suggested waste into your estimate.
+   Every house is kept on this phone, so opening it again costs nothing. */
+(function () {
+'use strict';
+if (window.IncRoofMeasure) return;
+const S = () => window.IncRoofSat;
+const $ = (id) => document.getElementById(id);
+const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } };
+const ask = (o) => { try { return showConfirmation(o); } catch (e) { return Promise.resolve(window.confirm(o.message)); } };
+const KIND = { eave: ['Eaves', '#38bdf8'], rake: ['Rakes', '#f472b6'], ridge: ['Ridges', '#fbbf24'], hip: ['Hips', '#c084fc'], valley: ['Valleys', '#34d399'], wall: ['Walls', '#94a3b8'] };
+const FACE_C = ['#60a5fa', '#f59e0b', '#a78bfa', '#34d399', '#f472b6', '#22d3ee', '#fb7185', '#a3e635', '#e879f9', '#fbbf24', '#2dd4bf', '#f87171'];
+const ftin = (ft) => { let f = Math.floor(ft), i = Math.round((ft - f) * 12); if (i === 12) { f++; i = 0; } return f + (i ? '.' + i : ''); };
+const ftTxt = (ft) => { let f = Math.floor(ft), i = Math.round((ft - f) * 12); if (i === 12) { f++; i = 0; } return f + ' ft' + (i ? ' ' + i + ' in' : ''); };
+const n0 = (v) => Math.round(v).toLocaleString('en-CA'), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString('en-CA', { maximumFractionDigits: 1 });
+
+/* ---------------- kept on this phone ---------------- */
+const DB = 'incator-roofsat';
+function idb() { return new Promise((res, rej) => { let q; try { q = indexedDB.open(DB, 1); } catch (e) { rej(e); return; } q.onupgradeneeded = () => q.result.createObjectStore('r'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+function dbDo(mode, fn) { return idb().then((d) => new Promise((res, rej) => { const tx = d.transaction('r', mode), q = fn(tx.objectStore('r')); tx.oncomplete = () => { res(q && q.result); d.close(); }; tx.onerror = tx.onabort = () => { rej(tx.error); d.close(); }; })); }
+const keyOf = (a) => 'a:' + String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+async function cacheGet(k) { try { return await dbDo('readonly', (s) => s.get(k)); } catch (e) { return null; } }
+async function cachePut(k, v) { try { await dbDo('readwrite', (s) => s.put(v, k)); } catch (e) { /* storage full: fine */ } }
+async function cacheList() { try { const all = await dbDo('readonly', (s) => s.getAll()); return (all || []).filter((x) => x && x.res).sort((a, b) => b.at - a.at); } catch (e) { return []; } }
+async function cacheTrim() { const l = await cacheList(); for (const x of l.slice(25)) { try { await dbDo('readwrite', (s) => s.delete(x.key)); } catch (e) { /* ignore */ } } }
+
+/* ---------------- state ---------------- */
+let res = null, L = null, M = null, off = {}, E = null, view = 'photo', busy = false, gl3 = null;
+
+/* ---------------- the sheet ---------------- */
+function sheet() {
+    let el = $('rm-sheet'); if (el) return el;
+    el = document.createElement('div'); el.id = 'rm-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Measure from satellite');
+    el.innerHTML = `<div class="rm-top"><button type="button" class="rm-x" data-rm="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Measure from satellite</b><span class="rm-use" id="rm-usage"></span></div>
+      <div class="rm-body">
+        <div class="rm-find"><input id="rm-addr" class="rm-in" type="text" autocomplete="street-address" placeholder="Job address, e.g. 123 Main St, Kelowna"><button type="button" class="rm-go" data-rm="go">Measure</button></div>
+        <div id="rm-msg" class="rm-msg" role="status"></div>
+        <div id="rm-res" hidden>
+          <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
+          <div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
+          <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div></div>
+          <div class="rm-legend" id="rm-legend"></div>
+          <div class="rm-big" id="rm-big"></div>
+          <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
+          <div class="rm-card"><div class="rm-ct">Edges</div><div id="rm-edges"></div></div>
+          <div class="rm-card rm-info" id="rm-info"></div>
+          <div class="rm-acts"><button type="button" class="rm-btn rm-pri" data-rm="use">Use in RoofVision</button><button type="button" class="rm-btn" data-rm="add">Add to my sections</button></div>
+        </div>
+        <div id="rm-recent"></div>
+      </div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', onClick);
+    el.querySelector('#rm-addr').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    $('rm-cv').addEventListener('click', onTap);
+    return el;
+}
+function open() {
+    const el = sheet(); document.documentElement.classList.add('rm-open'); el.classList.add('on');
+    const j = window.IncRoof && IncRoof.job ? IncRoof.job() : null, a = $('rm-addr');
+    if (j && j.address && !a.value) a.value = j.address;
+    msg(''); paintRecent(); usage();
+    if (res) setTimeout(draw, 30);
+}
+function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('rm-open'); stop3d(); }
+function msg(t, kind) { const m = $('rm-msg'); if (!m) return; m.className = 'rm-msg' + (kind ? ' ' + kind : ''); m.innerHTML = t; }
+async function usage() {
+    const u = $('rm-usage'); if (!u || !window.IncMail || !IncMail.api) return;
+    try { const j = await IncMail.api('/roof/status', {}); u.textContent = j && j.ready ? (j.used || 0) + ' of ' + j.cap + ' today' : ''; if (j && j.ready === false) setupHelp(); } catch (e) { u.textContent = ''; }
+}
+function setupHelp(why) {
+    msg(`<b>Satellite measuring isn't switched on yet.</b> It needs a Google Maps key on your IncAtor server (one-time setup, about 10 minutes).
+      <ol><li>Google Cloud console → your IncAtor project → <b>APIs &amp; Services → Library</b>: turn on <b>Solar API</b> and <b>Geocoding API</b>.</li>
+      <li><b>Billing</b> must be on for the project (Google gives a free amount every month; you can set a daily limit).</li>
+      <li><b>APIs &amp; Services → Credentials → Create credentials → API key</b>. Restrict it to Solar API and Geocoding API.</li>
+      <li>Supabase → <b>Edge Functions → Secrets</b> → add <b>GOOGLE_MAPS_KEY</b> with the key. (Never paste the key in a chat or in IncAtor.)</li></ol>${why ? '<small>Google said: ' + h(why) + '</small>' : ''}`, 'warn');
+}
+
+/* ---------------- measuring ---------------- */
+async function go(extra) {
+    if (busy) return;
+    const addr = ($('rm-addr').value || '').trim();
+    if (!addr && !(extra && extra.lat)) { msg('Type the job address first.', 'bad'); return; }
+    busy = true; const btn = document.querySelector('[data-rm="go"]'); if (btn) btn.disabled = true;
+    try {
+        const k = extra && extra.lat ? 'll:' + extra.lat.toFixed(5) + ',' + extra.lng.toFixed(5) : keyOf(addr);
+        let r = extra && extra.fresh ? null : await cacheGet(k), fromPhone = !!r;
+        if (!r) {
+            if (!window.IncMail || !IncMail.api) { msg('Connect IncAtor to its server first (Settings > Work Orders).', 'bad'); return; }
+            msg('<span class="rm-spin"></span> Finding the house and getting Google’s 3D roof data…');
+            let j;
+            try { j = await IncMail.api('/roof/lookup', Object.assign({ address: addr }, extra || {})); }
+            catch (e) { msg(h(e && e.message || 'Could not reach your IncAtor server.'), 'bad'); return; }
+            if (!j || j.error) { fail(j || {}); return; }
+            if (!j.layers) { msg('Google found the house but did not send its height map. Try again in a minute.', 'bad'); return; }
+            r = { key: k, at: Date.now(), res: j }; await cachePut(k, r); if (j.address && keyOf(j.address) !== k) await cachePut(keyOf(j.address), Object.assign({}, r, { key: keyOf(j.address) })); cacheTrim();
+            usage();
+        }
+        await show(r.res, fromPhone);
+    } finally { busy = false; if (btn) btn.disabled = false; }
+}
+function fail(j) {
+    const e = j.error;
+    if (e === 'setup') return setupHelp(j.why);
+    if (e === 'noaddress') return msg('Type the job address first.', 'bad');
+    if (e === 'notfound') return msg('Google could not find that address. Add the city (for example “Kelowna, BC”) and try again.', 'bad');
+    if (e === 'nocover') return msg('Google has no 3D roof data for this house yet (some newer or rural houses are missing). Measure it the usual way with Add a section.', 'warn');
+    if (e === 'cap') return msg('Today’s limit of ' + (j.cap || 40) + ' new houses is reached (it protects you from a surprise bill). Houses you already measured still open. It resets tomorrow.', 'warn');
+    if (e === 'busy') return msg('Google is busy right now. Try again in a minute.', 'warn');
+    msg('Google said no: ' + h(j.why || e || 'unknown'), 'bad');
+}
+async function show(r, fromPhone, seedPix) {
+    const RS = S(); msg('<span class="rm-spin"></span> Reading the roof heights…');
+    await new Promise((ok) => setTimeout(ok, 20));
+    try {
+        if (!seedPix) {
+            L = { dsm: await RS.readTiff(RS.b64bytes(r.layers.dsm)), mask: await RS.readTiff(RS.b64bytes(r.layers.mask)), rgb: r.layers.rgb ? await RS.readTiff(RS.b64bytes(r.layers.rgb)) : null };
+        }
+        msg('<span class="rm-spin"></span> Measuring every face and edge…');
+        await new Promise((ok) => setTimeout(ok, 20));
+        const m = RS.measure(L, r.insights, seedPix ? { seedPix } : {});
+        if (m.error) { msg(m.error === 'nobuilding' ? 'No building there. Tap right on a roof.' : 'That roof is too small or unclear to measure.', 'warn'); return; }
+        res = r; M = m; off = {};
+        recalc();
+        $('rm-res').hidden = false; msg('');
+        const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
+        $('rm-where').textContent = r.address || 'This house';
+        $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
+        draw(); paintRecent();
+        setTimeout(() => { const v = $('rm-res'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    } catch (e) { msg('Could not read Google’s roof files: ' + h(e && e.message || e), 'bad'); }
+}
+function recalc() {
+    const RS = S(); E = RS.edges(M, off);
+    const T = RS.totals(M, off), waste = RS.suggestWaste(M, off, E), F = E.ft;
+    $('rm-big').innerHTML = `<div><b>${n1(T.squares)}</b><span>squares</span></div><div><b>${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${waste}%</b><span>waste suggested</span></div>`;
+    $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${Math.round(f.pitch12)}/12 · faces ${RS.facing(f.az)}${f.pitch12 < 2 ? ' · low slope' : ''}</small></span><em>${off[k] ? 'Left out' : 'Included'}</em></button>`).join('');
+    const rows = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
+    $('rm-edges').innerHTML = rows.map((r) => `<div class="rm-er"><i style="background:${KIND[r[2]][1]}"></i><span>${r[1]}</span><b>${F[r[0]] > 0.4 ? ftTxt(F[r[0]]) : '—'}</b></div>`).join('');
+    const ga = res.insights && res.insights.wholeRoofStats && res.insights.wholeRoofStats.areaMeters2, mine = T.areaM2;
+    const agree = ga && !Object.keys(off).some((k) => off[k]) ? Math.abs(mine - ga) / ga : null;
+    const conf = res.quality === 'HIGH' && (agree == null || agree < 0.12) ? ['High', 'good'] : res.quality === 'BASE' || (agree != null && agree > 0.25) ? ['Check on site', 'bad'] : ['Good', 'mid'];
+    $('rm-info').innerHTML = `<div class="rm-ir"><span>Accuracy</span><b class="rm-c ${conf[1]}">${conf[0]}</b></div>` +
+        (agree != null ? `<div class="rm-ir"><span>Google’s own roof area</span><b>${n0(ga * S().M2SQFT)} sq ft</b></div>` : '') +
+        (M.bumps.length ? `<div class="rm-ir"><span>Things sticking up (chimney, skylight, vents)</span><b>${M.bumps.length}</b></div>` : '') +
+        `<p>Measured from Google’s height map (10 cm detail) and aerial photo. Lengths include the overhang. Check pitch and anything under trees on site before ordering.</p>`;
+    const used = {}, TOT = { eave: F.eaves, rake: F.rakes, ridge: F.ridge, hip: F.hips, valley: F.valleys, wall: F.walls }; E.segs.forEach((s) => { if (TOT[s.k] > 0.4) used[s.k] = 1; });
+    $('rm-legend').innerHTML = Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
+}
+
+/* ---------------- the photo with the roof drawn on it ---------------- */
+function crop() { const [c0, r0, c1, r1] = M.box, mg = Math.round(3 / M.px); return [Math.max(0, c0 - mg), Math.max(0, r0 - mg), Math.min(M.W - 1, c1 + mg), Math.min(M.H - 1, r1 + mg)]; }
+function hex2rgb(x) { const n = parseInt(x.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function baseCanvas(dim, tint) {                                       // the crop as a picture: photo (or shaded heights), faces tinted
+    const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, R = L.rgb, W = M.W;
+    const cols = M.faces.map((f, k) => hex2rgb(FACE_C[k % FACE_C.length]));
+    for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) {
+        const gc = x0 + c, gr = y0 + r, i = gr * W + gc, o = (r * w + c) * 4;
+        let p;
+        if (R) { const rc = Math.min(R.w - 1, Math.floor(gc * R.w / M.W)), rr = Math.min(R.h - 1, Math.floor(gr * R.h / M.H)), ri = (rr * R.w + rc) * R.spp; p = [R.data[ri], R.data[ri + (R.spp > 1 ? 1 : 0)], R.data[ri + (R.spp > 2 ? 2 : 0)]]; }
+        else { const z = M.Z[i], zl = gc > 0 ? M.Z[i - 1] : z, zu = gr > 0 ? M.Z[i - W] : z, s = Math.max(0, Math.min(255, 150 + (z - zl) * 400 + (zu - z) * 400)); p = [s, s, s]; }
+        const k = M.lab[i];
+        if (M.B[i] && k >= 0) {
+            if (off[k]) { p = [p[0] * 0.35 + 30, p[1] * 0.35 + 30, p[2] * 0.35 + 30]; }
+            else if (tint) { const q = cols[k]; p = [p[0] * 0.62 + q[0] * 0.38, p[1] * 0.62 + q[1] * 0.38, p[2] * 0.62 + q[2] * 0.38]; }
+        } else if (dim) { const f = M.mk[i] ? 0.72 : 0.55; p = [p[0] * f, p[1] * f, p[2] * f]; }
+        d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0); return cv;
+}
+// edges as clean straight lines: pixel edges of one kind that touch are joined, then straightened when they really are straight
+function edgeLines() {
+    const groups = {}, par = new Map(), key = (x, y) => x + ',' + y;
+    const find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+    const uni = (a, b) => { if (!par.has(a)) par.set(a, a); if (!par.has(b)) par.set(b, b); const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+    E.segs.forEach((s, i) => { if (s.k === 'break') return; const t = s.k + (s.f != null ? '#' + s.f : ''); uni(t + '|' + key(s.s[0], s.s[1]), t + '|' + key(s.s[2], s.s[3])); });
+    E.segs.forEach((s) => { if (s.k === 'break') return; const t = s.k + (s.f != null ? '#' + s.f : ''), root = find(t + '|' + key(s.s[0], s.s[1])); (groups[root] = groups[root] || { k: s.k, pts: [] }).pts.push((s.s[0] + s.s[2]) / 2, (s.s[1] + s.s[3]) / 2); });
+    const out = [];
+    Object.values(groups).forEach((g) => {
+        const P = g.pts, n = P.length / 2; if (n < 3) return;
+        let mx = 0, my = 0; for (let i = 0; i < P.length; i += 2) { mx += P[i]; my += P[i + 1]; } mx /= n; my /= n;
+        let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < P.length; i += 2) { const dx = P[i] - mx, dy = P[i + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
+        const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
+        let lo = 1e9, hi = -1e9, err = 0; for (let i = 0; i < P.length; i += 2) { const dx = P[i] - mx, dy = P[i + 1] - my, t = dx * ux + dy * uy; lo = Math.min(lo, t); hi = Math.max(hi, t); err += Math.abs(-dx * uy + dy * ux); }
+        err /= n;
+        if (err < 1.6 && hi - lo > 4) out.push({ k: g.k, line: [mx + ux * lo, my + uy * lo, mx + ux * hi, my + uy * hi], len: (hi - lo) * M.px });
+        else out.push({ k: g.k, pts: P });
+    });
+    return out;
+}
+function draw() {
+    if (!M) return;
+    if (view === '3d') { draw3d(); return; }
+    stop3d();
+    const cv = $('rm-cv'), box = $('rm-view'); cv.hidden = false; $('rm-gl').hidden = true;
+    const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1;
+    const cw = Math.max(260, box.clientWidth || 360), sc = cw / w, ch = Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
+    const s = Math.min(sc, ch / hh), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.style.width = Math.round(w * s) + 'px'; cv.style.height = Math.round(hh * s) + 'px'; cv.width = Math.round(w * s * dpr); cv.height = Math.round(hh * s * dpr);
+    const ctx = cv.getContext('2d'), k = s * dpr; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(baseCanvas(true, true), 0, 0, cv.width, cv.height);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const lines = edgeLines(), X = (c) => (c - x0) * k, Y = (r) => (r - y0) * k;
+    lines.forEach((l) => {
+        ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = Math.max(2.5 * dpr, k * 0.32);
+        ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 3 * dpr;
+        if (l.line) { ctx.beginPath(); ctx.moveTo(X(l.line[0]), Y(l.line[1])); ctx.lineTo(X(l.line[2]), Y(l.line[3])); ctx.stroke(); }
+        else { const P = l.pts; ctx.fillStyle = KIND[l.k][1]; for (let i = 0; i < P.length; i += 2) ctx.fillRect(X(P[i]) - k * 0.5, Y(P[i + 1]) - k * 0.5, k, k); }
+    });
+    ctx.shadowBlur = 0;
+    // lengths on the long lines
+    ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((l) => { if (!l.line || l.len < 2.2) return; const f = S().M2FT, mx = X((l.line[0] + l.line[2]) / 2), my = Y((l.line[1] + l.line[3]) / 2), t = Math.round(l.len * f) + "'";
+        const tw = ctx.measureText(t).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.78)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t, mx, my + 0.5 * dpr); });
+    // face numbers and pitch
+    M.faces.forEach((f, i) => {
+        const x = X(f.cx + 0.5), y = Y(f.cy + 0.5), r = 13 * dpr;
+        ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
+        if (!off[i]) { const t = Math.round(f.pitch12) + '/12'; ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t).width + 8 * dpr;
+            ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, x - tw / 2, y + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r + 9.5 * dpr); }
+    });
+    M.bumps.forEach((b) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(X(b.c), Y(b.r), 9 * dpr, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); });
+    // north arrow
+    const ax = cv.width - 22 * dpr, ay = 26 * dpr; ctx.fillStyle = 'rgba(10,12,16,.7)'; ctx.beginPath(); ctx.arc(ax, ay, 15 * dpr, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ax, ay - 10 * dpr); ctx.lineTo(ax + 5 * dpr, ay + 4 * dpr); ctx.lineTo(ax - 5 * dpr, ay + 4 * dpr); ctx.closePath(); ctx.fill();
+    ctx.font = '800 ' + Math.round(8 * dpr) + 'px system-ui'; ctx.fillText('N', ax, ay + 9 * dpr);
+}
+function rr(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+async function onTap(ev) {
+    if (!M || view !== 'photo') return;
+    const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1] = crop(), s = b.width / (x1 - x0 + 1);
+    const c = Math.floor(x0 + (ev.clientX - b.left) / s), r = Math.floor(y0 + (ev.clientY - b.top) / s);
+    if (c < 0 || r < 0 || c >= M.W || r >= M.H) return;
+    const i = r * M.W + c;
+    if (M.B[i] && M.lab[i] >= 0) { const k = M.lab[i]; off[k] = !off[k]; recalc(); draw(); return; }
+    if (M.mk[i]) {
+        const ok = await ask({ title: 'Measure this building?', message: 'Measure the building you tapped instead of this one. It uses the data already here, so it costs nothing.', confirmText: 'Measure it', cancelText: 'Cancel' });
+        if (ok) show(res, true, [c, r]);
+    }
+}
+
+/* ---------------- 3D (WebGL): the real heights, with the photo on them; drag to turn, pinch to zoom ---------------- */
+function stop3d() { if (gl3 && gl3.raf) cancelAnimationFrame(gl3.raf); if (gl3) gl3.raf = 0; }
+function draw3d() {
+    const cv = $('rm-gl'), box = $('rm-view'); $('rm-cv').hidden = true; cv.hidden = false;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), cw = Math.max(260, box.clientWidth || 360), ch = Math.round(Math.min(cw * 0.9, window.innerHeight * 0.6));
+    cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+    if (!gl3 || gl3.cv !== cv) gl3 = make3d(cv);
+    if (!gl3) { view = 'photo'; paintTabs(); draw(); toast('3D needs a newer phone or browser.'); return; }
+    build3d(); if (!gl3.raf) loop3d();
+}
+function make3d(cv) {
+    const gl = cv.getContext('webgl', { antialias: true }); if (!gl) return null;
+    const VS = 'attribute vec3 p; attribute vec2 t; attribute vec3 n; uniform mat4 mv; varying vec2 vt; varying float sh; void main(){ vt=t; sh=0.45+0.55*max(dot(normalize(n),normalize(vec3(-0.4,0.6,0.7))),0.0); gl_Position=mv*vec4(p,1.0); }';
+    const FS = 'precision mediump float; uniform sampler2D tx; varying vec2 vt; varying float sh; void main(){ vec3 c=texture2D(tx,vt).rgb; gl_FragColor=vec4(c*sh,1.0); }';
+    const sh = (ty, src) => { const s = gl.createShader(ty); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    const o = { cv, gl, pr, yaw: -0.6, tilt: 0.85, dist: 1, buf: {}, raf: 0, spin: true };
+    // turning and zooming with fingers or the mouse
+    let px = null, py = null, pd = null;
+    const pt = (e) => e.touches ? [e.touches[0].clientX, e.touches[0].clientY] : [e.clientX, e.clientY];
+    const down = (e) => { o.spin = false; const p = pt(e); px = p[0]; py = p[1]; if (e.touches && e.touches.length === 2) pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); };
+    const move = (e) => { if (px == null) return; if (e.touches && e.touches.length === 2 && pd) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); o.dist = Math.max(0.45, Math.min(2.2, o.dist * pd / d)); pd = d; e.preventDefault(); return; }
+        const p = pt(e); o.yaw += (p[0] - px) * 0.01; o.tilt = Math.max(0.15, Math.min(1.45, o.tilt + (p[1] - py) * 0.008)); px = p[0]; py = p[1]; e.preventDefault(); };
+    const up = () => { px = py = pd = null; };
+    cv.addEventListener('touchstart', down, { passive: true }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
+    cv.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); o.dist = Math.max(0.45, Math.min(2.2, o.dist * (e.deltaY > 0 ? 1.08 : 0.93))); o.spin = false; }, { passive: false });
+    return o;
+}
+function build3d() {
+    const o = gl3, gl = o.gl, [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, step = Math.max(1, Math.ceil(Math.max(w, hh) / 170));
+    const nx = Math.floor((w - 1) / step) + 1, ny = Math.floor((hh - 1) / step) + 1, px = M.px, g = M.ground;
+    const P = new Float32Array(nx * ny * 3), T = new Float32Array(nx * ny * 2), N = new Float32Array(nx * ny * 3), cx = w * px / 2, cy = hh * px / 2;
+    const zAt = (c, r) => { const z = M.Z[r * M.W + c]; return isFinite(z) ? Math.max(-1, Math.min(30, z - g)) : 0; };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = x0 + i * step, r = y0 + j * step, v = j * nx + i;
+        P[v * 3] = (c - x0) * px - cx; P[v * 3 + 1] = zAt(c, r); P[v * 3 + 2] = (r - y0) * px - cy; T[v * 2] = (c - x0 + 0.5) / w; T[v * 2 + 1] = (r - y0 + 0.5) / hh; }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const v = j * nx + i, l = P[(j * nx + Math.max(0, i - 1)) * 3 + 1], rt = P[(j * nx + Math.min(nx - 1, i + 1)) * 3 + 1], u = P[(Math.max(0, j - 1) * nx + i) * 3 + 1], d = P[(Math.min(ny - 1, j + 1) * nx + i) * 3 + 1];
+        const ax = -(rt - l) / (2 * step * px), az = -(d - u) / (2 * step * px), ln = Math.hypot(ax, 1, az); N[v * 3] = ax / ln; N[v * 3 + 1] = 1 / ln; N[v * 3 + 2] = az / ln; }
+    const I = []; for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i, b = a + 1, c = a + nx, d = c + 1; I.push(a, c, b, b, c, d); }
+    const big = nx * ny > 65000, ext = big ? gl.getExtension('OES_element_index_uint') : null;
+    const ib = big && ext ? new Uint32Array(I) : new Uint16Array(I.slice(0, big ? 0 : I.length));
+    const mk = (data, target) => { const b = gl.createBuffer(); gl.bindBuffer(target || gl.ARRAY_BUFFER, b); gl.bufferData(target || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+    o.buf = { p: mk(P), t: mk(T), n: mk(N), i: mk(ib, gl.ELEMENT_ARRAY_BUFFER), count: ib.length, type: ib instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+    const tc = baseCanvas(false, true), tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    o.size = Math.max(w, hh) * px;
+}
+function mul(a, b) { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; } return r; }
+function loop3d() {
+    const o = gl3; if (!o || view !== '3d' || !$('rm-sheet') || !$('rm-sheet').classList.contains('on')) { if (o) o.raf = 0; return; }
+    const gl = o.gl, cv = o.cv; gl.viewport(0, 0, cv.width, cv.height);
+    const lm = document.documentElement.classList.contains('lm'); gl.clearColor(lm ? 0.93 : 0.06, lm ? 0.94 : 0.07, lm ? 0.96 : 0.09, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+    if (o.spin) o.yaw += 0.0035;
+    const asp = cv.width / cv.height, f = 1 / Math.tan(0.45), nr = 0.5, fr = 400;
+    const Pm = new Float32Array([f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0]);
+    const d = o.size * 1.25 * o.dist, ey = Math.sin(o.tilt) * d, eh = Math.cos(o.tilt) * d, ex = Math.sin(o.yaw) * eh, ez = Math.cos(o.yaw) * eh;
+    const tgt = [0, 3, 0], fz = [ex - tgt[0], ey - tgt[1], ez - tgt[2]], fl = Math.hypot(...fz); fz[0] /= fl; fz[1] /= fl; fz[2] /= fl;
+    let sx = [fz[2], 0, -fz[0]]; const sl = Math.hypot(...sx); sx = sx.map((v) => v / sl); const ux = [fz[1] * sx[2] - fz[2] * sx[1], fz[2] * sx[0] - fz[0] * sx[2], fz[0] * sx[1] - fz[1] * sx[0]];
+    const V = new Float32Array([sx[0], ux[0], fz[0], 0, sx[1], ux[1], fz[1], 0, sx[2], ux[2], fz[2], 0, -(sx[0] * ex + sx[1] * ey + sx[2] * ez), -(ux[0] * ex + ux[1] * ey + ux[2] * ez), -(fz[0] * ex + fz[1] * ey + fz[2] * ez), 1]);
+    const MV = mul(Pm, V);
+    gl.useProgram(o.pr);
+    const at = (name, b, n) => { const l = gl.getAttribLocation(o.pr, name); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0); };
+    at('p', o.buf.p, 3); at('t', o.buf.t, 2); at('n', o.buf.n, 3);
+    gl.uniformMatrix4fv(gl.getUniformLocation(o.pr, 'mv'), false, MV);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.buf.i); gl.drawElements(gl.TRIANGLES, o.buf.count, o.buf.type, 0);
+    o.raf = requestAnimationFrame(loop3d);
+}
+function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; }
+
+/* ---------------- into the RoofVision estimate ---------------- */
+async function useIt(add) {
+    if (!M || !window.IncRoof) return;
+    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = E.ft, waste = RS.suggestWaste(M, off, E);
+    if (!add && job.sections && job.sections.length) {
+        const ok = await ask({ title: 'Replace your roof sections?', message: 'Your ' + job.sections.length + ' roof section' + (job.sections.length === 1 ? '' : 's') + ' and the edges you typed will be replaced with these measurements. Your prices and other details stay.', confirmText: 'Replace', cancelText: 'Cancel' });
+        if (!ok) return;
+    }
+    const secs = []; let n = 0;
+    M.faces.forEach((f, k) => { if (off[k]) return; n++; secs.push({ id: 's' + Date.now().toString(36) + k, name: 'Face ' + (k + 1) + ' (faces ' + RS.facing(f.az) + ')', shape: 'area', a: String(Math.round(f.area * RS.M2SQFT)), b: '', c: '', pitch: Math.max(0, Math.round(f.pitch12)), meas: 'slope', n: 1 }); });
+    const map = { eaves: F.eaves, rakes: F.rakes, ridge: F.ridge, hips: F.hips, valleys: F.valleys, walls: F.walls };
+    if (add) { job.sections = (job.sections || []).concat(secs); Object.keys(map).forEach((k) => { const was = IncRoof.len(job.lines[k]); const v = was + map[k]; job.lines[k] = v > 0.4 ? ftin(v) : (job.lines[k] || ''); }); }
+    else { job.sections = secs; job.lines = {}; Object.keys(map).forEach((k) => { if (map[k] > 0.4) job.lines[k] = ftin(map[k]); }); job.waste = String(waste); }
+    if (!job.address && res.address) job.address = res.address;
+    job.sat = { at: new Date().toISOString(), address: res.address || '', lat: res.lat, lng: res.lng, quality: res.quality, squares: Math.round(T.squares * 10) / 10, faces: n };
+    if (IncRoof.save) IncRoof.save(); IncRoof.paint();
+    close();
+    toast((add ? 'Added ' : 'Measured: ') + n1(T.squares) + ' squares, ' + n + ' face' + (n === 1 ? '' : 's') + (add ? '' : ', waste ' + waste + '%'), 'success');
+    setTimeout(() => { const c = $('rf-est') || $('rf-secs'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
+}
+
+/* ---------------- recent houses (saved on this phone) ---------------- */
+async function paintRecent() {
+    const el = $('rm-recent'); if (!el) return;
+    const l = (await cacheList()).filter((x, i, a) => a.findIndex((y) => y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i).slice(0, 8);
+    el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}"><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</small></button>`).join('') : '';
+}
+async function onClick(e) {
+    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec]'); if (!b) return;
+    if (b.hasAttribute('data-rmv')) { view = b.getAttribute('data-rmv'); paintTabs(); draw(); return; }
+    if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); off[k] = !off[k]; recalc(); draw(); return; }
+    if (b.hasAttribute('data-rec')) { const r = await cacheGet(b.getAttribute('data-rec')); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true); } return; }
+    const a = b.getAttribute('data-rm');
+    if (a === 'close') close(); else if (a === 'go') go(); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
+}
+
+/* ---------------- the button in RoofVision ---------------- */
+function inject() {
+    const card = $('rf-secs'); if (!card || card.querySelector('.rm-launch')) return;
+    const body = card.querySelector('.rf-view') || card.querySelector('#rf-view'); if (!body || !body.parentNode) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rm-launch';
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg><span><b>Measure from satellite</b><small>Faces, pitch, area and every edge from Google’s 3D roof data</small></span>';
+    b.addEventListener('click', open);
+    body.parentNode.insertBefore(b, body);
+}
+const css = document.createElement('style'); css.id = 'v87-rm-css';
+css.textContent = [
+'.rm-launch { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 14px 16px; border-radius: 16px; border: 0; cursor: pointer; text-align: left; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 24px rgba(14,165,233,.28); -webkit-text-fill-color: #fff; }',
+'.rm-launch span { display: grid; gap: 2px; } .rm-launch b { font-size: 1rem; } .rm-launch small { opacity: .9; font-size: .78rem; line-height: 1.3; }',
+'html[data-theme="sleek"] .rm-launch, html[data-theme="regular"] .rm-launch { background: #111113; box-shadow: none; } html.lm[data-theme="sleek"] .rm-launch { background: #111113; }',
+'#rm-sheet { position: fixed; inset: 0; z-index: 2147482000; display: none; flex-direction: column; background: #0d0f14; color: #eef0f4; -webkit-text-fill-color: currentColor; font-family: var(--font, -apple-system, system-ui, sans-serif); }',
+'#rm-sheet.on { display: flex; } html.rm-open body { overflow: hidden !important; }',
+'html.lm #rm-sheet { background: #f5f5f4; color: #121316; }',
+'.rm-top { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px; border-bottom: 1px solid rgba(127,127,127,.2); }',
+'.rm-top b { flex: 1; font-size: 1.05rem; } .rm-use { font-size: .74rem; opacity: .65; }',
+'.rm-x { width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(127,127,127,.16); color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }',
+'.rm-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 24px); }',
+'.rm-find { display: flex; gap: 8px; } .rm-in { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.1); color: inherit; font-size: 16px; }',
+'.rm-go { height: 48px; padding: 0 18px; border-radius: 14px; border: 0; background: #0ea5e9; color: #fff; font-weight: 700; font-size: 1rem; cursor: pointer; } .rm-go:disabled { opacity: .55; }',
+'.rm-msg { margin: 12px 2px 0; font-size: .9rem; line-height: 1.45; } .rm-msg:empty { display: none; } .rm-msg.bad { color: #f87171; } .rm-msg.warn { padding: 12px 14px; border-radius: 14px; background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35); }',
+'html.lm .rm-msg.bad { color: #b91c1c; } .rm-msg ol { margin: 8px 0 6px 20px; padding: 0; list-style: decimal !important; } .rm-msg li { margin: 4px 0; } .rm-msg small { opacity: .7; }',
+'.rm-spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(127,127,127,.35); border-top-color: #0ea5e9; animation: rmspin .8s linear infinite; vertical-align: -2px; margin-right: 6px; } @keyframes rmspin { to { transform: rotate(360deg); } }',
+'.rm-head { margin: 16px 2px 8px; display: grid; gap: 2px; } .rm-head b { font-size: 1.05rem; } .rm-head small { opacity: .65; font-size: .78rem; }',
+'.rm-tabs { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(127,127,127,.16); margin-bottom: 10px; } .rm-tabs button { border: 0; background: none; color: inherit; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: .85rem; cursor: pointer; }',
+'.rm-tabs button[aria-pressed="true"] { background: #0ea5e9; color: #fff; }',
+'.rm-view { position: relative; display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: #000; } html.lm .rm-view { background: #e7e7e5; } .rm-view canvas { display: block; max-width: 100%; touch-action: none; } .rm-view canvas[hidden] { display: none !important; }',
+'.rm-hint { position: absolute; left: 8px; bottom: 8px; right: 8px; text-align: center; font-size: .72rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; }',
+'.rm-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 10px 2px; font-size: .78rem; } .rm-legend span { display: inline-flex; align-items: center; gap: 6px; } .rm-legend i { width: 14px; height: 4px; border-radius: 2px; }',
+'.rm-big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 12px; } .rm-big div { padding: 10px 6px; border-radius: 14px; background: rgba(127,127,127,.12); text-align: center; display: grid; gap: 2px; } .rm-big b { font-size: 1.15rem; } .rm-big span { font-size: .68rem; opacity: .7; }',
+'.rm-card { margin: 0 0 12px; padding: 12px; border-radius: 16px; background: rgba(127,127,127,.1); border: 1px solid rgba(127,127,127,.18); } .rm-ct { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 0 0 8px; }',
+'.rm-face { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; margin: 0 0 6px; border-radius: 12px; border: 1px solid rgba(127,127,127,.2); background: transparent; color: inherit; text-align: left; cursor: pointer; }',
+'.rm-face i { flex: none; width: 28px; height: 28px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: .85rem; }',
+'.rm-face span { flex: 1; display: grid; } .rm-face small { opacity: .7; font-size: .76rem; } .rm-face em { font-style: normal; font-size: .72rem; font-weight: 700; color: #22c55e; } .rm-face.out { opacity: .55; } .rm-face.out em { color: inherit; }',
+'.rm-er { display: flex; align-items: center; gap: 10px; padding: 7px 2px; border-bottom: 1px solid rgba(127,127,127,.14); font-size: .9rem; } .rm-er:last-child { border-bottom: 0; } .rm-er i { width: 16px; height: 4px; border-radius: 2px; } .rm-er span { flex: 1; }',
+'.rm-ir { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; font-size: .86rem; } .rm-info p { margin: 8px 0 0; font-size: .76rem; opacity: .7; line-height: 1.4; }',
+'.rm-c.good { color: #22c55e; } .rm-c.mid { color: #f59e0b; } .rm-c.bad { color: #ef4444; }',
+'.rm-acts { display: grid; gap: 8px; margin: 4px 0 18px; } .rm-btn { height: 50px; border-radius: 14px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); color: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; } .rm-pri { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }',
+'.rm-rec { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px; margin: 0 0 6px; border-radius: 12px; border: 1px solid rgba(127,127,127,.2); background: rgba(127,127,127,.08); color: inherit; text-align: left; cursor: pointer; } .rm-rec small { opacity: .6; flex: none; }',
+'#rm-recent { margin-top: 16px; }'
+].join('\n');
+document.head.appendChild(css);
+const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
+window.addEventListener('resize', () => { if ($('rm-sheet') && $('rm-sheet').classList.contains('on') && M) draw(); });
+window.IncRoofMeasure = { open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt };
+})();
+</script>
+
 <script id="incator-v87">
 /* v87
    1. Wallpaper: use your own photo as the background in every theme (Settings > Appearance > Wallpaper), with blur
