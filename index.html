@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v92)';
+var VERSION = '2026.12.05 (v93)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38214,7 +38214,7 @@ async function readTiff(bytes) {
     }
     const W = tags[256][0], H = tags[257][0], spp = (tags[277] || [1])[0], bps = (tags[258] || [8])[0], comp = (tags[259] || [1])[0];
     const pred = (tags[317] || [1])[0], planar = (tags[284] || [1])[0], fmt = (tags[339] || [1])[0];
-    const Bpp = bps / 8, tiled = !!tags[322];
+    const bits = bps < 8 ? bps : 0, Bpp = bits ? 1 : bps / 8, tiled = !!tags[322];   // v93: 1-bit files (Google's building outline is one bit a pixel)
     const tw = tiled ? tags[322][0] : W, th = tiled ? tags[323][0] : (tags[278] || [H])[0];
     const offs = tiled ? tags[324] : tags[273], cnts = tiled ? tags[325] : tags[279];
     const across = Math.ceil(W / tw), down = Math.ceil(H / th), perPlane = across * down;
@@ -38223,7 +38223,7 @@ async function readTiff(bytes) {
     for (let b = 0; b < offs.length; b++) {
         const plane = planar === 2 ? Math.floor(b / perPlane) : 0, bi = b % perPlane, tx = bi % across, ty = Math.floor(bi / across);
         const rows = Math.min(th, H - ty * th); if (rows <= 0) continue;
-        const rowBytes = tw * sampPerPix * Bpp, need = rowBytes * (tiled ? th : rows);
+        const rowBytes = bits ? Math.ceil(tw * sampPerPix * bits / 8) : tw * sampPerPix * Bpp, need = rowBytes * (tiled ? th : rows);
         let raw = bytes.subarray(offs[b], offs[b] + cnts[b]);
         if (comp === 8 || comp === 32946) raw = await inflate(raw);
         else if (comp === 5) raw = lzw(raw, need);
@@ -38231,23 +38231,29 @@ async function readTiff(bytes) {
         else if (comp !== 1) throw new Error('Unsupported TIFF compression ' + comp);
         let blk = new Uint8Array(need); blk.set(raw.subarray(0, Math.min(raw.length, need)));
         const brows = tiled ? th : rows;
-        if (pred === 2) {                                          // horizontal differencing
+        if (bits) {                                                   // unpack 1, 2 or 4 bits a sample (first pixel in the highest bits) into one byte each
+            const full = new Uint8Array(tw * sampPerPix * brows), per = 8 / bits, mask = (1 << bits) - 1;
+            for (let r = 0; r < brows; r++) for (let i = 0; i < tw * sampPerPix; i++) { const B = blk[r * rowBytes + Math.floor(i / per)]; full[r * tw * sampPerPix + i] = (B >> (8 - bits * (i % per + 1))) & mask; }
+            blk = full;
+        }
+        const rowB = tw * sampPerPix * Bpp;
+        if (pred === 2 && !bits) {                                 // horizontal differencing
             for (let r = 0; r < brows; r++) {
-                const o = r * rowBytes;
-                if (Bpp === 1) { for (let i = sampPerPix; i < rowBytes; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255; }
+                const o = r * rowB;
+                if (Bpp === 1) { for (let i = sampPerPix; i < rowB; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255; }
                 else {
-                    const dv2 = new DataView(blk.buffer, blk.byteOffset + o, rowBytes);
+                    const dv2 = new DataView(blk.buffer, blk.byteOffset + o, rowB);
                     for (let i = sampPerPix; i < tw * sampPerPix; i++) {
                         if (Bpp === 2) dv2.setUint16(i * 2, (dv2.getUint16(i * 2, le) + dv2.getUint16((i - sampPerPix) * 2, le)) & 65535, le);
                         else dv2.setUint32(i * 4, (dv2.getUint32(i * 4, le) + dv2.getUint32((i - sampPerPix) * 4, le)) >>> 0, le);
                     }
                 }
             }
-        } else if (pred === 3) {                                   // floating point: bytes split into planes, then differenced
-            const tmp = new Uint8Array(rowBytes), cnt = tw * sampPerPix;
+        } else if (pred === 3 && !bits) {                          // floating point: bytes split into planes, then differenced
+            const tmp = new Uint8Array(rowB), cnt = tw * sampPerPix;
             for (let r = 0; r < brows; r++) {
-                const o = r * rowBytes;
-                for (let i = 1; i < rowBytes; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255;
+                const o = r * rowB;
+                for (let i = 1; i < rowB; i++) blk[o + i] = (blk[o + i] + blk[o + i - sampPerPix]) & 255;
                 for (let i = 0; i < cnt; i++) for (let k = 0; k < Bpp; k++) tmp[i * Bpp + (le ? Bpp - 1 - k : k)] = blk[o + k * cnt + i];
                 blk.set(tmp, o);
             }
@@ -38345,7 +38351,17 @@ function measure(L, ins, opt) {
     let s0 = -1, best = 1e18;
     const sc = Math.round(seed[0]), sr = Math.round(seed[1]), rad = Math.round(6 / px);
     for (let r = Math.max(0, sr - rad); r < Math.min(H, sr + rad); r++) for (let c = Math.max(0, sc - rad); c < Math.min(W, sc + rad); c++) { const i = r * W + c; if (mk[i]) { const d = (c - sc) ** 2 + (r - sr) ** 2; if (d < best) { best = d; s0 = i; } } }
-    if (s0 < 0) return { error: 'nobuilding' };
+    let fromHeights = false;
+    if (s0 < 0) {
+        // v93: Google's outline has nothing here: find the building from the heights instead (anything 2.2 m above the ground)
+        const gs0 = []; for (let r = Math.max(0, sr - 300); r < Math.min(H, sr + 300); r += 3) for (let c = Math.max(0, sc - 300); c < Math.min(W, sc + 300); c += 3) { const z = Z[r * W + c]; if (isFinite(z) && z > -500) gs0.push(z); }
+        gs0.sort((a, b) => a - b); const gr0 = gs0.length ? gs0[Math.floor(gs0.length * 0.1)] : 0;
+        for (let i = 0; i < NPX; i++) mk[i] = isFinite(Z[i]) && Z[i] > -500 && Z[i] - gr0 > 2.2 ? 1 : 0;
+        const rad2 = Math.round(10 / px);
+        for (let r = Math.max(0, sr - rad2); r < Math.min(H, sr + rad2); r++) for (let c = Math.max(0, sc - rad2); c < Math.min(W, sc + rad2); c++) { const i = r * W + c; if (mk[i]) { const d = (c - sc) ** 2 + (r - sr) ** 2; if (d < best) { best = d; s0 = i; } } }
+        fromHeights = true;
+    }
+    if (s0 < 0) { let cnt = 0; for (let i = 0; i < NPX; i += 7) cnt += mk[i]; return { error: 'nobuilding', dbg: 'grid ' + W + 'x' + H + ' px ' + px.toFixed(3) + ' epsg ' + D.epsg + ' seed ' + Math.round(seed[0]) + ',' + Math.round(seed[1]) + ' mask ' + Mk.w + 'x' + Mk.h + ' on ' + cnt }; }
     const B = new Uint8Array(NPX), q = new Int32Array(NPX); let qh = 0, qt = 0; q[qt++] = s0; B[s0] = 1;
     let c0 = W, c1 = 0, r0 = H, r1 = 0, nB = 0;
     while (qh < qt) { const i = q[qh++], r = (i / W) | 0, c = i - r * W; nB++; if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r;
@@ -38440,7 +38456,7 @@ function measure(L, ins, opt) {
     const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g }; });
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
     faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); });
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -38574,6 +38590,42 @@ async function cacheTrim() { const l = await cacheList(); for (const x of l.slic
 
 /* ---------------- state ---------------- */
 let res = null, L = null, M = null, off = {}, E = null, view = 'photo', busy = false, gl3 = null;
+let picked = null, session = '', sugList = [], sugIdx = -1, sugT = 0, sugSeq = 0, placesOff = false;
+const rid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/* ---------------- address suggestions while you type (like Maps) ---------------- */
+function sugSoon() { clearTimeout(sugT); const v = ($('rm-addr').value || '').trim(); if (v.length < 3 || placesOff) { sugList = []; hideSug(); return; } sugT = setTimeout(() => fetchSug(v), 260); }
+async function fetchSug(q) {
+    if (!window.IncMail || !IncMail.api) return;
+    const my = ++sugSeq; let j;
+    try { j = await IncMail.api('/roof/suggest', { q, session: session || (session = rid()) }); } catch (e) { return; }
+    if (my !== sugSeq || ($('rm-addr').value || '').trim() !== q) return;
+    if (j && j.error === 'places') { placesOff = true; sugList = []; const b = $('rm-sug'); b.innerHTML = '<div class="rm-sugn">Address suggestions need <b>Places API (New)</b> turned on in Google Cloud (and added to your key). You can still type the full address.</div>'; b.hidden = false; return; }
+    sugList = (j && j.list) || []; sugIdx = -1; paintSug();
+}
+function paintSug() {
+    const b = $('rm-sug'), ai = $('rm-addr'); if (!b) return;
+    if (!sugList.length || document.activeElement !== ai) { hideSug(); return; }
+    b.innerHTML = sugList.map((x, i) => `<button type="button" role="option" class="rm-sgi${i === sugIdx ? ' on' : ''}" data-sug="${i}" aria-selected="${i === sugIdx}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b>${h(x.main)}</b><small>${h(x.sub)}</small></span></button>`).join('') + '<div class="rm-sgg">Suggestions by Google</div>';
+    b.hidden = false; ai.setAttribute('aria-expanded', 'true');
+}
+function hideSug() { const b = $('rm-sug'); if (b && !placesOff) b.hidden = true; const ai = $('rm-addr'); if (ai) ai.setAttribute('aria-expanded', 'false'); }
+function pick(i) { const x = sugList[i]; if (!x) return; const ai = $('rm-addr'); ai.value = x.text || (x.main + ', ' + x.sub); picked = x; sugList = []; hideSug(); ai.blur(); session = ''; go({ placeId: x.id }); }
+function sugKey(e) {
+    if (e.key === 'ArrowDown' && sugList.length) { e.preventDefault(); sugIdx = (sugIdx + 1) % sugList.length; paintSug(); }
+    else if (e.key === 'ArrowUp' && sugList.length) { e.preventDefault(); sugIdx = (sugIdx - 1 + sugList.length) % sugList.length; paintSug(); }
+    else if (e.key === 'Escape') hideSug();
+    else if (e.key === 'Enter') { e.preventDefault(); if (sugIdx >= 0 && sugList[sugIdx]) pick(sugIdx); else { hideSug(); go(picked ? { placeId: picked.id } : undefined); } }
+}
+
+/* ---------------- "working" screen: a radar scan and each step with live details ---------------- */
+const STEP_T = ['Finding the house', 'Downloading Google’s 3D heights', 'Finding every roof face', 'Measuring every edge'];
+function scanOn(on) { const sc = $('rm-scan'); if (!sc) return; sc.hidden = !on; if (on) { $('rm-steps').innerHTML = STEP_T.map((t) => `<li><i></i><span><b>${t}</b><small></small></span></li>`).join(''); const hr = $('rm-hero'); if (hr) hr.classList.add('mini'); } }
+function step(i, state, detail) {
+    const li = $('rm-steps') && $('rm-steps').children[i]; if (!li) return;
+    li.className = state; if (detail != null) li.querySelector('small').innerHTML = detail;
+}
 
 /* ---------------- the sheet ---------------- */
 function sheet() {
@@ -38581,8 +38633,23 @@ function sheet() {
     el = document.createElement('div'); el.id = 'rm-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Measure from satellite');
     el.innerHTML = `<div class="rm-top"><button type="button" class="rm-x" data-rm="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Measure from satellite</b><span class="rm-use" id="rm-usage"></span></div>
       <div class="rm-body">
-        <div class="rm-find"><input id="rm-addr" class="rm-in" type="text" autocomplete="street-address" placeholder="Job address, e.g. 123 Main St, Kelowna"><button type="button" class="rm-go" data-rm="go">Measure</button></div>
+        <div class="rm-hero" id="rm-hero" aria-hidden="true">
+          <div class="rm-orb"><div class="rm-glow"></div><div class="rm-ring r1"></div><div class="rm-ring r2"></div>
+            <svg class="rm-house" viewBox="0 0 64 64"><path d="M8 34 32 14l24 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 30v20h32V30" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M28 50V38h8v12" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>
+            <div class="rm-sat-orbit"><svg class="rm-sat" viewBox="0 0 40 40"><rect x="15" y="15" width="10" height="10" rx="2" fill="#e2e8f0"/><rect x="2" y="16" width="11" height="8" rx="1.5" fill="#38bdf8"/><rect x="27" y="16" width="11" height="8" rx="1.5" fill="#38bdf8"/><path d="M20 25v5" stroke="#e2e8f0" stroke-width="2"/><circle cx="20" cy="32" r="2" fill="#fbbf24"/></svg></div>
+            <div class="rm-beam"></div>
+          </div>
+          <h2>Measure any roof from space</h2>
+          <p>Google’s 3D roof data, measured right here in seconds.</p>
+          <div class="rm-chips"><span><i style="background:#38bdf8"></i>Area &amp; pitch</span><span><i style="background:#fbbf24"></i>Every edge</span><span><i style="background:#c084fc"></i>3D model</span></div>
+        </div>
+        <div class="rm-find"><div class="rm-sbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rm-addr" class="rm-in" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search a job address" role="combobox" aria-autocomplete="list" aria-controls="rm-sug" aria-expanded="false"><button type="button" class="rm-clr" data-rm="clear" aria-label="Clear" hidden>&times;</button></div><button type="button" class="rm-go" data-rm="go">Measure</button></div>
+        <div class="rm-sug" id="rm-sug" role="listbox" hidden></div>
         <div id="rm-msg" class="rm-msg" role="status"></div>
+        <div class="rm-scan" id="rm-scan" hidden>
+          <div class="rm-radar"><div class="rm-grid"></div><div class="rm-sweep"></div><div class="rm-ping p1"></div><div class="rm-ping p2"></div><div class="rm-pin"></div></div>
+          <ol class="rm-steps" id="rm-steps"><li>Finding the house</li><li>Downloading Google’s 3D heights</li><li>Finding every roof face</li><li>Measuring every edge</li></ol>
+        </div>
         <div id="rm-res" hidden>
           <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
           <div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
@@ -38598,7 +38665,11 @@ function sheet() {
       </div>`;
     document.body.appendChild(el);
     el.addEventListener('click', onClick);
-    el.querySelector('#rm-addr').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    const ai = el.querySelector('#rm-addr');
+    ai.addEventListener('keydown', sugKey);
+    ai.addEventListener('input', () => { el.querySelector('.rm-clr').hidden = !ai.value; picked = null; sugSoon(); });
+    ai.addEventListener('focus', () => { session = session || rid(); if (ai.value.length >= 3 && sugList.length) paintSug(); });
+    ai.addEventListener('blur', () => setTimeout(hideSug, 180));
     $('rm-cv').addEventListener('click', onTap);
     return el;
 }
@@ -38632,18 +38703,21 @@ async function go(extra) {
     try {
         const k = extra && extra.lat ? 'll:' + extra.lat.toFixed(5) + ',' + extra.lng.toFixed(5) : keyOf(addr);
         let r = extra && extra.fresh ? null : await cacheGet(k), fromPhone = !!r;
+        msg(''); hideSug(); $('rm-res').hidden = true; stop3d(); scanOn(true);
+        step(0, 'run', h(addr || 'the spot you tapped'));
         if (!r) {
-            if (!window.IncMail || !IncMail.api) { msg('Connect IncAtor to its server first (Settings > Work Orders).', 'bad'); return; }
-            msg('<span class="rm-spin"></span> Finding the house and getting Google’s 3D roof data…');
-            let j;
+            if (!window.IncMail || !IncMail.api) { scanOn(false); msg('Connect IncAtor to its server first (Settings > Work Orders).', 'bad'); return; }
+            const t0 = Date.now(); let j;
+            const tick = setInterval(() => { const sec = Math.round((Date.now() - t0) / 1000); if (sec >= 2) { step(0, 'done'); step(1, 'run', 'Asking Google for the roof heights, aerial photo and building outline… ' + sec + ' s'); } }, 500);
             try { j = await IncMail.api('/roof/lookup', Object.assign({ address: addr }, extra || {})); }
-            catch (e) { msg(h(e && e.message || 'Could not reach your IncAtor server.'), 'bad'); return; }
-            if (!j || j.error) { fail(j || {}); return; }
-            if (!j.layers) { msg('Google found the house but did not send its height map. Try again in a minute.', 'bad'); return; }
+            catch (e) { clearInterval(tick); scanOn(false); msg(h(e && e.message || 'Could not reach your IncAtor server.'), 'bad'); return; }
+            clearInterval(tick);
+            if (!j || j.error) { scanOn(false); fail(j || {}); return; }
+            if (!j.layers) { scanOn(false); msg('Google found the house but did not send its height map. Try again in a minute.', 'bad'); return; }
             r = { key: k, at: Date.now(), res: j }; await cachePut(k, r); if (j.address && keyOf(j.address) !== k) await cachePut(keyOf(j.address), Object.assign({}, r, { key: keyOf(j.address) })); cacheTrim();
             usage();
         }
-        await show(r.res, fromPhone);
+        await show(r.res, fromPhone, null, k);
     } finally { busy = false; if (btn) btn.disabled = false; }
 }
 function fail(j) {
@@ -38656,31 +38730,54 @@ function fail(j) {
     if (e === 'busy') return msg('Google is busy right now. Try again in a minute.', 'warn');
     msg('Google said no: ' + h(j.why || e || 'unknown'), 'bad');
 }
-async function show(r, fromPhone, seedPix) {
-    const RS = S(); msg('<span class="rm-spin"></span> Reading the roof heights…');
-    await new Promise((ok) => setTimeout(ok, 20));
+async function show(r, fromPhone, seedPix, cacheKey) {
+    const RS = S(); scanOn(true); msg('');
+    const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
+    step(0, 'done', h(r.address || '') + (ll ? ' <em>' + ll + '</em>' : '') + (fromPhone ? ' <em>saved on this phone</em>' : ''));
+    const d0 = r.insights && r.insights.imageryDate, q0 = r.quality || '';
+    step(1, 'run', 'Opening the files…');
+    await wait(fromPhone ? 220 : 60);
     try {
         if (!seedPix) {
             L = { dsm: await RS.readTiff(RS.b64bytes(r.layers.dsm)), mask: await RS.readTiff(RS.b64bytes(r.layers.mask)), rgb: r.layers.rgb ? await RS.readTiff(RS.b64bytes(r.layers.rgb)) : null };
         }
-        msg('<span class="rm-spin"></span> Measuring every face and edge…');
-        await new Promise((ok) => setTimeout(ok, 20));
+        const kb = Math.round(((r.layers.dsm || '').length + (r.layers.rgb || '').length + (r.layers.mask || '').length) * 0.75 / 1024);
+        step(1, 'done', (d0 ? 'Aerial photo from ' + new Date(d0.year, (d0.month || 1) - 1, d0.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) + ' · ' : '') + (q0 === 'HIGH' ? 'sharpest data' : q0 === 'MEDIUM' ? 'good data' : 'basic data') + ' · ' + (L.dsm.w * L.dsm.h).toLocaleString('en-CA') + ' height points every ' + Math.round(Math.abs(L.dsm.sx) * 100) + ' cm · ' + kb.toLocaleString('en-CA') + ' KB');
+        step(2, 'run', 'Splitting the roof into flat faces from the real heights…');
+        await wait(fromPhone ? 260 : 120);
         const m = RS.measure(L, r.insights, seedPix ? { seedPix } : {});
-        if (m.error) { msg(m.error === 'nobuilding' ? 'No building there. Tap right on a roof.' : 'That roof is too small or unclear to measure.', 'warn'); return; }
-        res = r; M = m; off = {};
+        if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
+        res = r; M = m; off = {}; baseCache = {};
+        const Tq = RS.totals(m, {});
+        step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : ''));
+        step(3, 'run', 'Following every edge between faces…');
+        await wait(fromPhone ? 260 : 140);
         recalc();
+        const F = E.ft, parts = [['eaves', 'eaves'], ['rakes', 'rakes'], ['ridge', 'ridges'], ['hips', 'hips'], ['valleys', 'valleys'], ['walls', 'walls']].filter((x) => F[x[0]] > 0.4).map((x) => Math.round(F[x[0]]) + ' ft ' + x[1]);
+        step(3, 'done', parts.join(' · '));
+        await wait(450);
+        scanOn(false);
         $('rm-res').hidden = false; msg('');
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         $('rm-where').textContent = r.address || 'This house';
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
-        draw(); paintRecent();
-        setTimeout(() => { const v = $('rm-res'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
-    } catch (e) { msg('Could not read Google’s roof files: ' + h(e && e.message || e), 'bad'); }
+        view = 'photo'; paintTabs();
+        setTimeout(() => { const v = $('rm-res'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40);
+        reveal(cacheKey);
+    } catch (e) { scanOn(false); msg('Could not read Google’s roof files: ' + h(e && e.message || e), 'bad'); }
+}
+function countUp() {
+    const els = Array.from(document.querySelectorAll('#rm-big b[data-to]')), t0 = performance.now(), D = 900;
+    const f = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
+        els.forEach((b) => { const v = +b.getAttribute('data-to') * e; b.textContent = (b.getAttribute('data-d') ? n1(v) : n0(v)) + (b.getAttribute('data-s') || ''); });
+        if (p < 1) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
 }
 function recalc() {
     const RS = S(); E = RS.edges(M, off);
     const T = RS.totals(M, off), waste = RS.suggestWaste(M, off, E), F = E.ft;
-    $('rm-big').innerHTML = `<div><b>${n1(T.squares)}</b><span>squares</span></div><div><b>${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${waste}%</b><span>waste suggested</span></div>`;
+    $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>waste suggested</span></div>`;
+    countUp();
     $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${Math.round(f.pitch12)}/12 · faces ${RS.facing(f.az)}${f.pitch12 < 2 ? ' · low slope' : ''}</small></span><em>${off[k] ? 'Left out' : 'Included'}</em></button>`).join('');
     const rows = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
     $('rm-edges').innerHTML = rows.map((r) => `<div class="rm-er"><i style="background:${KIND[r[2]][1]}"></i><span>${r[1]}</span><b>${F[r[0]] > 0.4 ? ftTxt(F[r[0]]) : '—'}</b></div>`).join('');
@@ -38690,6 +38787,7 @@ function recalc() {
     $('rm-info').innerHTML = `<div class="rm-ir"><span>Accuracy</span><b class="rm-c ${conf[1]}">${conf[0]}</b></div>` +
         (agree != null ? `<div class="rm-ir"><span>Google’s own roof area</span><b>${n0(ga * S().M2SQFT)} sq ft</b></div>` : '') +
         (M.bumps.length ? `<div class="rm-ir"><span>Things sticking up (chimney, skylight, vents)</span><b>${M.bumps.length}</b></div>` : '') +
+        (M.fromHeights ? `<div class="rm-ir"><span>Google sent no building outline here, so the house was found from its height. Trees touching the roof may be counted: tap them to leave them out.</span></div>` : '') +
         `<p>Measured from Google’s height map (10 cm detail) and aerial photo. Lengths include the overhang. Check pitch and anything under trees on site before ordering.</p>`;
     const used = {}, TOT = { eave: F.eaves, rake: F.rakes, ridge: F.ridge, hip: F.hips, valley: F.valleys, wall: F.walls }; E.segs.forEach((s) => { if (TOT[s.k] > 0.4) used[s.k] = 1; });
     $('rm-legend').innerHTML = Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
@@ -38736,27 +38834,53 @@ function edgeLines() {
     });
     return out;
 }
+let baseCache = {}, revT = 1, revRaf = 0;
+function bases() { const k = JSON.stringify(off); if (!baseCache[k]) baseCache = { [k]: { plain: baseCanvas(true, false), tint: baseCanvas(true, true) } }; return baseCache[k]; }
+function reveal(cacheKey) {                                            // a scan line sweeps the photo, the faces appear behind it, then the edges draw themselves
+    cancelAnimationFrame(revRaf); const t0 = performance.now(), D = 2200;
+    const f = (now) => { revT = Math.min(1, (now - t0) / D); draw(); if (revT < 1) revRaf = requestAnimationFrame(f); else saveThumb(cacheKey); };
+    revT = 0; revRaf = requestAnimationFrame(f);
+}
+async function saveThumb(cacheKey) {
+    if (!cacheKey) return;
+    try { const cv = $('rm-cv'), t = document.createElement('canvas'), w = 120, hh = Math.round(120 * cv.height / cv.width); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, 0, 0, w, hh);
+        const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; await cachePut(cacheKey, r); paintRecent(); } } catch (e) { /* ignore */ }
+}
 function draw() {
     if (!M) return;
     if (view === '3d') { draw3d(); return; }
     stop3d();
+    const t = revT, scanP = Math.min(1, t / 0.55), edgeP = Math.max(0, Math.min(1, (t - 0.5) / 0.4)), labA = Math.max(0, Math.min(1, (t - 0.85) / 0.15));
     const cv = $('rm-cv'), box = $('rm-view'); cv.hidden = false; $('rm-gl').hidden = true;
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1;
     const cw = Math.max(260, box.clientWidth || 360), sc = cw / w, ch = Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
     const s = Math.min(sc, ch / hh), dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(w * s) + 'px'; cv.style.height = Math.round(hh * s) + 'px'; cv.width = Math.round(w * s * dpr); cv.height = Math.round(hh * s * dpr);
     const ctx = cv.getContext('2d'), k = s * dpr; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(baseCanvas(true, true), 0, 0, cv.width, cv.height);
+    const bs = bases();
+    ctx.drawImage(bs.plain, 0, 0, cv.width, cv.height);
+    const sy = Math.round(cv.height * scanP);
+    if (sy > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width, sy); ctx.clip(); ctx.drawImage(bs.tint, 0, 0, cv.width, cv.height); ctx.restore(); }
+    if (scanP < 1) {                                                    // the scan line with its glow and a light grid behind it
+        const gg = ctx.createLinearGradient(0, sy - 60 * dpr, 0, sy); gg.addColorStop(0, 'rgba(56,189,248,0)'); gg.addColorStop(1, 'rgba(56,189,248,.35)');
+        ctx.fillStyle = gg; ctx.fillRect(0, sy - 60 * dpr, cv.width, 60 * dpr);
+        ctx.strokeStyle = 'rgba(56,189,248,.18)'; ctx.lineWidth = 1; const gs = 24 * dpr; ctx.beginPath();
+        for (let x = 0; x < cv.width; x += gs) { ctx.moveTo(x, Math.max(0, sy - 120 * dpr)); ctx.lineTo(x, sy); }
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14 * dpr; ctx.fillRect(0, sy - 1.5 * dpr, cv.width, 3 * dpr); ctx.shadowBlur = 0;
+    }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     const lines = edgeLines(), X = (c) => (c - x0) * k, Y = (r) => (r - y0) * k;
     lines.forEach((l) => {
         ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = Math.max(2.5 * dpr, k * 0.32);
         ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 3 * dpr;
-        if (l.line) { ctx.beginPath(); ctx.moveTo(X(l.line[0]), Y(l.line[1])); ctx.lineTo(X(l.line[2]), Y(l.line[3])); ctx.stroke(); }
-        else { const P = l.pts; ctx.fillStyle = KIND[l.k][1]; for (let i = 0; i < P.length; i += 2) ctx.fillRect(X(P[i]) - k * 0.5, Y(P[i + 1]) - k * 0.5, k, k); }
+        if (edgeP <= 0) return;
+        if (l.line) { const L2 = l.line; ctx.beginPath(); ctx.moveTo(X(L2[0]), Y(L2[1])); ctx.lineTo(X(L2[0] + (L2[2] - L2[0]) * edgeP), Y(L2[1] + (L2[3] - L2[1]) * edgeP)); ctx.stroke(); }
+        else { const P = l.pts, nn = Math.floor(P.length / 2 * edgeP) * 2; ctx.fillStyle = KIND[l.k][1]; for (let i = 0; i < nn; i += 2) ctx.fillRect(X(P[i]) - k * 0.5, Y(P[i + 1]) - k * 0.5, k, k); }
     });
     ctx.shadowBlur = 0;
     // lengths on the long lines
+    ctx.globalAlpha = labA; if (labA <= 0) { ctx.globalAlpha = 1; return; }
     ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach((l) => { if (!l.line || l.len < 2.2) return; const f = S().M2FT, mx = X((l.line[0] + l.line[2]) / 2), my = Y((l.line[1] + l.line[3]) / 2), t = Math.round(l.len * f) + "'";
         const tw = ctx.measureText(t).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.78)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t, mx, my + 0.5 * dpr); });
@@ -38774,6 +38898,7 @@ function draw() {
     const ax = cv.width - 22 * dpr, ay = 26 * dpr; ctx.fillStyle = 'rgba(10,12,16,.7)'; ctx.beginPath(); ctx.arc(ax, ay, 15 * dpr, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ax, ay - 10 * dpr); ctx.lineTo(ax + 5 * dpr, ay + 4 * dpr); ctx.lineTo(ax - 5 * dpr, ay + 4 * dpr); ctx.closePath(); ctx.fill();
     ctx.font = '800 ' + Math.round(8 * dpr) + 'px system-ui'; ctx.fillText('N', ax, ay + 9 * dpr);
+    ctx.globalAlpha = 1;
 }
 function rr(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 async function onTap(ev) {
@@ -38782,10 +38907,10 @@ async function onTap(ev) {
     const c = Math.floor(x0 + (ev.clientX - b.left) / s), r = Math.floor(y0 + (ev.clientY - b.top) / s);
     if (c < 0 || r < 0 || c >= M.W || r >= M.H) return;
     const i = r * M.W + c;
-    if (M.B[i] && M.lab[i] >= 0) { const k = M.lab[i]; off[k] = !off[k]; recalc(); draw(); return; }
+    if (M.B[i] && M.lab[i] >= 0) { const k = M.lab[i]; off[k] = !off[k]; revT = 1; recalc(); draw(); return; }
     if (M.mk[i]) {
         const ok = await ask({ title: 'Measure this building?', message: 'Measure the building you tapped instead of this one. It uses the data already here, so it costs nothing.', confirmText: 'Measure it', cancelText: 'Cancel' });
-        if (ok) show(res, true, [c, r]);
+        if (ok) { revT = 0; show(res, true, [c, r]); }
     }
 }
 
@@ -38885,15 +39010,17 @@ async function useIt(add) {
 async function paintRecent() {
     const el = $('rm-recent'); if (!el) return;
     const l = (await cacheList()).filter((x, i, a) => a.findIndex((y) => y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i).slice(0, 8);
-    el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}"><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</small></button>`).join('') : '';
+    el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '';
 }
 async function onClick(e) {
-    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec]'); if (!b) return;
-    if (b.hasAttribute('data-rmv')) { view = b.getAttribute('data-rmv'); paintTabs(); draw(); return; }
-    if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); off[k] = !off[k]; recalc(); draw(); return; }
-    if (b.hasAttribute('data-rec')) { const r = await cacheGet(b.getAttribute('data-rec')); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true); } return; }
+    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug]'); if (!b) return;
+    if (b.hasAttribute('data-rmv')) { view = b.getAttribute('data-rmv'); revT = 1; paintTabs(); draw(); return; }
+    if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); off[k] = !off[k]; revT = 1; recalc(); draw(); return; }
+    if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
+    if (b.hasAttribute('data-rec')) { const kk = b.getAttribute('data-rec'), r = await cacheGet(kk); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk); } return; }
     const a = b.getAttribute('data-rm');
-    if (a === 'close') close(); else if (a === 'go') go(); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
+    if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
+    else if (a === 'clear') { const ai = $('rm-addr'); ai.value = ''; picked = null; sugList = []; hideSug(); b.hidden = true; ai.focus(); }
 }
 
 /* ---------------- the button in RoofVision ---------------- */
@@ -38938,7 +39065,45 @@ css.textContent = [
 '.rm-c.good { color: #22c55e; } .rm-c.mid { color: #f59e0b; } .rm-c.bad { color: #ef4444; }',
 '.rm-acts { display: grid; gap: 8px; margin: 4px 0 18px; } .rm-btn { height: 50px; border-radius: 14px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); color: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; } .rm-pri { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }',
 '.rm-rec { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px; margin: 0 0 6px; border-radius: 12px; border: 1px solid rgba(127,127,127,.2); background: rgba(127,127,127,.08); color: inherit; text-align: left; cursor: pointer; } .rm-rec small { opacity: .6; flex: none; }',
-'#rm-recent { margin-top: 16px; }'
+'#rm-recent { margin-top: 16px; }',
+/* the hero: a satellite circling a house, with a scanning beam */
+'.rm-hero { text-align: center; padding: 6px 0 14px; transition: all .4s ease; } .rm-hero h2 { margin: 10px 0 4px; font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; } .rm-hero p { margin: 0 0 10px; opacity: .7; font-size: .9rem; }',
+'.rm-hero.mini { display: none; }',
+'.rm-orb { position: relative; width: 168px; height: 168px; margin: 6px auto 0; color: #e0f2fe; }',
+'html.lm .rm-orb { color: #0f172a; }',
+'.rm-glow { position: absolute; inset: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, rgba(56,189,248,.35), rgba(99,102,241,.18) 55%, transparent 72%); animation: rmbreath 3.2s ease-in-out infinite; }',
+'.rm-ring { position: absolute; border-radius: 50%; border: 1.5px dashed rgba(56,189,248,.35); } .rm-ring.r1 { inset: 8px; } .rm-ring.r2 { inset: 34px; border-style: solid; border-color: rgba(99,102,241,.25); }',
+'.rm-house { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -46%); filter: drop-shadow(0 4px 12px rgba(56,189,248,.45)); }',
+'.rm-sat-orbit { position: absolute; inset: 0; animation: rmorbit 7s linear infinite; } .rm-sat { position: absolute; left: 50%; top: -4px; width: 34px; height: 34px; transform: translateX(-50%) rotate(180deg); }',
+'.rm-beam { position: absolute; left: 50%; top: 50%; width: 82px; height: 82px; margin: -41px 0 0 -41px; border-radius: 50%; background: conic-gradient(from 0deg, rgba(56,189,248,.0), rgba(56,189,248,.38) 40deg, rgba(56,189,248,0) 70deg); animation: rmorbit 7s linear infinite; mix-blend-mode: screen; }',
+'html.lm .rm-beam { mix-blend-mode: multiply; }',
+'@keyframes rmorbit { to { transform: rotate(360deg); } } @keyframes rmbreath { 50% { transform: scale(1.08); opacity: .8; } }',
+'.rm-chips { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; } .rm-chips span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; background: rgba(127,127,127,.14); font-size: .78rem; font-weight: 600; } .rm-chips i { width: 8px; height: 8px; border-radius: 50%; }',
+/* search like Maps */
+'.rm-sbox { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; } .rm-sbox > svg { position: absolute; left: 14px; opacity: .55; pointer-events: none; }',
+'.rm-sbox .rm-in { width: 100%; padding: 0 38px 0 42px; } .rm-clr { position: absolute; right: 8px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(127,127,127,.25); color: inherit; font-size: 18px; line-height: 1; cursor: pointer; }',
+'.rm-sug { margin-top: 6px; border-radius: 16px; overflow: hidden; background: #171a21; border: 1px solid rgba(127,127,127,.25); box-shadow: 0 16px 36px rgba(0,0,0,.35); } html.lm .rm-sug { background: #fff; box-shadow: 0 16px 36px rgba(0,0,0,.12); }',
+'.rm-sgi { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-bottom: 1px solid rgba(127,127,127,.14); background: none; color: inherit; text-align: left; cursor: pointer; } .rm-sgi:hover, .rm-sgi.on { background: rgba(14,165,233,.12); }',
+'.rm-sgi svg { flex: none; color: #0ea5e9; } .rm-sgi span { display: grid; min-width: 0; } .rm-sgi b { font-size: .95rem; } .rm-sgi small { opacity: .65; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+'.rm-sgg { padding: 6px 14px 8px; font-size: .68rem; opacity: .55; text-align: right; } .rm-sugn { padding: 12px 14px; font-size: .82rem; line-height: 1.4; }',
+/* working: radar and steps with live details */
+'.rm-scan { margin: 16px 0 6px; } .rm-radar { position: relative; width: 200px; height: 200px; margin: 0 auto 14px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle, #0b2533 0%, #071820 70%); box-shadow: 0 0 0 1px rgba(56,189,248,.35), 0 0 40px rgba(56,189,248,.25) inset; }',
+'html.lm .rm-radar { background: radial-gradient(circle, #e0f2fe 0%, #bae6fd 75%); }',
+'.rm-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(56,189,248,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,.18) 1px, transparent 1px); background-size: 20px 20px; }',
+'.rm-grid::before, .rm-grid::after { content: ""; position: absolute; inset: 30px; border-radius: 50%; border: 1px solid rgba(56,189,248,.35); } .rm-grid::after { inset: 65px; }',
+'.rm-sweep { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, rgba(56,189,248,0) 0deg, rgba(56,189,248,0) 280deg, rgba(56,189,248,.55) 358deg, rgba(125,211,252,.9) 360deg); animation: rmorbit 1.8s linear infinite; }',
+'.rm-ping { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; border: 2px solid #7dd3fc; animation: rmping 1.8s ease-out infinite; } .rm-ping.p2 { animation-delay: .9s; }',
+'.rm-pin { position: absolute; left: 50%; top: 50%; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 14px #fbbf24; }',
+'@keyframes rmping { from { transform: scale(1); opacity: 1; } to { transform: scale(7); opacity: 0; } }',
+'.rm-steps { list-style: none !important; margin: 0; padding: 0; display: grid; gap: 4px; } .rm-steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; opacity: .45; transition: opacity .3s, background .3s; }',
+'.rm-steps li.run, .rm-steps li.done { opacity: 1; } .rm-steps li.run { background: rgba(14,165,233,.1); }',
+'.rm-steps li > i { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 2px solid rgba(127,127,127,.45); position: relative; }',
+'.rm-steps li.run > i { border-color: rgba(14,165,233,.3); border-top-color: #0ea5e9; animation: rmorbit .8s linear infinite; }',
+'.rm-steps li.done > i { border-color: #22c55e; background: #22c55e; } .rm-steps li.done > i::after { content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }',
+'.rm-steps span { display: grid; gap: 2px; min-width: 0; } .rm-steps b { font-size: .92rem; } .rm-steps small { font-size: .78rem; opacity: .75; line-height: 1.35; } .rm-steps small:empty { display: none; } .rm-steps em { font-style: normal; opacity: .7; }',
+/* recent houses with their picture */
+'.rm-rec { justify-content: flex-start !important; } .rm-rec img, .rm-rec .rm-noimg { flex: none; width: 54px; height: 54px; border-radius: 10px; object-fit: cover; background: rgba(127,127,127,.2); } .rm-rec > span { display: grid; gap: 2px; min-width: 0; } .rm-rec > span small { opacity: .6; }',
+'@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }'
 ].join('\n');
 document.head.appendChild(css);
 const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
