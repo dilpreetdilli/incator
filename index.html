@@ -33911,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v94)';
+var VERSION = '2026.12.05 (v95)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38434,15 +38434,97 @@ function measure(L, ins, opt) {
     const zOf = (p, c, r) => p.a + p.b * X(c) + p.c * Y(r);
     function assign() {
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue;
-            let bi = -1, be = 1e9; for (let k = 0; k < planes.length; k++) { const p = planes[k]; if (p.dead) continue; const e = Math.abs(Z[i] - zOf(p, c, r)) + 0.35 * Math.hypot(GX[i] - p.b, GY[i] - p.c); if (e < be) { be = e; bi = k; } }
+            let bi = -1, be = 1e9; for (let k = 0; k < planes.length; k++) { const p = planes[k]; if (p.dead) continue; if (p.box && (c < p.box[0] || c > p.box[2] || r < p.box[1] || r > p.box[3])) continue; const e = Math.abs(Z[i] - zOf(p, c, r)) + 0.35 * Math.hypot(GX[i] - p.b, GY[i] - p.c); if (e < be) { be = e; bi = k; } }
             lab[i] = be < 0.6 ? bi : -2; }                                     // -2: something sticking up (chimney, tree), filled in later
     }
-    function refit() {
-        const P = planes.map(() => []);
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k >= 0 && Math.abs(Z[i] - zOf(planes[k], c, r)) < 0.25) P[k].push(X(c), Y(r), Z[i]); }
-        planes.forEach((p, k) => { if (P[k].length / 3 * px * px < 1.2) { p.dead = true; return; } const f2 = lstsq(P[k]); if (f2) { p.a = f2.a; p.b = f2.b; p.c = f2.c; } });
+    let tol = 0.25;
+    function refit() {                                                   // v95: fit each face on its middle only (edges are blurred in Google's heights), dropping odd points
+        const P = planes.map(() => []), Q = planes.map(() => []), R2 = Math.max(2, Math.round(0.25 / px));
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || Math.abs(Z[i] - zOf(planes[k], c, r)) >= tol) continue;
+            Q[k].push(X(c), Y(r), Z[i]);
+            if (c - R2 < 0 || r - R2 < 0 || c + R2 >= W || r + R2 >= H || lab[i - R2] !== k || lab[i + R2] !== k || lab[i - R2 * W] !== k || lab[i + R2 * W] !== k) continue;
+            P[k].push(X(c), Y(r), Z[i]); }
+        planes.forEach((p, k) => { const use = P[k].length / 3 * px * px >= 0.8 ? P[k] : Q[k]; if (Q[k].length / 3 * px * px < 1.0) { p.dead = true; return; } const f2 = lstsq(use); if (f2) { p.a = f2.a; p.b = f2.b; p.c = f2.c; } });
     }
     assign(); refit(); assign(); refit();
+    // v95: (a) what is lower than the roof and reaches the outside is not roof: sundecks, patios, the blurred drop at the eaves
+    const outside = (c, r) => c < 0 || r < 0 || c >= W || r >= H || !B[r * W + c];
+    function trim() {
+        const low = new Uint8Array(NPX), nearZ = (i, c, r) => { const k = lab[i] >= 0 ? lab[i] : nearLab(c, r); return k >= 0 ? zOf(planes[k], c, r) : NaN; };
+        const bb = planes.map(() => [W, H, -1, -1]);                        // where each face is (plus 2 m): only faces near a spot count there
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k < 0) continue; const q = bb[k]; if (c < q[0]) q[0] = c; if (r < q[1]) q[1] = r; if (c > q[2]) q[2] = c; if (r > q[3]) q[3] = r; }
+        const m2 = Math.round(2 / px), live = [];
+        planes.forEach((p, k) => { if (!p.dead && !p.box && bb[k][2] >= 0) live.push([p, bb[k][0] - m2, bb[k][1] - m2, bb[k][2] + m2, bb[k][3] + m2]); });
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const z0 = nearZ(i, c, r); if (!(z0 - Z[i] > 0.6)) continue;
+            let zmin = 1e9; for (const q of live) { if (c < q[1] || r < q[2] || c > q[3] || r > q[4]) continue; const z = zOf(q[0], c, r); if (z < zmin) zmin = z; } if (zmin - Z[i] > 0.6) low[i] = 1; }   // lower than every face nearby would be there
+        const q2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (low[i] && (outside(c - 1, r) || outside(c + 1, r) || outside(c, r - 1) || outside(c, r + 1))) { low[i] = 2; q2.push(i); } }
+        for (let h2 = 0; h2 < q2.length; h2++) { const i = q2[h2], r = (i / W) | 0, c = i - r * W; [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1].forEach((j) => { if (j >= 0 && low[j] === 1) { low[j] = 2; q2.push(j); } }); }
+        let cut = 0; for (const i of q2) { B[i] = 0; lab[i] = -1; cut++; }
+        // put back the roof's own edge: the drop is blurred, so the real edge is where it is half-way down
+        const zOut = (c, r) => { let zo = 1e9; for (let dr = -5; dr <= 5; dr++) for (let dc = -5; dc <= 5; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W || B[rr * W + cc]) continue; const z = Z[rr * W + cc]; if (isFinite(z) && z > -500 && z < zo) zo = z; } return zo; };
+        for (let pass = 0; pass < 3; pass++) { const add = [];
+            for (const i of q2) { if (B[i]) continue; const r = (i / W) | 0, c = i - r * W; let k = -1;
+                for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) if (j >= 0 && B[j]) { k = lab[j] >= 0 ? lab[j] : nearLab(c, r); break; }
+                if (k < 0) continue; const z0 = zOf(planes[k], c, r), zo = zOut(c, r);
+                if (zo < 1e8 && Z[i] >= z0 - 0.5 * (z0 - zo)) add.push([i, k]); }
+            add.forEach(([i, k]) => { B[i] = 1; lab[i] = k; cut--; }); if (!add.length) break; }
+        // the eave line itself: where the blurred drop is half-way down
+        for (let pass = 0; pass < 4; pass++) { const rm = [];
+            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i] || !(outside(c - 1, r) || outside(c + 1, r) || outside(c, r - 1) || outside(c, r + 1))) continue;
+                const k = lab[i] >= 0 ? lab[i] : nearLab(c, r); if (k < 0) continue; const z0 = zOf(planes[k], c, r); let zo = 1e9;
+                for (let dr = -5; dr <= 5; dr += 1) for (let dc = -5; dc <= 5; dc += 1) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W || B[rr * W + cc]) continue; const z = Z[rr * W + cc]; if (isFinite(z) && z > -500 && z < zo) zo = z; }
+                if (zo < 1e8 && z0 - zo > 1.0 && Z[i] < z0 - 0.5 * (z0 - zo)) rm.push(i); }
+            rm.forEach((i) => { B[i] = 0; lab[i] = -1; }); cut += rm.length; if (!rm.length) break; }
+        // keep only the roof joined to the house's middle
+        const keep = new Uint8Array(NPX), qq = []; let st = -1, bd = 1e18;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (B[i] && lab[i] >= 0) { const d = (c - sc) ** 2 + (r - sr) ** 2; if (d < bd) { bd = d; st = i; } } }
+        if (st >= 0) { keep[st] = 1; qq.push(st); for (let h2 = 0; h2 < qq.length; h2++) { const i = qq[h2], r = (i / W) | 0, c = i - r * W; [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1].forEach((j) => { if (j >= 0 && B[j] && !keep[j]) { keep[j] = 1; qq.push(j); } }); }
+            for (let i = 0; i < NPX; i++) if (B[i] && !keep[i]) { B[i] = 0; lab[i] = -1; cut++; } }
+        return cut;
+    }
+    function nearLab(c, r) { for (let d = 1; d <= 12; d++) for (let k = 0; k < 4; k++) { const cc = c + (k === 0 ? d : k === 1 ? -d : 0), rr = r + (k === 2 ? d : k === 3 ? -d : 0); if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue; const l = lab[rr * W + cc]; if (l >= 0) return l; } return -1; }
+    // (b) faces Google did not list (dormers, small add-ons): patches that fit no face, found from their own slopes
+    function discover() {
+        const bad = new Uint8Array(NPX); let added = 0;
+        // steadier slopes for this: averaged over about 0.7 m (single-pixel slopes are too noisy for small faces)
+        const RW = Math.max(2, Math.round(0.3 / px)), iw = W + 1, SZ2 = new Float64Array(iw * (H + 1)), SN = new Float64Array(iw * (H + 1));
+        for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { const i = r * W + c, o = (r + 1) * iw + c + 1, v = B[i] ? 1 : 0; SZ2[o] = (v ? Z[i] : 0) + SZ2[o - iw] + SZ2[o - 1] - SZ2[o - iw - 1]; SN[o] = v + SN[o - iw] + SN[o - 1] - SN[o - iw - 1]; }
+        const bs = (A2, x0, y0, x1, y1) => A2[(y1 + 1) * iw + x1 + 1] - A2[y0 * iw + x1 + 1] - A2[(y1 + 1) * iw + x0] + A2[y0 * iw + x0];
+        const GX2 = new Float32Array(NPX), GY2 = new Float32Array(NPX), okG = new Uint8Array(NPX);
+        for (let r = Math.max(RW, r0); r <= Math.min(H - 1 - RW, r1); r++) for (let c = Math.max(RW, c0); c <= Math.min(W - 1 - RW, c1); c++) { const i = r * W + c; if (!B[i]) continue;
+            const nAll = bs(SN, c - RW, r - RW, c + RW, r + RW); if (nAll < (2 * RW + 1) ** 2) { GX2[i] = GX[i]; GY2[i] = GY[i]; continue; }
+            const n1 = (2 * RW + 1) * RW, d = (RW + 1) * px;
+            GX2[i] = (bs(SZ2, c + 1, r - RW, c + RW, r + RW) - bs(SZ2, c - RW, r - RW, c - 1, r + RW)) / n1 / d;
+            GY2[i] = (bs(SZ2, c - RW, r - RW, c + RW, r - 1) - bs(SZ2, c - RW, r + 1, c + RW, r + RW)) / n1 / d; okG[i] = 1; }
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const k = lab[i];
+            if (k < 0) { bad[i] = Z[i] > zOf(planes[nearLab(c, r) >= 0 ? nearLab(c, r) : 0], c, r) - 0.6 ? 1 : 0; continue; }
+            const p = planes[k]; if (Math.abs(Z[i] - zOf(p, c, r)) > 0.15 || (okG[i] && Math.hypot(GX2[i] - p.b, GY2[i] - p.c) > 0.14)) bad[i] = 1; }
+        // open (shrink then grow) by 3 px: the blurred bands along ridges and hips go away, real patches stay
+        const R3 = Math.max(2, Math.round(0.3 / px)), er = new Uint8Array(NPX), op = new Uint8Array(NPX);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!bad[i]) continue; let all = 1; for (let d = -R3; d <= R3 && all; d++) { if (c + d < 0 || c + d >= W || r + d < 0 || r + d >= H || !bad[i + d] || !bad[i + d * W]) all = 0; } er[i] = all; }
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!er[i]) continue; for (let dr = -R3; dr <= R3; dr++) for (let dc = -R3; dc <= R3; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < H && cc < W && bad[rr * W + cc]) op[rr * W + cc] = 1; } }
+        // grow flat patches inside them (same slope everywhere), each one a new face
+        const seen = new Uint8Array(NPX);
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const s1 = r * W + c; if (!op[s1] || seen[s1] || !er[s1]) continue;
+            const reg = [s1]; seen[s1] = 1; let gx = GX2[s1], gy = GY2[s1], n = 1;
+            for (let k = 0; k < reg.length; k++) { const i = reg[k], rr = (i / W) | 0, cc = i - rr * W;
+                for (const j of [cc > 0 ? i - 1 : -1, cc < W - 1 ? i + 1 : -1, rr > 0 ? i - W : -1, rr < H - 1 ? i + W : -1]) { if (j < 0 || seen[j] || !op[j]) continue; if (Math.hypot(GX2[j] - gx / n, GY2[j] - gy / n) > 0.09) continue; seen[j] = 1; reg.push(j); gx += GX2[j]; gy += GY2[j]; n++; } }
+            if (reg.length * px * px < 0.35) continue;
+            const pts = []; for (const i of reg) { const rr = (i / W) | 0, cc = i - rr * W; pts.push(X(cc), Y(rr), Z[i]); }
+            const pl = lstsq(pts); if (!pl) continue;
+            let e2 = 0; for (let k = 0; k < pts.length; k += 3) e2 += (pts[k + 2] - (pl.a + pl.b * pts[k] + pl.c * pts[k + 1])) ** 2;
+            if (Math.sqrt(e2 / (pts.length / 3)) > 0.09 || Math.hypot(pl.b, pl.c) > 2.2) continue;
+            // the whole misfit patch it came from (plus 0.5 m): a found face can only take pixels there
+            let bx0 = W, bx1 = 0, by0 = H, by1 = 0; { const st = [s1], sn = new Uint8Array(0); const mark = new Set([s1]);
+                for (let k = 0; k < st.length; k++) { const i = st[k], rr = (i / W) | 0, cc = i - rr * W; if (cc < bx0) bx0 = cc; if (cc > bx1) bx1 = cc; if (rr < by0) by0 = rr; if (rr > by1) by1 = rr;
+                    for (const j of [cc > 0 ? i - 1 : -1, cc < W - 1 ? i + 1 : -1, rr > 0 ? i - W : -1, rr < H - 1 ? i + W : -1]) if (j >= 0 && op[j] && !mark.has(j)) { mark.add(j); st.push(j); } } }
+            const mg = Math.round(0.5 / px); pl.box = [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg];
+            pl.found = true; planes.push(pl); added++; }
+        return added;
+    }
+    const cut = trim(); assign(); refit();
+    tol = 0.18; let found = 0;
+    for (let round = 0; round < 2; round++) { const a2 = discover(); found += a2; if (!a2) break; assign(); refit(); assign(); refit(); }
     // faces that are really the same plane (Google sometimes splits one): join them
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) {
         const p = planes[i], o = planes[j]; if (p.dead || o.dead) continue;
@@ -38471,10 +38553,55 @@ function measure(L, ins, opt) {
     const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
     const remap = {}; used.forEach((k, n) => { remap[k] = n; });
     for (let i = 0; i < NPX; i++) if (lab[i] >= 0) lab[i] = remap[lab[i]];
-    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g }; });
+    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g, gp: p.g && p.g.pitchDegrees != null ? 12 * Math.tan(p.g.pitchDegrees * Math.PI / 180) : null, found: !!p.found }; });
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
-    faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); });
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights };
+    faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.e2 = 0; f.zlo = 1e9; f.zhi = -1e9; f.p0 = f.pitch12; });
+    const R4 = Math.max(3, Math.round(0.35 / px));
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0) continue; const f = faces[k], zp = f.a + f.b * X(c) + f.c * Y(r); if (zp < f.zlo) f.zlo = zp; if (zp > f.zhi) f.zhi = zp;
+        if (c - R4 < 0 || r - R4 < 0 || c + R4 >= W || r + R4 >= H || lab[i - R4] !== k || lab[i + R4] !== k || lab[i - R4 * W] !== k || lab[i + R4 * W] !== k) continue;   // bumpiness: the middle of the face only
+        f.e2 += Math.min(1, (Z[i] - zp) ** 2); f.nc = (f.nc || 0) + 1; }
+    // v95: where to write each face's number: the spot deepest inside the face (not its centre, which can fall outside an L shape)
+    const bw = c1 - c0 + 1, bh = r1 - r0 + 1, DT = new Float32Array(bw * bh);
+    {
+      for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const i = (r + r0) * W + c + c0, k = lab[i]; DT[r * bw + c] = k < 0 ? 0 : 1e6; }
+      const same = (a2, b2) => lab[a2] === lab[b2];
+      for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const o = r * bw + c, i = (r + r0) * W + c + c0; if (!DT[o]) continue; let v = DT[o];
+          if (c > 0) v = Math.min(v, same(i, i - 1) ? DT[o - 1] + 1 : 1); else v = Math.min(v, 1);
+          if (r > 0) v = Math.min(v, same(i, i - W) ? DT[o - bw] + 1 : 1); else v = Math.min(v, 1);
+          if (c > 0 && r > 0) v = Math.min(v, same(i, i - W - 1) ? DT[o - bw - 1] + 1.414 : 1.414); DT[o] = v; }
+      for (let r = bh - 1; r >= 0; r--) for (let c = bw - 1; c >= 0; c--) { const o = r * bw + c, i = (r + r0) * W + c + c0; if (!DT[o]) continue; let v = DT[o];
+          if (c < bw - 1) v = Math.min(v, same(i, i + 1) ? DT[o + 1] + 1 : 1); else v = Math.min(v, 1);
+          if (r < bh - 1) v = Math.min(v, same(i, i + W) ? DT[o + bw] + 1 : 1); else v = Math.min(v, 1);
+          if (c < bw - 1 && r < bh - 1) v = Math.min(v, same(i, i + W + 1) ? DT[o + bw + 1] + 1.414 : 1.414); DT[o] = v; }
+      const best = faces.map(() => -1);
+      for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const k = lab[(r + r0) * W + c + c0]; if (k < 0) continue; const f = faces[k], sc2 = DT[r * bw + c] - 0.02 * Math.hypot(c + c0 - f.cx, r + r0 - f.cy); if (sc2 > best[k]) { best[k] = sc2; f.lx = c + c0; f.ly = r + r0; } } }
+    // v95: what is probably not shingled roof (sundecks, patios, flat lower roofs, trees): flagged and left out to start with (one tap puts it back)
+    let big = 0, mainP = 0, eaveZ = 1e9; { const pa = {}; faces.forEach((f) => { const p = Math.round(f.pitch12); pa[p] = (pa[p] || 0) + f.area; }); mainP = +Object.keys(pa).sort((a, b) => pa[b] - pa[a])[0] || 0; }
+    faces.forEach((f) => { f.rms = Math.sqrt(f.e2 / Math.max(1, f.nc || 0)); if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area > big * 0.5) { big = Math.max(big, f.area); } });
+    faces.forEach((f) => { if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area >= big * 0.3 && f.zlo < eaveZ) eaveZ = f.zlo; });
+    const totA = faces.reduce((t, f) => t + f.area, 0);
+    faces.forEach((f) => {
+        const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
+        if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
+        else if (f.rms > 0.16 && small) f.notRoof = 'rough';                           // bumpy: railings, furniture, trees
+        else if (mainP >= 3 && flat && small && !f.fromGoogle) f.notRoof = 'flat';
+    });
+    // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
+    { const RO = Math.max(2, Math.round(0.3 / px)), isRoof = (k) => k >= 0 && !faces[k].notRoof; let dropped = 0;
+      for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const o = r * bw + c, gc = c + c0, gr = r + r0, i = gr * W + gc, k = lab[i]; if (k < 0 || DT[o] > RO || faces[k].notRoof) continue;
+          let core = false; for (let dr = -RO; dr <= RO && !core; dr++) for (let dc = -RO; dc <= RO; dc++) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= bh || cc >= bw || dr * dr + dc * dc > RO * RO) continue; if (DT[rr * bw + cc] > RO && lab[(rr + r0) * W + cc + c0] === k) { core = true; break; } }
+          if (core) continue;
+          let other = false; for (let dr = -2; dr <= 2 && !other; dr++) for (let dc = -2; dc <= 2; dc++) { const rr = gr + dr, cc = gc + dc; if (rr < 0 || cc < 0 || rr >= H || cc >= W) continue; const l = lab[rr * W + cc]; if (l !== k && isRoof(l)) { other = true; break; } }
+          if (other) continue;
+          lab[i] = -3; dropped++; }
+      if (dropped) { const seen3 = new Uint8Array(NPX);                  // only real strips (0.3 m2 or more), not the rounded tip of a corner
+        for (let i = 0; i < NPX; i++) { if (lab[i] !== -3 || seen3[i]) continue; const comp = [i]; seen3[i] = 1;
+            for (let q = 0; q < comp.length; q++) { const j = comp[q], rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && !seen3[n2] && lab[n2] === -3) { seen3[n2] = 1; comp.push(n2); } }
+            const big = comp.length * px * px >= 0.3; for (const j of comp) { if (big) { lab[j] = -1; B[j] = 0; } else lab[j] = -4; } }
+        for (let i = 0; i < NPX; i++) if (lab[i] === -4) { const r = (i / W) | 0, c = i - r * W; let k = -1; for (let d = 1; d <= RO + 2 && k < 0; d++) for (const [dc, dr] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < W && rr < H && lab[rr * W + cc] >= 0) { k = lab[rr * W + cc]; break; } } lab[i] = k >= 0 ? k : -1; if (k < 0) B[i] = 0; }
+          faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
+          faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, found, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -38483,77 +38610,122 @@ function edges(m, off) {
     off = off || {};
     const { W, H, px, lab, Z, faces } = m, [c0, r0, c1, r1] = m.box;
     const inc = (k) => k >= 0 && !off[k];
-    const outer = faces.map(() => ({ eave: 0, rake: 0, top: 0, wall: 0 })), pair = {}, segs = [];
     const zAt = (k, c, r) => faces[k].a + faces[k].b * c * px + faces[k].c * (-r * px);
-    // which way the outside edge really faces: from a softened copy of the roof's outline (a single pixel step is
-    // always straight across or straight down, which would call part of a slanted eave a rake)
-    const bx0 = Math.max(0, c0 - 6), by0 = Math.max(0, r0 - 6), bx1 = Math.min(W - 1, c1 + 6), by1 = Math.min(H - 1, r1 + 6), bw = bx1 - bx0 + 2, bh = by1 - by0 + 2;
-    const sat = new Float64Array(bw * bh);
-    for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const v = inc(lab[r * W + c]) ? 1 : 0, y = r - by0 + 1, x = c - bx0 + 1; sat[y * bw + x] = v + sat[(y - 1) * bw + x] + sat[y * bw + x - 1] - sat[(y - 1) * bw + x - 1]; }
-    const box = (c, r, R) => { const x0 = Math.max(bx0, c - R) - bx0, y0 = Math.max(by0, r - R) - by0, x1 = Math.min(bx1, c + R) - bx0 + 1, y1 = Math.min(by1, r + R) - by0 + 1; return (sat[y1 * bw + x1] - sat[y0 * bw + x1] - sat[y1 * bw + x0] + sat[y0 * bw + x0]) / ((x1 - x0) * (y1 - y0)); };
-    const outN = (c, r) => { const gx = box(c + 2, r, 3) - box(c - 2, r, 3), gy = box(c, r - 2, 3) - box(c, r + 2, 3), l = Math.hypot(gx, gy); return l > 1e-6 ? [-gx / l, -gy / l] : null; };
+    // v95: 1. every little pixel edge of the roof, between two faces or between a face and the outside
+    const rec = [];
     for (let r = r0 - 1; r <= r1 + 1; r++) for (let c = c0 - 1; c <= c1 + 1; c++) {
         if (r < 0 || c < 0 || r >= H || c >= W) continue;
         const i = r * W + c, a = lab[i];
-        // look right (dx=1) and down (dy=1): each pixel edge once
-        [[1, 0], [0, 1]].forEach(([dc, dr]) => {
-            const cc = c + dc, rr = r + dr; if (cc >= W || rr >= H) return;
+        for (const [dc, dr] of [[1, 0], [0, 1]]) {
+            const cc = c + dc, rr = r + dr; if (cc >= W || rr >= H) continue;
             const j = rr * W + cc, b = lab[j], ia = inc(a), ib = inc(b);
-            if (ia === ib && (!ia || a === b)) return;
-            // the edge's middle (in pixels) and its two ends
+            if (ia === ib && (!ia || a === b)) continue;
             const ex = dc ? c + 1 : c, ey = dr ? r + 1 : r, seg = dc ? [ex, ey, ex, ey + 1] : [ex, ey, ex + 1, ey];
-            if (ia && ib) {                                               // between two faces
-                const lo = Math.min(a, b), hi = Math.max(a, b), key = lo + '-' + hi;
-                const P = pair[key] || (pair[key] = { a: lo, b: hi, n: 0, nx: 0, ny: 0, dz: 0, segs: [] });
-                // direction from face lo to face hi, in metres east/north
-                const fromLo = a === lo; let nx = dc, ny = -dr; if (!fromLo) { nx = -nx; ny = -ny; }
-                P.n++; P.nx += nx; P.ny += ny; P.dz += Math.abs(zAt(a, c + 0.5 + dc / 2, r + 0.5 + dr / 2) - zAt(b, c + 0.5 + dc / 2, r + 0.5 + dr / 2)); P.segs.push(seg);
-            } else {                                                      // the roof's outside edge
-                const k = ia ? a : b, out = ia ? [dc, -dr] : [-dc, dr], f = faces[k];
-                const ux = f.slope > 0.02 ? -f.b / f.slope : 0, uy = f.slope > 0.02 ? -f.c / f.slope : 0;   // downhill
-                const ic = ia ? c : cc, ir = ia ? r : rr, sn = outN(ic, ir) || out;
-                const d = sn[0] * ux + sn[1] * uy;
-                const inside = ia ? i : j, outside = ia ? j : i, step = Z[outside] - Z[inside];
-                const kind = step > 1.0 ? 'wall' : f.slope <= 0.02 ? 'eave' : d > 0.55 ? 'eave' : d < -0.55 ? 'top' : 'rake';
-                outer[k][kind]++; segs.push({ k: kind === 'top' ? 'rake' : kind, s: seg, f: k });
-            }
-        });
-    }
-    const T = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0, breaks: 0 };
-    const steps = (tx, ty) => Math.max(0.5, Math.abs(tx) + Math.abs(ty));
-    faces.forEach((f, k) => {
-        if (!inc(k)) return;
-        const ux = f.slope > 0.02 ? -f.b / f.slope : 0, uy = f.slope > 0.02 ? -f.c / f.slope : 1;
-        const o = outer[k], ex = -uy, ey = ux;                           // eaves run across the slope, rakes along it
-        let rk = (o.rake + o.top) * px / steps(ux, uy), ev = o.eave * px / steps(ex, ey);
-        if (rk < 0.8) { ev += rk; rk = 0; }                              // a few pixels at a hip corner are not a rake
-        T.eaves += ev;
-        T.rakes += rk * Math.sqrt(1 + f.slope * f.slope);
-        T.walls += o.wall * px / steps(ex, ey);
-    });
-    const lines = [];
-    Object.keys(pair).forEach((key) => {
-        const P = pair[key], fa = faces[P.a], fb = faces[P.b], nl = Math.hypot(P.nx, P.ny) || 1, nx = P.nx / nl, ny = P.ny / nl;
-        const tx = -ny, ty = nx, dz = P.dz / P.n;
-        // uphill gradients: going away from the line into each face, does the roof go down (a peak) or up (a valley)?
-        const intoA = -(fa.b * nx + fa.c * ny), intoB = fb.b * nx + fb.c * ny;
-        const along = fa.b * tx + fa.c * ty, hl = P.n * px / steps(tx, ty), tl = hl * Math.sqrt(1 + along * along);
-        let kind;
-        if (dz > 0.45) kind = 'walls';                                   // one roof is higher: a wall between them
-        else if (intoA < -0.03 && intoB < -0.03) kind = Math.abs(along) < 0.12 ? 'ridge' : 'hips';
-        else if (intoA > 0.03 && intoB > 0.03) kind = 'valleys';
-        else kind = 'breaks';                                            // a change of pitch on the same slope
-        const ln = (kind === 'walls' ? hl : tl) + (kind === 'breaks' ? 0 : 0.12);   // the last pixels where three faces meet
-        T[kind] += ln;
-        if (kind === 'walls') {                                          // the higher roof's own edge above the lower one still needs its eave or rake materials
-            const mc = (m.box[0] + m.box[2]) / 2, mr = (m.box[1] + m.box[3]) / 2, up = zAt(P.a, mc, mr) > zAt(P.b, mc, mr) ? P.a : P.b, fu = faces[up];
-            const on = up === P.a ? [nx, ny] : [-nx, -ny], su = fu.slope > 0.02 ? [-fu.b / fu.slope, -fu.c / fu.slope] : [0, 0], dd = on[0] * su[0] + on[1] * su[1];
-            if (dd > 0.55) T.eaves += hl; else if (Math.abs(dd) <= 0.55) T.rakes += hl * Math.sqrt(1 + fu.slope * fu.slope);
+            const mx = dc ? ex : ex + 0.5, my = dr ? ey : ey + 0.5;
+            if (ia && ib) { const lo = Math.min(a, b), hi = Math.max(a, b); rec.push({ t: 'p', g: lo + '-' + hi, a: lo, b: hi, mx, my, intoLo: a === lo ? [-dc, dr] : [dc, -dr], seg }); }   // intoLo: east/north step into face lo
+            else { const k = ia ? a : b; rec.push({ t: 'o', g: 'o' + k, k, mx, my, out: ia ? [dc, -dr] : [-dc, dr], step: Z[ia ? j : i] - Z[ia ? i : j], seg }); }
         }
-        lines.push({ k: kind, a: P.a, b: P.b, len: ln });
-        P.segs.forEach((s) => segs.push({ k: kind === 'walls' ? 'wall' : kind === 'ridge' ? 'ridge' : kind === 'hips' ? 'hip' : kind === 'valleys' ? 'valley' : 'break', s }));
+    }
+    // 2. the true direction of the line at each little edge: the main direction of its neighbours in the same line (about 1.2 m around)
+    const cell = 8, hash = {};
+    rec.forEach((e, n) => { const key = e.g + '|' + Math.floor(e.mx / cell) + ',' + Math.floor(e.my / cell); (hash[key] = hash[key] || []).push(n); });
+    const RR = Math.max(4, Math.round(0.6 / px)), RR2 = RR * RR;
+    rec.forEach((e) => {
+        const gx = Math.floor(e.mx / cell), gy = Math.floor(e.my / cell); let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const L2 = hash[e.g + '|' + (gx + dx) + ',' + (gy + dy)]; if (!L2) continue;
+            for (const q of L2) { const o = rec[q], x = o.mx - e.mx, y = o.my - e.my; if (x * x + y * y > RR2) continue; n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y; } }
+        let tx, ty;
+        if (n >= 5) { const mxx = sxx / n - (sx / n) ** 2, myy = syy / n - (sy / n) ** 2, mxy = sxy / n - (sx / n) * (sy / n), ang = 0.5 * Math.atan2(2 * mxy, mxx - myy); tx = Math.cos(ang); ty = -Math.sin(ang); }   // east / north
+        else { const nn = e.t === 'p' ? e.intoLo : e.out; tx = -nn[1]; ty = nn[0]; }
+        e.tx = tx; e.ty = ty;
     });
+    // 3. what each little edge is
+    const T = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0, breaks: 0 }, segs = [], byPair = {};
+    const down = (f) => f.slope > 0.02 ? [-f.b / f.slope, -f.c / f.slope] : [0, 0];
+    const addEdge = (kind, e, f3, face, step) => {                                   // kind: eave rake ridge hip valley wall break
+        const plan = px / Math.max(0.7071, Math.abs(e.tx) + Math.abs(e.ty)), len = plan * (f3 || 1);
+        T[{ eave: 'eaves', rake: 'rakes', ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls', break: 'breaks' }[kind]] += len;
+        segs.push(face != null ? { k: kind, s: e.seg, f: face, st: step ? 1 : 0, l3: len } : { k: kind, s: e.seg, l3: len });
+        if (e.t === 'p') { const key = e.g + kind, L2 = byPair[key] = byPair[key] || { k: kind, a: e.a, b: e.b, len: 0, pts: [], f3: f3 || 1, tx: e.tx, ty: e.ty }; L2.len += len; L2.pts.push(e.mx * px, -e.my * px); }
+    };
+    const vote = {};
+    rec.forEach((e) => { if (e.t !== 'p') return; const fa = faces[e.a], fb = faces[e.b], gx = fa.b - fb.b, gy = fa.c - fb.c; if (Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)) > 0.22) return; vote[e.g] = (vote[e.g] || 0) + Math.sign(gx * e.intoLo[0] + gy * e.intoLo[1]); });
+    const outerKind = (f, nx, ny) => { if (f.slope <= 0.02) return 'eave'; const u = down(f), d = nx * u[0] + ny * u[1]; return d > 0.5 ? 'eave' : 'rake'; };
+    rec.forEach((e) => {
+        if (e.t === 'o') {
+            const f = faces[e.k]; let nx = e.ty, ny = -e.tx; if (nx * e.out[0] + ny * e.out[1] < 0) { nx = -nx; ny = -ny; }   // outward
+            if (e.step > 1.0) { addEdge('wall', e, 1, e.k); return; }
+            const kind = outerKind(f, nx, ny), al = f.b * e.tx + f.c * e.ty;
+            addEdge(kind, e, kind === 'rake' ? Math.sqrt(1 + al * al) : 1, kind === 'rake' || kind === 'eave' ? e.k : null);
+            return;
+        }
+        const fa = faces[e.a], fb = faces[e.b], cx = e.mx, cy = e.my;
+        const dz = zAt(e.a, cx, cy) - zAt(e.b, cx, cy);
+        if (Math.abs(dz) > 0.22) {                                         // one face is clearly higher here: its own edge (and a wall if it is a big step)
+            const up = dz > 0 ? e.a : e.b, fu = faces[up]; let nx = e.ty, ny = -e.tx;
+            const into = up === e.a ? e.intoLo : [-e.intoLo[0], -e.intoLo[1]]; if (nx * into[0] + ny * into[1] > 0) { nx = -nx; ny = -ny; }   // pointing out of the higher face
+            if (Math.abs(dz) > 0.45) addEdge('wall', e, 1);
+            const kind = outerKind(fu, nx, ny), al = fu.b * e.tx + fu.c * e.ty;
+            addEdge(kind, e, kind === 'rake' ? Math.sqrt(1 + al * al) : 1, up, true);
+            return;
+        }
+        // the two faces meet: where their planes cross
+        const gx = fa.b - fb.b, gy = fa.c - fb.c, gl = Math.hypot(gx, gy);
+        if (gl < 0.05) { addEdge('break', e, 1); return; }
+        let nx = gx / gl, ny = gy / gl; const tx = -ny, ty = nx;               // the crossing line runs along t; n points to where face a is higher
+        e.tx = tx; e.ty = ty;
+        const aSide = (vote[e.g] || 0) > 0;                                  // is face a on the side where it is higher than b? (decided by the whole line, not one ragged pixel)
+        if (!aSide) { nx = -nx; ny = -ny; }                                // n now points into face a
+        const aDown = fa.b * nx + fa.c * ny < -0.03, bDown = -(fb.b * nx + fb.c * ny) < -0.03;   // going away from the line, does each face go down?
+        const al = fa.b * tx + fa.c * ty, f3 = Math.sqrt(1 + al * al);
+        let kind;
+        if (!aSide) kind = aDown && bDown ? (Math.abs(al) < 0.1 ? 'ridge' : 'hip') : 'break';   // the roof is the lower of the two planes: a peak
+        else kind = !aDown && !bDown ? 'valley' : 'break';                 // the higher of the two: a valley
+        addEdge(kind, e, f3);
+    });
+    // 4. a few pixels of "rake" at a hip corner or on a ragged eave are not a rake: rakes shorter than 0.8 m on a face become eave
+    const rakeBy = {}; segs.forEach((s) => { if (s.k === 'rake' && s.f != null && !s.st) rakeBy[s.f] = (rakeBy[s.f] || 0) + s.l3; });
+    faces.forEach((f, k) => { const n = rakeBy[k] || 0; if (!n || n >= 0.8) return; segs.forEach((s) => { if (s.k === 'rake' && s.f === k && !s.st) { s.k = 'eave'; T.rakes -= s.l3; T.eaves += s.l3 / Math.sqrt(1 + f.slope * f.slope); } }); });
+    // exact ridge, hip and valley lengths: each line runs between the points where three faces meet (or to the roof's edge)
+    const nbr = {}; Object.values(byPair).forEach((L2) => { (nbr[L2.a] = nbr[L2.a] || new Set()).add(L2.b); (nbr[L2.b] = nbr[L2.b] || new Set()).add(L2.a); });
+    Object.keys(byPair).forEach((key) => { const L2 = byPair[key]; if (!/ridge|hip|valley/.test(L2.k) || L2.pts.length < 6) return;
+        const kk = { ridge: 'ridge', hip: 'hips', valley: 'valleys' }[L2.k], A = faces[L2.a], Bf = faces[L2.b];
+        let s0 = 1e9, s1 = -1e9; for (let i = 0; i < L2.pts.length; i += 2) { const t2 = L2.pts[i] * L2.tx + L2.pts[i + 1] * L2.ty; if (t2 < s0) s0 = t2; if (t2 > s1) s1 = t2; }
+        const plan0 = L2.len / L2.f3; if (s1 - s0 > plan0 * 1.35 + 0.3) { T[kk] += 0.12; L2.len += 0.12; return; }   // broken into pieces: keep the counted length
+        let e0 = s0, e1 = s1;
+        const third = [...(nbr[L2.a] || [])].filter((c) => c !== L2.b && nbr[L2.b] && nbr[L2.b].has(c));
+        third.forEach((c) => { const C = faces[c];
+            const a1 = A.b - Bf.b, b1 = A.c - Bf.c, r1 = Bf.a - A.a, a2 = A.b - C.b, b2 = A.c - C.c, r2 = C.a - A.a, det = a1 * b2 - a2 * b1; if (Math.abs(det) < 1e-6) return;
+            const x = (r1 * b2 - r2 * b1) / det, y = (a1 * r2 - a2 * r1) / det, sp = x * L2.tx + y * L2.ty;
+            if (Math.abs(sp - s0) < 1.2 && Math.abs(sp - s0) <= Math.abs(sp - s1)) e0 = sp; else if (Math.abs(sp - s1) < 1.2) e1 = sp; });
+        // a hip or valley that reaches the roof's edge ends exactly at the eave's height
+        const gtA = A.b * L2.tx + A.c * L2.ty, ggx = A.b - Bf.b, ggy = A.c - Bf.c, gg = ggx * ggx + ggy * ggy;
+        if (L2.k === 'hip' && Math.abs(gtA) > 0.05 && gg > 1e-6 && A.zlo < 1e8 && Bf.zlo < 1e8) {
+            const k0 = (Bf.a - A.a) / gg, z0 = A.a + A.b * ggx * k0 + A.c * ggy * k0 + gtA * 0 - gtA * ((ggx * k0) * L2.tx + (ggy * k0) * L2.ty) * 0;
+            const p0s = ggx * k0 * L2.tx + ggy * k0 * L2.ty, zE = Math.max(A.zlo, Bf.zlo), sE = p0s + (zE - z0) / gtA;   // the point of the line at eave height
+            const lowEnd = gtA > 0 ? 0 : 1;                                   // which end of the line is the low one
+            if (lowEnd === 0 && e0 === s0 && Math.abs(sE - s0) < 0.8) e0 = sE; else if (lowEnd === 1 && e1 === s1 && Math.abs(sE - s1) < 0.8) e1 = sE;
+        }
+        const nl = Math.max(0, e1 - e0 + (e0 === s0 ? 0.05 : 0) + (e1 === s1 ? 0.05 : 0)) * L2.f3;
+        T[kk] += nl - L2.len; L2.len = nl; });
+    T.rakes = Math.max(0, T.rakes);
+    const lines = Object.values(byPair).map((L2) => ({ k: { ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls', break: 'breaks', eave: 'eaves', rake: 'rakes' }[L2.k], a: L2.a, b: L2.b, len: L2.len }));
     return { m: T, ft: Object.fromEntries(Object.keys(T).map((k) => [k, T[k] * M2FT])), segs, lines };
+}
+/* adjustPitch(): you know the real pitch (from site): set the main roof to it. Every face within 1.5/12 of the measured main
+   pitch takes the same correction (their footprint stays, their slope, area and lengths follow). target null = as measured. */
+function adjustPitch(m, target) {
+    const fs = m.faces; fs.forEach((f) => { if (f.b0 == null) { f.a0 = f.a; f.b0 = f.b; f.c0 = f.c; f.zlo0 = f.zlo; f.zhi0 = f.zhi; } });
+    let w = 0, wp = 0; const pa = {}; fs.forEach((f) => { const p = Math.round(f.p0); pa[p] = (pa[p] || 0) + f.plan; });
+    const main = +Object.keys(pa).sort((a, b) => pa[b] - pa[a])[0];
+    fs.forEach((f) => { if (Math.abs(f.p0 - main) < 1.5) { w += f.plan; wp += f.plan * f.p0; } });
+    const k = target == null || !w ? 1 : target / (wp / w);
+    fs.forEach((f) => {
+        const kk = Math.abs(f.p0 - main) < 1.5 ? k : 1, xc = f.cx * m.px, yc = -f.cy * m.px, zc = f.a0 + f.b0 * xc + f.c0 * yc;
+        f.b = f.b0 * kk; f.c = f.c0 * kk; f.a = zc - f.b * xc - f.c * yc; f.slope = Math.hypot(f.b, f.c); f.pitch12 = 12 * f.slope; f.deg = Math.atan(f.slope) * 180 / Math.PI;
+        f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.zlo = zc + (f.zlo0 - zc) * kk; f.zhi = zc + (f.zhi0 - zc) * kk; f.adj = kk !== 1;
+    });
+    m.pitchSet = target == null ? null : target; return main;
 }
 function totals(m, off) {
     off = off || {};
@@ -38570,7 +38742,7 @@ function suggestWaste(m, off, e) {
 }
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const facing = (az) => COMPASS[Math.round(az / 45) % 8];
-window.IncRoofSat = { readTiff, b64bytes, toUTM, fromUTM, grid, measure, edges, totals, suggestWaste, facing, M2FT, M2SQFT };
+window.IncRoofSat = { readTiff, b64bytes, toUTM, fromUTM, grid, measure, edges, totals, suggestWaste, facing, adjustPitch, M2FT, M2SQFT };
 })();
 </script>
 
@@ -38608,6 +38780,7 @@ async function cacheTrim() { const l = await cacheList(); for (const x of l.slic
 
 /* ---------------- state ---------------- */
 let res = null, L = null, M = null, off = {}, E = null, view = 'photo', busy = false, gl3 = null;
+let curKey = null;
 let picked = null, session = '', sugList = [], sugIdx = -1, sugT = 0, sugSeq = 0, placesOff = false;
 const rid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -38674,6 +38847,7 @@ function sheet() {
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div></div>
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
+          <div class="rm-card rm-pitch" id="rm-pitch"></div>
           <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
           <div class="rm-card"><div class="rm-ct">Edges</div><div id="rm-edges"></div></div>
           <div class="rm-card rm-info" id="rm-info"></div>
@@ -38765,9 +38939,11 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         await wait(fromPhone ? 260 : 120);
         const m = RS.measure(L, r.insights, seedPix ? { seedPix } : {});
         if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
-        res = r; M = m; off = {}; baseCache = {};
-        const Tq = RS.totals(m, {});
-        step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : ''));
+        res = r; M = m; off = {}; baseCache = {}; curKey = seedPix ? null : (cacheKey || curKey);
+        m.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; });        // sundecks, patios and bumpy bits start left out
+        if (r.pitchSet && !seedPix) RS.adjustPitch(m, r.pitchSet);
+        const Tq = RS.totals(m, off), nOut = m.faces.filter((f) => f.notRoof).length;
+        step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' small face' + (m.dbg.found === 1 ? '' : 's') + ' (dormer) found' : ''));
         step(3, 'run', 'Following every edge between faces…');
         await wait(fromPhone ? 260 : 140);
         recalc();
@@ -38791,12 +38967,33 @@ function countUp() {
         if (p < 1) requestAnimationFrame(f); };
     requestAnimationFrame(f);
 }
+function pTxt(f) { const p = f.pitch12, r = Math.round(p); return r + '/12' + (!f.adj && Math.abs(p - r) > 0.25 ? ' <em class="rm-dec">(' + p.toFixed(1) + ')</em>' : '') + (f.gp != null && !f.adj && Math.abs(f.gp - p) > 0.6 ? ' <em class="rm-dec">Google ' + f.gp.toFixed(1) + '</em>' : ''); }
+async function setPitch(d) {
+    const RS = S(), T = RS.totals(M, off), cur = M.pitchSet || T.pitch;
+    const nv = d === 0 ? null : Math.max(1, Math.min(18, cur + d));
+    RS.adjustPitch(M, nv); revT = 1; baseCache = {}; recalc(); draw();
+    const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];   // the house is saved under its address and the spot
+    for (const kk of keys) { try { const r = await cacheGet(kk); if (r && r.res) { r.res.pitchSet = nv; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
+    if (res) res.pitchSet = nv;
+}
+async function saveData() {                                            // the house's Google files, so the measuring can be checked on the real roof
+    if (!res) return;
+    const name = 'roof-data-' + String(res.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.json';
+    const blob = new Blob([JSON.stringify({ app: 'IncAtor', v: 1, at: new Date().toISOString(), address: res.address, lat: res.lat, lng: res.lng, quality: res.quality, insights: res.insights, layers: res.layers, pitchSet: res.pitchSet || null })], { type: 'application/json' });
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'application/json' }) : null;
+    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
 function recalc() {
     const RS = S(); E = RS.edges(M, off);
     const T = RS.totals(M, off), waste = RS.suggestWaste(M, off, E), F = E.ft;
     $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>waste suggested</span></div>`;
     countUp();
-    $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${Math.round(f.pitch12)}/12 · faces ${RS.facing(f.az)}${f.pitch12 < 2 ? ' · low slope' : ''}</small></span><em>${off[k] ? 'Left out' : 'Included'}</em></button>`).join('');
+    const WHY = { deck: 'Looks like a sundeck or patio (flat, below the eaves)', rough: 'Bumpy: railings, furniture or a tree?', flat: 'Flat area: a deck or flat roof?' };
+    $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}${f.notRoof ? ' flag' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${pTxt(f)} · faces ${RS.facing(f.az)}${f.found ? ' · dormer / small face' : ''}${f.pitch12 < 2 && !f.notRoof ? ' · low slope' : ''}</small>${f.notRoof ? `<small class="rm-why">${WHY[f.notRoof]}</small>` : ''}</span><em>${off[k] ? (f.notRoof ? 'Left out · tap to add' : 'Left out') : 'Included'}</em></button>`).join('');
+    const mp = M.faces.reduce((a, f, k) => (off[k] ? a : a.concat([[f.area, f.p0]])), []), mw = mp.reduce((t, x) => t + x[0], 0), meas = mw ? mp.reduce((t, x) => t + x[0] * x[1], 0) / mw : 0;
+    $('rm-pitch').innerHTML = `<div class="rm-pr"><span><b>Pitch</b><small>${M.pitchSet ? 'Set by you · measured ' + meas.toFixed(1) + '/12' : 'Measured ' + meas.toFixed(1) + '/12 from Google’s heights'}</small></span><button type="button" data-rm="p-" aria-label="Lower pitch">−</button><b class="rm-pv">${T.pitch}/12</b><button type="button" data-rm="p+" aria-label="Higher pitch">+</button></div>` +
+        (M.pitchSet ? '<button type="button" class="rm-plink" data-rm="p0">Back to measured pitch</button>' : '<p>Know the real pitch from site? Set it here: area and lengths update for every face at that pitch.</p>');
     const rows = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
     $('rm-edges').innerHTML = rows.map((r) => `<div class="rm-er"><i style="background:${KIND[r[2]][1]}"></i><span>${r[1]}</span><b>${F[r[0]] > 0.4 ? ftTxt(F[r[0]]) : '—'}</b></div>`).join('');
     const ga = res.insights && res.insights.wholeRoofStats && res.insights.wholeRoofStats.areaMeters2, mine = T.areaM2;
@@ -38806,7 +39003,8 @@ function recalc() {
         (agree != null ? `<div class="rm-ir"><span>Google’s own roof area</span><b>${n0(ga * S().M2SQFT)} sq ft</b></div>` : '') +
         (M.bumps.length ? `<div class="rm-ir"><span>Things sticking up (chimney, skylight, vents)</span><b>${M.bumps.length}</b></div>` : '') +
         (M.fromHeights ? `<div class="rm-ir"><span>Google sent no building outline here, so the house was found from its height. Trees touching the roof may be counted: tap them to leave them out.</span></div>` : '') +
-        `<p>Measured from Google’s height map (10 cm detail) and aerial photo. Lengths include the overhang. Check pitch and anything under trees on site before ordering.</p>`;
+        `<p>Measured from Google’s height map (10 cm detail) and aerial photo. Lengths include the overhang. Check pitch and anything under trees on site before ordering.</p>` +
+        `<button type="button" class="rm-plink" data-rm="data">Save this roof’s Google data (to send for checking)</button>`;
     const used = {}, TOT = { eave: F.eaves, rake: F.rakes, ridge: F.ridge, hip: F.hips, valley: F.valleys, wall: F.walls }; E.segs.forEach((s) => { if (TOT[s.k] > 0.4) used[s.k] = 1; });
     $('rm-legend').innerHTML = Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
 }
@@ -38903,8 +39101,11 @@ function draw() {
     lines.forEach((l) => { if (!l.line || l.len < 2.2) return; const f = S().M2FT, mx = X((l.line[0] + l.line[2]) / 2), my = Y((l.line[1] + l.line[3]) / 2), t = Math.round(l.len * f) + "'";
         const tw = ctx.measureText(t).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.78)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t, mx, my + 0.5 * dpr); });
     // face numbers and pitch
+    const placed = [];
     M.faces.forEach((f, i) => {
-        const x = X(f.cx + 0.5), y = Y(f.cy + 0.5), r = 13 * dpr;
+        let x = X((f.lx != null ? f.lx : f.cx) + 0.5), y = Y((f.ly != null ? f.ly : f.cy) + 0.5); const r = 13 * dpr;
+        for (let t2 = 0; t2 < 6 && placed.some((p) => Math.abs(p[0] - x) < 2.3 * r && Math.abs(p[1] - y) < 3.4 * r); t2++) y += 1.2 * r * (t2 % 2 ? -t2 : t2);   // keep numbers apart
+        placed.push([x, y]);
         ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
@@ -39038,6 +39239,7 @@ async function onClick(e) {
     if (b.hasAttribute('data-rec')) { const kk = b.getAttribute('data-rec'), r = await cacheGet(kk); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk); } return; }
     const a = b.getAttribute('data-rm');
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
+    else if (a === 'p-') setPitch(-1); else if (a === 'p+') setPitch(1); else if (a === 'p0') setPitch(0); else if (a === 'data') saveData();
     else if (a === 'clear') { const ai = $('rm-addr'); ai.value = ''; picked = null; sugList = []; hideSug(); b.hidden = true; ai.focus(); }
 }
 
@@ -39121,6 +39323,10 @@ css.textContent = [
 '.rm-steps span { display: grid; gap: 2px; min-width: 0; } .rm-steps b { font-size: .92rem; } .rm-steps small { font-size: .78rem; opacity: .75; line-height: 1.35; } .rm-steps small:empty { display: none; } .rm-steps em { font-style: normal; opacity: .7; }',
 /* recent houses with their picture */
 '.rm-rec { justify-content: flex-start !important; } .rm-rec img, .rm-rec .rm-noimg { flex: none; width: 54px; height: 54px; border-radius: 10px; object-fit: cover; background: rgba(127,127,127,.2); } .rm-rec > span { display: grid; gap: 2px; min-width: 0; } .rm-rec > span small { opacity: .6; }',
+'.rm-pitch .rm-pr { display: flex; align-items: center; gap: 10px; } .rm-pitch .rm-pr > span { flex: 1; display: grid; gap: 2px; } .rm-pitch .rm-pr small { opacity: .65; font-size: .76rem; }',
+'.rm-pitch .rm-pr button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; } .rm-pv { min-width: 54px; text-align: center; font-size: 1.15rem; }',
+'.rm-pitch p { margin: 8px 0 0; font-size: .76rem; opacity: .65; } .rm-plink { margin-top: 8px; padding: 0; border: 0; background: none; color: #0ea5e9; font-weight: 600; font-size: .82rem; cursor: pointer; text-align: left; }',
+'.rm-face .rm-why { color: #f59e0b; opacity: 1 !important; } .rm-face.flag i { box-shadow: 0 0 0 2px #f59e0b; } .rm-dec { font-style: normal; opacity: .75; }',
 '@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }'
 ].join('\n');
 document.head.appendChild(css);
