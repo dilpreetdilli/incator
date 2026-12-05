@@ -23258,8 +23258,9 @@ function paint(msg, bad) {
         <button type="button" class="il-link" data-il="forgot">${c.pin ? 'Forgot PIN?' : 'Can\'t unlock?'}</button></div>`;
     if (wait) setTimeout(() => { if (locked && !failWait(cfg())) paint(); }, Math.min(wait, 5) * 1000);
 }
+let graceUntil = 0;
 function unlock() {
-    locked = false; entered = ''; touch();
+    locked = false; entered = ''; touch(); graceUntil = Date.now() + 4000;   // v87: Face ID's own sheet hides/shows the page; don't lock again because of it
     const c = cfg(); c.fails = 0; c.waitUntil = 0; save(c);
     const ov = $('inc-lock'); if (ov) ov.remove();
     document.documentElement.classList.remove('inc-locked', 'inc-cover');
@@ -23294,7 +23295,8 @@ async function face(auto) {
 // v86: when the lock screen shows, Face ID / Touch ID starts by itself (no need to tap the button first). The phone
 // allows this once each time IncAtor opens; when you come back to IncAtor later without it reopening, it may still
 // need one tap on the button.
-function autoFace() { const c = cfg(); if (c.cred && locked && document.visibilityState === 'visible') setTimeout(() => { if (locked) face(true); }, 250); }
+let autoAt = 0;
+function autoFace() { const c = cfg(); if (!c.cred || !locked || document.visibilityState !== 'visible' || Date.now() - autoAt < 5000) return; autoAt = Date.now(); setTimeout(() => { if (locked && !faceBusy) face(true); }, 250); }
 function forgot() {
     const ov = $('inc-lock'), c = cfg();
     ov.innerHTML = `<div class="il-box"><div class="il-ic warn"><i class="fas fa-exclamation-triangle"></i></div><h2>${c.pin ? 'Forgot your PIN?' : 'Can\'t unlock?'}</h2>
@@ -23325,6 +23327,7 @@ document.addEventListener('keydown', ev => {
 // leaving the app: hide the screen at once (so the app switcher shows nothing) and remember when
 document.addEventListener('visibilitychange', () => {
     if (!on()) return;
+    if (faceBusy || Date.now() < graceUntil) { if (document.visibilityState === 'visible') document.documentElement.classList.remove('inc-cover'); return; }   // v87: the passkey sheet is showing / just finished
     if (document.visibilityState === 'hidden') { if (!locked) { touch(); document.documentElement.classList.add('inc-cover'); } }
     else if (!locked) { const a = +LS.getItem(ACT) || 0; if (Date.now() - a >= afterMs()) { lockNow(); autoFace(); } else { document.documentElement.classList.remove('inc-cover'); touch(); } }
 });
@@ -23854,7 +23857,7 @@ function injectSettings() {
     return true;
 }
 
-window.IncBubbles = { _phys: { make: make, run: run, squash: squash }, scan: scan, refresh: function () { scan(); injectSettings(); Object.keys(CTL).forEach(function (k) { var c = CTL[k], r = document.getElementById('bub-' + k), o = document.getElementById('bub-' + k + '-val'); if (r) r.value = c.get(); if (o) o.textContent = c.get() + c.suf; }); },
+window.IncBubbles = { _phys: { make: make, run: run, squash: squash }, bgItems: function () { return bg.items; }, scan: scan, refresh: function () { scan(); injectSettings(); Object.keys(CTL).forEach(function (k) { var c = CTL[k], r = document.getElementById('bub-' + k), o = document.getElementById('bub-' + k + '-val'); if (r) r.value = c.get(); if (o) o.textContent = c.get() + c.suf; }); },
     counts: function () { return { bg: bg.items.length, card: layers.map(function (L) { return L.items.length; }) }; },
     shown: function (v) { if (v !== undefined) { save('bubblesOn', !!v); scan(); var t = document.getElementById('bub-show'); if (t) t.classList.toggle('active', !!v); } return shown(); },
     burstOn: function (v) { if (v !== undefined) { save('bubblesBurst', !!v); var t = document.getElementById('bub-burst'); if (t) t.classList.toggle('active', !!v); } return burstOn(); },
@@ -24665,7 +24668,7 @@ function mapColors(val, fn, og) { var changed = false; var v = val.replace(COL, 
 var TEXT = ['color', '-webkit-text-fill-color', 'fill', 'caret-color', '-webkit-text-stroke-color'];
 var FILL = ['background', 'background-color', 'background-image'];
 var LINE = ['border', 'border-color', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline', 'outline-color', 'stroke', 'column-rule-color'];
-var SKIP = /#nav-tip|#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
+var SKIP = /#nav-tip|#inc-wall|\.v87-|#inv-sheet|#wm-home|\.hs-|#wm-trip|\.tr-|#wm-boy|\.wm-office|\.ob-|#pg-head|\.iv-|\.wm-zzz|\.zb-|\.wm-sleep|\.theme-prev|\.bgx|bgpv|sky-pv|#inc-sky|#inc-stars|#inc-shoot|\.jp-view|\.jpc|\.rc-cam|\.rc-view|\.icg-|\.ico-|ic-gate|\.lgx-lens|\.cel-layer|\.pn-ed|\.floating-bubbles|\.bubble|\.cbub|\.fa-[a-z-]+\s*$|::-webkit-scrollbar|\.isk-|\.ie-scene|#inc-lock|\.il-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|html\.lm|html\.glass-op/;
 var SKIP_OG = new RegExp(SKIP.source.replace('|html\\.lm', ''));      // the hand-made light touches are read too (Sleek in light)
 function skipped(sel, og) { return (og ? SKIP_OG : SKIP).test(sel) || /\.theme-prev/.test(sel) || (SLEEK && OTHER_THEME.test(sel)) || (ORB && /\.mh-ring|\.mh-orb/.test(sel)); }
 var SHORT = { background: 'fill', border: 'line', 'border-color': 'line', 'border-top': 'line', 'border-right': 'line', 'border-bottom': 'line', 'border-left': 'line', outline: 'line' };
@@ -24753,7 +24756,7 @@ function build() {
     ORB = SLEEK && /^(rings|full)$/.test(document.documentElement.getAttribute('data-sk-orb') || '');
     Array.prototype.forEach.call(document.styleSheets, function (sh) {
         var id = sh.ownerNode && sh.ownerNode.id;
-        if (id === 'incator-light-css' || id === 'incator-sleek-css' || id === 'incator-light-vars' || id === 'v81-nav-css') return;   // v81: the nav bar styles pick their own light and dark colours
+        if (id === 'incator-light-css' || id === 'incator-sleek-css' || id === 'incator-light-vars' || id === 'v81-nav-css' || /^v87-/.test(id || '')) return;   // v81: the nav bar styles pick their own light and dark colours
         var og = id === 'incator-light-fix';                              // the hand-made light touches: already light, only made grey (Sleek)
         if (og && !(SLEEK && LIGHT)) return;
         var rs; try { rs = sh.cssRules; } catch (e) { return; }
@@ -24781,7 +24784,7 @@ function fixInline(el) {
     }
     el.setAttribute('data-lm-done', el.getAttribute('style'));
 }
-var SKIPEL = '#nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
+var SKIPEL = '#nav-tip, #inc-wall, .v87-pv, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
 function fixAll(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[style]'), fixInline); }
 function undoInline() { Array.prototype.forEach.call(document.querySelectorAll('[' + ORIG + ']'), function (el) { el.setAttribute('style', el.getAttribute(ORIG)); el.removeAttribute(ORIG); el.removeAttribute('data-lm-done'); }); }
 var mo = null, hm = null, t = 0;
@@ -24927,7 +24930,7 @@ T + ':not([data-font]) { --font: -apple-system, BlinkMacSystemFont, "SF Pro Text
 /* ---- one plain background, nothing moving behind the app ---- */
 T + ', ' + T + ' body, html.lm' + '[data-theme="sleek"], html.lm[data-theme="sleek"] body { background: var(--sk-bg) !important; background-image: none !important; }',
 T + ' body { color: var(--sk-fg); -webkit-font-smoothing: antialiased; }',
-T + ' #inc-stars, ' + T + ' #inc-shoot, ' + T + ' #inc-sky, ' + T + ' .floating-bubbles, ' + T + ' .floating-orb, ' + T + ' .icon-glow, ' + T + ' .btn-bg-effect, ' + T + ' .sparkle, ' + T + ' .lgx-lens, ' + T + ' .cb-layer, ' + T + ' .bgx, ' + T + ' .orb-ring, ' + T + ' .magic-particles { display: none !important; }',
+T + ' #inc-sky, ' + T + ' .floating-orb, ' + T + ' .icon-glow, ' + T + ' .btn-bg-effect, ' + T + ' .sparkle, ' + T + ' .lgx-lens, ' + T + ' .cb-layer, ' + T + ' .bgx, ' + T + ' .orb-ring, ' + T + ' .magic-particles { display: none !important; }',
 T + ' *, ' + T + ' *::before, ' + T + ' *::after { text-shadow: none !important; }',
 T + ' .page:not(#home-page) *, ' + T + ' .floating-nav, ' + T + ' .notification, ' + T + ' .modal-content { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',
 /* ---- the greeting at the top ---- */
@@ -25337,7 +25340,7 @@ var solidSig = '';
 function solidText() {
     var sels = [];
     Array.prototype.forEach.call(document.styleSheets, function (sh) {
-        var id = sh.ownerNode && sh.ownerNode.id; if (id === 'incator-sleek-solid' || id === 'incator-light-css' || id === 'v81-nav-css') return;
+        var id = sh.ownerNode && sh.ownerNode.id; if (id === 'incator-sleek-solid' || id === 'incator-light-css' || id === 'v81-nav-css' || /^v87-/.test(id || '')) return;
         var rs; try { rs = sh.cssRules; } catch (e) { return; }
         (function walk(list) {
             for (var i = 0; i < list.length; i++) {
@@ -29919,7 +29922,7 @@ if (window.IncTextSize) return;
 var DEF = 30, root = document.documentElement, base = 0, done = new WeakSet(), cur = null;
 function S() { try { var v = +appSettings.textSize; return v >= 1 && v <= 100 ? Math.round(v) : DEF; } catch (e) { return DEF; } }
 function factor(v) { v = Math.max(1, Math.min(100, +v || DEF)); return v <= DEF ? 0.85 + (v - 1) / (DEF - 1) * 0.15 : 1 + (v - DEF) / (100 - DEF) * 0.5; }
-var SKIP = /#nav-tip|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
+var SKIP = /#nav-tip|#inc-wall|\.v87-|#ptr|#bk-warn|\.bkw-|#rg-|\.rg[nsmp]-|\.iv-|#inv-sheet|\.ilm-|\.ilb-|#qz-doc|\.qd-|\.qz-doc|\.qt-|\.hs-|\.zb-|\.ob-|\.wm-scene|#wm-|\.trip-|@page/;
 function fixRules(list) {                                               // text set in fixed pixels follows the same factor
     for (var i = 0; i < list.length; i++) {
         var r = list[i];
@@ -33908,7 +33911,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.04 (v86)';
+var VERSION = '2026.12.05 (v87)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35904,9 +35907,10 @@ window.IncVersion = VERSION;
 (function () {
     'use strict';
     var ON = false, T = 0, busy = false;
+    function wallOn() { return document.documentElement.classList.contains('inc-wall-on'); }
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
-    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
-    var SCOPE = '.page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
+    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #inc-wall, .v87-pv, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
+    var SCOPE = '#main-header, .page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
     function parse(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
     function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
     function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
@@ -35923,11 +35927,31 @@ window.IncVersion = VERSION;
         return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255, 1];
     }
     function css(c) { return 'rgb(' + Math.round(c[0]) + ', ' + Math.round(c[1]) + ', ' + Math.round(c[2]) + ')'; }
-    function base() { var b = parse(getComputedStyle(document.body).backgroundColor); return b && b[3] > 0.9 ? b : [244, 241, 255, 1]; }
+    function hexC(v) { var m = /#([0-9a-f]{6})/i.exec(v || ''); return m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16), 1] : null; }
+    function avgOf(list) { var n = list.length, a = [0, 0, 0, 0]; list.forEach(function (c) { a[0] += c[0] / n; a[1] += c[1] / n; a[2] += c[2] / n; a[3] += c[3] / n; }); return a; }
+    // v87: the colour really at the back of the page: your wallpaper photo, the background scene, or the page's own colours
+    var baseC = null, baseT = 0;
+    function base() {
+        if (baseC && Date.now() - baseT < 1500) return baseC;
+        var out = null, r = document.documentElement;
+        try { if (window.IncWall && IncWall.tone) out = IncWall.tone(); } catch (e) { out = null; }
+        if (!out && r.classList.contains('inc-sky-on') && !r.classList.contains('lm-sky')) out = hexC(r.style.getPropertyValue('--sky-base')) || parse(getComputedStyle(r).getPropertyValue('--sky-base'));
+        if (!out) {
+            var cs = getComputedStyle(document.body), b = parse(cs.backgroundColor), bi = cs.backgroundImage;
+            var hb = parse(getComputedStyle(r).backgroundColor), under = b && b[3] > 0.9 ? b : hb && hb[3] > 0.9 ? hb : (r.classList.contains('lm') ? [244, 241, 255, 1] : [16, 12, 32, 1]);
+            if (bi && bi !== 'none' && !/url\(/.test(bi)) {
+                var m = bi.match(/rgba?\([^)]+\)/g), st = m ? m.map(parse).filter(function (c) { return c && c[3] > 0.05; }) : [], op = st.filter(function (c) { return c[3] > 0.6; });
+                if (st.length) { var g = avgOf(op.length ? op : st); out = blend(g, under); }
+            }
+            if (!out) out = under;
+        }
+        baseC = out; baseT = Date.now(); return out;
+    }
     function bgOf(el) {                                                    // the colour really behind this element
         var stack = [], e = el, B = base();
         while (e && e !== document.body && e !== document.documentElement) {
             var cs = getComputedStyle(e), bi = cs.backgroundImage;
+            if (/text/.test((cs.webkitBackgroundClip || '') + (cs.backgroundClip || ''))) { e = e.parentElement; continue; }   // v87: a colour gradient that fills the letters is not behind them
             if (bi && bi !== 'none') {
                 if (/url\(/.test(bi)) return null;                         // a photo: unknown
                 var m = bi.match(/rgba?\([^)]+\)/g);
@@ -35939,8 +35963,8 @@ window.IncVersion = VERSION;
         var col = B; for (var i = stack.length - 1; i >= 0; i--) col = blend(stack[i], col); return col;
     }
     function pick(fg, bg, need) {
-        var dark = lum(bg) > 0.3, h = hsl(fg), out = [];
-        if (dark) { for (var l = 0.42; l >= 0.14; l -= 0.04) out.push(rgbOf(h[0], Math.min(1, Math.max(h[1], 0.5)), l)); out.push([29, 23, 51, 1]); }
+        var dark = ratio([17, 17, 17, 1], bg) >= ratio([255, 255, 255, 1], bg), h = hsl(fg), out = [], hb = hsl(bg); if (hb[1] > 0.45 && hb[2] > 0.2 && hb[2] < 0.8) h = [hb[0], Math.max(hb[1], 0.6), h[2]];   // on a coloured button: a deep shade of the button's own colour   // v87: dark text where dark reads better, light where light does
+        if (dark) { for (var l = 0.42; l >= 0.14; l -= 0.04) out.push(rgbOf(h[0], h[1] < 0.15 ? h[1] : Math.min(1, Math.max(h[1], 0.5)), l));   /* v87: greys stay grey */ out.push([29, 23, 51, 1]); }
         else { for (var L = 0.8; L <= 0.97; L += 0.04) out.push(rgbOf(h[0], Math.min(1, h[1]), L)); out.push([255, 255, 255, 1]); }
         for (var i = 0; i < out.length; i++) if (ratio(out[i], bg) >= need) return out[i];
         return out[out.length - 1];
@@ -35950,6 +35974,7 @@ window.IncVersion = VERSION;
         var cs = getComputedStyle(el), need = el.tagName === 'I' ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6);
         if (ratio(blend(o, bg), bg) >= need) { var st = el.getAttribute(ORIG); if (st) el.setAttribute('style', st); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); return; }
         var now = parse(cs.color); if (now && ratio(now, bg) >= need) return;
+        var hb2 = hsl(bg); if (el.tagName !== 'I' && now && hsl(now)[2] > 0.9 && hb2[1] > 0.45 && hb2[2] > 0.25 && hb2[2] < 0.72 && ratio(now, bg) >= 2.2) return;   // white on a coloured button
         var nc = pick(o, bg, need + 0.6);
         el.style.setProperty('color', css(nc), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc), 'important');
     }
@@ -35964,12 +35989,20 @@ window.IncVersion = VERSION;
         var r = el.getBoundingClientRect(); if (r.width < 3 || r.height < 3) return;
         var cs = getComputedStyle(el); if (cs.visibility === 'hidden' || +cs.opacity < 0.25 || cs.display === 'none') return;
         var fill = cs.webkitTextFillColor, fgS = cs.color;
-        if (fill && /rgba\(0, 0, 0, 0\)/.test(fill)) return;               // colour-gradient text: handled by the theme's own light rules
-        if (fill && fill !== fgS) fgS = fill;
-        var fg = parse(fgS); if (!fg || fg[3] < 0.2) return;
+        var fg;
+        if (fill && /rgba\(0, 0, 0, 0\)/.test(fill)) {                     // v87: colour-gradient text: judge it by the colours in its gradient
+            var gm = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/g); if (!gm || /url\(/.test(cs.backgroundImage)) return;
+            fg = avgOf(gm.map(parse).filter(Boolean)); if (!(fg[3] > 0.2)) return;
+        } else {
+            if (fill && fill !== fgS) fgS = fill;
+            fg = parse(fgS); if (!fg || fg[3] < 0.2) return;
+        }
         var bg = bgOf(icon ? el.parentElement : el); if (!bg) return;
-        var f = blend(fg, bg), rt = ratio(f, bg), need = icon ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6);
+        var f = blend(fg, bg), rt = ratio(f, bg), need = (icon ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6)) + (wallOn() ? 0.6 : 0);
         if (rt >= need) return;
+        // v87: bold text on a strongly coloured button keeps white letters (as buttons are meant to look)
+        var W = [255, 255, 255, 1], hb = hsl(bg);
+        if (!icon && hb[1] > 0.45 && hb[2] > 0.25 && hb[2] < 0.72 && +cs.fontWeight >= 600 && ratio(W, bg) >= 2.2) { if (hsl(f)[2] > 0.9) return; var nc0 = W; el.setAttribute(ORIG, el.getAttribute('style') || ''); el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')')); el.setAttribute(MARK, '1'); el.style.setProperty('color', css(nc0), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc0), 'important'); return; }
         var nc = pick(fg, bg, need + 0.6);
         el.setAttribute(ORIG, el.getAttribute('style') || '');
         el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')'));
@@ -35993,7 +36026,7 @@ window.IncVersion = VERSION;
         Array.prototype.forEach.call(document.querySelectorAll('[' + MARK + ']'), function (el) { var o = el.getAttribute(ORIG); if (o) el.setAttribute('style', o); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); });
     }
     function apply() {
-        var want = document.documentElement.classList.contains('lm');
+        var want = document.documentElement.classList.contains('lm') || wallOn(); baseC = null;
         undo();                                                             // the theme may have changed: measure again from the start
         ON = want; clearTimeout(T); T = 0;
         if (ON) { later(350); setTimeout(function () { later(10); }, 1400); }
@@ -36005,12 +36038,12 @@ window.IncVersion = VERSION;
     function boot() {
         mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-pg', 'hidden', 'aria-expanded'] });
         new MutationObserver(function () { apply(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
-        window.addEventListener('incmode', apply); window.addEventListener('incglow', apply);
+        window.addEventListener('incmode', apply); window.addEventListener('incglow', apply); window.addEventListener('incwall', function () { baseC = null; apply(true); });
         apply();
     }
     // html class changes all the time (e.g. while scrolling) - only react when the light class or the theme really changed
     var lastKey = '';
-    apply = (function (inner) { return function () { var k = document.documentElement.classList.contains('lm') + '|' + document.documentElement.getAttribute('data-theme') + '|' + (document.documentElement.getAttribute('data-glow') || ''); if (k === lastKey && arguments[0] !== true) { later(200); return; } lastKey = k; inner(); }; })(apply);
+    apply = (function (inner) { return function () { var k = document.documentElement.classList.contains('lm') + '|' + document.documentElement.getAttribute('data-theme') + '|' + (document.documentElement.getAttribute('data-glow') || '') + '|' + wallOn() + '|' + document.documentElement.classList.contains('lm-sky'); if (k === lastKey && arguments[0] !== true) { later(200); return; } lastKey = k; inner(); }; })(apply);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
     window.IncContrast = { scan: function () { scan(); }, redo: function () { apply(true); }, on: function () { return ON; } };
 })();
@@ -38053,5 +38086,374 @@ window.IncVersion = VERSION;
     window.IncLookBy = { apply: applyLook, kind: kind, all: all };
 })();
 </script>
+<script id="incator-v87">
+/* v87
+   1. Wallpaper: use your own photo as the background in every theme (Settings > Appearance > Wallpaper), with blur
+      and a fade so text stands out. The photo stays on this device (in its own small database).
+   2. Light mode with "Keep my background": cards are bright enough for dark text.
+   3. Sleek: rising stars, shooting stars and bubbles show here too; the stars are white in dark mode, black in light.
+   4. Mirror glass for 3D bubbles: each bubble is drawn by the graphics chip (WebGL) as a real glass ball. What is
+      behind it is bent and turned upside down, the edge reflects like a mirror, with a thin rainbow film. */
+(function () {
+'use strict';
+if (window.IncWall) return;
+var R = document.documentElement;
+function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { appSettings[k] = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+function toast(m, t) { try { showToast(m, t); } catch (e) { /* ignore */ } }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function fire(n) { try { window.dispatchEvent(new Event(n)); } catch (e) { /* ignore */ } }
+
+/* ---------------- styles ---------------- */
+var T = 'html[data-theme="sleek"][data-theme]', TL = 'html.lm[data-theme="sleek"][data-theme]';
+var CARDS = ['.stunning-form-container', '.mh-tile', '.home-card', '.ap-item', '.acc-section', '.iconic-entry-card', '.setting-item', '.magic-calc-display', '.rc-row', '.bz-card', '.bz-row', '.monthly-tile', '.financial-item', '.sky-opt'];
+var css = document.createElement('style'); css.id = 'v87-css';
+css.textContent = [
+'#inc-wall { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; display: none; contain: strict; }',
+'html.inc-wall-on #inc-wall { display: block; }',
+'#inc-wall .wi { position: absolute; inset: 0; background: #111 center / cover no-repeat; transform: translateZ(0); }',
+'#inc-wall.blur .wi { inset: calc(var(--wb, 0px) * -2.4); filter: blur(var(--wb, 0px)); }',
+'#inc-wall .wd { position: absolute; inset: 0; background: rgba(0,0,0,var(--wd, .2)); }',
+'html.lm #inc-wall .wd { background: rgba(255,255,255,var(--wd, .2)); }',
+'html.inc-wall-on #inc-sky, html.inc-wall-on .sky-old { display: none !important; }',
+/* Light mode on a dark background you kept (or on a photo): bright cards, so the dark text on them reads */
+CARDS.map(function (c) { return 'html.lm:not(.lm-sky) ' + c; }).join(', ') + ' { background: rgba(255,255,255,.9) !important; }',
+/* Sleek: stars white in dark mode, black in light mode */
+T + ' #inc-stars .rs { background: #fff !important; }',
+T + ' #inc-stars .rs.big { box-shadow: 0 0 calc(var(--L) * .9) calc(var(--L) * .25) rgba(255,255,255,.3) !important; }',
+T + ' #inc-stars .rs.big::before, ' + T + ' #inc-stars .rs.big::after { background: rgba(255,255,255,.6) !important; }',
+TL + ' #inc-stars .rs { background: #111 !important; }',
+TL + ' #inc-stars .rs.big { box-shadow: 0 0 calc(var(--L) * .9) calc(var(--L) * .2) rgba(0,0,0,.22) !important; }',
+TL + ' #inc-stars .rs.big::before, ' + TL + ' #inc-stars .rs.big::after { background: rgba(0,0,0,.55) !important; }',
+T + ' #inc-shoot .mt > b { background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.5) 70%, rgba(255,255,255,.95) 100%) !important; }',
+T + ' #inc-shoot .mt > b::after { background: radial-gradient(circle, rgba(255,255,255,.95) 0 30%, rgba(255,255,255,0) 70%) !important; }',
+TL + ' #inc-shoot .mt > b { background: linear-gradient(90deg, rgba(17,17,17,0) 0%, rgba(17,17,17,.45) 70%, rgba(17,17,17,.9) 100%) !important; }',
+TL + ' #inc-shoot .mt > b::after { background: radial-gradient(circle, rgba(17,17,17,.9) 0 30%, rgba(17,17,17,0) 70%) !important; }',
+'html.lm.lm-sky[data-theme="sleek"]:not(.big-calm) body:not(.battery-saver) #inc-shoot { display: block !important; }',
+TL + '.bub-glass .bubble.jb { box-shadow: inset 0 1px 1px rgba(255,255,255,.9), inset 0 -6px 14px rgba(0,0,0,.16), 0 6px 18px rgba(0,0,0,.1) !important; border: 1px solid rgba(0,0,0,.1); }',
+/* mirror glass bubbles: the drawing replaces the plain ones */
+'#bub-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; display: none; }',
+'html.bub-mirror #bub-gl { display: block; }',
+'html.bub-mirror .floating-bubbles .bubble.jb { visibility: hidden !important; }',
+/* settings */
+'.v87-pv { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; background: rgba(127,127,127,.15) center / cover no-repeat; border: 1px solid rgba(127,127,127,.25); display: flex; align-items: center; justify-content: center; font-size: .85rem; opacity: .95; margin-bottom: 12px; overflow: hidden; position: relative; }',
+'.v87-pv span { padding: 6px 12px; border-radius: 999px; background: rgba(0,0,0,.45); color: #fff; }',
+'.v87-btns { display: flex; gap: 8px; flex-wrap: wrap; }',
+'.v87-off { opacity: .45; pointer-events: none; }'
+].join('\n');
+document.head.appendChild(css);
+
+/* ---------------- wallpaper: stored on this device ---------------- */
+var DB = 'incator-wall';
+function idb() { return new Promise(function (res, rej) { var q; try { q = indexedDB.open(DB, 1); } catch (e) { rej(e); return; } q.onupgradeneeded = function () { q.result.createObjectStore('k'); }; q.onsuccess = function () { res(q.result); }; q.onerror = function () { rej(q.error); }; }); }
+function dbDo(mode, fn) { return idb().then(function (d) { return new Promise(function (res, rej) { var tx = d.transaction('k', mode), st = tx.objectStore('k'), q = fn(st); tx.oncomplete = function () { res(q && q.result); d.close(); }; tx.onerror = tx.onabort = function () { rej(tx.error); d.close(); }; }); }); }
+function dbGet() { return dbDo('readonly', function (st) { return st.get('img'); }); }
+function dbPut(rec) { return dbDo('readwrite', function (st) { return st.put(rec, 'img'); }); }
+function dbDel() { return dbDo('readwrite', function (st) { return st.delete('img'); }); }
+
+var url = '', img = null, layer = null;
+function has() { return !!url; }
+function wantOn() { return S('wallOn', false) === true; }
+function blur() { return clamp(Math.round(+S('wallBlur', 0) || 0), 0, 30); }
+function dim() { return clamp(Math.round(+S('wallDim', 20)), 0, 80); }
+function layerEl() {
+    if (!layer) { layer = document.createElement('div'); layer.id = 'inc-wall'; layer.setAttribute('aria-hidden', 'true'); layer.innerHTML = '<div class="wi"></div><div class="wd"></div>'; }
+    if (document.body && document.body.firstChild !== layer) document.body.insertBefore(layer, document.body.firstChild);
+    return layer;
+}
+function thumb() { try { return localStorage.getItem('inc.wallThumb') || ''; } catch (e) { return ''; } }
+function paintWall() {
+    var on = wantOn() && (has() || !!thumb());
+    if (R.classList.contains('inc-wall-on') !== on) R.classList.toggle('inc-wall-on', on);
+    if (on) {
+        var L = layerEl(), b = blur();
+        L.style.setProperty('--wb', b + 'px'); L.classList.toggle('blur', b > 0); L.style.setProperty('--wd', (dim() / 100).toFixed(2));
+        L.firstChild.style.backgroundImage = 'url("' + (url || thumb()) + '")';
+    }
+    G.backDirty = true; fire('incwall'); paintSet();
+}
+// the colour you mostly see at the back of the page (the photo with its fade): used to pick readable text colours
+function tone() {
+    if (!R.classList.contains('inc-wall-on')) return null;
+    var c = S('wallTone', null); if (!Array.isArray(c) || c.length < 3) c = [90, 90, 90];
+    var d = dim() / 100, o = R.classList.contains('lm') ? 255 : 0;
+    return [c[0] * (1 - d) + o * d, c[1] * (1 - d) + o * d, c[2] * (1 - d) + o * d, 1];
+}
+function load() {
+    if (!S('wallHas', false)) { paintWall(); return; }
+    paintWall();                                                        // the tiny saved preview first, so it shows at once
+    dbGet().then(function (rec) {
+        if (!rec || !rec.buf) { save('wallHas', false); url = ''; paintWall(); return; }
+        url = URL.createObjectURL(new Blob([rec.buf], { type: rec.type || 'image/jpeg' }));
+        img = new Image(); img.onload = function () { G.backDirty = true; }; img.src = url;
+        paintWall();
+    }).catch(function () { paintWall(); });
+}
+function pick() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; if (inp.parentNode) inp.parentNode.removeChild(inp); if (f) take(f); });
+    inp.click();
+}
+function take(f) {
+    var st = document.getElementById('wl-status'); if (st) st.textContent = 'Getting your photo ready...';
+    var u = URL.createObjectURL(f), im = new Image();
+    im.onload = function () {
+        try {
+            var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 2560 / Math.max(w, h)), c = document.createElement('canvas');
+            c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+            c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            var t = document.createElement('canvas'); t.width = t.height = 24; var tx = t.getContext('2d'); tx.drawImage(c, 0, 0, 24, 24);
+            var d = tx.getImageData(0, 0, 24, 24).data, r = 0, g = 0, b = 0, n = 0;
+            for (var i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+            var tn = document.createElement('canvas'); tn.width = 40; tn.height = Math.max(1, Math.round(40 * c.height / c.width)); tn.getContext('2d').drawImage(c, 0, 0, tn.width, tn.height);
+            var small = tn.toDataURL('image/jpeg', 0.7);
+            URL.revokeObjectURL(u);
+            c.toBlob(function (blob) {
+                if (!blob) { fail(); return; }
+                var go = function (buf) {
+                    dbPut({ type: 'image/jpeg', buf: buf }).then(function () {
+                        save('wallTone', [Math.round(r / n), Math.round(g / n), Math.round(b / n)]); save('wallHas', true); save('wallOn', true);
+                        try { localStorage.setItem('inc.wallThumb', small); } catch (e) { /* ignore */ }
+                        if (url) URL.revokeObjectURL(url);
+                        url = URL.createObjectURL(blob); img = new Image(); img.onload = function () { G.backDirty = true; }; img.src = url;
+                        paintWall(); toast('Your wallpaper is on', 'success');
+                    }).catch(fail);
+                };
+                if (blob.arrayBuffer) blob.arrayBuffer().then(go, fail); else { var fr = new FileReader(); fr.onload = function () { go(fr.result); }; fr.onerror = fail; fr.readAsArrayBuffer(blob); }
+            }, 'image/jpeg', 0.86);
+        } catch (e) { fail(); }
+    };
+    im.onerror = function () { URL.revokeObjectURL(u); fail('That picture could not be opened. Try a JPG or PNG photo.'); };
+    im.src = u;
+    function fail(m) { var s2 = document.getElementById('wl-status'); if (s2) s2.textContent = ''; toast(typeof m === 'string' ? m : 'Could not save that photo on this device. Try a smaller one.', 'error'); }
+}
+function removeWall() {
+    dbDel().catch(function () { /* ignore */ });
+    if (url) URL.revokeObjectURL(url); url = ''; img = null;
+    save('wallHas', false); save('wallOn', false);
+    try { localStorage.removeItem('inc.wallThumb'); } catch (e) { /* ignore */ }
+    paintWall(); toast('Wallpaper removed');
+}
+
+/* ---------------- Settings > Appearance > Wallpaper ---------------- */
+function sumText() { return !S('wallHas', false) ? 'Off · pick a photo' : wantOn() ? 'Your photo' + (blur() ? ' · blur ' + blur() : '') + ' · fade ' + dim() + '%' : 'Off (photo saved)'; }
+function slider(id, icon, title, desc, max, suf) {
+    return '<div class="setting-item wl-dep"><div class="setting-header"><div class="setting-icon"><i class="fas fa-' + icon + '"></i></div><div class="setting-content"><h4 class="setting-title">' + title + '</h4><p class="setting-description">' + desc + '</p></div></div>' +
+        '<div class="setting-control"><div class="bub-ctl"><button type="button" class="bub-step" data-wl="' + id + '" data-d="-1" aria-label="Less">&minus;</button><input type="range" id="wl-' + id + '" min="0" max="' + max + '" step="1" aria-label="' + title + '"><button type="button" class="bub-step" data-wl="' + id + '" data-d="1" aria-label="More">+</button><span class="bub-val" id="wl-' + id + '-val" data-suf="' + suf + '"></span></div></div></div>';
+}
+function paintSet() {
+    var box = document.getElementById('wall-block'); if (!box) return;
+    var pv = box.querySelector('.v87-pv'), hasIt = !!S('wallHas', false);
+    if (pv) { var src = url || thumb(); pv.style.backgroundImage = hasIt && src ? 'url("' + src + '")' : ''; pv.innerHTML = hasIt ? '' : '<span>No photo yet</span>'; }
+    var del = document.getElementById('wl-del'); if (del) del.style.display = hasIt ? '' : 'none';
+    var pk = document.getElementById('wl-pick'); if (pk) pk.innerHTML = '<i class="fas fa-image mr-2"></i> ' + (hasIt ? 'Change photo' : 'Choose a photo');
+    var tg = document.getElementById('wl-on'); if (tg) { tg.classList.toggle('active', wantOn() && hasIt); tg.setAttribute('aria-checked', String(wantOn() && hasIt)); }
+    Array.prototype.forEach.call(box.querySelectorAll('.wl-dep'), function (r) { r.classList.toggle('v87-off', !(wantOn() && hasIt)); });
+    [['blur', blur()], ['dim', dim()]].forEach(function (p) { var r = document.getElementById('wl-' + p[0]), o = document.getElementById('wl-' + p[0] + '-val'); if (r && document.activeElement !== r) r.value = p[1]; if (o) o.textContent = p[1] + o.getAttribute('data-suf'); });
+    var st = document.getElementById('wl-status'); if (st && hasIt) st.textContent = '';
+    try { if (window.IncApMenu) IncApMenu.refresh(); } catch (e) { /* ignore */ }
+}
+function inject() {
+    if (document.getElementById('wall-block')) return true;
+    if (!window.IncApMenu || !document.getElementById('ap-menu')) return false;
+    var b = document.createElement('div'); b.id = 'wall-block'; b.className = 'space-y-6';
+    b.innerHTML = '<div class="setting-item" style="display:block"><div class="v87-pv"></div>' +
+        '<p class="setting-description" style="margin:0 0 12px">Use your own photo as the background in every theme. It stays on this device.</p>' +
+        '<div class="v87-btns"><button type="button" class="app-btn" id="wl-pick"></button><button type="button" class="app-btn" id="wl-del"><i class="fas fa-trash mr-2"></i> Remove</button></div>' +
+        '<p class="setting-description" id="wl-status" role="status" style="margin:8px 0 0"></p></div>' +
+        '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-image"></i></div><div class="setting-content"><h4 class="setting-title">Use my photo</h4><p class="setting-description">Turn it off to go back to the theme\'s background. Your photo is kept.</p></div></div>' +
+        '<div class="setting-control"><div class="magic-toggle" id="wl-on" role="switch" tabindex="0" aria-label="Use my photo as the wallpaper"><div class="toggle-orb"></div></div></div></div>' +
+        slider('blur', 'tint', 'Blur', 'Soften the photo so the page on top is easier to read. 0 keeps it sharp.', 30, '') +
+        slider('dim', 'moon', 'Fade', 'Darkens the photo in dark mode and lightens it in light mode, so text stands out.', 80, '%');
+    IncApMenu.add(['wallpaper', 'Wallpaper', 'image', sumText], b);
+    var menu = document.getElementById('ap-menu'), it = menu && menu.querySelector('.ap-item[data-ap="wallpaper"]'), bg = menu && menu.querySelector('.ap-item[data-ap="background"]');
+    if (it && bg && bg.parentNode) bg.parentNode.insertBefore(it, bg.nextSibling);
+    var tm = 0;
+    function setV(id, v) { save(id === 'blur' ? 'wallBlur' : 'wallDim', v); var L = layer; if (L) { if (id === 'blur') { L.style.setProperty('--wb', v + 'px'); L.classList.toggle('blur', v > 0); } else L.style.setProperty('--wd', (v / 100).toFixed(2)); } var o = document.getElementById('wl-' + id + '-val'); if (o) o.textContent = v + o.getAttribute('data-suf'); clearTimeout(tm); tm = setTimeout(paintWall, 350); }
+    b.addEventListener('click', function (e) {
+        if (e.target.closest('#wl-pick')) { pick(); return; }
+        if (e.target.closest('#wl-del')) { removeWall(); return; }
+        if (e.target.closest('#wl-on')) { if (!S('wallHas', false)) { pick(); return; } save('wallOn', !wantOn()); paintWall(); return; }
+        var st = e.target.closest('[data-wl]'); if (st) { var id = st.getAttribute('data-wl'), max = id === 'blur' ? 30 : 80, cur = id === 'blur' ? blur() : dim(), step = id === 'blur' ? 1 : 5; setV(id, clamp(cur + (+st.getAttribute('data-d')) * step, 0, max)); var r = document.getElementById('wl-' + id); if (r) r.value = id === 'blur' ? blur() : dim(); }
+    });
+    b.addEventListener('input', function (e) { var m = /^wl-(blur|dim)$/.exec(e.target.id || ''); if (m) setV(m[1], +e.target.value); });
+    b.addEventListener('keydown', function (e) { if (e.target.id === 'wl-on' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); } });
+    paintSet(); return true;
+}
+
+/* ---------------- 3D bubbles: mirror glass (WebGL) ---------------- */
+var G = { cv: null, gl: null, p: null, u: {}, back: null, env: null, backDirty: true, envKey: '', raf: 0, w: 0, h: 0, dpr: 1, fail: false, sig: '', chk: 0, vis: true, tints: {}, tKey: '' };
+function mirrorPref() { return S('bubblesMirror', true) !== false; }
+function glOK() { return glInit(); }
+var VS = 'attribute vec2 aP; uniform vec2 uRes; uniform vec2 uC; uniform float uR; uniform vec2 uSc; uniform float uAng; varying vec2 vL; varying vec2 vB; varying vec2 vK;' +
+    'void main(){ float c=cos(uAng), s=sin(uAng); vec2 q=vec2(c*aP.x+s*aP.y,-s*aP.x+c*aP.y); q*=uSc; q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);' +
+    ' vec2 px=uC+q*uR*1.03; vL=aP*1.03; vB=uC/uRes; vK=vec2(uR)/uRes; gl_Position=vec4(px.x/uRes.x*2.0-1.0,1.0-px.y/uRes.y*2.0,0.0,1.0); }';
+var FS = 'precision mediump float; uniform sampler2D uBack; uniform sampler2D uEnv; varying vec2 vB; varying vec2 vK; uniform vec3 uTint; uniform float uA; uniform float uLight; uniform float uPh; uniform float uEdge; uniform float uFilm; varying vec2 vL;' +
+    'void main(){ float r2=dot(vL,vL); if(r2>1.0) discard; float r=sqrt(r2); float z=sqrt(max(0.0,1.0-r2)); vec2 dir=r>0.0001?vL/r:vec2(0.0);' +
+    // refraction through a glass ball: the view behind is upside down and squeezed towards the edge (a little colour split at the rim)
+    ' float bend=asin(min(r,0.9999))/1.5708; vec2 b0=vB; vec2 k=vK; vec3 rf;' +
+    ' rf.r=texture2D(uBack,clamp(b0-dir*bend*1.50*k,0.0,1.0)).r; rf.g=texture2D(uBack,clamp(b0-dir*bend*1.58*k,0.0,1.0)).g; rf.b=texture2D(uBack,clamp(b0-dir*bend*1.67*k,0.0,1.0)).b;' +
+    // mirror: the room in front of the screen, curved around the ball
+    ' vec3 n=vec3(vL,z); vec3 rv=vec3(2.0*z*n.x,2.0*z*n.y,2.0*z*z-1.0); vec3 env=texture2D(uEnv,vec2(0.5+0.48*rv.x,0.5+0.48*rv.y)).rgb;' +
+    ' float F=0.05+0.95*pow(1.0-z,3.0); vec3 col=mix(rf*mix(vec3(1.0),uTint,0.3),env,clamp(0.14+F*0.86,0.0,1.0));' +
+    ' float sw=atan(vL.y,vL.x)*0.32+vL.y*0.9+r*1.4+uPh; vec3 film=0.5+0.5*cos(6.2832*(vec3(0.0,0.33,0.67)+sw)); col+=(film-0.5)*pow(r,3.0)*uFilm;' +
+    ' vec2 h1=(vL-vec2(-0.36,-0.42))*vec2(3.2,4.6); vec2 h2=(vL-vec2(0.42,0.5))*7.0; col+=vec3(1.0)*(exp(-dot(h1,h1))*0.85+exp(-dot(h2,h2))*0.35);' +
+    ' float rim=smoothstep(0.84,1.0,r); col=mix(col,uLight>0.5?col*0.5:min(col+0.28,vec3(1.0)),rim*0.6);' +
+    ' float a=uA*(1.0-smoothstep(1.0-uEdge,1.0,r)); gl_FragColor=vec4(clamp(col,0.0,1.0)*a,a); }';
+function glInit() {
+    if (G.gl) return true; if (G.fail) return false;
+    try {
+        var cv = document.createElement('canvas'); cv.id = 'bub-gl'; cv.setAttribute('aria-hidden', 'true');
+        var gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' });
+        if (!gl) { G.fail = true; return false; }
+        function sh(t, src) { var s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+        var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        gl.useProgram(p);
+        var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        var aP = gl.getAttribLocation(p, 'aP'); gl.enableVertexAttribArray(aP); gl.vertexAttribPointer(aP, 2, gl.FLOAT, false, 0, 0);
+        ['uRes', 'uC', 'uR', 'uSc', 'uAng', 'uBack', 'uEnv', 'uTint', 'uA', 'uLight', 'uPh', 'uEdge', 'uFilm'].forEach(function (n) { G.u[n] = gl.getUniformLocation(p, n); });
+        function tex(unit) { var t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; }
+        G.back = tex(0); G.env = tex(1);
+        gl.uniform1i(G.u.uBack, 0); gl.uniform1i(G.u.uEnv, 1);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); G.gl = null; G.fail = true; if (R.classList.contains('bub-mirror')) R.classList.remove('bub-mirror'); });
+        G.cv = cv; G.gl = gl; G.p = p; return true;
+    } catch (e) { G.fail = true; G.gl = null; G.err = String(e && e.message || e); return false; }
+}
+function rgbVar(n) { var v = getComputedStyle(R).getPropertyValue(n).trim().split(/[\s,]+/).map(Number); return v.length >= 3 && !v.some(isNaN) ? [v[0], v[1], v[2]] : [200, 200, 210]; }
+function pageColours() {                                                  // what the page behind the bubbles looks like, roughly
+    var t = tone(); if (t) return { a: t, b: t };
+    if (R.classList.contains('inc-sky-on') && !R.classList.contains('lm-sky')) { var m = /#([0-9a-f]{6})/i.exec(R.style.getPropertyValue('--sky-base')); if (m) { var h = m[1], c = [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; return { a: c, b: c }; } }
+    var cs = getComputedStyle(document.body), st = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/g), bc = (cs.backgroundColor.match(/[\d.]+/g) || [20, 20, 30]).map(Number);
+    if (st) st = st.filter(function (x) { var v = x.match(/[\d.]+/g); return v.length < 4 || +v[3] > 0.6; });
+    if (st && st.length >= 2) { var p = function (s) { return s.match(/[\d.]+/g).slice(0, 3).map(Number); }; return { a: p(st[0]), b: p(st[st.length - 1]) }; }
+    if (bc.length > 3 && bc[3] < 0.5) bc = (getComputedStyle(R).backgroundColor.match(/[\d.]+/g) || [20, 20, 30]).map(Number);
+    return { a: bc.slice(0, 3), b: bc.slice(0, 3) };
+}
+function buildBack() {
+    var gl = G.gl; G.backDirty = false;
+    var k = Math.min(1, 900 / Math.max(G.w, G.h, 1)), W = Math.max(2, Math.round(G.w * k)), H = Math.max(2, Math.round(G.h * k));
+    var c = document.createElement('canvas'); c.width = W; c.height = H; var x = c.getContext('2d');
+    if (R.classList.contains('inc-wall-on') && img && img.complete && img.naturalWidth) {
+        var s = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s, b = blur();
+        if (b > 2) {                                                     // blur the cheap way: draw it small, then big
+            var f = clamp(4 / b, 0.06, 1), sc = document.createElement('canvas'); sc.width = Math.max(2, Math.round(W * f)); sc.height = Math.max(2, Math.round(H * f));
+            sc.getContext('2d').drawImage(img, (W - iw) / 2 * f, (H - ih) / 2 * f, iw * f, ih * f); x.imageSmoothingQuality = 'high'; x.drawImage(sc, 0, 0, W, H);
+        } else x.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+        var d = dim() / 100; x.fillStyle = R.classList.contains('lm') ? 'rgba(255,255,255,' + d + ')' : 'rgba(0,0,0,' + d + ')'; x.fillRect(0, 0, W, H);
+    } else {
+        var pc = pageColours(), g = x.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, 'rgb(' + pc.a.join(',') + ')'); g.addColorStop(1, 'rgb(' + pc.b.join(',') + ')'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.back); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+}
+function buildEnv(light, sleek) {
+    var gl = G.gl, N = 256, c = document.createElement('canvas'); c.width = c.height = N; var x = c.getContext('2d');
+    var g = x.createLinearGradient(0, 0, 0, N);
+    if (light) { g.addColorStop(0, '#ffffff'); g.addColorStop(0.44, '#d9dde5'); g.addColorStop(0.52, '#808590'); g.addColorStop(1, '#3f434b'); }
+    else { g.addColorStop(0, '#e6ebf5'); g.addColorStop(0.42, '#8a94a8'); g.addColorStop(0.53, '#2a2f3a'); g.addColorStop(1, '#0b0d12'); }
+    x.fillStyle = g; x.fillRect(0, 0, N, N);
+    // a bright window up on the left (four panes), and a soft lamp on the right
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.fillRect(N * 0.14, N * 0.1, N * 0.3, N * 0.26);
+    x.fillStyle = light ? 'rgba(120,125,135,.9)' : 'rgba(40,44,54,.9)'; x.fillRect(N * 0.285, N * 0.1, N * 0.012, N * 0.26); x.fillRect(N * 0.14, N * 0.225, N * 0.3, N * 0.012);
+    var l = x.createRadialGradient(N * 0.8, N * 0.3, 0, N * 0.8, N * 0.3, N * 0.18); l.addColorStop(0, 'rgba(255,255,255,.75)'); l.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = l; x.fillRect(0, 0, N, N);
+    if (!sleek) { var a = rgbVar('--pr4'); x.globalCompositeOperation = 'soft-light'; x.fillStyle = 'rgba(' + a.join(',') + ',.55)'; x.fillRect(0, 0, N, N); x.globalCompositeOperation = 'source-over'; }
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.env); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+}
+function tintOf(it) {
+    if (it._tv === undefined) { var m = /var\((--[a-z0-9]+)\)/.exec(it.el.style.background || ''); it._tv = m ? m[1] : '--pr2'; }
+    var k = it._tv; if (!G.tints[k]) G.tints[k] = rgbVar(k).map(function (v) { return v / 255; });
+    return G.tints[k];
+}
+function active() {
+    return mirrorPref() && R.classList.contains('bub-glass') && !!window.IncBubbles && IncBubbles.bgItems && IncBubbles.bgItems().length > 0 && G.vis && glOK();
+}
+function stopGL() {
+    if (G.raf) cancelAnimationFrame(G.raf); G.raf = 0;
+    if (R.classList.contains('bub-mirror')) R.classList.remove('bub-mirror');      // only when it changes (other parts of the app watch these classes)
+    if (G.gl && !G.cleared) { G.gl.clearColor(0, 0, 0, 0); G.gl.clear(G.gl.COLOR_BUFFER_BIT); G.cleared = true; }
+}
+function frame() {
+    G.raf = 0;
+    var now = Date.now();
+    if (now - G.chk > 1000) {                                            // once a second: is the bubble layer on screen at all?
+        G.chk = now; var bx0 = document.querySelector('.floating-bubbles');
+        G.vis = !!bx0 && getComputedStyle(bx0).display !== 'none' && !document.hidden;
+        var key = [R.getAttribute('data-theme'), R.classList.contains('lm'), R.getAttribute('data-glow') || '', R.classList.contains('inc-sky-on'), R.classList.contains('lm-sky'), R.classList.contains('inc-wall-on')].join('|');
+        if (key !== G.tKey) { G.tKey = key; G.tints = {}; G.backDirty = true; G.envKey = ''; G.sig = ''; }
+    }
+    if (!active()) { stopGL(); return; }
+    var gl = G.gl, box = document.querySelector('.floating-bubbles');
+    if (G.cv.parentNode !== box) box.insertBefore(G.cv, box.firstChild);
+    if (!R.classList.contains('bub-mirror')) R.classList.add('bub-mirror'); G.cleared = false;
+    var w = box.clientWidth || innerWidth, h = box.clientHeight || innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (w !== G.w || h !== G.h || dpr !== G.dpr) { G.w = w; G.h = h; G.dpr = dpr; G.cv.width = Math.round(w * dpr); G.cv.height = Math.round(h * dpr); G.backDirty = true; G.sig = ''; }
+    var light = R.classList.contains('lm'), sleek = R.getAttribute('data-theme') === 'sleek', ek = light + '|' + sleek + '|' + G.tKey;
+    if (G.envKey !== ek) { G.envKey = ek; buildEnv(light, sleek); G.sig = ''; }
+    if (G.backDirty) { buildBack(); G.sig = ''; }
+    var items = IncBubbles.bgItems(), sig = '';
+    for (var i = 0; i < items.length; i++) { var q = items[i]; sig += (q.x | 0) + ',' + (q.y | 0) + ',' + ((q.c || 0) * 100 | 0) + ',' + ((q.w || 0) * 100 | 0) + (q.el.classList.contains('bub-pop') ? 'p' : '') + ';'; }
+    if (sig !== G.sig) {                                                 // only draw again when something moved
+        G.sig = sig;
+        gl.viewport(0, 0, G.cv.width, G.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(G.u.uRes, w, h); gl.uniform1f(G.u.uLight, light ? 1 : 0); gl.uniform1f(G.u.uFilm, sleek ? 0.16 : 0.26);
+        for (var j = 0; j < items.length; j++) {
+            var it = items[j]; if (!it.el.parentNode) continue;
+            var c = it.c || 0, wb = it.w || 0, pop = it.el.classList.contains('bub-pop');
+            var along = clamp(1 - c + 0.18 * wb, 0.5, 1.4), across = clamp(Math.pow(Math.max(0.5, 1 - c), -0.7) - 0.18 * wb, 0.72, 1.4);
+            if (pop) { along *= 1.3; across *= 1.3; }
+            var r = it.s / 2, tn = tintOf(it);
+            gl.uniform2f(G.u.uC, it.x + r, it.y + r); gl.uniform1f(G.u.uR, r); gl.uniform2f(G.u.uSc, along, across); gl.uniform1f(G.u.uAng, it.sa || 0);
+            gl.uniform3f(G.u.uTint, tn[0], tn[1], tn[2]); gl.uniform1f(G.u.uA, pop ? 0.3 : 0.94); gl.uniform1f(G.u.uPh, ((it.x + it.y) * 0.0015) % 1); gl.uniform1f(G.u.uEdge, Math.min(0.2, 1.6 / Math.max(4, r * dpr)));
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+    }
+    G.raf = requestAnimationFrame(frame);
+}
+function kickGL() { G.chk = 0; if (!G.raf) G.raf = requestAnimationFrame(frame); }
+document.addEventListener('visibilitychange', function () { G.chk = 0; if (!document.hidden) kickGL(); });
+window.addEventListener('resize', function () { G.backDirty = true; kickGL(); });
+window.addEventListener('incwall', function () { G.backDirty = true; kickGL(); });
+window.addEventListener('incmode', function () { G.chk = 0; kickGL(); });
+var lastRK = '';
+try { new MutationObserver(function () { var k = [R.getAttribute('data-theme'), R.classList.contains('bub-glass'), R.classList.contains('lm'), R.classList.contains('inc-sky-on'), R.classList.contains('lm-sky'), R.classList.contains('inc-wall-on')].join('|'); if (k === lastRK) return; lastRK = k; G.chk = 0; kickGL(); paintMirrorRow(); }).observe(R, { attributes: true, attributeFilter: ['class', 'data-theme'] }); } catch (e) { /* ignore */ }
+
+/* the "Mirror glass" switch, under Bubble look (only with 3D glass) */
+function paintMirrorRow() {
+    var row = document.getElementById('bub-mirror-row'); if (!row) return;
+    row.style.display = R.classList.contains('bub-glass') ? '' : 'none';
+    var t = document.getElementById('bub-mirror'); if (t) { t.classList.toggle('active', mirrorPref()); t.setAttribute('aria-checked', String(mirrorPref())); }
+    var n = document.getElementById('bub-mirror-note'); if (n) n.textContent = G.fail ? 'This device cannot draw it, so plain 3D glass is used.' : '';
+}
+function injectMirror() {
+    var blk = document.getElementById('bubble-settings-block'); if (!blk) return false;
+    if (document.getElementById('bub-mirror-row')) { paintMirrorRow(); return true; }
+    var lk = blk.querySelector('[data-blook]'), after = lk && lk.closest('.setting-item'); if (!after) return false;
+    var row = document.createElement('div'); row.className = 'setting-item'; row.id = 'bub-mirror-row';
+    row.innerHTML = '<div class="setting-header"><div class="setting-icon"><i class="fas fa-magic"></i></div><div class="setting-content"><h4 class="setting-title">Mirror glass</h4><p class="setting-description">3D bubbles act like real glass balls: what is behind them is bent and turned upside down, and the edge shines like a mirror.</p><p class="setting-description" id="bub-mirror-note"></p></div></div>' +
+        '<div class="setting-control"><div class="magic-toggle" id="bub-mirror" role="switch" tabindex="0" aria-label="Mirror glass bubbles"><div class="toggle-orb"></div></div></div>';
+    after.parentNode.insertBefore(row, after.nextSibling);
+    row.addEventListener('click', function (e) { if (e.target.closest('#bub-mirror')) { save('bubblesMirror', !mirrorPref()); paintMirrorRow(); kickGL(); } });
+    row.addEventListener('keydown', function (e) { if (e.target.id === 'bub-mirror' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); } });
+    paintMirrorRow(); return true;
+}
+
+/* ---------------- start ---------------- */
+function boot() {
+    load();
+    var n = 0, tm = setInterval(function () { var a = inject(), b = injectMirror(); if ((a && b) || ++n > 160) clearInterval(tm); }, 250);
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.ap-item, .ap-head, .acc-head')) setTimeout(function () { inject(); injectMirror(); paintSet(); }, 80); }, true);
+    setTimeout(kickGL, 600);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+window.IncWall = { tone: tone, on: function () { return R.classList.contains('inc-wall-on'); }, pick: pick, take: take, remove: removeWall, paint: paintWall,
+    blur: function (v) { if (v !== undefined) { save('wallBlur', clamp(+v, 0, 30)); paintWall(); } return blur(); },
+    dim: function (v) { if (v !== undefined) { save('wallDim', clamp(+v, 0, 80)); paintWall(); } return dim(); } };
+window.IncMirror = { on: function () { return R.classList.contains('bub-mirror'); }, ok: glOK, pref: function (v) { if (v !== undefined) { save('bubblesMirror', !!v); paintMirrorRow(); kickGL(); } return mirrorPref(); }, kick: kickGL, state: function () { return { fail: G.fail, err: G.err || '', vis: G.vis, w: G.w, h: G.h, raf: !!G.raf }; } };
+})();
+</script>
+
 </body>
 </html>
