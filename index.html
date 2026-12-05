@@ -33919,7 +33919,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v96)';
+var VERSION = '2026.12.05 (v97)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38570,6 +38570,7 @@ function measure(L, ins, opt) {
         lab.set(nl);
     }
     // v96: a face in two places is a mistake: its smaller loose pieces go to the face around them
+    function loosePieces() {
     for (let pass = 0; pass < 2; pass++) { const seenP = new Uint8Array(NPX), pieces = [];
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || seenP[i]) continue; const comp = [i]; seenP[i] = 1;
             for (let q = 0; q < comp.length; q++) { const j = comp[q], rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && !seenP[n2] && lab[n2] === k) { seenP[n2] = 1; comp.push(n2); } }
@@ -38579,9 +38580,11 @@ function measure(L, ins, opt) {
         pieces.forEach((p) => { if (biggest[p.k] === p) return; const cnt = {};
             for (const j of p.comp) { const rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && lab[n2] >= 0 && lab[n2] !== p.k) cnt[lab[n2]] = (cnt[lab[n2]] || 0) + 1; }
             const to = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (to == null) return;
-            if (p.comp.length * px * px > 2.5 && Math.abs(Z[p.comp[0]] - zOf(planes[+to], p.comp[0] % W, (p.comp[0] / W) | 0)) > 0.4) return;   // a big separate piece that really is that plane: leave it
+            if (p.comp.length >= 0.5 * biggest[p.k].comp.length && Math.abs(Z[p.comp[0]] - zOf(planes[+to], p.comp[0] % W, (p.comp[0] / W) | 0)) > 0.4) return;   // a second piece as big as the first (one face cut in two by a chimney): leave it
             for (const j of p.comp) lab[j] = +to; moved++; });
         if (!moved) break; }
+    }
+    loosePieces();
     // things sticking up: count them (chimneys, skylights, vents) before filling
     const bumps = []; { const seen = new Uint8Array(NPX);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== -2 || seen[i]) continue; const reg = [i]; seen[i] = 1;
@@ -38592,6 +38595,40 @@ function measure(L, ins, opt) {
             const nb = [c > 0 ? lab[i - 1] : -1, c < W - 1 ? lab[i + 1] : -1, r > 0 ? lab[i - W] : -1, r < H - 1 ? lab[i + W] : -1].filter((k) => k >= 0);
             if (nb.length) nl[i] = nb[0]; }
         lab.set(nl); if (!left) break; }
+    loosePieces();                                                      // v97: again after filling (filling can carry a face's label a long way)
+    // v97: real data splits roofs into too many little faces: join neighbours that are really one face, and fold slivers into their neighbour
+    for (let round = 0; round < 12; round++) {
+        const cnt = {}, adj = {}, sumDz = {};
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, a2 = lab[i]; if (a2 < 0) continue; cnt[a2] = (cnt[a2] || 0) + 1;
+            for (const j of [c < W - 1 ? i + 1 : -1, r < H - 1 ? i + W : -1]) { if (j < 0) continue; const b2 = lab[j]; if (b2 < 0 || b2 === a2) continue; const kk = Math.min(a2, b2) + '-' + Math.max(a2, b2);
+                adj[kk] = (adj[kk] || 0) + 1; sumDz[kk] = (sumDz[kk] || 0) + Math.abs(zOf(planes[a2], c, r) - zOf(planes[b2], c, r)); } }
+        const cands = [];
+        Object.keys(adj).forEach((kk) => { const [a2, b2] = kk.split('-').map(Number), pa = planes[a2], pb = planes[b2], n2 = adj[kk], dz = sumDz[kk] / n2;
+            const small = Math.min(cnt[a2], cnt[b2]) * px * px, gd = Math.hypot(pa.b - pb.b, pa.c - pb.c);
+            if (n2 >= 8 && gd < 0.16 && dz < 0.2) cands.push({ score: 2 - gd, a2, b2, same: true });           // maybe the same plane on both sides (checked below)
+            else if (small < 1.0 && n2 >= 4) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false }); });   // a sliver
+        cands.sort((x, y) => y.score - x.score);
+        let done2 = false;
+        for (const cd of cands) {
+            const big = cnt[cd.a2] >= cnt[cd.b2] ? cd.a2 : cd.b2, sm = big === cd.a2 ? cd.b2 : cd.a2;
+            if (cd.same) {                                                 // one plane through both must fit about as well as two
+                const pa2 = [], pb2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === cd.a2 && Math.abs(Z[i] - zOf(planes[cd.a2], c, r)) < 0.3) pa2.push(X(c), Y(r), Z[i]); else if (lab[i] === cd.b2 && Math.abs(Z[i] - zOf(planes[cd.b2], c, r)) < 0.3) pb2.push(X(c), Y(r), Z[i]); }
+                const rmsOf = (pts, pl) => { if (!pl) return 9; let e2 = 0, n4 = 0; for (let q = 0; q < pts.length; q += 3) { const d = pts[q + 2] - (pl.a + pl.b * pts[q] + pl.c * pts[q + 1]); e2 += Math.min(0.25, d * d); n4++; } return Math.sqrt(e2 / Math.max(1, n4)); };
+                const both = pa2.concat(pb2), pm = lstsq(both), ra = rmsOf(pa2, lstsq(pa2)), rb = rmsOf(pb2, lstsq(pb2)), rm = rmsOf(both, pm);
+                if (!(rm < Math.max(ra, rb) + 0.025 && rm < 0.12)) continue;
+            }
+            if (!cd.same) {                                                // a sliver goes to its neighbour only if that plane fits it
+                let ok = 0, n3 = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== sm) continue; n3++; if (Math.abs(Z[i] - zOf(planes[big], c, r)) < 0.35) ok++; }
+                if (!n3 || ok / n3 < 0.5) continue;
+            }
+            const pts = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === sm) lab[i] = big; if (lab[i] === big && Math.abs(Z[i] - zOf(planes[big], c, r)) < 0.3) pts.push(X(c), Y(r), Z[i]); }
+            if (cd.same) { const f2 = lstsq(pts); if (f2) { planes[big].a = f2.a; planes[big].b = f2.b; planes[big].c = f2.c; } }
+            if (planes[sm].box && planes[big].box) planes[big].box = [Math.min(planes[sm].box[0], planes[big].box[0]), Math.min(planes[sm].box[1], planes[big].box[1]), Math.max(planes[sm].box[2], planes[big].box[2]), Math.max(planes[sm].box[3], planes[big].box[3])];
+            else if (!planes[big].box) planes[big].box = null;
+            planes[sm].dead = true; done2 = true; break;
+        }
+        if (!done2) break;
+    }
     // 4. one entry per face
     const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
     const remap = {}; used.forEach((k, n) => { remap[k] = n; });
@@ -38626,7 +38663,7 @@ function measure(L, ins, opt) {
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
-        else if (f.rms > 0.16 && small) f.notRoof = 'rough';                           // bumpy: railings, furniture, trees
+        else if (f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   // bumpy and not like the roof around it: railings, furniture, trees
         else if (mainP >= 3 && flat && small && !f.fromGoogle) f.notRoof = 'flat';
     });
     // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
@@ -38727,34 +38764,82 @@ function edges(m, off) {
         else kind = !aDown && !bDown ? 'valley' : 'break';                 // the higher of the two: a valley
         addEdge(kind, e, f3);
     });
-    // 4. a few pixels of "rake" at a hip corner or on a ragged eave are not a rake: rakes shorter than 0.8 m on a face become eave
-    const rakeBy = {}; segs.forEach((s) => { if (s.k === 'rake' && s.f != null && !s.st) rakeBy[s.f] = (rakeBy[s.f] || 0) + s.l3; });
-    faces.forEach((f, k) => { const n = rakeBy[k] || 0; if (!n || n >= 0.8) return; segs.forEach((s) => { if (s.k === 'rake' && s.f === k && !s.st) { s.k = 'eave'; T.rakes -= s.l3; T.eaves += s.l3 / Math.sqrt(1 + f.slope * f.slope); } }); });
-    // exact ridge, hip and valley lengths: each line runs between the points where three faces meet (or to the roof's edge)
-    const nbr = {}; Object.values(byPair).forEach((L2) => { (nbr[L2.a] = nbr[L2.a] || new Set()).add(L2.b); (nbr[L2.b] = nbr[L2.b] || new Set()).add(L2.a); });
-    Object.keys(byPair).forEach((key) => { const L2 = byPair[key]; if (!/ridge|hip|valley/.test(L2.k) || L2.pts.length < 6) return;
-        const kk = { ridge: 'ridge', hip: 'hips', valley: 'valleys' }[L2.k], A = faces[L2.a], Bf = faces[L2.b];
-        let s0 = 1e9, s1 = -1e9; for (let i = 0; i < L2.pts.length; i += 2) { const t2 = L2.pts[i] * L2.tx + L2.pts[i + 1] * L2.ty; if (t2 < s0) s0 = t2; if (t2 > s1) s1 = t2; }
-        const plan0 = L2.len / L2.f3; if (s1 - s0 > plan0 * 1.35 + 0.3) { T[kk] += 0.12; L2.len += 0.12; return; }   // broken into pieces: keep the counted length
-        let e0 = s0, e1 = s1;
+    // v97: 4. every edge as a straight line you can see and change. Ridges, hips and valleys run exactly where their two faces
+    //    meet (between the points where three faces meet); eaves, rakes and walls are the straight runs of their pixel edges.
+    const LN = [], T2 = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0, breaks: T.breaks };
+    const nbr = {}; Object.values(byPair).forEach((L2) => { if (!/ridge|hip|valley/.test(L2.k)) return; (nbr[L2.a] = nbr[L2.a] || new Set()).add(L2.b); (nbr[L2.b] = nbr[L2.b] || new Set()).add(L2.a); });
+    const plural = { eave: 'eaves', rake: 'rakes', ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls' };
+    const fitSeg = (Q) => { let mx = 0, my = 0; Q.forEach((q) => { mx += q[0]; my += q[1]; }); mx /= Q.length; my /= Q.length; let sxx = 0, syy = 0, sxy = 0; Q.forEach((q) => { const dx = q[0] - mx, dy = q[1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; });
+        const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th); let lo = 1e9, hi = -1e9, md = -1, mt = 0;
+        Q.forEach((q) => { const dx = q[0] - mx, dy = q[1] - my, t = dx * ux + dy * uy, d = Math.abs(-dx * uy + dy * ux); if (t < lo) lo = t; if (t > hi) hi = t; if (d > md) { md = d; mt = t; } });
+        return { mx, my, ux, uy, lo, hi, md, mt, n: Q.length }; };
+    const straight = (Q) => { const out = []; const go = (P, dep) => { const sg = fitSeg(P); if (sg.md <= 2.2 || dep >= 6 || P.length < 10) { out.push(sg); return; }
+            const A = [], B2 = []; P.forEach((q) => ((q[0] - sg.mx) * sg.ux + (q[1] - sg.my) * sg.uy <= sg.mt ? A : B2).push(q)); if (A.length < 3 || B2.length < 3) { out.push(sg); return; } go(A, dep + 1); go(B2, dep + 1); };
+        go(Q, 0); return out; };
+    // the straight runs (eaves, rakes, walls): joined pixel edges of one face and one kind, split at corners
+    const runs = {}; segs.forEach((sg2) => { if (!/eave|rake|wall/.test(sg2.k)) return; const g2 = sg2.k + '|' + (sg2.f != null ? sg2.f : 'x'); (runs[g2] = runs[g2] || []).push(sg2); });
+    Object.keys(runs).forEach((g2) => {
+        const list = runs[g2], kind = list[0].k, fk = list[0].f, par = new Map(), key = (x, y) => x + ',' + y;
+        const find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+        const uni = (a, b) => { if (!par.has(a)) par.set(a, a); if (!par.has(b)) par.set(b, b); const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
+        list.forEach((q) => uni(key(q.s[0], q.s[1]), key(q.s[2], q.s[3])));
+        const comp = {}; list.forEach((q) => { const r2 = find(key(q.s[0], q.s[1])); (comp[r2] = comp[r2] || []).push([(q.s[0] + q.s[2]) / 2, (q.s[1] + q.s[3]) / 2]); });
+        Object.values(comp).forEach((Q) => straight(Q).forEach((sg) => {
+            const plan = (sg.hi - sg.lo + 0.7) * px; if (plan < 0.3) return;
+            const f = fk != null && faces[fk] ? faces[fk] : null, al = f ? f.b * sg.ux + f.c * (-sg.uy) : 0, f3 = kind === 'rake' ? Math.sqrt(1 + al * al) : 1;
+            LN.push({ k: kind, f: fk, x0: sg.mx + sg.ux * (sg.lo - 0.35), y0: sg.my + sg.uy * (sg.lo - 0.35), x1: sg.mx + sg.ux * (sg.hi + 0.35), y1: sg.my + sg.uy * (sg.hi + 0.35), plan, al: kind === 'rake' ? al : 0, len: plan * f3 });
+        }));
+    });
+    // a few pixels of "rake" at a hip corner or on a ragged eave are not a rake: under 0.8 m of rake on a face becomes eave
+    const rk = {}; LN.forEach((l) => { if (l.k === 'rake') rk[l.f] = (rk[l.f] || 0) + l.len; });
+    LN.forEach((l) => { if (l.k === 'rake' && rk[l.f] < 0.8) { l.k = 'eave'; l.len = l.plan; l.al = 0; } });
+    // ridges, hips and valleys: exact
+    Object.keys(byPair).forEach((key2) => { const L2 = byPair[key2]; if (!/ridge|hip|valley/.test(L2.k) || L2.pts.length < 6) return;
+        const A = faces[L2.a], Bf = faces[L2.b], ggx = A.b - Bf.b, ggy = A.c - Bf.c, gg = ggx * ggx + ggy * ggy; if (gg < 1e-6) return;
+        const k0 = (Bf.a - A.a) / gg, p0x = ggx * k0, p0y = ggy * k0, gl = Math.sqrt(gg), nx = ggx / gl, ny = ggy / gl, pn = p0x * nx + p0y * ny;
         const third = [...(nbr[L2.a] || [])].filter((c) => c !== L2.b && nbr[L2.b] && nbr[L2.b].has(c));
-        third.forEach((c) => { const C = faces[c];
-            const a1 = A.b - Bf.b, b1 = A.c - Bf.c, r1 = Bf.a - A.a, a2 = A.b - C.b, b2 = A.c - C.c, r2 = C.a - A.a, det = a1 * b2 - a2 * b1; if (Math.abs(det) < 1e-6) return;
-            const x = (r1 * b2 - r2 * b1) / det, y = (a1 * r2 - a2 * r1) / det, sp = x * L2.tx + y * L2.ty;
-            if (Math.abs(sp - s0) < 1.2 && Math.abs(sp - s0) <= Math.abs(sp - s1)) e0 = sp; else if (Math.abs(sp - s1) < 1.2) e1 = sp; });
-        // a hip or valley that reaches the roof's edge ends exactly at the eave's height
-        const gtA = A.b * L2.tx + A.c * L2.ty, ggx = A.b - Bf.b, ggy = A.c - Bf.c, gg = ggx * ggx + ggy * ggy;
-        if (L2.k === 'hip' && Math.abs(gtA) > 0.05 && gg > 1e-6 && A.zlo < 1e8 && Bf.zlo < 1e8) {
-            const k0 = (Bf.a - A.a) / gg, z0 = A.a + A.b * ggx * k0 + A.c * ggy * k0 + gtA * 0 - gtA * ((ggx * k0) * L2.tx + (ggy * k0) * L2.ty) * 0;
-            const p0s = ggx * k0 * L2.tx + ggy * k0 * L2.ty, zE = Math.max(A.zlo, Bf.zlo), sE = p0s + (zE - z0) / gtA;   // the point of the line at eave height
-            const lowEnd = gtA > 0 ? 0 : 1;                                   // which end of the line is the low one
-            if (lowEnd === 0 && e0 === s0 && Math.abs(sE - s0) < 0.8) e0 = sE; else if (lowEnd === 1 && e1 === s1 && Math.abs(sE - s1) < 0.8) e1 = sE;
-        }
-        const nl = Math.max(0, e1 - e0 + (e0 === s0 ? 0.05 : 0) + (e1 === s1 ? 0.05 : 0)) * L2.f3;
-        T[kk] += nl - L2.len; L2.len = nl; });
-    T.rakes = Math.max(0, T.rakes);
-    const lines = Object.values(byPair).map((L2) => ({ k: { ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls', break: 'breaks', eave: 'eaves', rake: 'rakes' }[L2.k], a: L2.a, b: L2.b, len: L2.len }));
-    return { m: T, ft: Object.fromEntries(Object.keys(T).map((k) => [k, T[k] * M2FT])), segs, lines };
+        const gtA = A.b * L2.tx + A.c * L2.ty, f3 = Math.sqrt(1 + gtA * gtA);
+        // where along the line the two faces really meet (the same two faces can meet in two places)
+        const sv = []; let off2 = 0; for (let i = 0; i < L2.pts.length; i += 2) { sv.push(L2.pts[i] * L2.tx + L2.pts[i + 1] * L2.ty); off2 += Math.abs(L2.pts[i] * nx + L2.pts[i + 1] * ny - pn); }
+        off2 /= sv.length; sv.sort((a2, b2) => a2 - b2);
+        const cl = []; let st = sv[0]; for (let i = 1; i < sv.length; i++) if (sv[i] - sv[i - 1] > 0.8) { cl.push([st, sv[i - 1]]); st = sv[i]; } cl.push([st, sv[sv.length - 1]]);
+        const useNear = off2 > 0.6;                                   // the two flat planes do not cross where the pixels are: follow the pixels instead
+        cl.forEach(([s0, s1]) => { if (s1 - s0 < 0.3) return; let e0 = s0, e1 = s1;
+            if (!useNear) {
+                third.forEach((c) => { const C = faces[c];
+                    const a1 = A.b - Bf.b, b1 = A.c - Bf.c, r1 = Bf.a - A.a, a2 = A.b - C.b, b2 = A.c - C.c, r2 = C.a - A.a, det = a1 * b2 - a2 * b1; if (Math.abs(det) < 1e-6) return;
+                    const x = (r1 * b2 - r2 * b1) / det, y = (a1 * r2 - a2 * r1) / det, sp = x * L2.tx + y * L2.ty;
+                    if (Math.abs(sp - s0) < 1.2 && Math.abs(sp - s0) <= Math.abs(sp - s1)) e0 = sp; else if (Math.abs(sp - s1) < 1.2) e1 = sp; });
+                if (L2.k === 'hip' && Math.abs(gtA) > 0.05 && A.zlo < 1e8 && Bf.zlo < 1e8) {   // a hip that reaches the edge ends exactly at the eave's height
+                    const z0 = A.a + A.b * p0x + A.c * p0y, sE = (Math.max(A.zlo, Bf.zlo) - z0) / gtA;
+                    if (gtA > 0 && e0 === s0 && Math.abs(sE - s0) < 0.8) e0 = sE; else if (gtA < 0 && e1 === s1 && Math.abs(sE - s1) < 0.8) e1 = sE;
+                }
+            }
+            if (e0 === s0) e0 -= 0.05; if (e1 === s1) e1 += 0.05;
+            const plan = Math.max(0, e1 - e0), len = plan * f3;
+            const bx = useNear ? 0 : p0x, by = useNear ? 0 : p0y;
+            let ax0, ay0, ax1, ay1;
+            if (useNear) { let mxx = 0, myy = 0; for (let i = 0; i < L2.pts.length; i += 2) { mxx += L2.pts[i]; myy += L2.pts[i + 1]; } mxx /= L2.pts.length / 2; myy /= L2.pts.length / 2; const pm = mxx * L2.tx + myy * L2.ty; ax0 = mxx + L2.tx * (e0 - pm); ay0 = myy + L2.ty * (e0 - pm); ax1 = mxx + L2.tx * (e1 - pm); ay1 = myy + L2.ty * (e1 - pm); }
+            else { ax0 = bx + L2.tx * e0; ay0 = by + L2.ty * e0; ax1 = bx + L2.tx * e1; ay1 = by + L2.ty * e1; }
+            LN.push({ k: L2.k, a: L2.a, b: L2.b, f: L2.a, x0: ax0 / px, y0: -ay0 / px, x1: ax1 / px, y1: -ay1 / px, plan, al: gtA, len });
+        });
+    });
+    // close the corners: where two lines end near each other at an angle, both run to the exact corner (ridges, hips and valleys keep their exact ends)
+    { const isX = (l) => /ridge|hip|valley/.test(l.k), R = 1.0 / px, cand = [];
+      for (let i = 0; i < LN.length; i++) for (let j = i + 1; j < LN.length; j++) for (let ei = 0; ei < 2; ei++) for (let ej = 0; ej < 2; ej++) {
+          const A = LN[i], Bl = LN[j], pa = ei ? [A.x1, A.y1] : [A.x0, A.y0], pb = ej ? [Bl.x1, Bl.y1] : [Bl.x0, Bl.y0], d = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]);
+          if (d < R && !(isX(A) && isX(Bl))) cand.push([d, i, ei, j, ej]); }
+      cand.sort((x, y) => x[0] - y[0]); const used = new Set();
+      cand.forEach(([d, i, ei, j, ej]) => { if (used.has(i + ':' + ei) || used.has(j + ':' + ej)) return;
+          const A = LN[i], Bl = LN[j], ax = A.x1 - A.x0, ay = A.y1 - A.y0, bx = Bl.x1 - Bl.x0, by = Bl.y1 - Bl.y0, la = Math.hypot(ax, ay), lb = Math.hypot(bx, by); if (la < 1e-6 || lb < 1e-6) return;
+          const cr = (ax * by - ay * bx) / (la * lb); if (Math.abs(cr) < 0.34) return;                 // nearly in line: not a corner
+          const t = ((Bl.x0 - A.x0) * by - (Bl.y0 - A.y0) * bx) / (ax * by - ay * bx), X0 = A.x0 + ax * t, Y0 = A.y0 + ay * t;
+          const pa = ei ? [A.x1, A.y1] : [A.x0, A.y0], pb = ej ? [Bl.x1, Bl.y1] : [Bl.x0, Bl.y0];
+          if (Math.hypot(X0 - pa[0], Y0 - pa[1]) > 1.2 / px || Math.hypot(X0 - pb[0], Y0 - pb[1]) > 1.2 / px) return;
+          [[A, ei], [Bl, ej]].forEach(([l, e]) => { if (isX(l)) return; if (e) { l.x1 = X0; l.y1 = Y0; } else { l.x0 = X0; l.y0 = Y0; } l.plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * px; l.len = l.plan * Math.sqrt(1 + l.al * l.al); });
+          used.add(i + ':' + ei); used.add(j + ':' + ej); }); }
+    LN.forEach((l, i) => { l.id = 'a' + i; l.plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * px; l.len = l.plan * Math.sqrt(1 + l.al * l.al); T2[plural[l.k]] += l.len; });
+    return { m: T2, ft: Object.fromEntries(Object.keys(T2).map((k) => [k, T2[k] * M2FT])), segs, lines: LN, pix: T };
 }
 /* adjustPitch(): you know the real pitch (from site): set the main roof to it. Every face within 1.5/12 of the measured main
    pitch takes the same correction (their footprint stays, their slope, area and lengths follow). target null = as measured. */
@@ -38771,6 +38856,13 @@ function adjustPitch(m, target) {
     });
     m.pitchSet = target == null ? null : target; return main;
 }
+/* adjustFace(): one face to a pitch you know (after adjustPitch). Its footprint stays; slope, area and lengths follow. */
+function adjustFace(m, k, target) {
+    const f = m.faces[k]; if (!f || target == null || f.slope < 0.01) return;
+    const kk = target / 12 / f.slope, xc = f.cx * m.px, yc = -f.cy * m.px, zc = f.a + f.b * xc + f.c * yc;
+    f.b *= kk; f.c *= kk; f.a = zc - f.b * xc - f.c * yc; f.slope = Math.hypot(f.b, f.c); f.pitch12 = 12 * f.slope; f.deg = Math.atan(f.slope) * 180 / Math.PI;
+    f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.zlo = zc + (f.zlo - zc) * kk; f.zhi = zc + (f.zhi - zc) * kk; f.adj = true;
+}
 function totals(m, off) {
     off = off || {};
     let area = 0, plan = 0, w = 0, wp = 0; const pitches = {};
@@ -38786,7 +38878,7 @@ function suggestWaste(m, off, e) {
 }
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const facing = (az) => COMPASS[Math.round(az / 45) % 8];
-window.IncRoofSat = { readTiff, b64bytes, toUTM, fromUTM, grid, measure, edges, totals, suggestWaste, facing, adjustPitch, M2FT, M2SQFT };
+window.IncRoofSat = { readTiff, b64bytes, toUTM, fromUTM, grid, measure, edges, totals, suggestWaste, facing, adjustPitch, adjustFace, M2FT, M2SQFT };
 })();
 </script>
 
@@ -38825,6 +38917,9 @@ async function cacheTrim() { const l = await cacheList(); for (const x of l.slic
 /* ---------------- state ---------------- */
 let res = null, L = null, M = null, off = {}, E = null, view = 'photo', busy = false, gl3 = null;
 let curKey = null;
+// v97: your own changes to one house: lines (null = IncAtor's own), face pitches; the Adjust mode, its undo steps and the zoom
+let ED = { lines: null, faces: {} }, editOn = false, editSnap = null, undoSt = [], sel = null, vp = null, vpRaf = 0, addMode = null, drag = null, lastKind = 'valley';
+const clone = (o) => JSON.parse(JSON.stringify(o));
 let picked = null, session = '', sugList = [], sugIdx = -1, sugT = 0, sugSeq = 0, placesOff = false;
 const rid = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2));
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
@@ -38887,8 +38982,10 @@ function sheet() {
         </div>
         <div id="rm-res" hidden>
           <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
-          <div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
+          <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
+            <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div></div>
+          <div class="rm-edit" id="rm-edit" hidden></div>
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
           <div class="rm-order" id="rm-order"></div>
@@ -38907,7 +39004,7 @@ function sheet() {
     ai.addEventListener('input', () => { el.querySelector('.rm-clr').hidden = !ai.value; picked = null; sugSoon(); });
     ai.addEventListener('focus', () => { session = session || rid(); if (ai.value.length >= 3 && sugList.length) paintSug(); });
     ai.addEventListener('blur', () => setTimeout(hideSug, 180));
-    $('rm-cv').addEventListener('click', onTap);
+    wireCanvas($('rm-cv'));
     return el;
 }
 function open() {
@@ -38986,14 +39083,18 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
         res = r; M = m; off = {}; baseCache = {}; curKey = seedPix ? null : (cacheKey || curKey);
         m.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; });        // sundecks, patios and bumpy bits start left out
-        if (r.pitchSet != null && !seedPix) RS.adjustPitch(m, r.pitchSet);
+        if (r.pitchSet != null && !seedPix) RS.adjustPitch(m, r.pitchSet); else RS.adjustPitch(m, null);
+        ED = { lines: null, faces: {} }; editOn = false; sel = null; vp = null; undoSt = []; addMode = null; faceCache = {}; $('rm-edit').hidden = true; paintTools();
+        if (cacheKey && !seedPix) { try { const rec = await cacheGet(cacheKey); const ed = rec && rec.edits;
+            if (ed) { ED.lines = ed.lines || null; if (ed.n === m.faces.length) { ED.faces = ed.faces || {}; if (ed.off) off = ed.off; } } } catch (e) { /* ignore */ } }
+        applyFaces();
         const Tq = RS.totals(m, off), nOut = m.faces.filter((f) => f.notRoof).length;
         step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' extra face' + (m.dbg.found === 1 ? '' : 's') + ' found (dormers, lower roofs)' : ''));
         step(3, 'run', 'Following every edge between faces…');
         await wait(fromPhone ? 260 : 140);
         recalc();
-        const F = E.ft, parts = [['eaves', 'eaves'], ['rakes', 'rakes'], ['ridge', 'ridges'], ['hips', 'hips'], ['valleys', 'valleys'], ['walls', 'walls']].filter((x) => F[x[0]] > 0.4).map((x) => Math.round(F[x[0]]) + ' ft ' + x[1]);
-        { const T3 = RS.totals(M, off), w3 = RS.suggestWaste(M, off, E); step(3, 'done', parts.join(' · ') + ' · <b>' + n1(T3.squares * (1 + w3 / 100)) + ' squares to order with ' + w3 + '% waste</b>'); }
+        const F = edgeTotals(), parts = [['eaves', 'eaves'], ['rakes', 'rakes'], ['ridge', 'ridges'], ['hips', 'hips'], ['valleys', 'valleys'], ['walls', 'walls']].filter((x) => F[x[0]] > 0.4).map((x) => Math.round(F[x[0]]) + ' ft ' + x[1]);
+        { const T3 = RS.totals(M, off), w3 = RS.suggestWaste(M, off, { ft: F }); step(3, 'done', parts.join(' · ') + ' · <b>' + n1(T3.squares * (1 + w3 / 100)) + ' squares to order with ' + w3 + '% waste</b>'); }
         await wait(450);
         scanOn(false);
         $('rm-res').hidden = false; msg('');
@@ -39016,7 +39117,7 @@ function pTxt(f) { const p = f.pitch12, r = Math.round(p); return r + '/12' + (!
 async function setPitch(d) {
     const RS = S(), T = RS.totals(M, off), cur = M.pitchSet != null ? M.pitchSet : T.pitch;
     const nv = d === 0 ? null : Math.max(0, Math.min(18, cur + d));
-    RS.adjustPitch(M, nv); revT = 1; baseCache = {}; recalc(); draw();
+    M.pitchSet = nv; applyFaces(); revT = 1; baseCache = {}; recalc(); draw();
     const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];   // the house is saved under its address and the spot
     for (const kk of keys) { try { const r = await cacheGet(kk); if (r && r.res) { r.res.pitchSet = nv; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
     if (res) res.pitchSet = nv;
@@ -39031,7 +39132,7 @@ async function saveData() {                                            // the ho
 }
 function recalc() {
     const RS = S(); E = RS.edges(M, off);
-    const T = RS.totals(M, off), waste = RS.suggestWaste(M, off, E), F = E.ft;
+    const F = edgeTotals(), T = RS.totals(M, off), waste = RS.suggestWaste(M, off, { ft: F });
     $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>waste suggested</span></div>`;
     const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
     $('rm-order').innerHTML = `<span><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b></span><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em>`;
@@ -39052,7 +39153,8 @@ function recalc() {
         (M.fromHeights ? `<div class="rm-ir"><span>Google sent no building outline here, so the house was found from its height. Trees touching the roof may be counted: tap them to leave them out.</span></div>` : '') +
         `<p>Measured from Google’s height map (10 cm detail) and aerial photo. Lengths include the overhang. Check pitch and anything under trees on site before ordering.</p>` +
         `<button type="button" class="rm-plink" data-rm="data">Save this roof’s Google data (to send for checking)</button>`;
-    const used = {}, TOT = { eave: F.eaves, rake: F.rakes, ridge: F.ridge, hip: F.hips, valley: F.valleys, wall: F.walls }; E.segs.forEach((s) => { if (TOT[s.k] > 0.4) used[s.k] = 1; });
+    const used = {}; curLines().forEach((l) => { if (KIND[l.k]) used[l.k] = 1; });
+    if (editOn) paintEdit();
     $('rm-legend').innerHTML = Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
 }
 
@@ -39078,25 +39180,6 @@ function baseCanvas(dim, tint) {                                       // the cr
     ctx.putImageData(img, 0, 0); return cv;
 }
 // edges as clean straight lines: pixel edges of one kind that touch are joined, then straightened when they really are straight
-function edgeLines() {
-    const groups = {}, par = new Map(), key = (x, y) => x + ',' + y;
-    const find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
-    const uni = (a, b) => { if (!par.has(a)) par.set(a, a); if (!par.has(b)) par.set(b, b); const x = find(a), y = find(b); if (x !== y) par.set(x, y); };
-    E.segs.forEach((s, i) => { if (s.k === 'break') return; const t = s.k + (s.f != null ? '#' + s.f : ''); uni(t + '|' + key(s.s[0], s.s[1]), t + '|' + key(s.s[2], s.s[3])); });
-    E.segs.forEach((s) => { if (s.k === 'break') return; const t = s.k + (s.f != null ? '#' + s.f : ''), root = find(t + '|' + key(s.s[0], s.s[1])); (groups[root] = groups[root] || { k: s.k, pts: [] }).pts.push((s.s[0] + s.s[2]) / 2, (s.s[1] + s.s[3]) / 2); });
-    const out = [];
-    Object.values(groups).forEach((g) => {
-        const P = g.pts, n = P.length / 2; if (n < 3) return;
-        let mx = 0, my = 0; for (let i = 0; i < P.length; i += 2) { mx += P[i]; my += P[i + 1]; } mx /= n; my /= n;
-        let sxx = 0, syy = 0, sxy = 0; for (let i = 0; i < P.length; i += 2) { const dx = P[i] - mx, dy = P[i + 1] - my; sxx += dx * dx; syy += dy * dy; sxy += dx * dy; }
-        const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(th), uy = Math.sin(th);
-        let lo = 1e9, hi = -1e9, err = 0; for (let i = 0; i < P.length; i += 2) { const dx = P[i] - mx, dy = P[i + 1] - my, t = dx * ux + dy * uy; lo = Math.min(lo, t); hi = Math.max(hi, t); err += Math.abs(-dx * uy + dy * ux); }
-        err /= n;
-        if (err < 1.6 && hi - lo > 4) out.push({ k: g.k, line: [mx + ux * lo, my + uy * lo, mx + ux * hi, my + uy * hi], len: (hi - lo) * M.px });
-        else out.push({ k: g.k, pts: P });
-    });
-    return out;
-}
 let baseCache = {}, revT = 1, revRaf = 0;
 function bases() { const k = JSON.stringify(off); if (!baseCache[k]) baseCache = { [k]: { plain: baseCanvas(true, false), tint: baseCanvas(true, true) } }; return baseCache[k]; }
 function reveal(cacheKey) {                                            // a scan line sweeps the photo, the faces appear behind it, then the edges draw themselves
@@ -39119,11 +39202,12 @@ function draw() {
     const cw = Math.max(260, box.clientWidth || 360), sc = cw / w, ch = Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
     const s = Math.min(sc, ch / hh), dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(w * s) + 'px'; cv.style.height = Math.round(hh * s) + 'px'; cv.width = Math.round(w * s * dpr); cv.height = Math.round(hh * s * dpr);
-    const ctx = cv.getContext('2d'), k = s * dpr; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const bs = bases();
-    ctx.drawImage(bs.plain, 0, 0, cv.width, cv.height);
+    const V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, k = cv.width / (V.x1 - V.x0);
+    const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const bs = bases(), src = [V.x0 - x0, V.y0 - y0, V.x1 - V.x0, V.y1 - V.y0];
+    ctx.drawImage(bs.plain, src[0], src[1], src[2], src[3], 0, 0, cv.width, cv.height);
     const sy = Math.round(cv.height * scanP);
-    if (sy > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width, sy); ctx.clip(); ctx.drawImage(bs.tint, 0, 0, cv.width, cv.height); ctx.restore(); }
+    if (sy > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width, sy); ctx.clip(); ctx.drawImage(bs.tint, src[0], src[1], src[2], src[3], 0, 0, cv.width, cv.height); ctx.restore(); }
     if (scanP < 1) {                                                    // the scan line with its glow and a light grid behind it
         const gg = ctx.createLinearGradient(0, sy - 60 * dpr, 0, sy); gg.addColorStop(0, 'rgba(56,189,248,0)'); gg.addColorStop(1, 'rgba(56,189,248,.35)');
         ctx.fillStyle = gg; ctx.fillRect(0, sy - 60 * dpr, cv.width, 60 * dpr);
@@ -39132,32 +39216,39 @@ function draw() {
         ctx.stroke();
         ctx.fillStyle = '#7dd3fc'; ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14 * dpr; ctx.fillRect(0, sy - 1.5 * dpr, cv.width, 3 * dpr); ctx.shadowBlur = 0;
     }
+    const X = (c) => (c - V.x0) * k, Y = (r) => (r - V.y0) * k;
+    // the face you picked: lit up, the others dimmed
+    if (editOn && sel && sel.t === 'face') { const fc = faceCanvas(sel.k); ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(fc, src[0], src[1], src[2], src[3], 0, 0, cv.width, cv.height); ctx.restore(); }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const lines = edgeLines(), X = (c) => (c - x0) * k, Y = (r) => (r - y0) * k;
-    lines.forEach((l) => {
-        ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = Math.max(2.5 * dpr, k * 0.32);
-        ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 3 * dpr;
-        if (edgeP <= 0) return;
-        if (l.line) { const L2 = l.line; ctx.beginPath(); ctx.moveTo(X(L2[0]), Y(L2[1])); ctx.lineTo(X(L2[0] + (L2[2] - L2[0]) * edgeP), Y(L2[1] + (L2[3] - L2[1]) * edgeP)); ctx.stroke(); }
-        else { const P = l.pts, nn = Math.floor(P.length / 2 * edgeP) * 2; ctx.fillStyle = KIND[l.k][1]; for (let i = 0; i < nn; i += 2) ctx.fillRect(X(P[i]) - k * 0.5, Y(P[i + 1]) - k * 0.5, k, k); }
+    const lines = curLines(), selL = editOn && sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null;
+    if (edgeP > 0) lines.forEach((l) => {
+        const on = l === selL, ax = X(l.x0), ay = Y(l.y0), bx = X(l.x0 + (l.x1 - l.x0) * edgeP), by = Y(l.y0 + (l.y1 - l.y0) * edgeP);
+        if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 * dpr; ctx.shadowColor = KIND[l.k][1]; ctx.shadowBlur = 14 * dpr; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+        ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = (on ? 5 : editOn ? 3.5 : 3) * dpr; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 3 * dpr;
+        if (l.user && !on) ctx.setLineDash([7 * dpr, 4 * dpr]);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
     });
     ctx.shadowBlur = 0;
-    // lengths on the long lines
+    if (selL) [[selL.x0, selL.y0], [selL.x1, selL.y1]].forEach((q) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 9 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    if (addMode && addMode.pts.length) { const q = addMode.pts[0]; ctx.fillStyle = KIND[lastKind][1]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+    // lengths on the lines
     ctx.globalAlpha = labA; if (labA <= 0) { ctx.globalAlpha = 1; return; }
+    const zoom = k / (cv.width / w);
     ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((l) => { if (!l.line || l.len < 2.2) return; const f = S().M2FT, mx = X((l.line[0] + l.line[2]) / 2), my = Y((l.line[1] + l.line[3]) / 2), t = Math.round(l.len * f) + "'";
-        const tw = ctx.measureText(t).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.78)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t, mx, my + 0.5 * dpr); });
-    // face numbers and pitch
+    lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < 2.2 && l !== selL) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), t2 = Math.round(L2 * f) + "'";
+        const tw = ctx.measureText(t2).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.8)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t2, mx, my + 0.5 * dpr); });
+    // face numbers and pitch (small faces only show their number)
     const placed = [];
     M.faces.forEach((f, i) => {
         let x = X((f.lx != null ? f.lx : f.cx) + 0.5), y = Y((f.ly != null ? f.ly : f.cy) + 0.5); const r = 13 * dpr;
+        if (x < -r || y < -r || x > cv.width + r || y > cv.height + r) return;
         for (let t2 = 0; t2 < 6 && placed.some((p) => Math.abs(p[0] - x) < 2.3 * r && Math.abs(p[1] - y) < 3.4 * r); t2++) y += 1.2 * r * (t2 % 2 ? -t2 : t2);   // keep numbers apart
         placed.push([x, y]);
         ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
-        if (!off[i]) { const t = Math.round(f.pitch12) + '/12'; ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t).width + 8 * dpr;
-            ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, x - tw / 2, y + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t, x, y + r + 9.5 * dpr); }
+        if (!off[i] && (f.area * S().M2SQFT * zoom * zoom >= 40 || (sel && sel.t === 'face' && sel.k === i))) { const t2 = Math.round(f.pitch12) + '/12'; ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t2).width + 8 * dpr;
+            ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, x - tw / 2, y + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, x, y + r + 9.5 * dpr); }
     });
     M.bumps.forEach((b) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(X(b.c), Y(b.r), 9 * dpr, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); });
     // north arrow
@@ -39167,13 +39258,155 @@ function draw() {
     ctx.globalAlpha = 1;
 }
 function rr(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+/* ---------------- v97: Adjust: pick a face or a line, the picture zooms to it, fix it; Undo, Discard changes, Done ---------------- */
+function curLines() { return ED.lines ? ED.lines.filter((l) => !l.del) : (E ? E.lines : []); }
+function lineLen(l) {                                                   // metres along the roof
+    if (l.fixed) return l.fixed;
+    const plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * M.px; let al = l.al || 0; const f = l.f != null ? M.faces[l.f] : null;
+    if (f && f.b0 != null) { const s0 = Math.hypot(f.b0, f.c0); if (s0 > 1e-6) al *= f.slope / s0; }
+    return plan * Math.sqrt(1 + al * al);
+}
+function edgeTotals() {
+    const t = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0 }, pl = { eave: 'eaves', rake: 'rakes', ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls' };
+    if (!M) return t; curLines().forEach((l) => { if (pl[l.k]) t[pl[l.k]] += lineLen(l); });
+    const ft = {}; Object.keys(t).forEach((k) => { ft[k] = t[k] * S().M2FT; }); return ft;
+}
+function applyFaces() { const RS = S(); RS.adjustPitch(M, M.pitchSet != null ? M.pitchSet : null); Object.keys(ED.faces || {}).forEach((k) => { const o = ED.faces[k]; if (o && o.pitch != null && M.faces[+k]) RS.adjustFace(M, +k, o.pitch); }); }
+async function saveEdits(clear) {
+    const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];
+    for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.faces.length, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
+}
+const KCH = [['eave', 'Eave'], ['rake', 'Rake'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall']];
+function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); const hn = $('rm-hint'); if (hn && view === 'photo') hn.textContent = editOn ? (addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap where the new line starts.') : 'Tap a face or a line to fix it.') : 'Tap a face to leave it out. Tap another building to measure it instead.'; }
+function paintEdit() {
+    const el = $('rm-edit'); if (!el) return; el.hidden = !editOn; if (!editOn) return;
+    const RS = S(), lines = curLines(), L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, f = sel && sel.t === 'face' ? M.faces[sel.k] : null;
+    let body = '';
+    if (L) {
+        const ft = lineLen(L) * RS.M2FT, fi = Math.floor(ft), ii = Math.round((ft - fi) * 12);
+        body = `<div class="rm-esel"><i style="background:${KIND[L.k][1]}"></i><b>${KIND[L.k][0].replace(/s$/, '')}</b><span>${ftTxt(ft)}${L.fixed ? ' · typed by you' : ''}</span></div>
+            <div class="rm-elab">What is this line?</div>
+            <div class="rm-kinds">${KCH.map((x) => `<button type="button" data-ek="${x[0]}" aria-pressed="${L.k === x[0]}" style="--kc:${KIND[x[0]][1]}">${x[1]}</button>`).join('')}<button type="button" data-ek="none" class="rm-kno">Not an edge</button></div>
+            <div class="rm-elab">Exact length (if you know it)</div>
+            <div class="rm-elen"><input id="rm-eft" type="number" inputmode="numeric" min="0" step="1" value="${fi}" aria-label="Feet"><span>ft</span><input id="rm-ein" type="number" inputmode="numeric" min="0" max="11" step="1" value="${ii === 12 ? 0 : ii}" aria-label="Inches"><span>in</span><button type="button" data-rm="elen">Set</button>${L.fixed ? '<button type="button" class="rm-plink" data-rm="eauto">Use the measured length</button>' : ''}</div>
+            <p class="rm-enote">Drag the white dots on the picture to move the ends.</p>`;
+    } else if (f) {
+        const k = sel.k, o = ED.faces[k] || {};
+        body = `<div class="rm-esel"><i style="background:${FACE_C[k % FACE_C.length]}"></i><b>Face ${k + 1}</b><span>${n0(f.area * RS.M2SQFT)} sq ft · faces ${RS.facing(f.az)}</span></div>
+            <div class="rm-erow"><button type="button" class="rm-ebtn${off[k] ? '' : ' on'}" data-rm="fin">${off[k] ? 'Left out · tap to count it' : '✓ Counted as roof'}</button></div>
+            <div class="rm-pr"><span><b>Pitch of this face</b><small>${o.pitch != null ? 'Set by you · measured ' + (f.p0 || 0).toFixed(1) + '/12' : 'Measured ' + f.pitch12.toFixed(1) + '/12'}</small></span><button type="button" data-rm="fp-" aria-label="Lower">−</button><b class="rm-pv">${Math.round(f.pitch12)}/12</b><button type="button" data-rm="fp+" aria-label="Higher">+</button></div>
+            ${o.pitch != null ? '<button type="button" class="rm-plink" data-rm="fp0">Back to the measured pitch</button>' : ''}`;
+    } else body = `<p class="rm-enote big">${addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap on the picture where the new line starts.') : 'Tap a face or a line on the picture. It zooms in so you can fix it.'}</p>`;
+    el.innerHTML = `<div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>+ Draw a line</button><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button></div>${body}
+        <div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard changes</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>`;
+}
+function pushUndo() { undoSt.push(clone({ lines: ED.lines, faces: ED.faces, off })); if (undoSt.length > 80) undoSt.shift(); }
+function restoreState(st) { ED.lines = st.lines; ED.faces = st.faces; off = st.off; applyFaces(); baseCache = {}; faceCache = {}; recalc(); draw(); }
+function enterEdit() {
+    if (!M) return; if (view !== 'photo') { view = 'photo'; paintTabs(); }
+    editOn = true; revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null;
+    if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: 'a' + i }));
+    paintTools(); recalc(); draw(); const v = $('rm-view'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exitEdit() { editOn = false; sel = null; addMode = null; $('rm-edit').hidden = true; paintTools(); zoomTo(null); recalc(); }
+let faceCache = {};
+function faceCanvas(k) {                                                // the picked face, lit up, as a picture the size of the crop
+    if (faceCache[k]) return faceCache[k];
+    const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, [cr, cg, cb] = hex2rgb(FACE_C[k % FACE_C.length]);
+    for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) { const i = (y0 + r) * M.W + x0 + c, o = (r * w + c) * 4; if (M.lab[i] !== k) continue;
+        const edge = M.lab[i - 1] !== k || M.lab[i + 1] !== k || M.lab[i - M.W] !== k || M.lab[i + M.W] !== k;
+        d[o] = edge ? 255 : cr; d[o + 1] = edge ? 255 : cg; d[o + 2] = edge ? 255 : cb; d[o + 3] = edge ? 255 : 120; }
+    ctx.putImageData(img, 0, 0); faceCache = { [k]: cv }; return cv;
+}
+function boxOfFace(k) { let a = 1e9, b = 1e9, c2 = -1, d = -1; const [c0, r0, c1, r1] = M.box; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (M.lab[r * M.W + c] === k) { if (c < a) a = c; if (c > c2) c2 = c; if (r < b) b = r; if (r > d) d = r; } return c2 < 0 ? null : [a, b, c2 + 1, d + 1]; }
+function zoomTo(bx) {                                                   // glide to a box (null = the whole roof)
+    const [x0, y0, x1, y1] = crop(), full = { x0, y0, x1: x1 + 1, y1: y1 + 1 }, fw = full.x1 - full.x0, fh = full.y1 - full.y0;
+    let to = full;
+    if (bx) { const mg = Math.max(2 / M.px, 0.3 * Math.max(bx[2] - bx[0], bx[3] - bx[1])); let w = Math.max(9 / M.px, bx[2] - bx[0] + 2 * mg), h = Math.max(9 / M.px, bx[3] - bx[1] + 2 * mg);
+        if (w / h > fw / fh) h = w * fh / fw; else w = h * fw / fh; w = Math.min(w, fw); h = Math.min(h, fh);
+        const cx = (bx[0] + bx[2]) / 2, cy = (bx[1] + bx[3]) / 2; let a = Math.max(full.x0, Math.min(full.x1 - w, cx - w / 2)), b = Math.max(full.y0, Math.min(full.y1 - h, cy - h / 2));
+        to = { x0: a, y0: b, x1: a + w, y1: b + h }; }
+    const from = vp || full, t0 = performance.now(), D = 320; cancelAnimationFrame(vpRaf);
+    const step2 = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); vp = { x0: from.x0 + (to.x0 - from.x0) * e, y0: from.y0 + (to.y0 - from.y0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y1: from.y1 + (to.y1 - from.y1) * e }; draw(); if (p < 1) vpRaf = requestAnimationFrame(step2); else if (!bx) { vp = null; draw(); } };
+    vpRaf = requestAnimationFrame(step2);
+}
+function toPix(ev) { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return { c: V.x0 + (ev.clientX - b.left) / sc, r: V.y0 + (ev.clientY - b.top) / sc, sc }; }
+function snapPt(c, r, sc, skip) {                                       // land on a corner that is already there (within 14 screen points)
+    let best = null, bd = 14 / sc; curLines().forEach((l) => { if (l === skip) return; [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const d = Math.hypot(q[0] - c, q[1] - r); if (d < bd) { bd = d; best = q; } }); });
+    return best ? [best[0], best[1]] : [c, r];
+}
+function alFor(kind) { const T = S().totals(M, off), s = (T.pitch || 0) / 12; return kind === 'rake' ? s : kind === 'hip' || kind === 'valley' ? s / Math.SQRT2 : 0; }
+function editTap(ev) {
+    const P = toPix(ev), lines = curLines();
+    if (addMode) {
+        const q = snapPt(P.c, P.r, P.sc); addMode.pts.push(q);
+        if (addMode.pts.length === 2) { const [a, b] = addMode.pts; if (Math.hypot(a[0] - b[0], a[1] - b[1]) * M.px < 0.2) { addMode.pts = [a]; return; }
+            pushUndo(); const mid = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)], fl = M.lab[mid[1] * M.W + mid[0]];
+            const l = { id: 'u' + Date.now().toString(36), k: lastKind, x0: a[0], y0: a[1], x1: b[0], y1: b[1], al: alFor(lastKind), f: fl >= 0 ? fl : null, user: true };
+            ED.lines.push(l); addMode = null; sel = { t: 'line', id: l.id }; recalc(); }
+        paintTools(); paintEdit(); draw(); return;
+    }
+    let best = null, bd = 18 / P.sc;
+    lines.forEach((l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.c - l.x0) * dx + (P.r - l.y0) * dy) / L2)), d = Math.hypot(l.x0 + dx * t - P.c, l.y0 + dy * t - P.r); if (d < bd) { bd = d; best = l; } });
+    if (best) { sel = { t: 'line', id: best.id }; zoomTo([Math.min(best.x0, best.x1), Math.min(best.y0, best.y1), Math.max(best.x0, best.x1), Math.max(best.y0, best.y1)]); }
+    else { const c = Math.floor(P.c), r = Math.floor(P.r), k = c >= 0 && r >= 0 && c < M.W && r < M.H ? M.lab[r * M.W + c] : -1;
+        if (k >= 0) { sel = { t: 'face', k }; zoomTo(boxOfFace(k)); } else sel = null; }
+    paintEdit(); draw();
+}
+function wireCanvas(cv) {
+    let down = null, raf = 0;
+    cv.addEventListener('pointerdown', (ev) => {
+        down = { x: ev.clientX, y: ev.clientY, moved: false };
+        if (!editOn || !sel || sel.t !== 'line' || view !== 'photo') return;
+        const L = curLines().find((l) => l.id === sel.id); if (!L) return; const P = toPix(ev);
+        const e0 = Math.hypot(P.c - L.x0, P.r - L.y0) * P.sc, e1 = Math.hypot(P.c - L.x1, P.r - L.y1) * P.sc;
+        if (Math.min(e0, e1) < 24) { drag = { L, end: e0 <= e1 ? 0 : 1, started: false }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); }
+    });
+    cv.addEventListener('pointermove', (ev) => {
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) down.moved = true;
+        if (!drag) return; ev.preventDefault();
+        if (!drag.started) { pushUndo(); drag.L = ED.lines.find((l) => l.id === drag.L.id); drag.started = true; }
+        const P = toPix(ev), q = snapPt(P.c, P.r, P.sc, drag.L); if (drag.end) { drag.L.x1 = q[0]; drag.L.y1 = q[1]; } else { drag.L.x0 = q[0]; drag.L.y0 = q[1]; }
+        drag.L.fixed = null;
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); paintEdit(); });
+    });
+    const up = (ev) => {
+        if (drag) { const was = drag.started; drag = null; down = null; if (was) { recalc(); draw(); } return; }
+        if (down && !down.moved && view === 'photo') { if (editOn) editTap(ev); else onTap(ev); }
+        down = null;
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; down = null; });
+}
+async function editAction(a, b) {
+    const lines = ED.lines || [], L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null;
+    if (a === 'ek' && L) { const kind = b.getAttribute('data-ek'); pushUndo(); if (kind === 'none') { L.del = true; sel = null; toast('Line removed (Undo brings it back)'); } else { L.k = kind; lastKind = kind; } recalc(); draw(); return; }
+    if (a === 'elen' && L) { const fv = parseFloat($('rm-eft').value) || 0, iv = parseFloat($('rm-ein').value) || 0, ft = fv + iv / 12; if (!(ft > 0)) { toast('Type the length in feet and inches'); return; } pushUndo(); L.fixed = ft / S().M2FT; recalc(); draw(); return; }
+    if (a === 'eauto' && L) { pushUndo(); L.fixed = null; recalc(); draw(); return; }
+    if (a === 'fin' && sel && sel.t === 'face') { pushUndo(); off[sel.k] = !off[sel.k]; baseCache = {}; recalc(); draw(); return; }
+    if ((a === 'fp-' || a === 'fp+' || a === 'fp0') && sel && sel.t === 'face') { const k = sel.k, f = M.faces[k]; pushUndo();
+        if (a === 'fp0') delete ED.faces[k]; else { const cur = ED.faces[k] && ED.faces[k].pitch != null ? ED.faces[k].pitch : Math.round(f.pitch12); ED.faces[k] = { pitch: Math.max(0, Math.min(24, cur + (a === 'fp+' ? 1 : -1))) }; }
+        applyFaces(); recalc(); draw(); return; }
+    if (a === 'eadd') { addMode = addMode ? null : { pts: [] }; sel = null; paintTools(); paintEdit(); draw(); return; }
+    if (a === 'efit') { sel = null; zoomTo(null); paintEdit(); return; }
+    if (a === 'eundo') { const st = undoSt.pop(); if (st) restoreState(st); return; }
+    if (a === 'ediscard') { if (undoSt.length) { const ok = await ask({ title: 'Discard your changes?', message: 'Everything you changed since you tapped Adjust goes back the way it was.', confirmText: 'Discard', cancelText: 'Keep editing' }); if (!ok) return; } restoreState(editSnap); exitEdit(); return; }
+    if (a === 'edone') { await saveEdits(false); exitEdit(); toast('Saved your changes to this house', 'success'); return; }
+}
+async function resetHouse() {
+    if (!M) return;
+    const ok = await ask({ title: 'Reset this house?', message: 'Go back to IncAtor’s own measurement: your line changes, faces you left out or added, and pitches you set for this house are cleared.', confirmText: 'Reset', cancelText: 'Cancel' });
+    if (!ok) return;
+    ED = { lines: null, faces: {} }; off = {}; M.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; }); M.pitchSet = null; if (res) res.pitchSet = null;
+    editOn = false; sel = null; addMode = null; undoSt = []; $('rm-edit').hidden = true; vp = null;
+    applyFaces(); baseCache = {}; faceCache = {}; paintTools(); recalc(); draw(); await saveEdits(true); toast('Back to IncAtor’s measurement', 'success');
+}
 async function onTap(ev) {
     if (!M || view !== 'photo') return;
-    const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1] = crop(), s = b.width / (x1 - x0 + 1);
-    const c = Math.floor(x0 + (ev.clientX - b.left) / s), r = Math.floor(y0 + (ev.clientY - b.top) / s);
+    const P = toPix(ev), c = Math.floor(P.c), r = Math.floor(P.r);
     if (c < 0 || r < 0 || c >= M.W || r >= M.H) return;
     const i = r * M.W + c;
-    if (M.B[i] && M.lab[i] >= 0) { const k = M.lab[i]; off[k] = !off[k]; revT = 1; recalc(); draw(); return; }
+    if (M.B[i] && M.lab[i] >= 0) { const k = M.lab[i]; off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines) saveEdits(false); return; }
     if (M.mk[i]) {
         const ok = await ask({ title: 'Measure this building?', message: 'Measure the building you tapped instead of this one. It uses the data already here, so it costs nothing.', confirmText: 'Measure it', cancelText: 'Cancel' });
         if (ok) { revT = 0; show(res, true, [c, r]); }
@@ -39249,12 +39482,12 @@ function loop3d() {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.buf.i); gl.drawElements(gl.TRIANGLES, o.buf.count, o.buf.type, 0);
     o.raf = requestAnimationFrame(loop3d);
 }
-function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; }
+function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; paintTools(); }
 
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
     if (!M || !window.IncRoof) return;
-    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = E.ft, waste = RS.suggestWaste(M, off, E);
+    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = edgeTotals(), waste = RS.suggestWaste(M, off, { ft: F });
     if (!add && job.sections && job.sections.length) {
         const ok = await ask({ title: 'Replace your roof sections?', message: 'Your ' + job.sections.length + ' roof section' + (job.sections.length === 1 ? '' : 's') + ' and the edges you typed will be replaced with these measurements. Your prices and other details stay.', confirmText: 'Replace', cancelText: 'Cancel' });
         if (!ok) return;
@@ -39292,13 +39525,17 @@ async function paintRecent() {
     el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '';
 }
 async function onClick(e) {
-    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug]'); if (!b) return;
-    if (b.hasAttribute('data-rmv')) { view = b.getAttribute('data-rmv'); revT = 1; paintTabs(); draw(); return; }
-    if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); off[k] = !off[k]; revT = 1; recalc(); draw(); return; }
+    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug],[data-ek]'); if (!b) return;
+    if (b.hasAttribute('data-ek')) { editAction('ek', b); return; }
+    if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; paintTabs(); draw(); return; }
+    if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
     if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
     if (b.hasAttribute('data-rec')) { const kk = b.getAttribute('data-rec'), r = await cacheGet(kk); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk); } return; }
     const a = b.getAttribute('data-rm');
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
+    else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
+    else if (a === 'reset') resetHouse();
+    else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
     else if (a === 'p-') setPitch(-1); else if (a === 'p+') setPitch(1); else if (a === 'p0') setPitch(0); else if (a === 'data') saveData();
     else if (a === 'clear') { const ai = $('rm-addr'); ai.value = ''; picked = null; sugList = []; hideSug(); b.hidden = true; ai.focus(); }
 }
@@ -39387,6 +39624,21 @@ css.textContent = [
 '.rm-pitch .rm-pr button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; } .rm-pv { min-width: 54px; text-align: center; font-size: 1.15rem; }',
 '.rm-pitch p { margin: 8px 0 0; font-size: .76rem; opacity: .65; } .rm-plink { margin-top: 8px; padding: 0; border: 0; background: none; color: #0ea5e9; font-weight: 600; font-size: .82rem; cursor: pointer; text-align: left; }',
 '.rm-face .rm-why { color: #f59e0b; opacity: 1 !important; } .rm-face.flag i { box-shadow: 0 0 0 2px #f59e0b; } .rm-dec { font-style: normal; opacity: .75; }',
+'.rm-tabrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; } .rm-tabrow .rm-tabs { margin-bottom: 0; }',
+'.rm-tools { display: flex; gap: 6px; } .rm-tool { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); color: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; }',
+'.rm-tool.rm-adj[aria-pressed="true"] { background: #0ea5e9; border-color: #0ea5e9; color: #fff; } .rm-tool.rm-rst { color: #f87171; border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.1); } html.lm .rm-tool.rm-rst { color: #dc2626; }',
+'.rm-edit { margin-top: 10px; padding: 12px; border-radius: 16px; border: 1px solid rgba(14,165,233,.45); background: rgba(14,165,233,.08); position: relative; }',
+'.rm-ebar, .rm-efoot { display: flex; gap: 8px; } .rm-efoot { margin-top: 12px; position: sticky; bottom: 0; } .rm-efoot .rm-ebtn { flex: 1; } .rm-ebar { margin-bottom: 10px; }',
+'.rm-ebtn { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.14); color: inherit; font-weight: 700; font-size: .84rem; cursor: pointer; } .rm-ebtn[disabled] { opacity: .45; } .rm-ebtn[aria-pressed="true"], .rm-ebtn.on { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.55); }',
+'.rm-ebtn.rm-pri { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }',
+'.rm-esel { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .rm-esel i { width: 14px; height: 14px; border-radius: 4px; flex: none; } .rm-esel b { font-size: 1.05rem; } .rm-esel span { opacity: .8; font-size: .86rem; }',
+'.rm-elab { font-size: .74rem; font-weight: 700; opacity: .7; margin: 10px 0 6px; text-transform: uppercase; letter-spacing: .04em; }',
+'.rm-kinds { display: flex; flex-wrap: wrap; gap: 6px; } .rm-kinds button { padding: 8px 12px; border-radius: 999px; border: 2px solid var(--kc, rgba(127,127,127,.4)); background: transparent; color: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; } .rm-kinds button[aria-pressed="true"] { background: var(--kc); color: #0b0f14; }',
+'.rm-kinds .rm-kno { --kc: #ef4444; }',
+'.rm-elen { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .rm-elen input { width: 64px; padding: 9px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.4); background: rgba(127,127,127,.1); color: inherit; font-size: 1rem; font-weight: 700; }',
+'.rm-elen button[data-rm="elen"] { padding: 9px 14px; border-radius: 10px; border: 0; background: #0ea5e9; color: #fff; font-weight: 700; cursor: pointer; }',
+'.rm-enote { margin: 8px 0 0; font-size: .78rem; opacity: .75; } .rm-enote.big { font-size: .88rem; opacity: .9; margin: 4px 0; } .rm-erow { margin: 6px 0 10px; } .rm-erow .rm-ebtn { width: 100%; }',
+'.rm-edit .rm-pr { display: flex; align-items: center; gap: 10px; } .rm-edit .rm-pr > span { flex: 1; display: grid; gap: 2px; } .rm-edit .rm-pr small { opacity: .65; font-size: .76rem; } .rm-edit .rm-pr button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }',
 '.rm-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 12px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(14,165,233,.22), rgba(99,102,241,.2)); border: 1px solid rgba(56,189,248,.45); }',
 '.rm-order span { display: grid; } .rm-order small { font-size: .78rem; font-weight: 700; letter-spacing: .02em; opacity: .85; } .rm-order b { font-size: 2rem; font-weight: 800; line-height: 1.1; } .rm-order em { font-style: normal; text-align: right; font-size: .8rem; opacity: .85; line-height: 1.4; }',
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
@@ -39398,7 +39650,9 @@ document.head.appendChild(css);
 const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
 window.addEventListener('resize', () => { if ($('rm-sheet') && $('rm-sheet').classList.contains('on') && M) draw(); });
-window.IncRoofMeasure = { open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, key: () => (res ? curKey : '') || '',
+window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
+    _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
+    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
 })();
 </script>
