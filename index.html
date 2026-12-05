@@ -23280,11 +23280,21 @@ function press(k) {
     paint();
     if (entered.length === c.pin.len) tryPin();
 }
-async function face() {
-    const c = cfg(); if (!c.cred) return;
+let faceBusy = false;
+async function face(auto) {
+    const c = cfg(); if (!c.cred || faceBusy) return;
+    faceBusy = true;
     try { if (await faceCheck(c.cred)) unlock(); else paint('Could not confirm it was you.', true); }
-    catch (e) { paint(e && e.name === 'NotAllowedError' ? 'Cancelled. Try again' + (c.pin ? ' or use your PIN.' : '.') : 'Face ID is not available right now' + (c.pin ? '. Use your PIN.' : '.'), true); }
+    catch (e) {
+        // v86: the automatic try when the lock appears may be refused by the phone (it wants a tap first): stay quiet then
+        if (!auto) paint(e && e.name === 'NotAllowedError' ? 'Cancelled. Try again' + (c.pin ? ' or use your PIN.' : '.') : 'Face ID is not available right now' + (c.pin ? '. Use your PIN.' : '.'), true);
+    }
+    faceBusy = false;
 }
+// v86: when the lock screen shows, Face ID / Touch ID starts by itself (no need to tap the button first). The phone
+// allows this once each time IncAtor opens; when you come back to IncAtor later without it reopening, it may still
+// need one tap on the button.
+function autoFace() { const c = cfg(); if (c.cred && locked && document.visibilityState === 'visible') setTimeout(() => { if (locked) face(true); }, 250); }
 function forgot() {
     const ov = $('inc-lock'), c = cfg();
     ov.innerHTML = `<div class="il-box"><div class="il-ic warn"><i class="fas fa-exclamation-triangle"></i></div><h2>${c.pin ? 'Forgot your PIN?' : 'Can\'t unlock?'}</h2>
@@ -23316,7 +23326,7 @@ document.addEventListener('keydown', ev => {
 document.addEventListener('visibilitychange', () => {
     if (!on()) return;
     if (document.visibilityState === 'hidden') { if (!locked) { touch(); document.documentElement.classList.add('inc-cover'); } }
-    else if (!locked) { const a = +LS.getItem(ACT) || 0; if (Date.now() - a >= afterMs()) lockNow(); else { document.documentElement.classList.remove('inc-cover'); touch(); } }
+    else if (!locked) { const a = +LS.getItem(ACT) || 0; if (Date.now() - a >= afterMs()) { lockNow(); autoFace(); } else { document.documentElement.classList.remove('inc-cover'); touch(); } }
 });
 window.addEventListener('pagehide', () => { if (on() && !locked) touch(); });
 let lastTouch = 0;
@@ -23411,6 +23421,18 @@ html.inc-locked body > *:not(#inc-lock), html.inc-cover body > *:not(#inc-lock) 
 .al-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .al-note { font-size: .76rem; opacity: .7; margin-top: 12px; }
 .al-err { color: #fca5a5; font-size: .84rem; min-height: 1em; }
+/* v86: Light mode (Sleek and every light theme): dark text, digits and dots on the light lock screen */
+html.lm body #inc-lock { color: #111 !important; -webkit-text-fill-color: #111 !important; background: #f6f6f4 !important; }
+html.lm body #inc-lock .il-box h2, html.lm body #inc-lock .il-msg { color: #111 !important; -webkit-text-fill-color: #111 !important; }
+html.lm body #inc-lock .il-msg { opacity: .65 !important; } html.lm body #inc-lock .il-msg.bad { color: #dc2626 !important; -webkit-text-fill-color: #dc2626 !important; opacity: 1 !important; }
+html.lm body #inc-lock .il-pad button { color: #111 !important; -webkit-text-fill-color: #111 !important; border: 1px solid rgba(0,0,0,.16) !important; background: rgba(0,0,0,.045) !important; }
+html.lm body #inc-lock .il-pad button:active { background: rgba(0,0,0,.14) !important; }
+html.lm body #inc-lock .il-pad button i { background-color: #111 !important; }
+html.lm body #inc-lock .il-dots i { border-color: rgba(0,0,0,.55) !important; } html.lm body #inc-lock .il-dots i.on { background: #111 !important; border-color: #111 !important; }
+html.lm body #inc-lock .il-link { color: rgba(0,0,0,.6) !important; -webkit-text-fill-color: rgba(0,0,0,.6) !important; }
+html.lm body #inc-lock .il-face, html.lm body #inc-lock .il-face span { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+html.lm body #inc-lock .il-face i { background-color: #fff !important; }
+html.lm body #inc-lock .il-ic i { background-color: #fff !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }
 @media (max-height: 640px) { .il-pad { grid-template-columns: repeat(3, 64px); gap: 10px; } .il-pad button { width: 64px; height: 64px; font-size: 1.35rem; } .il-ic { width: 52px; height: 52px; font-size: 22px; } }
 `;
 document.head.appendChild(st);
@@ -23418,7 +23440,7 @@ window.IncLock = { lock: lockNow, isLocked: () => locked, config: cfg, settings:
 // start: the tiny script in <head> already hid the page if a lock is due; show the lock screen now
 function boot() {
     const c = cfg();
-    if (on(c) && document.documentElement.classList.contains('inc-locked')) lockNow();
+    if (on(c) && document.documentElement.classList.contains('inc-locked')) { lockNow(); autoFace(); }
     else { document.documentElement.classList.remove('inc-locked'); if (on(c)) touch(); }
     injectSettings();
 }
@@ -33886,7 +33908,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.11.30 (v85)';
+var VERSION = '2026.12.04 (v86)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
