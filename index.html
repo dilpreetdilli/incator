@@ -24791,7 +24791,7 @@ function fixInline(el) {
     }
     el.setAttribute('data-lm-done', el.getAttribute('style'));
 }
-var SKIPEL = '#nav-tip, #inc-wall, .v87-pv, #rm-sheet, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
+var SKIPEL = '#nav-tip, #inc-wall, .v87-pv, #rm-sheet, #rm-rep, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .bgx, .bgpv, .sky-pv, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .ic-overlay, .lgx-lens, .cel-layer, .pn-ed, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .rc-cic, .bz-dot';
 function fixAll(root) { Array.prototype.forEach.call((root || document).querySelectorAll('[style]'), fixInline); }
 function undoInline() { Array.prototype.forEach.call(document.querySelectorAll('[' + ORIG + ']'), function (el) { el.setAttribute('style', el.getAttribute(ORIG)); el.removeAttribute(ORIG); el.removeAttribute('data-lm-done'); }); }
 var mo = null, hm = null, t = 0;
@@ -33944,7 +33944,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v106)';
+var VERSION = '2026.12.06 (v107)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35942,7 +35942,7 @@ window.IncVersion = VERSION;
     var ON = false, T = 0, busy = false;
     function wallOn() { return document.documentElement.classList.contains('inc-wall-on'); }
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
-    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #inc-wall, .v87-pv, #rm-sheet, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
+    var SKIP = 'html[data-theme="sleek"] .floating-nav, #nav-tip, #inc-wall, .v87-pv, #rm-sheet, #rm-rep, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
     var SCOPE = '#main-header, .page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
     function parse(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
     function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
@@ -39255,6 +39255,7 @@ function sheet() {
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
           <div class="rm-order" id="rm-order"></div>
+          <div class="rm-card rm-sv" id="rm-sv" hidden></div>
           <div class="rm-card rm-mat" id="rm-mat"></div>
           <div class="rm-card rm-pitch" id="rm-pitch"></div>
           <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
@@ -39371,7 +39372,7 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         { const T3 = RS.totals(M, off), w3 = RS.suggestWaste(M, off, { ft: F }); step(3, 'done', parts.join(' · ') + ' · <b>' + n1(T3.squares * (1 + w3 / 100)) + ' squares to order with ' + w3 + '% waste</b>'); }
         await wait(450);
         scanOn(false);
-        $('rm-res').hidden = false; { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
+        $('rm-res').hidden = false; svLoad(); { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         $('rm-where').textContent = r.address || 'This house';
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
@@ -39752,7 +39753,7 @@ function openReport() {
     closeReport();
     const C = matCalc(), T = C.T, F = C.F, cv = SR.diagram(900), img = cv.toDataURL('image/png'), co = company();
     const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-    const faces = SR.faces;
+    const faces = SR.faces, sv = svNow();
     const el = document.createElement('div'); el.id = 'rm-rep'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Roof report');
     el.innerHTML = `<div class="rr-bar"><button type="button" class="rr-x" data-rr="close" aria-label="Close the report"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b>Roof report</b>
           <div class="rr-acts"><button type="button" data-rr="print">Print / PDF</button><button type="button" data-rr="png">Save picture</button><button type="button" data-rr="copy">Copy list</button></div></div>
@@ -39764,6 +39765,7 @@ function openReport() {
             <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>${SR.kind === 'trace' ? 'roof sections' : 'roof faces'}</span></div></section>
           <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">
             <figcaption><span class="rr-leg">${SR.kinds.map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>${h(SR.note)}</span></figcaption></figure>
+          ${sv ? `<figure class="rr-fig rr-sv"><img src="${sv.img}" alt="The house from the road, Google Street View"><figcaption><span>The house from the road · Google Street View${svDate(sv.date) ? ', photo taken ' + h(svDate(sv.date)) : ''}</span><span>© Google</span></figcaption></figure>` : ''}
           <div class="rr-two">
             <section><h2>Lines</h2><table class="rr-t"><tbody>${EDGE_ROWS.map((e) => `<tr><td><i class="rr-sw" style="background:${KIND[e[2]][1]}"></i>${e[1]}</td><td class="r">${F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—'}</td></tr>`).join('')}
               <tr class="sum"><td>Starter edge (eaves + rakes)</td><td class="r">${ftTxt(F.eaves + F.rakes)}</td></tr><tr class="sum"><td>Cap (hips + ridges)</td><td class="r">${ftTxt(F.hips + F.ridge)}</td></tr></tbody></table></section>
@@ -39782,6 +39784,60 @@ function openReport() {
 }
 function closeReport() { const el = document.getElementById('rm-rep'); if (el) el.remove(); document.documentElement.classList.remove('rr-open'); }
 function printReport() { setTimeout(() => { try { window.print(); } catch (e) { toast('Printing is not available here: use Save picture', 'info'); } }, 60); }
+/* ---------------- v107: Google Street View of the house, from the road ----------------
+   Loads by itself when a house is measured or traced (once per house: kept on this phone after that). Look left / right turns
+   the camera 45 degrees (one more photo each, also kept). Walk around in Google Maps opens the real Street View, free. */
+let SV = null, svSeq = 0;
+const svBase = (lat, lng) => 'sv:' + Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5);
+function svHere() { if (trOn && TR) return TR.lat != null ? { lat: TR.lat, lng: TR.lng, address: TR.address } : null; return res && res.lat != null ? { lat: res.lat, lng: res.lng, address: res.address || '' } : null; }
+function svBox() { return $(trOn ? 'rt-sv' : 'rm-sv'); }
+function svNow() { const at = svHere(); return at && SV && SV.img && SV.base === svBase(at.lat, at.lng) ? SV : null; }
+async function svTrim() { try { const all = ((await dbDo('readonly', (s2) => s2.getAll())) || []).filter((x) => x && (x.sv || x.trace)).sort((a, b) => b.at - a.at);
+    const sv = all.filter((x) => x.sv).slice(40), tr = all.filter((x) => x.trace).slice(30); for (const x of sv.concat(tr)) await dbDo('readwrite', (s2) => s2.delete(x.key)); } catch (e) { /* fine */ } }
+async function svLoad(turn) {
+    const at = svHere(); if (!at || !svBox()) return;
+    const base = svBase(at.lat, at.lng), prev = SV && SV.base === base ? SV : null;
+    let heading = null;
+    if (turn) { if (!prev || prev.heading == null) return; heading = ((prev.heading + turn) % 360 + 360) % 360; }
+    const k = base + (heading == null ? ':house' : ':' + Math.round(heading));
+    if (prev && prev.k === k && prev.img && !prev.loading) { svPaint(); return; }
+    const seq = ++svSeq, old = await cacheGet(k); if (seq !== svSeq) return;
+    if (old && old.sv) { SV = old.sv; svPaint(); return; }
+    if (!window.IncMail || !IncMail.api) { SV = { k, base, err: 'offline' }; svPaint(); return; }
+    SV = Object.assign({}, prev || {}, { k, base, loading: true }); svPaint();
+    let j; try { j = await IncMail.api('/roof/street', Object.assign({ lat: at.lat, lng: at.lng }, heading == null ? {} : { heading })); } catch (e) { j = { error: 'google', why: e && e.message || '' }; }
+    if (seq !== svSeq) return;
+    if (!j || !j.ok || !j.img) {
+        const err = (j && j.error) || 'google';
+        if (turn && prev && prev.img && err !== 'setup') { SV = prev; svPaint(); toast(err === 'cap' ? 'Street View limit reached for today' : 'Could not turn the camera just now', 'error'); return; }
+        SV = { k, base, err, why: j && j.why || '' }; svPaint(); return;
+    }
+    SV = { k, base, img: j.img, date: j.date || '', heading: j.heading, toHouse: j.toHouse, dist: j.dist, panoLat: j.panoLat, panoLng: j.panoLng, at: Date.now() };
+    svPaint(); await cachePut(k, { key: k, at: SV.at, sv: SV }); svTrim();
+}
+function svDate(d) { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : ''; }
+function svPaint() {
+    const el = svBox(); if (!el) return; const at = svHere();
+    if (!at || !SV || SV.base !== svBase(at.lat, at.lng)) { el.innerHTML = ''; el.hidden = true; return; }
+    el.hidden = false;
+    const gm = SV.panoLat != null ? 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + SV.panoLat + ',' + SV.panoLng + '&heading=' + Math.round(SV.heading || 0)
+        : 'https://www.google.com/maps/search/?api=1&query=' + at.lat + ',' + at.lng;
+    const go = `<a class="rm-svgo" href="${gm}" target="_blank" rel="noopener">${SV.panoLat != null ? 'Walk around in Google Maps' : 'Open in Google Maps'} ↗</a>`;
+    let b = '';
+    if (SV.img) { const dt = svDate(SV.date);
+        b = `<div class="rm-svimg${SV.loading ? ' ld' : ''}"><img src="${SV.img}" alt="The house from the road, Google Street View"><span class="rm-svc">© Google</span>${SV.loading ? '<span class="rm-svspin"></span>' : ''}</div>
+          <div class="rm-svcap">${dt ? 'Photo taken ' + h(dt) : 'Google Street View'}${SV.dist != null ? ' · from the road, about ' + n0(SV.dist * 3.28084) + ' ft from the house' : ''}</div>
+          <div class="rm-svb"><button type="button" data-rm="svl" aria-label="Look left">◀ Left</button><button type="button" data-rm="svh"${SV.k && /:house$/.test(SV.k) ? ' aria-pressed="true"' : ''}>Face the house</button><button type="button" data-rm="svr" aria-label="Look right">Right ▶</button></div>` + go; }
+    else if (SV.loading) b = '<div class="rm-svload"><span class="rm-svspin"></span>Getting Google Street View…</div>';
+    else if (SV.err === 'setup') b = `<div class="rm-svmsg"><b>Turn on Street View (one time, about 2 minutes).</b>
+        <ol><li>Google Cloud console → your IncAtor project → <b>APIs &amp; Services → Library</b>: search <b>Street View Static API</b> and tap <b>Enable</b>.</li>
+        <li><b>APIs &amp; Services → Credentials</b> → tap your IncAtor key → under <b>API restrictions</b>, tick <b>Street View Static API</b> too → <b>Save</b>.</li>
+        <li>Wait a minute, then tap <b>Try again</b>.</li></ol>${SV.why ? '<small>Google said: ' + h(SV.why) + '</small>' : ''}</div><button type="button" class="rm-btn" data-rm="svtry">Try again</button>`;
+    else if (SV.err === 'nostreet') b = `<div class="rm-svmsg">Google has no Street View near this house (common on new streets, private roads and long driveways).</div>` + go;
+    else if (SV.err === 'cap') b = `<div class="rm-svmsg">Street View limit reached for today (150 photos). It starts again tomorrow. Houses you already looked at still open.</div>` + go;
+    else b = `<div class="rm-svmsg">${SV.err === 'offline' ? 'Connect IncAtor to its server to see Street View.' : 'Could not get Street View just now.'}</div><button type="button" class="rm-btn" data-rm="svtry">Try again</button>` + go;
+    el.innerHTML = '<div class="rm-ct">The house from the road · Street View</div>' + b;
+}
 /* ---------------- v106: Trace a roof on Google's satellite photo ----------------
    For houses Google has no 3D roof data for (Vernon, Penticton, newer houses). You tap round the roof edge (with the overhang)
    and set its pitch: the roof area is the outline's area times the pitch factor, exact for any roof of one pitch. Edges start as
@@ -39878,6 +39934,7 @@ function trEl() {
       <div class="rt-acts"><button type="button" data-rt="undo">Undo</button><button type="button" data-rt="closeshape" hidden>Close shape</button><button type="button" data-rt="wider">Wider photo</button><button type="button" data-rt="closer">Closer photo</button><button type="button" data-rt="clear">Start over</button></div>
       <div class="rm-big" id="rt-big"></div>
       <div class="rm-order" id="rt-order"></div>
+      <div class="rm-card rm-sv" id="rt-sv" hidden></div>
       <div class="rm-card rm-mat" id="rt-mat"></div>
       <div class="rm-card"><div class="rm-ct">Edges</div><div id="rt-edges"></div></div>
       <div class="rm-card rm-info"><p>You traced this on Google’s ordinary satellite photo, so it is as good as your corners. Trace the outer edge of the shingles (the overhang). Tilted photos can shift a roof a little: trace the roof itself, not its shadow.</p></div>
@@ -39914,7 +39971,7 @@ function openTrace(t) {
     $('rm-tr').hidden = false; $('rt-where').textContent = t.address || '';
     trMode = t.shapes.length ? 'select' : 'outline';
     trImg = new Image(); trImg.onload = () => { trV = null; trPaint(); }; trImg.src = t.img;
-    trPaint();
+    trPaint(); svLoad();
 }
 function closeTrace() { trOn = false; const el = $('rm-tr'); if (el) el.hidden = true; trCur = null; trSel = null; trLoupe = null; }
 // the view: photo pixels to screen pixels
@@ -40451,6 +40508,7 @@ async function onClick(e) {
     else if (/^(w-|w\+|mq-|mq\+|mq0)$/.test(a)) matStep(a, b);
     else if (a === 'report') openReport(); else if (a === 'mcopy') copyList(); else if (a === 'wtype') typeWaste(b);
     else if (a === 'trace') startTrace();
+    else if (a === 'svl') svLoad(-45); else if (a === 'svr') svLoad(45); else if (a === 'svh') svLoad(); else if (a === 'svtry') { SV = null; svLoad(); }
     else if (a === 'trrec') { const r = await cacheGet(b.getAttribute('data-k')); if (r && r.trace) { $('rm-addr').value = r.trace.address || ''; openTrace(r.trace); } }
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
@@ -40577,6 +40635,18 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v107: Street View */
+'.rm-sv[hidden] { display: none !important; } .rm-sv { padding: 14px 14px 12px; }',
+'.rm-svimg { position: relative; border-radius: 12px; overflow: hidden; background: #0b1424; aspect-ratio: 640 / 420; } .rm-svimg img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .2s; } .rm-svimg.ld img { opacity: .45; }',
+'.rm-svc { position: absolute; left: 8px; bottom: 6px; font-size: .68rem; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }',
+'.rm-svimg .rm-svspin { position: absolute; left: 50%; top: 50%; margin: -14px 0 0 -14px; }',
+'.rm-svspin { display: inline-block; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(148,163,184,.3); border-top-color: #38bdf8; animation: rmSvSpin .8s linear infinite; vertical-align: middle; } @keyframes rmSvSpin { to { transform: rotate(360deg); } }',
+'.rm-svload { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 34px 0; font-size: .86rem; opacity: .8; } .rm-svload .rm-svspin { width: 20px; height: 20px; }',
+'.rm-svcap { font-size: .76rem; opacity: .72; margin: 7px 0 9px; }',
+'.rm-svb { display: flex; gap: 6px; } .rm-svb button { flex: 1 1 0; padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(148,163,184,.3); background: rgba(148,163,184,.12); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; } .rm-svb button[aria-pressed="true"] { border-color: #0284c7; }',
+'.rm-svgo { display: block; text-align: center; margin-top: 10px; color: #38bdf8; font-size: .84rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; } html.lm .rm-svgo { color: #0369a1; }',
+'.rm-svmsg { font-size: .86rem; line-height: 1.45; } .rm-svmsg ol { margin: 8px 0 6px 20px; padding: 0; list-style: decimal !important; } .rm-svmsg li { margin: 3px 0; } .rm-svmsg small { display: block; opacity: .7; margin-top: 4px; word-break: break-word; } .rm-sv .rm-btn { width: 100%; margin-top: 10px; }',
+'.rr-sv img { max-width: 100%; border-radius: 10px; }',
 /* v106: trace a roof on the satellite photo */
 '.rm-trlink { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin: 2px 0 10px; padding: 8px 10px; border: 0; background: none; color: #38bdf8; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } html.lm .rm-trlink { color: #0369a1; }',
 '.rm-trgo { display: flex; margin-top: 10px; width: 100%; justify-content: center; }',
@@ -40637,7 +40707,7 @@ document.addEventListener('click', (e) => { if (e.target.closest && e.target.clo
 window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').classList.contains('on')) return; if (trOn && TR) trDraw(); else if (M) draw(); });
 window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
     _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
-    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV }), trOpen: openTrace, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
+    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV }), trOpen: openTrace, sv: () => SV, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
 })();
 </script>
