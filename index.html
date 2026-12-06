@@ -33944,7 +33944,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v104)';
+var VERSION = '2026.12.06 (v105)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38678,8 +38678,10 @@ function measure(L, ins, opt) {
                 const a = offs[offs.length >> 1]; let e2 = 0; offs.forEach((o) => { e2 += (o - a) ** 2; });
                 if (Math.sqrt(e2 / offs.length) > 0.12) continue;
                 let bx0 = W, bx1 = 0, by0 = H, by1 = 0; for (const i of comp) { const rr = (i / W) | 0, cc = i - rr * W; if (cc < bx0) bx0 = cc; if (cc > bx1) bx1 = cc; if (rr < by0) by0 = rr; if (rr > by1) by1 = rr; }
-                const mg = Math.round(0.5 / px); made.push({ a, b, c, found: true, bump: true, box: [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg] }); nNew++; }
-            if (nNew >= 2) { made.forEach((p) => planes.push(p)); added += nNew; }              // a dormer has at least two sides
+                const mg = Math.round(0.5 / px); made.push({ a, b, c, found: true, bump: true, n: grp.length, rms: Math.sqrt(e2 / offs.length), box: [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg] }); nNew++; }
+            // v105: a wing or bump-out at the roof's edge can show only one clean side (the other is lost in the blur at the edge)
+            const edgeWing = nNew === 1 && made[0].n * px * px >= 2 && made[0].rms < 0.05 && comp.some((i) => { const rr = (i / W) | 0, cc = i - rr * W; for (let d = 1; d <= Math.round(0.8 / px); d++) for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c2 = cc + dc * d, r2 = rr + dr * d; if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H || !B[r2 * W + c2]) return true; } return false; });
+            if (nNew >= 2 || edgeWing) { made.forEach((p) => { delete p.n; delete p.rms; planes.push(p); }); added += nNew; }              // a dormer has at least two sides
         }
         return added;
     }
@@ -38785,6 +38787,32 @@ function measure(L, ins, opt) {
     // v101: where two faces meet at a ridge, hip or valley, the true edge is the line where their two planes cross. Pixels on the
     // wrong side of that line (bumps, blur or glitches in Google's heights) go to the face whose plane belongs there: at a ridge or
     // hip each face is the LOWER plane on its own side, at a valley the HIGHER one. This straightens every such edge exactly.
+    // v105: a thin strip of a face (under ~0.8 m wide, over 1 m2) reaching into its neighbour along the line where the two planes cross
+    // is not a face of its own: it goes to the neighbour whose plane fits it. Short pointed tips of real faces are left alone.
+    function armFix() {
+        const R = Math.max(2, Math.round(0.4 / px)), bw = c1 - c0 + 1, bh = r1 - r0 + 1, N2 = bw * bh;
+        const filt = (A, keepAll) => { const T = new Uint8Array(N2), O = new Uint8Array(N2);
+            for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { let v = keepAll ? 1 : 0; for (let d = -R; d <= R; d++) { const xx = x + d, a = xx >= 0 && xx < bw ? A[y * bw + xx] : 0; if (keepAll ? !a : a) { v = keepAll ? 0 : 1; break; } } T[y * bw + x] = v; }
+            for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { let v = keepAll ? 1 : 0; for (let d = -R; d <= R; d++) { const yy = y + d, a = yy >= 0 && yy < bh ? T[yy * bw + x] : 0; if (keepAll ? !a : a) { v = keepAll ? 0 : 1; break; } } O[y * bw + x] = v; } return O; };
+        let moved = 0;
+        planes.forEach((p, k) => {
+            if (p.dead) return; const A = new Uint8Array(N2); let n = 0;
+            for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (lab[(y + r0) * W + x + c0] === k) { A[y * bw + x] = 1; n++; }
+            if (n * px * px < 4) return;
+            const O = filt(filt(A, true), false), seen = new Uint8Array(N2);
+            for (let q0 = 0; q0 < N2; q0++) { if (!A[q0] || O[q0] || seen[q0]) continue;
+                const comp = [q0]; seen[q0] = 1;
+                for (let t = 0; t < comp.length; t++) { const q = comp[t], y = (q / bw) | 0, x = q - y * bw; for (const j of [x > 0 ? q - 1 : -1, x < bw - 1 ? q + 1 : -1, y > 0 ? q - bw : -1, y < bh - 1 ? q + bw : -1]) if (j >= 0 && A[j] && !O[j] && !seen[j]) { seen[j] = 1; comp.push(j); } }
+                if (comp.length * px * px < 1.0) continue;                    // a short tip of a real face
+                const nb = {}; for (const q of comp) { const y = (q / bw) | 0, x = q - y * bw, i = (y + r0) * W + x + c0; for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l >= 0 && l !== k && !planes[l].dead) nb[l] = (nb[l] || 0) + 1; } }
+                const best = Object.keys(nb).sort((u, v) => nb[v] - nb[u])[0]; if (best == null) continue;
+                const l = +best, ds = comp.map((q) => { const y = (q / bw) | 0, x = q - y * bw; return Math.abs(Z[(y + r0) * W + x + c0] - zOf(planes[l], x + c0, y + r0)); }).sort((u, v) => u - v);
+                if (ds[ds.length >> 1] > 0.2) continue;                       // the neighbour does not fit it: leave it
+                for (const q of comp) { const y = (q / bw) | 0, x = q - y * bw; lab[(y + r0) * W + x + c0] = l; } moved += comp.length;
+            }
+        });
+        return moved;
+    }
     function envelopeFix() {
     for (let it = 0; it < 60; it++) {                                 // only hips and ridges between main faces (dormers and valleys keep their own edges)
         const vote = {}, cntP = {}, sumD = {};
@@ -38799,7 +38827,7 @@ function measure(L, ins, opt) {
                 const kk = Math.min(a2, b2) + '-' + Math.max(a2, b2); if ((cntP[kk] || 0) < 8 || sumD[kk] / cntP[kk] > 0.6) continue;   // a step between levels: no crossing line
                 if (!(vote[kk] > 0) || planes[a2].found || planes[b2].found || planes[a2].low || planes[b2].low) continue;
                 const za = zOf(planes[a2], c, r), zb = zOf(planes[b2], c, r);
-                if (za > zb + 0.02 && (Math.abs(Z[i] - zb) < 0.6 || Z[i] > zb)) { moves.push([i, b2]); break; } } }
+                if (za > zb + 0.02 && (Math.abs(Z[i] - zb) < 0.6 || Z[i] > zb) && !(Math.abs(Z[i] - za) < 0.1 && Math.abs(Z[i] - zb) > 0.3)) { moves.push([i, b2]); break; }   /* v105: not a spot that sits right on the higher face and clearly off the lower one: that is the higher face's own roof */ } }
         if (!moves.length) break;
         moves.forEach(([i, b2]) => { lab[i] = b2; });
     }
@@ -38830,6 +38858,7 @@ function measure(L, ins, opt) {
           for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; let best = -1, zm = 1e9; nb.forEach((l) => { const z = zOf(planes[l], c, r); if (z < zm) { zm = z; best = l; } }); if (best >= 0 && zm - ground > 1.5) lab[i] = best; }
           planes[k].dead = true; treeFix = (treeFix || 0) + 1; }); }
     envelopeFix();
+    armFix();
     loosePieces();
     // 4. one entry per face
     const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
@@ -38865,7 +38894,7 @@ function measure(L, ins, opt) {
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
-        else if (!f.bump && f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   // bumpy and not like the roof around it: railings, furniture, trees
+        else if (!f.bump && !(f.fromGoogle && f.gp != null && Math.abs(f.pitch12 - f.gp) < 1.0 && f.area >= 8) && f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   /* v105: a face Google lists, at Google's pitch, is real roof even when its edges are messy */   // bumpy and not like the roof around it: railings, furniture, trees
         else if (mainP >= 3 && flat && small && !f.fromGoogle && f.zhi < eaveZ - 0.3) f.notRoof = 'flat';
         else if (f.area < totA * 0.06 && f.zhi < eaveZ - 0.5 && (f.rms > 0.08 || Math.abs(f.pitch12 - mainP) > 2.5)) f.notRoof = 'deck';   // v101: a small, lower area with a bumpy or odd slope: a deck or patio cover
     });
@@ -39296,12 +39325,17 @@ function fail(j) {
     if (e === 'setup') return setupHelp(j.why);
     if (e === 'noaddress') return msg('Type the job address first.', 'bad');
     if (e === 'notfound') return msg('Google could not find that address. Add the city (for example “Kelowna, BC”) and try again.', 'bad');
-    if (e === 'nocover') return msg('Google has no 3D roof data for this house yet (some newer or rural houses are missing). Measure it the usual way with Add a section.', 'warn');
+    if (e === 'nocover' && j.far) return msg('Google has no 3D roof data for the house at this address. The nearest building it has data for is ' + n0(j.far * 3.281) + ' ft away, so IncAtor did not measure it (that would be the wrong house).' + (j.year ? ' Google’s 3D photos here are from ' + j.year + ', so newer houses are missing.' : '') + ' Measure this one the usual way with Add a section.', 'warn');
+    if (e === 'nocover') return msg('Google has no 3D roof data for this house yet (newer houses, and some towns, are not in Google’s 3D map). Measure it the usual way with Add a section.', 'warn');
     if (e === 'cap') return msg('Today’s limit of ' + (j.cap || 40) + ' new houses is reached (it protects you from a surprise bill). Houses you already measured still open. It resets tomorrow.', 'warn');
     if (e === 'busy') return msg('Google is busy right now. Try again in a minute.', 'warn');
     msg('Google said no: ' + h(j.why || e || 'unknown'), 'bad');
 }
+// v105: Google's "closest building" has no distance limit. A house it has no data for (newer, or a town Google has not mapped in 3D)
+// can come back as some other building far away. Never measure a building that is not at the address.
+function farFrom(r) { const c = r && r.insights && r.insights.center; if (!c || r.lat == null || c.latitude == null) return 0; const kx = 111320 * Math.cos(r.lat * Math.PI / 180); return Math.hypot((c.longitude - r.lng) * kx, (c.latitude - r.lat) * 111320); }
 async function show(r, fromPhone, seedPix, cacheKey) {
+    if (!seedPix && !r.tapped && farFrom(r) > 60) { scanOn(false); $('rm-res').hidden = true; fail({ error: 'nocover', far: Math.round(farFrom(r)), year: r.insights && r.insights.imageryDate && r.insights.imageryDate.year }); return; }
     const RS = S(); scanOn(true); msg(''); resetMat(); closeReport();
     const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
     step(0, 'done', h(r.address || '') + (ll ? ' <em>' + ll + '</em>' : '') + (fromPhone ? ' <em>saved on this phone</em>' : ''));
@@ -39371,7 +39405,7 @@ async function saveData() {                                            // the ho
 function recalc() {
     const RS = S(); E = RS.edges(M, off);
     const F = edgeTotals(), T = RS.totals(M, off), waste = wasteNow(F);
-    $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>${wasteSet != null ? 'waste (set by you)' : 'waste suggested'}</span></div>`;
+    $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><button type="button" class="rm-wtile" data-rm="wtype" aria-label="Waste ${waste}%. Tap to type your own"><b data-to="${waste}" data-s="%">${waste}%</b><span>${wasteSet != null ? 'waste (yours) ✎' : 'waste suggested ✎'}</span></button>`;
     const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
     $('rm-order').innerHTML = `<span><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b></span><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em>`;
     countUp();
@@ -39638,13 +39672,24 @@ function paintMat() {
     const el = $('rm-mat'); if (!el || !M) return;
     const C = matCalc(), wTxt = C.waste + '%';
     el.innerHTML = `<div class="rm-mh"><div><div class="rm-ct">Material list to order</div><small>From your price list in Settings › RoofVision</small></div>
-        <div class="rm-ws"><span>Waste</span><button type="button" data-rm="w-" aria-label="Less waste">−</button><b>${wTxt}</b><button type="button" data-rm="w+" aria-label="More waste">+</button></div></div>` +
+        <div class="rm-ws"><span>Waste</span><button type="button" data-rm="w-" aria-label="Less waste">−</button><button type="button" class="rm-wv" data-rm="wtype" aria-label="Waste ${wTxt}. Tap to type your own">${wTxt}</button><button type="button" data-rm="w+" aria-label="More waste">+</button></div></div>` +
         (C.pitch.length ? `<div class="rm-psq"><small>Squares by pitch · with ${wTxt} waste</small><div>${C.pitch.map((p) => `<span><b>${p.sqW.toFixed(2)}</b> sq of ${p.p}/12</span>`).join('')}</div></div>` : '') +
         (C.flat > 1 ? `<div class="rm-mflat">Flat / low slope: <b>${n0(C.flat)} sq ft</b> (${n1(C.flat * C.wf / 100)} squares with waste) takes membrane, not shingles.</div>` : '') +
         `<div class="rm-ml">${C.rows.map((r) => `<div class="rm-mr${r.q !== r.auto ? ' ov' : ''}"><b class="rm-mq">${r.q}</b><span><b>${h(r.name)}</b><small>${h(unitTxt(r.unit, r.q))} · ${h(r.why)}${r.q !== r.auto ? ` · <button type="button" class="rm-mreset" data-rm="mq0" data-id="${h(r.id)}">IncAtor says ${r.auto}</button>` : ''}</small></span>` +
             `<span class="rm-mst"><button type="button" data-rm="mq-" data-id="${h(r.id)}" aria-label="One less ${h(r.name)}">−</button><button type="button" data-rm="mq+" data-id="${h(r.id)}" aria-label="One more ${h(r.name)}">+</button></span></div>`).join('')}</div>` +
         `<div class="rm-macts"><button type="button" class="rm-btn rm-pri" data-rm="report"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Roof report</button><button type="button" class="rm-btn" data-rm="mcopy">Copy list</button></div>` +
         `<p class="rm-mnote">Vents and flashings can’t be seen from the satellite: check the counts on site. Change products and coverage in Settings › RoofVision.</p>`;
+}
+function typeWaste(btn) {                                               // v105: tap the waste % and type your own number
+    if (!M || !btn || !btn.parentNode) return;
+    const cur = wasteNow(), inp = document.createElement('input');
+    inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.max = '60'; inp.step = '1'; inp.value = String(cur); inp.className = 'rm-win'; inp.setAttribute('aria-label', 'Waste percent');
+    btn.replaceWith(inp); inp.focus(); try { inp.select(); } catch (e) { /* fine */ }
+    let done = false;
+    const commit = (keep) => { if (done) return; done = true; const v = parseFloat(String(inp.value).replace(',', '.'));
+        if (keep && isFinite(v)) wasteSet = Math.max(0, Math.min(60, Math.round(v))); recalc(); };
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commit(false); } });
+    inp.addEventListener('blur', () => commit(true));
 }
 function matStep(a, b) {
     const id = b.getAttribute('data-id'), C = matCalc(), r = C.rows.find((x) => x.id === id);
@@ -40092,7 +40137,7 @@ async function onClick(e) {
     else if (a === 'reset') resetHouse();
     else if (a === 'dsave') saveDiagram();
     else if (/^(w-|w\+|mq-|mq\+|mq0)$/.test(a)) matStep(a, b);
-    else if (a === 'report') openReport(); else if (a === 'mcopy') copyList();
+    else if (a === 'report') openReport(); else if (a === 'mcopy') copyList(); else if (a === 'wtype') typeWaste(b);
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
     else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
@@ -40218,6 +40263,10 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v105: tap the waste to type it */
+'.rm-big .rm-wtile { padding: 10px 6px; border-radius: 14px; background: rgba(56,189,248,.14); text-align: center; display: grid; gap: 2px; border: 1px dashed rgba(56,189,248,.55); color: inherit; font: inherit; cursor: pointer; } .rm-big .rm-wtile:hover { background: rgba(56,189,248,.22); }',
+'.rm-ws .rm-wv { width: auto; min-width: 52px; padding: 0 8px; border-style: dashed; border-color: rgba(56,189,248,.6); font-size: .95rem; }',
+'.rm-win { width: 64px; height: 34px; border-radius: 10px; border: 2px solid #38bdf8; background: rgba(56,189,248,.12); color: inherit; font: inherit; font-size: 1rem; font-weight: 800; text-align: center; padding: 0 4px; } .rm-big .rm-win { width: 100%; height: 52px; font-size: 1.2rem; }',
 /* v104: the material list */
 '.rm-mat { padding: 14px 14px 12px; }',
 '.rm-mh { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; } .rm-mh small { display: block; font-size: .74rem; opacity: .65; margin-top: 2px; } .rm-mh .rm-ct { margin: 0; }',
