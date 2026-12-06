@@ -33919,7 +33919,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v98)';
+var VERSION = '2026.12.05 (v99)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -39435,7 +39435,7 @@ async function aiRun(force) {
     aiState = { st: 'run' }; paintAI();
     const T = RS.totals(M, off), faces = M.faces.map((f, k) => ({ n: k + 1, pitch: Math.round(f.pitch12), sqft: Math.round(f.area * RS.M2SQFT), facing: RS.facing(f.az), out: !!off[k], why: f.notRoof || '' }));
     const lines = pics.lines.map((l, i) => ({ n: i + 1, kind: l.k, ft: Math.round(lineLen(l) * RS.M2FT) }));
-    let j; try { j = await IncMail.api('/roof/ai', { photo: pics.photo, img: pics.img, faces, lines, pitch: T.pitch }); } catch (e) { j = { error: 'net', why: e && e.message }; }
+    let j; try { j = await IncMail.api('/roof/ai', { photo: pics.photo, img: pics.img, faces, lines, pitch: T.pitch }); } catch (e) { j = { error: e && (e.status === 404 || /unknown/.test(e.message || '')) ? 'old' : 'net', why: e && e.message }; }
     if (my !== aiSeq) return;
     if (!j || j.error || !j.review) { aiState = { st: 'err', code: j && j.error || 'failed', why: j && j.why || '' }; paintAI(); return; }
     aiState = { st: 'done', review: j.review, model: j.model, ids: pics.ids, geo: pics.lines.map((l) => [l.x0, l.y0, l.x1, l.y1]), sig, applied: {} };
@@ -39476,8 +39476,8 @@ function paintAI() {
     const spark = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2c.6 4.6 2.9 7.4 8 8-5.1.6-7.4 3.4-8 8-.6-4.6-2.9-7.4-8-8 5.1-.6 7.4-3.4 8-8Z" fill="url(#gmg)"/><defs><linearGradient id="gmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset=".55" stop-color="#a26bff"/><stop offset="1" stop-color="#ff6b9a"/></linearGradient></defs></svg>';
     if (aiState.st === 'run') { el.className = 'rm-ai run'; el.innerHTML = `<div class="rm-aih">${spark}<b>Gemini is checking the roof…</b></div><div class="rm-aibar"><i></i></div><p>Looking at the photo for decks, missed faces and lines with the wrong type.</p>`; return; }
     if (aiState.st === 'err') {
-        const msgs = { gemini: 'Gemini isn’t turned on for your Google key yet. Turn on the “Gemini API” in Google Cloud and add it to your key (see the steps Claude gave you).', setup: 'The server has no Google key yet.', cap: 'That’s 60 Gemini checks today. It works again tomorrow.', busy: 'Gemini is busy right now. Try again in a minute.', net: 'Could not reach your IncAtor server.', failed: 'Gemini could not check this roof.' };
-        el.className = 'rm-ai err'; el.innerHTML = `<div class="rm-aih">${spark}<b>AI check</b></div><p>${msgs[aiState.code] || msgs.failed}</p><button type="button" class="rm-ebtn" data-rm="airun">Try again</button>`; return; }
+        const msgs = { gemini: 'Google refused the Gemini key. Check that GEMINI_API_KEY in Supabase is the key from Google AI Studio.', old: 'Your IncAtor server is older than this app. Update the server (index.ts) to use the Gemini check.', setup: 'The server has no Google key yet.', cap: 'That’s 60 Gemini checks today. It works again tomorrow.', busy: 'Gemini is busy right now. Try again in a minute.', net: 'Could not reach your IncAtor server.', failed: 'Gemini could not check this roof.' };
+        el.className = 'rm-ai err'; el.innerHTML = `<div class="rm-aih">${spark}<b>AI check</b></div><p>${msgs[aiState.code] || msgs.failed}</p>${aiState.why ? `<p class="rm-aiwhy">Details: ${h(String(aiState.why).slice(0, 400))}</p>` : ''}<button type="button" class="rm-ebtn" data-rm="airun">Try again</button>`; return; }
     const R = aiState.review || {}, items = aiItems(), todo = items.filter((x) => !aiState.applied[x.id] && !x.gone);
     el.className = 'rm-ai done';
     el.innerHTML = `<div class="rm-aih">${spark}<b>Gemini’s check</b><span class="rm-aic ${R.confidence || ''}">${R.confidence ? R.confidence + ' confidence' : ''}</span></div>
@@ -39742,6 +39742,7 @@ css.textContent = [
 '@keyframes rmaibar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }',
 '.rm-ail { display: grid; gap: 8px; margin-top: 10px; } .rm-aiit { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(127,127,127,.1); } .rm-aiit.ok { opacity: .6; }',
 '.rm-aigo { flex: 1; display: grid; gap: 2px; text-align: left; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; } .rm-aigo b { font-size: .88rem; } .rm-aigo small { font-size: .76rem; opacity: .7; } .rm-aiit em { font-style: normal; color: #22c55e; font-weight: 700; font-size: .82rem; }',
+'.rm-ai .rm-aiwhy { font-size: .72rem; opacity: .75; word-break: break-word; font-family: ui-monospace, Menlo, monospace; margin-bottom: 10px; }',
 '.rm-aiit em.gone { color: inherit; opacity: .6; }',
 '.rm-aim { display: grid; gap: 3px; margin-top: 10px; font-size: .82rem; } .rm-aim small { opacity: .8; } .rm-aif { display: flex; gap: 8px; margin-top: 12px; } .rm-aif .rm-ebtn { flex: 1; }',
 '.rm-ebtn { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.14); color: inherit; font-weight: 700; font-size: .84rem; cursor: pointer; } .rm-ebtn[disabled] { opacity: .45; } .rm-ebtn[aria-pressed="true"], .rm-ebtn.on { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.55); }',
