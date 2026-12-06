@@ -33944,7 +33944,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v105)';
+var VERSION = '2026.12.06 (v106)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -39238,6 +39238,7 @@ function sheet() {
         <div class="rm-find"><div class="rm-sbox"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="rm-addr" class="rm-in" type="text" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search a job address" role="combobox" aria-autocomplete="list" aria-controls="rm-sug" aria-expanded="false"><button type="button" class="rm-clr" data-rm="clear" aria-label="Clear" hidden>&times;</button></div><button type="button" class="rm-go" data-rm="go">Measure</button></div>
         <div class="rm-sug" id="rm-sug" role="listbox" hidden></div>
         <div id="rm-msg" class="rm-msg" role="status"></div>
+        <button type="button" class="rm-trlink" data-rm="trace"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17 9 6l6 9 3-4 3 6"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="15" r="1.6"/></svg>No 3D data for a house? Trace the roof on the satellite photo</button>
         <div class="rm-scan" id="rm-scan" hidden>
           <div class="rm-radar"><div class="rm-grid"></div><div class="rm-sweep"></div><div class="rm-ping p1"></div><div class="rm-ping p2"></div><div class="rm-pin"></div></div>
           <ol class="rm-steps" id="rm-steps"><li>Finding the house</li><li>Downloading Google’s 3D heights</li><li>Finding every roof face</li><li>Measuring every edge</li></ol>
@@ -39299,6 +39300,7 @@ async function go(extra) {
     if (busy) return;
     const addr = ($('rm-addr').value || '').trim();
     if (!addr && !(extra && extra.lat)) { msg('Type the job address first.', 'bad'); return; }
+    closeTrace();
     busy = true; const btn = document.querySelector('[data-rm="go"]'); if (btn) btn.disabled = true;
     try {
         const k = extra && extra.lat ? 'll:' + extra.lat.toFixed(5) + ',' + extra.lng.toFixed(5) : keyOf(addr);
@@ -39320,13 +39322,14 @@ async function go(extra) {
         await show(r.res, fromPhone, null, k);
     } finally { busy = false; if (btn) btn.disabled = false; }
 }
+const TRACE_BTN = '<button type="button" class="rm-btn rm-pri rm-trgo" data-rm="trace">Trace this roof on the satellite photo</button>';
 function fail(j) {
     const e = j.error;
     if (e === 'setup') return setupHelp(j.why);
     if (e === 'noaddress') return msg('Type the job address first.', 'bad');
     if (e === 'notfound') return msg('Google could not find that address. Add the city (for example “Kelowna, BC”) and try again.', 'bad');
-    if (e === 'nocover' && j.far) return msg('Google has no 3D roof data for the house at this address. The nearest building it has data for is ' + n0(j.far * 3.281) + ' ft away, so IncAtor did not measure it (that would be the wrong house).' + (j.year ? ' Google’s 3D photos here are from ' + j.year + ', so newer houses are missing.' : '') + ' Measure this one the usual way with Add a section.', 'warn');
-    if (e === 'nocover') return msg('Google has no 3D roof data for this house yet (newer houses, and some towns, are not in Google’s 3D map). Measure it the usual way with Add a section.', 'warn');
+    if (e === 'nocover' && j.far) return msg('Google has no 3D roof data for the house at this address. The nearest building it has data for is ' + n0(j.far * 3.281) + ' ft away, so IncAtor did not measure it (that would be the wrong house).' + (j.year ? ' Google’s 3D photos here are from ' + j.year + ', so newer houses are missing.' : '') + ' Trace it on Google’s satellite photo instead, or measure it the usual way with Add a section.' + TRACE_BTN, 'warn');
+    if (e === 'nocover') return msg('Google has no 3D roof data for this house yet (newer houses, and some towns, are not in Google’s 3D map). Trace it on Google’s satellite photo instead, or measure it the usual way with Add a section.' + TRACE_BTN, 'warn');
     if (e === 'cap') return msg('Today’s limit of ' + (j.cap || 40) + ' new houses is reached (it protects you from a surprise bill). Houses you already measured still open. It resets tomorrow.', 'warn');
     if (e === 'busy') return msg('Google is busy right now. Try again in a minute.', 'warn');
     msg('Google said no: ' + h(j.why || e || 'unknown'), 'bad');
@@ -39336,7 +39339,7 @@ function fail(j) {
 function farFrom(r) { const c = r && r.insights && r.insights.center; if (!c || r.lat == null || c.latitude == null) return 0; const kx = 111320 * Math.cos(r.lat * Math.PI / 180); return Math.hypot((c.longitude - r.lng) * kx, (c.latitude - r.lat) * 111320); }
 async function show(r, fromPhone, seedPix, cacheKey) {
     if (!seedPix && !r.tapped && farFrom(r) > 60) { scanOn(false); $('rm-res').hidden = true; fail({ error: 'nocover', far: Math.round(farFrom(r)), year: r.insights && r.insights.imageryDate && r.insights.imageryDate.year }); return; }
-    const RS = S(); scanOn(true); msg(''); resetMat(); closeReport();
+    const RS = S(); closeTrace(); scanOn(true); msg(''); resetMat(); closeReport();
     const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
     step(0, 'done', h(r.address || '') + (ll ? ' <em>' + ll + '</em>' : '') + (fromPhone ? ' <em>saved on this phone</em>' : ''));
     const d0 = r.insights && r.insights.imageryDate, q0 = r.quality || '';
@@ -39569,8 +39572,8 @@ function draw(opt) {
     ctx.globalAlpha = 1;
 }
 async function saveDiagram() {                                          // v104: the report as one picture: header, the diagram, totals, squares by pitch, material list
-    if (!M || !res) return;
-    const RS = S(), C = matCalc(), T = C.T, F = C.F, src = paperDiagram(900), co = company();
+    const SR = SRC(); if (!SR) return;
+    const C = matCalc(), T = C.T, F = C.F, src = SR.diagram(900), co = company();
     const W2 = 1400, P = 56, sc = (W2 - 2 * P) / src.width, dh = Math.round(src.height * sc);
     const rowsL = EDGE_ROWS.length + 2, rowsP = C.pitch.length + (C.flat > 1 ? 1 : 0) + 2, twoH = 70 + Math.max(rowsL, rowsP) * 40, matH = 80 + Math.max(1, C.rows.length) * 42;
     const H2 = 190 + dh + 40 + 150 + twoH + 30 + matH + 90, out = document.createElement('canvas'); out.width = W2; out.height = H2;
@@ -39581,11 +39584,11 @@ async function saveDiagram() {                                          // v104:
     let y = 70;
     if (co) { x.fillStyle = acc; font('800', 22); x.fillText(co.toUpperCase(), P, y - 6); y += 26; }
     x.fillStyle = fg; font('800', 44); x.fillText('Roof measurement report', P, y + 20);
-    x.fillStyle = mut; font('500', 24); x.fillText(String(res.address || ''), P, y + 60);
+    x.fillStyle = mut; font('500', 24); x.fillText(String(SR.address || ''), P, y + 60);
     x.textAlign = 'right'; font('700', 22); x.fillStyle = fg; x.fillText(new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), W2 - P, 70);
-    font('500', 18); x.fillStyle = mut; if (imgWhen()) x.fillText(imgWhen(), W2 - P, 98); x.fillText('IncAtor RoofVision', W2 - P, 124); x.textAlign = 'left';
+    font('500', 18); x.fillStyle = mut; if (SR.when) x.fillText(SR.when, W2 - P, 98); x.fillText('IncAtor RoofVision', W2 - P, 124); x.textAlign = 'left';
     y = 190; x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, W2 - 2 * P, dh); x.strokeStyle = line; x.lineWidth = 2; x.strokeRect(P, y, W2 - 2 * P, dh); y += dh + 40;
-    const tiles = [[n0(T.sqft), 'sq ft of roof'], [n1(T.squares), 'squares'], [n1(T.squares * C.wf), 'squares with ' + C.waste + '% waste'], [T.pitch + '/12', 'main pitch'], [String(M.faces.filter((f, k) => !off[k]).length), 'roof faces']];
+    const tiles = [[n0(T.sqft), 'sq ft of roof'], [n1(T.squares), 'squares'], [n1(T.squares * C.wf), 'squares with ' + C.waste + '% waste'], [T.pitch + '/12', 'main pitch'], [String(SR.faces.length), SR.kind === 'trace' ? 'roof sections' : 'roof faces']];
     const tw = (W2 - 2 * P - 4 * 16) / 5;
     tiles.forEach((t, i) => { const tx = P + i * (tw + 16); x.fillStyle = i === 2 ? '#e0f2fe' : '#f8fafc'; rr(x, tx, y, tw, 120, 16); x.fill(); x.fillStyle = i === 2 ? acc : fg; font('800', 40); x.fillText(t[0], tx + 20, y + 58); x.fillStyle = mut; font('600', 18); x.fillText(t[1], tx + 20, y + 94); });
     y += 150;
@@ -39605,8 +39608,8 @@ async function saveDiagram() {                                          // v104:
     C.rows.forEach((r) => { x.strokeStyle = line; x.lineWidth = 1.5; x.beginPath(); x.moveTo(P, my + 14); x.lineTo(W2 - P, my + 14); x.stroke();
         x.fillStyle = fg; font('800', 24); x.textAlign = 'right'; x.fillText(String(r.q), P + 60, my); x.textAlign = 'left'; font('500', 20); x.fillStyle = '#334155'; x.fillText(unitTxt(r.unit, r.q), qx + 20, my); font('700', 21); x.fillStyle = fg; x.fillText(r.name, nx, my);
         font('500', 16); x.fillStyle = mut; x.textAlign = 'right'; x.fillText(r.why, W2 - P, my); x.textAlign = 'left'; my += 42; });
-    x.fillStyle = mut; font('500', 17); x.fillText('Measured with IncAtor RoofVision from Google 3D roof data. Lengths include the overhang. Vent and flashing counts are suggestions: check on site before ordering.', P, H2 - 36);
-    const name = 'roof-report-' + String(res.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
+    x.fillStyle = mut; font('500', 17); x.fillText(SR.source + '. Lengths include the overhang. Vent and flashing counts are suggestions: check on site before ordering.', P, H2 - 36);
+    const name = 'roof-report-' + String(SR.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
     const blob = await new Promise((ok) => out.toBlob(ok, 'image/png')); if (!blob) return;
     const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
     try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Roof report' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
@@ -39633,14 +39636,24 @@ const FALLBACK_MAT = [
     { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Fan vents' }
 ];
 function matItems() { try { if (window.IncRoof && typeof IncRoof.materials === 'function') { const v = IncRoof.materials(); if (Array.isArray(v) && v.length) return v; } } catch (e) { /* fall back */ } return FALLBACK_MAT; }
-function wasteNow(F) { return wasteSet != null ? wasteSet : S().suggestWaste(M, off, { ft: F || edgeTotals() }); }
+function satSrc() {
+    if (!M || !res) return null;
+    const RS = S(), T = RS.totals(M, off), F = edgeTotals(), used = {}; curLines().forEach((l) => { if (KIND[l.k]) used[l.k] = 1; });
+    return { kind: 'sat', address: res.address || '', when: imgWhen(), T: { sqft: T.sqft, squares: T.squares, pitch: T.pitch }, F,
+        faces: M.faces.map((f, k) => (off[k] ? null : { n: k + 1, color: FACE_C[k % FACE_C.length], area: f.area * RS.M2SQFT, p: f.pitch12, label: pTxt(f), facing: RS.facing(f.az) })).filter(Boolean),
+        suggest: () => RS.suggestWaste(M, off, { ft: F }), diagram: (cw) => paperDiagram(cw), kinds: Object.keys(KIND).filter((k) => used[k]),
+        source: 'Measured with IncAtor RoofVision from Google 3D roof data', note: 'Lengths along the roof in feet and inches · North is up · Grid squares are 1 m', facesName: 'Roof faces' };
+}
+function SRC() { return trOn && TR ? trSrc() : satSrc(); }                // v106: the trace, or Google's 3D measurement
+function refresh() { if (trOn && TR) trPaint(); else recalc(); }
+function wasteNow() { if (wasteSet != null) return wasteSet; const s = SRC(); return s ? s.suggest() : 10; }
 const LINE_NAME = { eaves: 'eaves', rakes: 'rakes', eavesRakes: 'eaves + rakes', ridge: 'ridges', hips: 'hips', ridgeHips: 'hips + ridges', valleys: 'valleys', eavesValleys: 'eaves + valleys', walls: 'walls' };
 const pitchFac = (p) => Math.sqrt(1 + (p / 12) * (p / 12));
 function matCalc() {
-    const RS = S(), T = RS.totals(M, off), F = edgeTotals(), waste = wasteNow(F), wf = 1 + waste / 100;
+    const SR = SRC(), T = SR.T, F = SR.F, waste = wasteNow(), wf = 1 + waste / 100;
     // shingles go on the sloped faces; a flat or low-slope face (under 2/12) takes membrane instead
     let slope = 0, flat = 0, plan = 0, steep = 0, vsteep = 0; const by = {}, O = (window.IncRoof && IncRoof.opts) ? IncRoof.opts() : { steepFrom: 8, vsteepFrom: 10 };
-    M.faces.forEach((f, k) => { if (off[k]) return; const a = f.area * RS.M2SQFT, p = f.pitch12; plan += a / pitchFac(p);
+    SR.faces.forEach((f) => { const a = f.area, p = f.p; plan += a / pitchFac(p);
         if (p < 2) { flat += a; return; } slope += a; const pk = Math.round(p); by[pk] = (by[pk] || 0) + a; if (p >= O.steepFrom) steep += a; if (p >= O.vsteepFrom) vsteep += a; });
     const pitch = Object.keys(by).map(Number).sort((x, y) => x - y).map((p) => ({ p, sqft: by[p], sq: by[p] / 100, sqW: by[p] * wf / 100 }));
     const lineOf = { eaves: F.eaves, rakes: F.rakes, eavesRakes: F.eaves + F.rakes, ridge: F.ridge, hips: F.hips, ridgeHips: F.ridge + F.hips, valleys: F.valleys, eavesValleys: F.eaves + F.valleys, walls: F.walls };
@@ -39669,7 +39682,7 @@ function matCalc() {
 }
 const unitTxt = (u, q) => { u = String(u || ''); if (q === 1 || !u || /s$/i.test(u)) return u; if (/ of /.test(u)) return u.replace(/^(\S+)/, (w) => (/(x|ch|sh)$/i.test(w) ? w + 'es' : w + 's')); return /(x|ch|sh)$/i.test(u) ? u + 'es' : u + 's'; };   // bundle → bundles, box → boxes, 8 ft piece → 8 ft pieces
 function paintMat() {
-    const el = $('rm-mat'); if (!el || !M) return;
+    const el = $(trOn ? 'rt-mat' : 'rm-mat'); if (!el || !SRC()) return;
     const C = matCalc(), wTxt = C.waste + '%';
     el.innerHTML = `<div class="rm-mh"><div><div class="rm-ct">Material list to order</div><small>From your price list in Settings › RoofVision</small></div>
         <div class="rm-ws"><span>Waste</span><button type="button" data-rm="w-" aria-label="Less waste">−</button><button type="button" class="rm-wv" data-rm="wtype" aria-label="Waste ${wTxt}. Tap to type your own">${wTxt}</button><button type="button" data-rm="w+" aria-label="More waste">+</button></div></div>` +
@@ -39681,19 +39694,19 @@ function paintMat() {
         `<p class="rm-mnote">Vents and flashings can’t be seen from the satellite: check the counts on site. Change products and coverage in Settings › RoofVision.</p>`;
 }
 function typeWaste(btn) {                                               // v105: tap the waste % and type your own number
-    if (!M || !btn || !btn.parentNode) return;
+    if (!SRC() || !btn || !btn.parentNode) return;
     const cur = wasteNow(), inp = document.createElement('input');
     inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '0'; inp.max = '60'; inp.step = '1'; inp.value = String(cur); inp.className = 'rm-win'; inp.setAttribute('aria-label', 'Waste percent');
     btn.replaceWith(inp); inp.focus(); try { inp.select(); } catch (e) { /* fine */ }
     let done = false;
     const commit = (keep) => { if (done) return; done = true; const v = parseFloat(String(inp.value).replace(',', '.'));
-        if (keep && isFinite(v)) wasteSet = Math.max(0, Math.min(60, Math.round(v))); recalc(); };
+        if (keep && isFinite(v)) wasteSet = Math.max(0, Math.min(60, Math.round(v))); refresh(); };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); commit(false); } });
     inp.addEventListener('blur', () => commit(true));
 }
 function matStep(a, b) {
     const id = b.getAttribute('data-id'), C = matCalc(), r = C.rows.find((x) => x.id === id);
-    if (a === 'w-' || a === 'w+') { wasteSet = Math.max(0, Math.min(40, C.waste + (a === 'w+' ? 1 : -1))); recalc(); return; }
+    if (a === 'w-' || a === 'w+') { wasteSet = Math.max(0, Math.min(40, C.waste + (a === 'w+' ? 1 : -1))); refresh(); return; }
     if (!r) return;
     if (a === 'mq0') { delete matOv[id]; if (r.count) delete cntOv[r.count]; paintMat(); return; }
     const d = a === 'mq+' ? 1 : -1;
@@ -39703,8 +39716,8 @@ function matStep(a, b) {
 }
 function company() { try { const A = window.appSettings || {}; return String(A.homeLogoName || A.invoiceName || A.businessName || '').trim(); } catch (e) { return ''; } }
 function listText() {
-    const C = matCalc(), T = C.T, F = C.F, out = [];
-    out.push('Roof: ' + (res && res.address || ''));
+    const SR = SRC(), C = matCalc(), T = C.T, F = C.F, out = [];
+    out.push('Roof: ' + SR.address);
     out.push('Roof area ' + n0(T.sqft) + ' sq ft · ' + n1(T.squares) + ' squares · ' + C.waste + '% waste = ' + n1(T.squares * C.wf) + ' squares');
     if (C.pitch.length) out.push('Squares by pitch (with waste): ' + C.pitch.map((p) => p.sqW.toFixed(2) + ' sq of ' + p.p + '/12').join(', '));
     if (C.flat > 1) out.push('Flat / low slope: ' + n0(C.flat) + ' sq ft (membrane)');
@@ -39713,7 +39726,7 @@ function listText() {
     C.rows.forEach((r) => { if (r.q > 0) out.push(r.q + '  ' + unitTxt(r.unit, r.q) + '  ' + r.name); });
     out.push('');
     out.push('Lines: ' + [['eaves', 'Eaves'], ['rakes', 'Rakes'], ['ridge', 'Ridges'], ['hips', 'Hips'], ['valleys', 'Valleys'], ['walls', 'Walls']].filter((e) => F[e[0]] > 0.4).map((e) => e[1] + ' ' + ftTxt(F[e[0]])).join(', '));
-    out.push('Measured with IncAtor RoofVision from Google 3D roof data. Check on site before ordering.');
+    out.push(SR.source + '. Check on site before ordering.');
     return out.join('\n');
 }
 async function copyList() {
@@ -39735,22 +39748,22 @@ function paperDiagram(cw) {
 const EDGE_ROWS = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
 function imgWhen() { const d = res && res.insights && res.insights.imageryDate; if (!d || !d.year) return ''; return 'Aerial photo ' + (d.month ? new Date(d.year, d.month - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : d.year); }
 function openReport() {
-    if (!M || !res) return;
+    const SR = SRC(); if (!SR) return;
     closeReport();
-    const RS = S(), C = matCalc(), T = C.T, F = C.F, cv = paperDiagram(900), img = cv.toDataURL('image/png'), co = company();
-    const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), used = {}; curLines().forEach((l) => { if (KIND[l.k]) used[l.k] = 1; });
-    const faces = M.faces.map((f, k) => ({ f, k })).filter((x) => !off[x.k]);
+    const C = matCalc(), T = C.T, F = C.F, cv = SR.diagram(900), img = cv.toDataURL('image/png'), co = company();
+    const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
+    const faces = SR.faces;
     const el = document.createElement('div'); el.id = 'rm-rep'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Roof report');
     el.innerHTML = `<div class="rr-bar"><button type="button" class="rr-x" data-rr="close" aria-label="Close the report"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b>Roof report</b>
           <div class="rr-acts"><button type="button" data-rr="print">Print / PDF</button><button type="button" data-rr="png">Save picture</button><button type="button" data-rr="copy">Copy list</button></div></div>
         <div class="rr-scroll"><article class="rr-paper" id="rr-paper">
-          <header class="rr-head"><div>${co ? `<div class="rr-co">${h(co)}</div>` : ''}<h1>Roof measurement report</h1><p class="rr-addr">${h(res.address || '')}</p></div>
-            <div class="rr-meta"><b>${h(dt)}</b>${imgWhen() ? `<span>${h(imgWhen())}</span>` : ''}<span>IncAtor RoofVision</span></div></header>
+          <header class="rr-head"><div>${co ? `<div class="rr-co">${h(co)}</div>` : ''}<h1>Roof measurement report</h1><p class="rr-addr">${h(SR.address)}</p></div>
+            <div class="rr-meta"><b>${h(dt)}</b>${SR.when ? `<span>${h(SR.when)}</span>` : ''}<span>IncAtor RoofVision</span></div></header>
           <section class="rr-tiles">
             <div><b>${n0(T.sqft)}</b><span>sq ft of roof</span></div><div><b>${n1(T.squares)}</b><span>squares</span></div>
-            <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>roof faces</span></div></section>
+            <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>${SR.kind === 'trace' ? 'roof sections' : 'roof faces'}</span></div></section>
           <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">
-            <figcaption><span class="rr-leg">${Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>Lengths along the roof in feet and inches · North is up · Grid squares are 1 m</span></figcaption></figure>
+            <figcaption><span class="rr-leg">${SR.kinds.map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>${h(SR.note)}</span></figcaption></figure>
           <div class="rr-two">
             <section><h2>Lines</h2><table class="rr-t"><tbody>${EDGE_ROWS.map((e) => `<tr><td><i class="rr-sw" style="background:${KIND[e[2]][1]}"></i>${e[1]}</td><td class="r">${F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—'}</td></tr>`).join('')}
               <tr class="sum"><td>Starter edge (eaves + rakes)</td><td class="r">${ftTxt(F.eaves + F.rakes)}</td></tr><tr class="sum"><td>Cap (hips + ridges)</td><td class="r">${ftTxt(F.hips + F.ridge)}</td></tr></tbody></table></section>
@@ -39758,8 +39771,8 @@ function openReport() {
               ${C.flat > 1 ? `<tr><td>Flat / low slope</td><td class="r">${n0(C.flat)}</td><td class="r">${(C.flat / 100).toFixed(2)}</td><td class="r"><b>${(C.flat * C.wf / 100).toFixed(2)}</b></td></tr>` : ''}
               <tr class="sum"><td>Total</td><td class="r">${n0(T.sqft)}</td><td class="r">${T.squares.toFixed(2)}</td><td class="r"><b>${(T.squares * C.wf).toFixed(2)}</b></td></tr></tbody></table></section></div>
           <section><h2>Material list to order</h2><table class="rr-t rr-mat"><thead><tr><th class="r">Qty</th><th>Unit</th><th>Item</th><th>Worked out from</th></tr></thead><tbody>${C.rows.map((r) => `<tr><td class="r"><b>${r.q}</b></td><td>${h(unitTxt(r.unit, r.q))}</td><td>${h(r.name)}</td><td class="m">${h(r.why)}${r.q !== r.auto ? ' · set by you' : ''}</td></tr>`).join('')}</tbody></table></section>
-          <section><h2>Roof faces</h2><table class="rr-t rr-faces"><thead><tr><th>#</th><th>Pitch</th><th>Faces</th><th class="r">Sq ft</th></tr></thead><tbody>${faces.map((x) => `<tr><td><i class="rr-num" style="background:${FACE_C[x.k % FACE_C.length]}">${x.k + 1}</i></td><td>${pTxt(x.f)}</td><td>${RS.facing(x.f.az)}</td><td class="r">${n0(x.f.area * RS.M2SQFT)}</td></tr>`).join('')}</tbody></table></section>
-          <footer class="rr-foot">Measured with IncAtor RoofVision from Google 3D roof data${res.insights && res.insights.imageryDate ? ' (' + h(imgWhen().toLowerCase()) + ')' : ''}. Lengths include the overhang. Vent and flashing counts are suggestions. Check the pitch, the counts and anything under trees on site before ordering.</footer>
+          <section><h2>${SR.facesName}</h2><table class="rr-t rr-faces"><thead><tr><th>#</th><th>Pitch</th><th>${SR.kind === 'trace' ? 'Section' : 'Faces'}</th><th class="r">Sq ft</th></tr></thead><tbody>${faces.map((x) => `<tr><td><i class="rr-num" style="background:${x.color}">${x.n}</i></td><td>${x.label}</td><td>${h(x.facing)}</td><td class="r">${n0(x.area)}</td></tr>`).join('')}</tbody></table></section>
+          <footer class="rr-foot">${h(SR.source)}${SR.when ? ' (' + h(SR.when.toLowerCase()) + ')' : ''}. Lengths include the overhang. Vent and flashing counts are suggestions. Check the pitch, the counts and anything under trees on site before ordering.</footer>
         </article></div>`;
     document.body.appendChild(el); document.documentElement.classList.add('rr-open');   // while it is open, printing prints only the report
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-rr]'); if (!b) return; const a = b.getAttribute('data-rr');
@@ -39769,6 +39782,303 @@ function openReport() {
 }
 function closeReport() { const el = document.getElementById('rm-rep'); if (el) el.remove(); document.documentElement.classList.remove('rr-open'); }
 function printReport() { setTimeout(() => { try { window.print(); } catch (e) { toast('Printing is not available here: use Save picture', 'info'); } }, 60); }
+/* ---------------- v106: Trace a roof on Google's satellite photo ----------------
+   For houses Google has no 3D roof data for (Vernon, Penticton, newer houses). You tap round the roof edge (with the overhang)
+   and set its pitch: the roof area is the outline's area times the pitch factor, exact for any roof of one pitch. Edges start as
+   eaves (tap one to make it a rake or a wall). Ridges, hips and valleys are lines you draw; they snap to corners and edges.
+   Lengths: eaves and ridges level; rakes and walls along the slope (x pitch factor); hips and valleys x the hip factor. */
+let trOn = false, TR = null, trImg = null, trV = null, trMode = 'outline', trCur = null, trSel = null, trUndo = [], trSaveT = 0, trLast = 6, trLS = null;
+const trPtr = new Map(); let trG = null, trLoupe = null;
+const TR_KIND = { eave: 'eave', rake: 'rake', wall: 'wall', ridge: 'ridge', hip: 'hip', valley: 'valley' };
+const TR_TOOLS = [['outline', 'Outline'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall'], ['select', 'Select']];
+const trId = () => Math.random().toString(36).slice(2, 9);
+const trClone = () => JSON.stringify({ shapes: TR.shapes, lines: TR.lines });
+function trPush() { trUndo.push(trClone()); if (trUndo.length > 80) trUndo.shift(); }
+function trSave() { clearTimeout(trSaveT); trSaveT = setTimeout(async () => { if (!TR) return; TR.at = Date.now(); const keys = [...new Set([TR.key, 'tr:' + keyOf(TR.address)])]; for (const k of keys) await cachePut(k, { key: k, at: TR.at, trace: TR }); }, 300); }
+// geometry, in photo pixels (mpp metres a pixel)
+const trD = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function trArea(pts) { let s = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s) / 2; }
+function trInside(pt, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+function trSegD(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy; let t = L2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t)); const q = [a[0] + t * dx, a[1] + t * dy]; return { d: trD(p, q), q, t }; }
+function trPitchAt(pt) { const sh = TR.shapes.find((s2) => trInside(pt, s2.pts)); if (sh) return sh.pitch; let best = null, bd = 1e9; TR.shapes.forEach((s2) => s2.pts.forEach((q, i) => { const d = trSegD(pt, q, s2.pts[(i + 1) % s2.pts.length]).d; if (d < bd) { bd = d; best = s2; } })); return best ? best.pitch : trLast; }
+const PF = (p) => Math.sqrt(1 + (p / 12) * (p / 12)), HF = (p) => Math.sqrt(1 + (p / 12) * (p / 12) / 2);
+function trLenFt(k, a, b, p) { const plan = trD(a, b) * TR.mpp * S().M2FT; return k === 'rake' || k === 'wall' ? plan * PF(p) : k === 'hip' || k === 'valley' ? plan * HF(p) : plan; }
+function trTotals() {
+    const RS = S(), F = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0 }, PL = { eave: 'eaves', rake: 'rakes', ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls' };
+    const faces = TR.shapes.map((sh, i) => { const plan = sh.open || sh.pts.length < 3 ? 0 : trArea(sh.pts) * TR.mpp * TR.mpp * RS.M2SQFT; return { n: i + 1, color: FACE_C[i % FACE_C.length], area: plan * PF(sh.pitch), plan, p: sh.pitch, label: sh.pitch + '/12', facing: n0(plan) + ' sq ft flat (plan)' }; });
+    TR.shapes.forEach((sh) => { if (sh.open || sh.pts.length < 3) return; sh.pts.forEach((a, i) => { const k = sh.edges[i] || 'eave'; F[PL[k]] += trLenFt(k, a, sh.pts[(i + 1) % sh.pts.length], sh.pitch); }); });
+    TR.lines.forEach((l) => { F[PL[l.k]] += trLenFt(l.k, l.a, l.b, trPitchAt([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2])); });
+    const sqft = faces.reduce((t, f) => t + f.area, 0), byP = {}; faces.forEach((f) => { if (f.area > 0) byP[f.p] = (byP[f.p] || 0) + f.area; });
+    const pitch = +(Object.keys(byP).sort((x, y) => byP[y] - byP[x])[0] || trLast);
+    return { F, faces, T: { sqft, squares: sqft / 100, pitch } };
+}
+function trSrc() {
+    const t = trTotals(), used = {}; TR.shapes.forEach((sh) => sh.edges.forEach((k) => { used[k] = 1; })); TR.lines.forEach((l) => { used[l.k] = 1; });
+    const nf = TR.lines.length + TR.shapes.length * 2, F = t.F;
+    return { kind: 'trace', address: TR.address, when: 'Traced on Google’s satellite photo', T: t.T, F, faces: t.faces.filter((f) => f.area > 0),
+        suggest: () => Math.round(8 + 0.5 * Math.min(10, nf) + (F.valleys > 0 ? 1 : 0) + Math.min(3, (F.valleys + F.hips) / 60)),
+        diagram: (cw) => trPaper(cw), kinds: Object.keys(KIND).filter((k) => used[k]), source: 'Traced with IncAtor RoofVision on Google’s satellite photo',
+        note: 'Lengths along the roof in feet and inches · North is up · Areas are the traced outline times the pitch factor', facesName: 'Roof sections' };
+}
+// the trace on white paper, for the report and the picture
+function trPaper(cw) {
+    const pts = []; TR.shapes.forEach((sh) => sh.pts.forEach((q) => pts.push(q))); TR.lines.forEach((l) => { pts.push(l.a); pts.push(l.b); });
+    if (!pts.length) pts.push([TR.w / 2 - 100, TR.h / 2 - 100], [TR.w / 2 + 100, TR.h / 2 + 100]);
+    let x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), y0 = Math.min(...pts.map((q) => q[1])), y1 = Math.max(...pts.map((q) => q[1]));
+    const pad = Math.max(40, (x1 - x0 + y1 - y0) * 0.08); x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+    const dpr = 2, W = (cw || 900) * dpr, sc = W / (x1 - x0), H = Math.round((y1 - y0) * sc), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const x = cv.getContext('2d'), X = (q) => (q[0] - x0) * sc, Y = (q) => (q[1] - y0) * sc;
+    x.fillStyle = '#f8fafc'; x.fillRect(0, 0, W, H);
+    const gpx = sc / TR.mpp; x.strokeStyle = 'rgba(15,23,42,.06)'; x.lineWidth = 1; x.beginPath(); for (let gx = 0; gx < W; gx += gpx) { x.moveTo(gx, 0); x.lineTo(gx, H); } for (let gy = 0; gy < H; gy += gpx) { x.moveTo(0, gy); x.lineTo(W, gy); } x.stroke();
+    trPaintShapes(x, X, Y, dpr, true);
+    trLabels(x, X, Y, dpr * 1.3, true);
+    const ax = W - 22 * dpr, ay = 26 * dpr; x.fillStyle = 'rgba(10,12,16,.7)'; x.beginPath(); x.arc(ax, ay, 15 * dpr, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(ax, ay - 10 * dpr); x.lineTo(ax + 5 * dpr, ay + 4 * dpr); x.lineTo(ax - 5 * dpr, ay + 4 * dpr); x.closePath(); x.fill();
+    x.font = '800 ' + 8 * dpr + 'px system-ui'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('N', ax, ay + 9 * dpr);
+    const L10 = 10 / S().M2FT / TR.mpp * sc, bx = 14 * dpr, by = H - 16 * dpr; x.strokeStyle = '#0f172a'; x.lineWidth = 2 * dpr; x.beginPath(); x.moveTo(bx, by); x.lineTo(bx + L10, by); x.moveTo(bx, by - 5 * dpr); x.lineTo(bx, by + 5 * dpr); x.moveTo(bx + L10, by - 5 * dpr); x.lineTo(bx + L10, by + 5 * dpr); x.stroke();
+    x.fillStyle = '#0f172a'; x.font = '700 ' + 10 * dpr + 'px -apple-system, system-ui, sans-serif'; x.textAlign = 'left'; x.fillText('10 ft', bx + L10 + 6 * dpr, by);
+    return cv;
+}
+function trPaintShapes(x, X, Y, dpr, paper) {
+    TR.shapes.forEach((sh, i) => { if (sh.pts.length < 3 || sh.open) return; x.beginPath(); sh.pts.forEach((q, j) => (j ? x.lineTo(X(q), Y(q)) : x.moveTo(X(q), Y(q)))); x.closePath();
+        x.fillStyle = FACE_C[i % FACE_C.length] + (paper ? '40' : '38'); x.fill();
+        if (!paper && trSel && trSel.t === 'shape' && trSel.s === i) { x.lineWidth = 3 * dpr; x.strokeStyle = '#fff'; x.setLineDash([6 * dpr, 4 * dpr]); x.stroke(); x.setLineDash([]); } });
+    const seg = (a, b, k, on) => { if (on) { x.strokeStyle = '#fff'; x.lineWidth = 9 * dpr; x.beginPath(); x.moveTo(X(a), Y(a)); x.lineTo(X(b), Y(b)); x.stroke(); }
+        if (paper) { x.strokeStyle = 'rgba(15,23,42,.55)'; x.lineWidth = 6 * dpr; x.beginPath(); x.moveTo(X(a), Y(a)); x.lineTo(X(b), Y(b)); x.stroke(); }
+        x.strokeStyle = KIND[k][1]; x.lineWidth = (paper ? 3.6 : 3.4) * dpr; x.beginPath(); x.moveTo(X(a), Y(a)); x.lineTo(X(b), Y(b)); x.stroke(); };
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    TR.shapes.forEach((sh, i) => sh.pts.forEach((a, j) => { if (sh.pts.length < 2 || (sh.open && j === sh.pts.length - 1)) return; seg(a, sh.pts[(j + 1) % sh.pts.length], sh.edges[j] || 'eave', !paper && trSel && trSel.t === 'edge' && trSel.s === i && trSel.i === j); }));
+    TR.lines.forEach((l) => seg(l.a, l.b, l.k, !paper && trSel && trSel.t === 'line' && trSel.id === l.id));
+}
+function trLabels(x, X, Y, dpr, paper) {
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const lab = (a, b, k, p) => { const ft = trLenFt(k, a, b, p); if (ft < 2) return; const t = Math.floor(ft + 1 / 24) + "' " + Math.round((ft - Math.floor(ft + 1 / 24)) * 12 + 12) % 12 + '"', mx = (X(a) + X(b)) / 2, my = (Y(a) + Y(b)) / 2;
+        x.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = x.measureText(t).width + 8 * dpr; x.fillStyle = 'rgba(10,12,16,.8)'; rr(x, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); x.fill(); x.fillStyle = KIND[k][1]; x.fillText(t, mx, my + 0.5 * dpr); };
+    TR.shapes.forEach((sh) => { sh.pts.forEach((a, j) => { if (sh.pts.length < 2 || (sh.open && j === sh.pts.length - 1)) return; lab(a, sh.pts[(j + 1) % sh.pts.length], sh.edges[j] || 'eave', sh.pitch); }); });
+    TR.lines.forEach((l) => lab(l.a, l.b, l.k, trPitchAt([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2])));
+    const t = trTotals();
+    TR.shapes.forEach((sh, i) => { if (sh.pts.length < 3 || sh.open) return; let cx = 0, cy = 0; sh.pts.forEach((q) => { cx += q[0]; cy += q[1]; }); cx /= sh.pts.length; cy /= sh.pts.length;
+        if (!trInside([cx, cy], sh.pts)) { const q = sh.pts[0], r2 = sh.pts[1], s2 = sh.pts[2]; cx = (q[0] + r2[0] + s2[0]) / 3; cy = (q[1] + r2[1] + s2[1]) / 3; }
+        let px = X([cx, cy]), py = Y([cx, cy]); const r = 13 * dpr;
+        if (TR.lines.some((l) => Math.hypot((X(l.a) + X(l.b)) / 2 - px, (Y(l.a) + Y(l.b)) / 2 - py) < 34 * dpr || trSegD([px, py], [X(l.a), Y(l.a)], [X(l.b), Y(l.b)]).d < 14 * dpr)) py += 30 * dpr;   /* keep off the ridge and its label */
+        x.fillStyle = FACE_C[i % FACE_C.length]; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill(); x.lineWidth = 2 * dpr; x.strokeStyle = '#fff'; x.stroke();
+        x.fillStyle = '#fff'; x.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; x.fillText(String(i + 1), px, py + 0.5 * dpr);
+        const tx = sh.pitch + '/12 · ' + n0(t.faces[i].area) + ' sf'; x.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = x.measureText(tx).width + 8 * dpr;
+        x.fillStyle = 'rgba(10,12,16,.75)'; rr(x, px - tw / 2, py + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); x.fill(); x.fillStyle = '#fff'; x.fillText(tx, px, py + r + 9.5 * dpr); });
+}
+// the editor
+function trEl() {
+    let el = $('rm-tr'); if (el) return el;
+    el = document.createElement('div'); el.id = 'rm-tr'; el.hidden = true;
+    el.innerHTML = `<div class="rm-head"><b id="rt-where"></b><small id="rt-when">Traced on Google’s satellite photo · you draw it, IncAtor measures it</small></div>
+      <div class="rt-tools" role="toolbar" aria-label="Trace tools">${TR_TOOLS.map((t) => `<button type="button" data-rt="m-${t[0]}" aria-pressed="false">${t[0] === 'select' ? '' : `<i style="background:${t[0] === 'outline' ? KIND.eave[1] : KIND[t[0]][1]}"></i>`}${t[1]}</button>`).join('')}</div>
+      <div class="rt-view" id="rt-view"><canvas id="rt-cv" aria-label="Satellite photo to trace the roof on"></canvas>
+        <div class="rt-zoom"><button type="button" data-rt="zin" aria-label="Zoom in">+</button><button type="button" data-rt="zout" aria-label="Zoom out">−</button><button type="button" data-rt="fit" aria-label="Show the whole roof">⤢</button></div></div>
+      <div class="rm-hint" id="rt-hint"></div>
+      <div class="rt-sel" id="rt-sel"></div>
+      <div class="rt-acts"><button type="button" data-rt="undo">Undo</button><button type="button" data-rt="closeshape" hidden>Close shape</button><button type="button" data-rt="wider">Wider photo</button><button type="button" data-rt="closer">Closer photo</button><button type="button" data-rt="clear">Start over</button></div>
+      <div class="rm-big" id="rt-big"></div>
+      <div class="rm-order" id="rt-order"></div>
+      <div class="rm-card rm-mat" id="rt-mat"></div>
+      <div class="rm-card"><div class="rm-ct">Edges</div><div id="rt-edges"></div></div>
+      <div class="rm-card rm-info"><p>You traced this on Google’s ordinary satellite photo, so it is as good as your corners. Trace the outer edge of the shingles (the overhang). Tilted photos can shift a roof a little: trace the roof itself, not its shadow.</p></div>
+      <div class="rm-acts"><button type="button" class="rm-btn rm-pri" data-rm="use">Use in RoofVision</button><button type="button" class="rm-btn" data-rm="add">Add to my sections</button></div>`;
+    const res0 = $('rm-res'); res0.parentNode.insertBefore(el, res0.nextSibling);
+    const cv = el.querySelector('#rt-cv');
+    cv.addEventListener('pointerdown', trDown); cv.addEventListener('pointermove', trMove); cv.addEventListener('pointerup', trUp); cv.addEventListener('pointercancel', trUp);
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); trZoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-rt]'); if (b) trAction(b.getAttribute('data-rt'), b); });
+    return el;
+}
+async function startTrace() {
+    const addr = ($('rm-addr').value || '').trim() || (res && res.address) || '';
+    if (!addr) { msg('Type the job address first, then tap Trace.', 'bad'); return; }
+    const old = await cacheGet('tr:' + keyOf(addr));
+    if (old && old.trace) { openTrace(old.trace); return; }
+    if (!window.IncMail || !IncMail.api) { msg('Connect IncAtor to its server first (Settings > Work Orders).', 'bad'); return; }
+    msg('Getting Google’s satellite photo of ' + h(addr) + '…');
+    let j; try { j = await IncMail.api('/roof/photo', Object.assign({ address: addr }, picked && picked.id ? { placeId: picked.id } : {})); } catch (e) { msg(h(e && e.message || 'Could not reach your IncAtor server.'), 'bad'); return; }
+    if (!j || j.error) { failTrace(j || {}); return; }
+    openTrace({ key: 'tr:' + keyOf(addr), address: j.address || addr, lat: j.lat, lng: j.lng, zoom: j.zoom, mpp: j.mpp, w: j.w || 1280, h: j.h || 1280, img: j.img, approx: !!j.approx, shapes: [], lines: [], at: Date.now() });
+    trSave(); usage();
+}
+function failTrace(j) {
+    if (j.error === 'setup' && (j.api === 'static' || /static/i.test(j.why || ''))) return msg(`<b>Turn on Google’s satellite photos (one time, about 2 minutes).</b>
+      <ol><li>Google Cloud console → your IncAtor project → <b>APIs &amp; Services → Library</b>: search <b>Maps Static API</b> and tap <b>Enable</b>.</li>
+      <li><b>APIs &amp; Services → Credentials</b> → tap your IncAtor key → under <b>API restrictions</b>, tick <b>Maps Static API</b> too → <b>Save</b>.</li>
+      <li>Wait a minute, then tap <b>Trace the roof</b> again.</li></ol>${j.why ? '<small>Google said: ' + h(j.why) + '</small>' : ''}`, 'warn');
+    fail(j);
+}
+function openTrace(t) {
+    trEl(); TR = t; trOn = true; trCur = null; trSel = null; trUndo = []; trLS = null; resetMat(); closeReport();
+    $('rm-res').hidden = true; scanOn(false); const hr = $('rm-hero'); if (hr) hr.classList.add('mini'); msg(t.approx ? 'Google only knows roughly where this address is: check the photo shows the right house before you trace.' : '', t.approx ? 'warn' : '');
+    $('rm-tr').hidden = false; $('rt-where').textContent = t.address || '';
+    trMode = t.shapes.length ? 'select' : 'outline';
+    trImg = new Image(); trImg.onload = () => { trV = null; trPaint(); }; trImg.src = t.img;
+    trPaint();
+}
+function closeTrace() { trOn = false; const el = $('rm-tr'); if (el) el.hidden = true; trCur = null; trSel = null; trLoupe = null; }
+// the view: photo pixels to screen pixels
+function trFit(all) {
+    const cv = $('rt-cv'), w = cv.clientWidth || 360; const pts = []; TR.shapes.forEach((sh) => sh.pts.forEach((q) => pts.push(q))); TR.lines.forEach((l) => { pts.push(l.a, l.b); });
+    if (all || !pts.length) { trV = { cx: TR.w / 2, cy: TR.h / 2, sc: w / (all ? TR.w : 640) }; return; }
+    const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0])), y0 = Math.min(...pts.map((q) => q[1])), y1 = Math.max(...pts.map((q) => q[1]));
+    const hgt = cv.clientHeight || w; trV = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, sc: Math.min(w / ((x1 - x0) * 1.3 + 60), hgt / ((y1 - y0) * 1.3 + 60)) };
+}
+const trS = (q) => { const cv = $('rt-cv'); return [(q[0] - trV.cx) * trV.sc + cv.clientWidth / 2, (q[1] - trV.cy) * trV.sc + cv.clientHeight / 2]; };
+const trP = (sx, sy) => { const cv = $('rt-cv'); return [(sx - cv.clientWidth / 2) / trV.sc + trV.cx, (sy - cv.clientHeight / 2) / trV.sc + trV.cy]; };
+function trZoomAt(sx, sy, f) { const before = trP(sx, sy), cv = $('rt-cv'), min = (cv.clientWidth || 360) / (TR.w * 1.2), max = (cv.clientWidth || 360) / 60;
+    trV.sc = Math.max(min, Math.min(max, trV.sc * f)); const after = trP(sx, sy); trV.cx += before[0] - after[0]; trV.cy += before[1] - after[1]; trDraw(); }
+function trSnap(pt, skip) {                                                // snap to a corner, else onto an edge (skip: the corners being dragged)
+    const tol = 14 / trV.sc, sk = skip || [], isS = (i, j) => sk.some((r) => r.s === i && r.i === j), isL = (id, e) => sk.some((r) => r.l === id && r.e === e); let best = null, bd = tol;
+    TR.shapes.forEach((sh, i) => sh.pts.forEach((q, j) => { if (isS(i, j)) return; const d = trD(pt, q); if (d < bd) { bd = d; best = q.slice(); } }));
+    TR.lines.forEach((l) => [l.a, l.b].forEach((q, e) => { if (isL(l.id, e)) return; const d = trD(pt, q); if (d < bd) { bd = d; best = q.slice(); } }));
+    if (best) return best;
+    bd = 10 / trV.sc; TR.shapes.forEach((sh, i) => sh.pts.forEach((q, j) => { const j2 = (j + 1) % sh.pts.length; if (isS(i, j) || isS(i, j2) || (sh.open && j2 === 0)) return; const r = trSegD(pt, q, sh.pts[j2]); if (r.d < bd) { bd = r.d; best = r.q; } }));
+    TR.lines.forEach((l) => { if (isL(l.id, 0) || isL(l.id, 1)) return; const r = trSegD(pt, l.a, l.b); if (r.d < bd) { bd = r.d; best = r.q; } });
+    return best || pt;
+}
+function trAttached(q) {                                                    // every corner and line end sitting on this spot moves together
+    const out = []; TR.shapes.forEach((sh, i) => sh.pts.forEach((p2, j) => { if (trD(p2, q) < 0.5) out.push({ s: i, i: j }); }));
+    TR.lines.forEach((l) => { if (trD(l.a, q) < 0.5) out.push({ l: l.id, e: 0 }); if (trD(l.b, q) < 0.5) out.push({ l: l.id, e: 1 }); }); return out;
+}
+function trSetAt(refs, pt) { refs.forEach((r) => { if (r.l != null) { const l = TR.lines.find((x) => x.id === r.l); if (l) l[r.e ? 'b' : 'a'] = pt.slice(); } else if (TR.shapes[r.s]) TR.shapes[r.s].pts[r.i] = pt.slice(); }); }
+function trHit(pt) {                                                       // what is under your finger (select mode)
+    const tol = 14 / trV.sc;
+    for (let i = 0; i < TR.shapes.length; i++) for (let j = 0; j < TR.shapes[i].pts.length; j++) if (trD(pt, TR.shapes[i].pts[j]) < tol) return { t: 'pt', s: i, i: j };
+    for (const l of TR.lines) { if (trD(pt, l.a) < tol) return { t: 'lpt', l: l.id, e: 0 }; if (trD(pt, l.b) < tol) return { t: 'lpt', l: l.id, e: 1 }; }
+    const lt = 10 / trV.sc; for (const l of TR.lines) if (trSegD(pt, l.a, l.b).d < lt) return { t: 'line', id: l.id };
+    for (let i = 0; i < TR.shapes.length; i++) { const sh = TR.shapes[i]; for (let j = 0; j < sh.pts.length; j++) if (trSegD(pt, sh.pts[j], sh.pts[(j + 1) % sh.pts.length]).d < lt) return { t: 'edge', s: i, i: j }; }
+    for (let i = TR.shapes.length - 1; i >= 0; i--) if (trInside(pt, TR.shapes[i].pts)) return { t: 'shape', s: i };
+    return null;
+}
+function trXY(e) { const r = $('rt-cv').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function trDown(e) {
+    if (!TR || !trV) return; e.preventDefault(); const cv = $('rt-cv'); try { cv.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    const s = trXY(e); trPtr.set(e.pointerId, s);
+    if (trPtr.size === 2) { const [a, b] = [...trPtr.values()]; trG = { t: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], V: Object.assign({}, trV) }; trLoupe = null; trDraw(); return; }
+    if (trPtr.size > 2) return;
+    const pt = trP(s[0], s[1]);
+    if (trMode === 'select') { const hit = trHit(pt); if (hit && (hit.t === 'pt' || hit.t === 'lpt')) { trG = { t: 'drag', hit, s0: s, pushed: false, att: trAttached(hit.t === 'pt' ? TR.shapes[hit.s].pts[hit.i] : (() => { const l = TR.lines.find((x) => x.id === hit.l); return hit.e ? l.b : l.a; })()) }; trSel = hit; trLoupe = s; trPaint(); return; } trG = { t: 'pan', s0: s, V: Object.assign({}, trV), moved: false }; return; }
+    trG = { t: 'place', s0: s }; trLoupe = s; trDraw();
+}
+function trMove(e) {
+    if (!trG || !trPtr.has(e.pointerId)) return; e.preventDefault(); const s = trXY(e); trPtr.set(e.pointerId, s);
+    if (trG.t === 'pinch' && trPtr.size >= 2) { const [a, b] = [...trPtr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; trV = Object.assign({}, trG.V); trZoomAt(trG.m[0], trG.m[1], d / trG.d); trV.cx -= (m[0] - trG.m[0]) / trV.sc; trV.cy -= (m[1] - trG.m[1]) / trV.sc; trDraw(); return; }
+    if (trG.t === 'pan') { const dx = s[0] - trG.s0[0], dy = s[1] - trG.s0[1]; if (Math.hypot(dx, dy) > 5) trG.moved = true; if (trG.moved) { trV.cx = trG.V.cx - dx / trV.sc; trV.cy = trG.V.cy - dy / trV.sc; trDraw(); } return; }
+    if (trG.t === 'drag') { if (!trG.pushed) { trPush(); trG.pushed = true; } const pt = trSnap(trP(s[0], s[1]), trG.att); trSetAt(trG.att, pt);
+        trLoupe = s; trDraw(); return; }
+    if (trG.t === 'place') { trLoupe = s; trDraw(); }
+}
+function trUp(e) {
+    const had = trPtr.has(e.pointerId); trPtr.delete(e.pointerId); if (!had || !trG) return; const s = trXY(e), g = trG;
+    if (g.t === 'pinch') { if (trPtr.size === 0) trG = null; return; }
+    trG = null; trLoupe = null;
+    if (g.t === 'drag') { if (g.pushed) trSave(); trPaint(); return; }
+    if (g.t === 'pan') { if (!g.moved) { trSel = trHit(trP(s[0], s[1])); trPaint(); } return; }
+    if (g.t === 'place') trPlace(trSnap(trP(s[0], s[1])));
+}
+function trPlace(pt) {
+    if (trMode === 'outline') {
+        if (trCur && trCur.pts.length >= 3 && trD(pt, trCur.pts[0]) < 14 / trV.sc) { trCloseShape(); return; }
+        if (trCur && trCur.pts.length && trD(pt, trCur.pts[trCur.pts.length - 1]) < 3 / trV.sc) { trPaint(); return; }   // a double tap
+        trPush();
+        if (!trCur) { trCur = { id: trId(), pts: [], pitch: trLast, edges: [], open: true }; TR.shapes.push(trCur); }
+        trCur.pts.push(pt); trCur.edges.push('eave'); trSave(); trPaint(); return;
+    }
+    // a line: first tap starts it, the second ends it
+    if (!trLS) { trLS = pt; trPaint(); return; }
+    if (trD(trLS, pt) < 6 / trV.sc) { trPaint(); return; }
+    trPush(); TR.lines.push({ id: trId(), k: TR_KIND[trMode] || 'ridge', a: trLS, b: pt }); trLS = null; trSave(); trPaint();
+}
+function trCloseShape() {
+    if (!trCur) return; if (trCur.pts.length < 3) { toast('An outline needs at least 3 corners'); return; }
+    const i = TR.shapes.indexOf(trCur); delete trCur.open; trCur = null; trMode = 'select'; trSel = { t: 'shape', s: i }; trSave(); trPaint();
+    toast('Now set this section’s pitch, mark the rakes, then draw the ridges, hips and valleys', 'info');
+}
+function trAction(a, b) {
+    if (!TR) return;
+    if (a.indexOf('m-') === 0) { if (trCur && trCur.pts.length < 3) { TR.shapes.splice(TR.shapes.indexOf(trCur), 1); } else if (trCur) { delete trCur.open; } trCur = null; trLS = null; trMode = a.slice(2); trSel = null; trPaint(); return; }
+    if (a === 'zin' || a === 'zout') { const cv = $('rt-cv'); trZoomAt(cv.clientWidth / 2, cv.clientHeight / 2, a === 'zin' ? 1.4 : 1 / 1.4); return; }
+    if (a === 'fit') { trFit(false); trDraw(); return; }
+    if (a === 'undo') { if (trLS) { trLS = null; trPaint(); return; } const u = trUndo.pop(); if (!u) { toast('Nothing to undo'); return; } const o = JSON.parse(u); TR.shapes = o.shapes; TR.lines = o.lines; trCur = TR.shapes.find((x) => x.open) || null; if (trCur) trMode = 'outline'; trSel = null; trSave(); trPaint(); return; }
+    if (a === 'closeshape') { trCloseShape(); return; }
+    if (a === 'clear') { (async () => { const ok = await ask({ title: 'Start this trace over?', message: 'Every outline and line you drew on this photo is cleared.', confirmText: 'Start over', cancelText: 'Cancel' }); if (!ok) return; trPush(); TR.shapes = []; TR.lines = []; trCur = null; trSel = null; trLS = null; trMode = 'outline'; trSave(); trPaint(); })(); return; }
+    if (a === 'wider' || a === 'closer') { trRezoom(a === 'wider' ? -1 : 1); return; }
+    if (!trSel) return;
+    if (a.indexOf('k-') === 0) { trPush(); const k = a.slice(2); if (trSel.t === 'edge') TR.shapes[trSel.s].edges[trSel.i] = k; else if (trSel.t === 'line') { const l = TR.lines.find((x) => x.id === trSel.id); if (l) l.k = k; } trSave(); trPaint(); return; }
+    if (a === 'p-' || a === 'p+') { if (trSel.t !== 'shape') return; trPush(); const sh = TR.shapes[trSel.s]; sh.pitch = Math.max(0, Math.min(24, sh.pitch + (a === 'p+' ? 1 : -1))); trLast = sh.pitch; trSave(); trPaint(); return; }
+    if (a === 'addpt' && trSel.t === 'edge') { trPush(); const sh = TR.shapes[trSel.s], j = (trSel.i + 1) % sh.pts.length, m = [(sh.pts[trSel.i][0] + sh.pts[j][0]) / 2, (sh.pts[trSel.i][1] + sh.pts[j][1]) / 2]; sh.pts.splice(trSel.i + 1, 0, m); sh.edges.splice(trSel.i + 1, 0, sh.edges[trSel.i]); trSel = { t: 'pt', s: trSel.s, i: trSel.i + 1 }; trSave(); trPaint(); return; }
+    if (a === 'del') { trPush();
+        if (trSel.t === 'shape') TR.shapes.splice(trSel.s, 1);
+        else if (trSel.t === 'line' || trSel.t === 'lpt') TR.lines = TR.lines.filter((x) => x.id !== (trSel.id || trSel.l));
+        else if (trSel.t === 'pt') { const sh = TR.shapes[trSel.s]; if (sh.pts.length > 3) { sh.pts.splice(trSel.i, 1); sh.edges.splice(trSel.i, 1); } else TR.shapes.splice(trSel.s, 1); }
+        trSel = null; trSave(); trPaint(); }
+}
+async function trRezoom(dz) {                                             // a wider or closer photo of the same spot (free)
+    const z = TR.zoom + dz; if (z < 17 || z > 21) { toast(dz < 0 ? 'That is as wide as it goes' : 'That is as close as Google’s photos go'); return; }
+    let j; try { j = await IncMail.api('/roof/photo', { lat: TR.lat, lng: TR.lng, zoom: z, zoomOnly: true }); } catch (e) { toast('Could not reach your IncAtor server', 'error'); return; }
+    if (!j || j.error) { failTrace(j || {}); return; }
+    const f = Math.pow(2, dz), cx = TR.w / 2, cy = TR.h / 2, mv = (q) => [(q[0] - cx) * f + cx, (q[1] - cy) * f + cy];
+    TR.shapes.forEach((sh) => { sh.pts = sh.pts.map(mv); }); TR.lines.forEach((l) => { l.a = mv(l.a); l.b = mv(l.b); }); trUndo = [];
+    TR.zoom = j.zoom; TR.mpp = j.mpp; TR.img = j.img; trV.cx = mv([trV.cx, trV.cy])[0]; trV.cy = mv([trV.cx, trV.cy])[1]; trV.sc /= f;
+    trImg = new Image(); trImg.onload = () => trPaint(); trImg.src = j.img; trSave();
+}
+function trDraw() {
+    const cv = $('rt-cv'), box = $('rt-view'); if (!cv || !TR) return;
+    const w = box.clientWidth || 360, hh = Math.round(Math.min(w * 0.95, window.innerHeight * 0.62)), dpr = Math.min(3, window.devicePixelRatio || 1);
+    cv.style.width = w + 'px'; cv.style.height = hh + 'px'; cv.width = Math.round(w * dpr); cv.height = Math.round(hh * dpr);
+    if (!trV) trFit(false);
+    const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.fillStyle = '#0b1424'; x.fillRect(0, 0, w, hh);
+    const X = (q) => trS(q)[0], Y = (q) => trS(q)[1];
+    if (trImg && trImg.complete && trImg.naturalWidth) { x.imageSmoothingQuality = 'high'; const a = trS([0, 0]); x.drawImage(trImg, a[0], a[1], TR.w * trV.sc, TR.h * trV.sc); }
+    trPaintShapes(x, X, Y, 1, false);
+    // corners
+    const dot = (q, on, first) => { x.fillStyle = on ? '#fbbf24' : '#fff'; x.strokeStyle = '#0f172a'; x.lineWidth = 2; x.beginPath(); x.arc(X(q), Y(q), on || first ? 7 : 4.5, 0, Math.PI * 2); x.fill(); x.stroke(); };
+    TR.shapes.forEach((sh, i) => sh.pts.forEach((q, j) => dot(q, trSel && trSel.t === 'pt' && trSel.s === i && trSel.i === j, sh === trCur && j === 0 && sh.pts.length >= 3)));
+    TR.lines.forEach((l) => { dot(l.a, trSel && trSel.t === 'lpt' && trSel.l === l.id && trSel.e === 0); dot(l.b, trSel && trSel.t === 'lpt' && trSel.l === l.id && trSel.e === 1); });
+    if (trLS) { x.fillStyle = KIND[TR_KIND[trMode] || 'ridge'][1]; x.strokeStyle = '#fff'; x.lineWidth = 2.5; x.beginPath(); x.arc(X(trLS), Y(trLS), 8, 0, Math.PI * 2); x.fill(); x.stroke(); }
+    trLabels(x, X, Y, 1, false);
+    // north arrow (the photo has north up)
+    const ax = w - 22, ay = 26; x.fillStyle = 'rgba(10,12,16,.7)'; x.beginPath(); x.arc(ax, ay, 15, 0, Math.PI * 2); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.moveTo(ax, ay - 10); x.lineTo(ax + 5, ay + 4); x.lineTo(ax - 5, ay + 4); x.closePath(); x.fill(); x.font = '800 8px system-ui'; x.textAlign = 'center'; x.fillText('N', ax, ay + 9);
+    // the magnifier: your finger hides the spot, so it shows above it, with the point that will be placed
+    if (trLoupe && trImg && trImg.complete) {
+        const R = 52, z = 2.6, lx = Math.max(R + 4, Math.min(w - R - 4, trLoupe[0])), ly = trLoupe[1] - 90 < R + 4 ? Math.min(hh - R - 4, trLoupe[1] + 90) : trLoupe[1] - 90, pt = trG && trG.t === 'drag' ? (trG.hit.t === 'pt' ? TR.shapes[trG.hit.s].pts[trG.hit.i] : (() => { const l = TR.lines.find((q) => q.id === trG.hit.l); return l ? (trG.hit.e ? l.b : l.a) : trP(trLoupe[0], trLoupe[1]); })()) : trSnap(trP(trLoupe[0], trLoupe[1]));
+        x.save(); x.beginPath(); x.arc(lx, ly, R, 0, Math.PI * 2); x.closePath(); x.fillStyle = '#000'; x.fill(); x.clip();
+        const s2 = trV.sc * z, ox = lx - pt[0] * s2, oy = ly - pt[1] * s2; x.drawImage(trImg, ox, oy, TR.w * s2, TR.h * s2);
+        trPaintShapes(x, (q) => lx + (q[0] - pt[0]) * s2, (q) => ly + (q[1] - pt[1]) * s2, 1, false);
+        x.strokeStyle = '#fbbf24'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(lx - 12, ly); x.lineTo(lx + 12, ly); x.moveTo(lx, ly - 12); x.lineTo(lx, ly + 12); x.stroke(); x.restore();
+        x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(lx, ly, R, 0, Math.PI * 2); x.stroke();
+    }
+}
+function trPaint() {
+    if (!TR || !$('rm-tr')) return;
+    trDraw();
+    document.querySelectorAll('#rm-tr [data-rt^="m-"]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rt') === 'm-' + trMode)));
+    const cs = document.querySelector('#rm-tr [data-rt="closeshape"]'); if (cs) cs.hidden = !(trCur && trCur.pts.length >= 3);
+    const H2 = { outline: trCur ? (trCur.pts.length >= 3 ? 'Tap the next corner. Tap the first corner (or Close shape) to finish.' : 'Tap the next corner.') : 'Tap each corner of the roof’s outer edge (the overhang), all the way round. Hold and slide to place it exactly.',
+        ridge: trLS ? 'Now tap where the ridge ends.' : 'Tap where a ridge starts. It snaps to corners and edges.', hip: trLS ? 'Now tap where the hip ends.' : 'Tap where a hip starts (usually a corner).', valley: trLS ? 'Now tap where the valley ends.' : 'Tap where a valley starts.',
+        wall: trLS ? 'Now tap where the wall ends.' : 'Tap where the roof meets a wall (step flashing).', select: 'Tap an outline to set its pitch, an edge to make it a rake or a wall, a line to change it. Drag a corner to move it. Drag the photo to move around, pinch to zoom.' };
+    $('rt-hint').textContent = H2[trMode] || '';
+    // what you picked
+    const se = $('rt-sel'), t = trTotals(); let hs = '';
+    if (trSel && trSel.t === 'shape' && TR.shapes[trSel.s]) { const sh = TR.shapes[trSel.s], f = t.faces[trSel.s];
+        hs = `<div class="rt-row"><i style="background:${FACE_C[trSel.s % FACE_C.length]}">${trSel.s + 1}</i><span><b>Section ${trSel.s + 1}</b><small>${n0(f.plan)} sq ft flat · ${n0(f.area)} sq ft of roof</small></span>
+          <span class="rt-pitch"><button type="button" data-rt="p-" aria-label="Lower pitch">−</button><b>${sh.pitch}/12</b><button type="button" data-rt="p+" aria-label="Higher pitch">+</button></span></div><button type="button" class="rt-del" data-rt="del">Delete this outline</button>`; }
+    else if (trSel && trSel.t === 'edge' && TR.shapes[trSel.s]) { const k = TR.shapes[trSel.s].edges[trSel.i] || 'eave';
+        hs = `<div class="rt-row"><span><b>Edge of section ${trSel.s + 1}</b><small>Eaves are level (the gutter side). Rakes are the sloped gable edges.</small></span></div><div class="rt-chips">${['eave', 'rake', 'wall'].map((x) => `<button type="button" data-rt="k-${x}" aria-pressed="${x === k}"><i style="background:${KIND[x][1]}"></i>${KIND[x][0].replace(/s$/, '')}</button>`).join('')}<button type="button" class="rt-add" data-rt="addpt">Add a corner here</button></div>`; }
+    else if (trSel && (trSel.t === 'line' || trSel.t === 'lpt')) { const l = TR.lines.find((x) => x.id === (trSel.id || trSel.l)); if (l) hs = `<div class="rt-row"><span><b>${KIND[l.k][0].replace(/s$/, '')} · ${ftTxt(trLenFt(l.k, l.a, l.b, trPitchAt([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2])))}</b><small>Drag an end to move it.</small></span></div><div class="rt-chips">${['ridge', 'hip', 'valley', 'wall'].map((x) => `<button type="button" data-rt="k-${x}" aria-pressed="${x === l.k}"><i style="background:${KIND[x][1]}"></i>${KIND[x][0].replace(/s$/, '')}</button>`).join('')}<button type="button" class="rt-del" data-rt="del">Delete line</button></div>`; }
+    else if (trSel && trSel.t === 'pt') hs = `<div class="rt-row"><span><b>Corner</b><small>Drag it to move it.</small></span><button type="button" class="rt-del" data-rt="del">Delete corner</button></div>`;
+    se.innerHTML = hs; se.hidden = !hs;
+    // totals
+    const SR = trSrc(), waste = wasteNow(), sqW = SR.T.squares * (1 + waste / 100), F = SR.F;
+    $('rt-big').innerHTML = `<div><b>${n1(SR.T.squares)}</b><span>squares</span></div><div><b>${n0(SR.T.sqft)}</b><span>sq ft roof</span></div><div><b>${SR.T.pitch}/12</b><span>main pitch</span></div><button type="button" class="rm-wtile" data-rm="wtype" aria-label="Waste ${waste}%. Tap to type your own"><b>${waste}%</b><span>${wasteSet != null ? 'waste (yours) ✎' : 'waste suggested ✎'}</span></button>`;
+    $('rt-order').innerHTML = `<span><small>Squares to order</small><b>${n1(sqW)}</b></span><em>${n1(SR.T.squares)} squares + ${waste}% waste<br>${TR.shapes.length ? '≈ ' + Math.ceil(sqW * 3 - 1e-9) + ' bundles (3 per square)' : 'trace the roof outline first'}</em>`;
+    $('rt-edges').innerHTML = EDGE_ROWS.map((r) => `<div class="rm-er"><i style="background:${KIND[r[2]][1]}"></i><span>${r[1]}</span><b>${F[r[0]] > 0.4 ? ftTxt(F[r[0]]) : '—'}</b></div>`).join('');
+    const hasRoof = TR.shapes.some((sh) => sh.pts.length >= 3 && !sh.open);
+    $('rt-mat').hidden = !hasRoof; if (hasRoof) paintMat();
+    document.querySelectorAll('#rm-tr .rm-acts .rm-btn').forEach((b) => { b.disabled = !hasRoof; });
+}
+
 /* ---------------- v97: Adjust: pick a face or a line, the picture zooms to it, fix it; Undo, Discard changes, Done ---------------- */
 function curLines() { return ED.lines ? ED.lines.filter((l) => !l.del) : (E ? E.lines : []); }
 function lineLen(l) {                                                   // metres along the roof
@@ -40082,17 +40392,17 @@ function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach
 
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
-    if (!M || !window.IncRoof) return;
-    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = edgeTotals(), waste = wasteNow(F), MC = matCalc();
+    const SR = SRC(); if (!SR || !window.IncRoof) return;                // v106: Google's 3D measurement or your trace
+    const job = IncRoof.job(), T = SR.T, F = SR.F, waste = wasteNow(), MC = matCalc(), tr = SR.kind === 'trace';
     if (!add && job.sections && job.sections.length) {
         const ok = await ask({ title: 'Replace your roof sections?', message: 'Your ' + job.sections.length + ' roof section' + (job.sections.length === 1 ? '' : 's') + ' and the edges you typed will be replaced with these measurements. Your prices and other details stay.', confirmText: 'Replace', cancelText: 'Cancel' });
         if (!ok) return;
     }
     const secs = []; let n = 0;
-    M.faces.forEach((f, k) => { if (off[k]) return; n++; secs.push({ id: 's' + Date.now().toString(36) + k, name: 'Face ' + (k + 1) + ' (faces ' + RS.facing(f.az) + ')', shape: 'area', a: String(Math.round(f.area * RS.M2SQFT)), b: '', c: '', pitch: Math.max(0, Math.round(f.pitch12)), meas: 'slope', n: 1 }); });
+    SR.faces.forEach((f) => { n++; secs.push({ id: 's' + Date.now().toString(36) + f.n, name: tr ? 'Traced section ' + f.n : 'Face ' + f.n + ' (faces ' + f.facing + ')', shape: 'area', a: String(Math.round(f.area)), b: '', c: '', pitch: Math.max(0, Math.round(f.p)), meas: 'slope', n: 1 }); });
     const map = { eaves: F.eaves, rakes: F.rakes, ridge: F.ridge, hips: F.hips, valleys: F.valleys, walls: F.walls };
     // v96: each measured house is remembered in the project, so adding the same house again replaces it instead of stacking its edges twice
-    const hk = (res.lat != null ? res.lat.toFixed(5) + ',' + res.lng.toFixed(5) : '') + '|' + (res.address || '') + (curKey ? '' : '|tap');
+    const hk = tr ? 'trace|' + (TR.lat != null ? TR.lat.toFixed(5) + ',' + TR.lng.toFixed(5) : '') + '|' + TR.address : (res.lat != null ? res.lat.toFixed(5) + ',' + res.lng.toFixed(5) : '') + '|' + (res.address || '') + (curKey ? '' : '|tap');
     let replaced = false;
     if (add) {
         job.satAdds = job.satAdds || {};
@@ -40108,11 +40418,11 @@ async function useIt(add) {
     else { job.sections = secs; job.lines = {}; Object.keys(map).forEach((k) => { if (map[k] > 0.4) job.lines[k] = ftin(map[k]); }); job.waste = String(waste); job.satAdds = { [hk]: { ids: secs.map((x) => x.id), lines: map } }; }
     // v104: the vent and flashing counts from the material list (yours, or IncAtor's suggestion) go in too, unless you already typed them
     job.counts = job.counts || {}; Object.keys(MC.C0).forEach((k) => { const v = MC.cnt(k); if (v > 0 && (!add || job.counts[k] === undefined || job.counts[k] === '')) job.counts[k] = v; });
-    if (!job.address && res.address) job.address = res.address;
-    job.sat = { at: new Date().toISOString(), address: res.address || '', lat: res.lat, lng: res.lng, quality: res.quality, squares: Math.round(T.squares * 10) / 10, faces: n };
+    if (!job.address && SR.address) job.address = SR.address;
+    job.sat = tr ? { at: new Date().toISOString(), address: TR.address, lat: TR.lat, lng: TR.lng, quality: 'TRACED', squares: Math.round(T.squares * 10) / 10, faces: n } : { at: new Date().toISOString(), address: res.address || '', lat: res.lat, lng: res.lng, quality: res.quality, squares: Math.round(T.squares * 10) / 10, faces: n };
     if (IncRoof.save) IncRoof.save(); IncRoof.paint();
     close();
-    toast((add ? (replaced ? 'Updated this house: ' : 'Added ') : 'Measured: ') + n1(T.squares) + ' squares, ' + n + ' face' + (n === 1 ? '' : 's') + (add ? '' : ', waste ' + waste + '%'), 'success');
+    toast((add ? (replaced ? 'Updated this house: ' : 'Added ') : 'Measured: ') + n1(T.squares) + ' squares, ' + n + (tr ? ' section' : ' face') + (n === 1 ? '' : 's') + (add ? '' : ', waste ' + waste + '%'), 'success');
     setTimeout(() => { const c = $('rf-est') || $('rf-secs'); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120);
 }
 
@@ -40120,7 +40430,9 @@ async function useIt(add) {
 async function paintRecent() {
     const el = $('rm-recent'); if (!el) return;
     const l = (await cacheList()).filter((x, i, a) => a.findIndex((y) => y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i).slice(0, 8);
-    el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '';
+    let tl = []; try { tl = ((await dbDo('readonly', (s2) => s2.getAll())) || []).filter((x) => x && x.trace && x.key === 'tr:' + keyOf(x.trace.address)).sort((a, b) => b.at - a.at).slice(0, 6); } catch (e) { tl = []; }
+    const trH = tl.length ? '<div class="rm-ct">Traced before</div>' + tl.map((x) => `<button type="button" class="rm-rec" data-rm="trrec" data-k="${h(x.key)}"><span class="rm-noimg"></span><span><b>${h(x.trace.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })} · traced</small></span></button>`).join('') : '';
+    el.innerHTML = trH + (l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '');
 }
 async function onClick(e) {
     const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug],[data-ek],[data-aiok],[data-aigo]'); if (!b) return;
@@ -40138,6 +40450,8 @@ async function onClick(e) {
     else if (a === 'dsave') saveDiagram();
     else if (/^(w-|w\+|mq-|mq\+|mq0)$/.test(a)) matStep(a, b);
     else if (a === 'report') openReport(); else if (a === 'mcopy') copyList(); else if (a === 'wtype') typeWaste(b);
+    else if (a === 'trace') startTrace();
+    else if (a === 'trrec') { const r = await cacheGet(b.getAttribute('data-k')); if (r && r.trace) { $('rm-addr').value = r.trace.address || ''; openTrace(r.trace); } }
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
     else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
@@ -40263,6 +40577,21 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v106: trace a roof on the satellite photo */
+'.rm-trlink { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin: 2px 0 10px; padding: 8px 10px; border: 0; background: none; color: #38bdf8; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; } html.lm .rm-trlink { color: #0369a1; }',
+'.rm-trgo { display: flex; margin-top: 10px; width: 100%; justify-content: center; }',
+'.rt-tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 10px; }',
+'.rt-tools button { flex: 1 1 auto; justify-content: center; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(148,163,184,.35); background: rgba(148,163,184,.12); color: inherit; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; } .rt-tools button i { width: 14px; height: 4px; border-radius: 3px; }',
+'.rt-tools button[aria-pressed="true"] { background: #0284c7; border-color: #0284c7; color: #fff; }',
+'.rt-view { position: relative; border-radius: 16px; overflow: hidden; background: #0b1424; } .rt-view canvas { display: block; touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }',
+'.rt-zoom { position: absolute; right: 8px; bottom: 8px; display: grid; gap: 6px; } .rt-zoom button { width: 38px; height: 38px; border-radius: 12px; border: 0; background: rgba(10,12,16,.72); color: #fff; font-size: 1.2rem; font-weight: 800; cursor: pointer; }',
+'.rt-sel { margin: 8px 0; padding: 10px 12px; border-radius: 14px; background: rgba(148,163,184,.12); } .rt-sel[hidden] { display: none !important; }',
+'.rt-row { display: flex; align-items: center; gap: 10px; } .rt-row > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-weight: 800; font-size: .8rem; } .rt-row > span:not(.rt-pitch) { flex: 1; min-width: 0; } .rt-row b { display: block; font-size: .92rem; } .rt-row small { display: block; font-size: .74rem; opacity: .7; }',
+'.rt-pitch { display: flex; align-items: center; gap: 6px; flex: none; } .rt-pitch b { min-width: 48px; text-align: center; font-size: 1.05rem; } .rt-pitch button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(148,163,184,.3); background: rgba(148,163,184,.14); color: inherit; font-size: 1.15rem; font-weight: 800; cursor: pointer; }',
+'.rt-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .rt-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; border: 1px solid rgba(148,163,184,.35); background: rgba(148,163,184,.1); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; } .rt-chips button i { width: 14px; height: 4px; border-radius: 3px; } .rt-chips button[aria-pressed="true"] { background: #0284c7; border-color: #0284c7; color: #fff; }',
+'.rt-del, .rt-add { border: 0; background: none; color: #f87171; font: inherit; font-size: .82rem; font-weight: 700; padding: 6px 2px 0; cursor: pointer; } .rt-add { color: #38bdf8; } html.lm .rt-del { color: #b91c1c; } html.lm .rt-add { color: #0369a1; }',
+'.rt-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; } .rt-acts button { flex: 1 1 auto; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(148,163,184,.3); background: rgba(148,163,184,.12); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; } .rt-acts button[hidden] { display: none; } .rt-acts [data-rt="closeshape"] { background: #0284c7; border-color: #0284c7; color: #fff; }',
+'.rm-mat[hidden] { display: none !important; } .rm-btn:disabled { opacity: .45; cursor: default; }',
 /* v105: tap the waste to type it */
 '.rm-big .rm-wtile { padding: 10px 6px; border-radius: 14px; background: rgba(56,189,248,.14); text-align: center; display: grid; gap: 2px; border: 1px dashed rgba(56,189,248,.55); color: inherit; font: inherit; cursor: pointer; } .rm-big .rm-wtile:hover { background: rgba(56,189,248,.22); }',
 '.rm-ws .rm-wv { width: auto; min-width: 52px; padding: 0 8px; border-style: dashed; border-color: rgba(56,189,248,.6); font-size: .95rem; }',
@@ -40305,10 +40634,10 @@ css.textContent = [
 document.head.appendChild(css);
 const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
-window.addEventListener('resize', () => { if ($('rm-sheet') && $('rm-sheet').classList.contains('on') && M) draw(); });
+window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').classList.contains('on')) return; if (trOn && TR) trDraw(); else if (M) draw(); });
 window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
     _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
-    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, mat: () => (M ? matCalc() : null), listText: () => (M ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
+    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV }), trOpen: openTrace, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
 })();
 </script>
