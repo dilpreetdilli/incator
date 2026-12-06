@@ -25531,22 +25531,24 @@ function coverLabel(it) {
 
 /* ================================================================ your price list (Settings) ================================================================ */
 // Example prices only (BC, 2026-ish): set your own in Settings > RoofVision.
-const DEF_MAT = [
-    { id: 'm-shingle', name: 'Architectural shingles', unit: 'bundle', basis: 'area', cover: 33.3, price: 45, on: true },
-    { id: 'm-under', name: 'Synthetic underlayment', unit: 'roll', basis: 'area', cover: 2800, price: 165, on: true, note: '1 roll covers 28 squares (2,800 sq ft)' },
-    { id: 'm-ice', name: 'Ice & water shield', unit: 'roll', basis: 'eavesValleys', cover: 63.3, price: 130, on: true, note: '1 roll covers 1.90 squares (190 sq ft) - about 63 ft at 3 ft wide' },
-    { id: 'm-starter', name: 'Starter bundles', unit: 'bundle', basis: 'eavesRakes', cover: 105, price: 60, on: true, note: 'Worked out from the eaves plus the rakes' },
-    { id: 'm-cap', name: 'Hip & ridge cap', unit: 'bundle', basis: 'ridgeHips', cover: 33, price: 80, on: true },
-    { id: 'm-drip', name: 'Drip edge', unit: '10 ft piece', basis: 'eavesRakes', cover: 10, price: 14, on: true },
+const DEF_MAT = [   // v104: the products from your supplier's work order (IKO and Duraflo), with their real coverage
+    { id: 'm-shingle', name: 'IKO Dynasty shingles', unit: 'bundle', basis: 'area', cover: 33.3, price: 45, on: true, note: '3 bundles cover 1 square (100 sq ft)' },
+    { id: 'm-under', name: 'Storm Tread underlayment', unit: 'roll', basis: 'area', cover: 1000, price: 165, on: true, note: '1 roll covers 10 squares (1,000 sq ft)' },
+    { id: 'm-ice', name: 'Ice & water shield', unit: 'roll', basis: 'eavesValleys', cover: 63.3, price: 130, on: false, note: '1 roll covers 1.90 squares (190 sq ft) - about 63 ft at 3 ft wide' },
+    { id: 'm-starter', name: 'IKO Leading Edge Plus starter', unit: 'bundle', basis: 'eavesRakes', cover: 109, price: 60, on: true, note: '1 bundle covers 109 ft of eaves and rakes' },
+    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 36.5, price: 80, on: true, note: '1 bundle covers 36.5 ft of hips and ridges' },
+    { id: 'm-raised', name: 'Raised ridge capping (IKO UltraHP)', unit: 'bundle', basis: 'ridge', cover: 20, price: 120, on: false, note: '1 bundle covers 20 ft. Turn on when ridges get raised cap' },
+    { id: 'm-drip', name: 'Eave flash 8 ft', unit: '8 ft piece', basis: 'eaves', cover: 8, price: 12, on: true },
+    { id: 'm-gable', name: 'Gable flash 8 ft', unit: '8 ft piece', basis: 'rakes', cover: 8, price: 12, on: false },
+    { id: 'm-valley', name: 'W metal valley 8 ft', unit: '8 ft piece', basis: 'valleys', cover: 8, price: 30, on: true },
+    { id: 'm-vent', name: 'Dura Flo BC 50 roof vent', unit: 'piece', basis: 'count', cover: 1, price: 35, on: true, count: 'Attic vents' },
+    { id: 'm-pipe', name: '3 in 1 plumbing flashing', unit: 'piece', basis: 'count', cover: 1, price: 20, on: true, count: 'Plumbing jacks' },
+    { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, price: 45, on: true, count: 'Fan vents' },
     { id: 'm-nails', name: 'Roofing nails (coil)', unit: 'box', basis: 'area', cover: 1500, price: 60, on: true },
-    { id: 'm-capnail', name: 'Cap nails', unit: 'box', basis: 'area', cover: 2000, price: 35, on: true },
-    { id: 'm-pipe', name: 'Plumbing jacks', unit: 'piece', basis: 'count', cover: 1, price: 20, on: true, count: 'Plumbing jacks' },
-    { id: 'm-vent', name: 'Attic vents', unit: 'piece', basis: 'count', cover: 1, price: 35, on: true, count: 'Attic vents' },
-    { id: 'm-fanvent', name: 'Fan vents', unit: 'piece', basis: 'count', cover: 1, price: 45, on: true, count: 'Fan vents' },
+    { id: 'm-capnail', name: 'Staples / cap nails', unit: 'box', basis: 'area', cover: 2000, price: 35, on: true },
     { id: 'm-ridgevent', name: 'Ridge vent', unit: '4 ft piece', basis: 'ridge', cover: 4, price: 22, on: false },
-    { id: 'm-step', name: 'Step flashing', unit: 'bundle of 100', basis: 'walls', cover: 40, price: 55, on: true },
-    { id: 'm-valley', name: 'Valley metal', unit: '10 ft piece', basis: 'valleys', cover: 10, price: 30, on: false },
-    { id: 'm-seal', name: 'Roof sealant', unit: 'tube', basis: 'fixed', cover: 3, price: 11, on: true },
+    { id: 'm-step', name: 'Step flashing', unit: 'bundle of 100', basis: 'walls', cover: 40, price: 55, on: false },
+    { id: 'm-seal', name: 'Caulking', unit: 'tube', basis: 'fixed', cover: 3, price: 11, on: true },
     { id: 'm-osb', name: 'OSB sheathing', unit: 'sheet', basis: 'count', cover: 1, price: 32, on: false, count: 'Sheathing sheets' },
     { id: 'm-bin', name: 'Disposal bin', unit: 'bin', basis: 'fixed', cover: 1, price: 475, on: true }
 ];
@@ -25587,6 +25589,24 @@ const RENAME = {
     'l-vent': { name: 'Install attic vents', count: 'Attic vents' }
 };
 const NEWITEMS = { mat: ['m-fanvent'], lab: ['l-fanvent'] };
+/* v104: your supplier's products. Names, sizes and coverage change to the real products (what one bundle or piece covers is a fact
+   about the product); your prices and what you turned on or off stay exactly as they were. Runs once. */
+const PRODUCTS2 = ['m-shingle', 'm-under', 'm-starter', 'm-cap', 'm-drip', 'm-valley', 'm-vent', 'm-pipe', 'm-fanvent', 'm-capnail', 'm-seal'];
+function migrate2(v) {
+    if (!Array.isArray(v)) return v;
+    const out = v.map(x => {
+        if (!x || PRODUCTS2.indexOf(x.id) < 0) return x;
+        const d = DEF_MAT.filter(z => z.id === x.id)[0]; if (!d) return x;
+        const y = Object.assign({}, x, { name: d.name, unit: d.unit, basis: d.basis, cover: d.cover });
+        if (d.note) y.note = d.note; else delete y.note;
+        if (d.count) y.count = d.count;
+        if (x.id === 'm-valley') y.on = true;                             // on your supplier's list
+        return y;
+    });
+    const have = {}; out.forEach(x => { if (x && x.id) have[x.id] = 1; });
+    ['m-raised', 'm-gable'].forEach(id => { if (!have[id]) { const d = DEF_MAT.filter(z => z.id === id)[0]; if (d) out.push(clone(d)); } });
+    return out;
+}
 function migrate(v, kind) {
     if (!Array.isArray(v)) return v;
     const defs = kind === 'mat' ? DEF_MAT : DEF_LAB, out = v.map(x => {
@@ -25610,6 +25630,7 @@ function migrateCounts(c) {                                           // "Pipe f
 function matList() {
     let v = sget('roofMat', null);
     if (Array.isArray(v) && !sget('roofItemsV', 0)) { v = migrate(v, 'mat'); sset('roofMat', v); sset('roofItemsV', 1); }
+    if (Array.isArray(v) && sget('roofItemsV', 0) < 2) { v = migrate2(v); sset('roofMat', v); sset('roofItemsV', 2); }
     return (Array.isArray(v) ? v : DEF_MAT).map(x => fixItem(x, 'mat'));
 }
 function labList() {
@@ -26295,7 +26316,7 @@ function paintSettings() {
         <style>.rs-ai-set .setting-header{align-items:center}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
 }
 function listOf(kind) { return kind === 'lab' ? labList() : matList(); }
-function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); repaintCalc(); }
+function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); if (kind !== 'lab') sset('roofItemsV', 2); repaintCalc(); }   // v104: a list you saved is already up to date
 function repaintCalc() { if ($('roofcalc-page') && document.querySelector('#roofcalc-page.active')) paintAll(); else paintBanner(); }
 function onSetChange(e) {
     const t = e.target;
@@ -33923,7 +33944,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v103)';
+var VERSION = '2026.12.06 (v104)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -39198,12 +39219,13 @@ function sheet() {
             <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas></div>
           <div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div>
-          <button type="button" class="rm-dsave" data-rm="dsave" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save diagram picture</button>
+          <button type="button" class="rm-dsave" data-rm="dsave" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save report picture</button>
           <div class="rm-edit" id="rm-edit" hidden></div>
           <div class="rm-ai" id="rm-ai" hidden></div>
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
           <div class="rm-order" id="rm-order"></div>
+          <div class="rm-card rm-mat" id="rm-mat"></div>
           <div class="rm-card rm-pitch" id="rm-pitch"></div>
           <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
           <div class="rm-card"><div class="rm-ct">Edges</div><div id="rm-edges"></div></div>
@@ -39229,7 +39251,7 @@ function open() {
     msg(''); paintRecent(); usage();
     if (res) setTimeout(draw, 30);
 }
-function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('rm-open'); stop3d(); }
+function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('rm-open'); stop3d(); closeReport(); }
 function msg(t, kind) { const m = $('rm-msg'); if (!m) return; m.className = 'rm-msg' + (kind ? ' ' + kind : ''); m.innerHTML = t; }
 async function usage() {
     const u = $('rm-usage'); if (!u || !window.IncMail || !IncMail.api) return;
@@ -39280,7 +39302,7 @@ function fail(j) {
     msg('Google said no: ' + h(j.why || e || 'unknown'), 'bad');
 }
 async function show(r, fromPhone, seedPix, cacheKey) {
-    const RS = S(); scanOn(true); msg('');
+    const RS = S(); scanOn(true); msg(''); resetMat(); closeReport();
     const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
     step(0, 'done', h(r.address || '') + (ll ? ' <em>' + ll + '</em>' : '') + (fromPhone ? ' <em>saved on this phone</em>' : ''));
     const d0 = r.insights && r.insights.imageryDate, q0 = r.quality || '';
@@ -39348,8 +39370,8 @@ async function saveData() {                                            // the ho
 }
 function recalc() {
     const RS = S(); E = RS.edges(M, off);
-    const F = edgeTotals(), T = RS.totals(M, off), waste = RS.suggestWaste(M, off, { ft: F });
-    $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>waste suggested</span></div>`;
+    const F = edgeTotals(), T = RS.totals(M, off), waste = wasteNow(F);
+    $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><div><b data-to="${waste}" data-s="%">${waste}%</b><span>${wasteSet != null ? 'waste (set by you)' : 'waste suggested'}</span></div>`;
     const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
     $('rm-order').innerHTML = `<span><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b></span><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em>`;
     countUp();
@@ -39372,6 +39394,7 @@ function recalc() {
     const used = {}; curLines().forEach((l) => { if (KIND[l.k]) used[l.k] = 1; });
     if (editOn) paintEdit();
     $('rm-legend').innerHTML = Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('');
+    paintMat();
 }
 
 /* ---------------- the photo with the roof drawn on it ---------------- */
@@ -39414,7 +39437,7 @@ function baseCanvas(dim, tint, raw) {                                       // t
 // edges as clean straight lines: pixel edges of one kind that touch are joined, then straightened when they really are straight
 let baseCache = {}, revT = 1, revRaf = 0;
 function bases() { const k = JSON.stringify(off) + (view === 'diagram' ? '|d' + (lightMode() ? 'l' : 'd') : ''); if (!baseCache[k]) baseCache = { [k]: view === 'diagram' ? diagBase() : { plain: baseCanvas(true, false), tint: baseCanvas(true, true) } }; return baseCache[k]; }
-function lightMode() { return document.documentElement.classList.contains('lm'); }
+function lightMode() { return forceLM || document.documentElement.classList.contains('lm'); }   // v104: the report is always on white paper
 function diagBase() {                                                   // v101: the diagram: a clean drawing of the faces on paper (light) or blueprint (dark)
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, lm = lightMode(), bg = lm ? [248, 250, 252] : [11, 20, 36];
     const mk = (fill) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, cols = M.faces.map((f, k) => hex2rgb(FACE_C[k % FACE_C.length]));
@@ -39511,31 +39534,196 @@ function draw(opt) {
     }
     ctx.globalAlpha = 1;
 }
-async function saveDiagram() {                                          // a report picture: header, the diagram, and the totals
+async function saveDiagram() {                                          // v104: the report as one picture: header, the diagram, totals, squares by pitch, material list
     if (!M || !res) return;
-    const RS = S(), was = view, keepSel = sel; view = 'diagram'; baseCache = {}; const keepVp = vp; vp = null; sel = null; revT = 1; draw({ cw: 700, dpr: 2 });
-    const src = $('rm-cv'), F = edgeTotals(), T = RS.totals(M, off), waste = RS.suggestWaste(M, off, { ft: F }), lm = lightMode();
-    const W2 = 1400, sc = W2 / src.width, dh = Math.round(src.height * sc), H2 = 150 + dh + 260, out = document.createElement('canvas'); out.width = W2; out.height = H2;
-    const x = out.getContext('2d'); x.fillStyle = lm ? '#ffffff' : '#0b1424'; x.fillRect(0, 0, W2, H2);
-    const fg = lm ? '#0f172a' : '#f1f5f9', mut = lm ? '#475569' : '#94a3b8';
-    x.fillStyle = fg; x.font = '800 40px -apple-system, system-ui, sans-serif'; x.fillText('Roof measurement', 40, 64);
-    x.fillStyle = mut; x.font = '500 24px -apple-system, system-ui, sans-serif'; x.fillText((res.address || '') + ' · ' + new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), 40, 104);
-    x.font = '700 22px -apple-system, system-ui, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#38bdf8'; x.fillText('IncAtor RoofVision', W2 - 40, 64); x.textAlign = 'left';
-    x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 130, W2, dh);
-    const y0 = 130 + dh + 40, cells = [[n1(T.squares), 'squares'], [n0(T.sqft), 'sq ft'], [T.pitch + '/12', 'main pitch'], [waste + '%', 'waste'], [n1(T.squares * (1 + waste / 100)), 'squares to order']];
-    cells.forEach((c2, i) => { const cx = 40 + i * ((W2 - 80) / 5); x.fillStyle = fg; x.font = '800 40px -apple-system, system-ui, sans-serif'; x.fillText(c2[0], cx, y0 + 40); x.fillStyle = mut; x.font = '600 20px -apple-system, system-ui, sans-serif'; x.fillText(c2[1], cx, y0 + 72); });
-    const ed = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls', 'wall']];
-    ed.forEach((e2, i) => { const cx = 40 + i * ((W2 - 80) / 6); x.fillStyle = KIND[e2[2]][1]; x.fillRect(cx, y0 + 112, 26, 8); x.fillStyle = fg; x.font = '700 26px -apple-system, system-ui, sans-serif'; x.fillText(F[e2[0]] > 0.4 ? ftTxt(F[e2[0]]) : '—', cx, y0 + 156); x.fillStyle = mut; x.font = '600 18px -apple-system, system-ui, sans-serif'; x.fillText(e2[1], cx + 34, y0 + 121); });
-    x.fillStyle = mut; x.font = '500 16px -apple-system, system-ui, sans-serif'; x.fillText('Measured from Google 3D roof data' + (res.insights && res.insights.imageryDate ? ' (imagery ' + res.insights.imageryDate.year + ')' : '') + '. Check on site before ordering.', 40, H2 - 24);
-    view = was; vp = keepVp; sel = keepSel; baseCache = {}; draw();
-    const name = 'roof-diagram-' + String(res.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
+    const RS = S(), C = matCalc(), T = C.T, F = C.F, src = paperDiagram(900), co = company();
+    const W2 = 1400, P = 56, sc = (W2 - 2 * P) / src.width, dh = Math.round(src.height * sc);
+    const rowsL = EDGE_ROWS.length + 2, rowsP = C.pitch.length + (C.flat > 1 ? 1 : 0) + 2, twoH = 70 + Math.max(rowsL, rowsP) * 40, matH = 80 + Math.max(1, C.rows.length) * 42;
+    const H2 = 190 + dh + 40 + 150 + twoH + 30 + matH + 90, out = document.createElement('canvas'); out.width = W2; out.height = H2;
+    const x = out.getContext('2d'), fg = '#0f172a', mut = '#64748b', line = '#e2e8f0', acc = '#0284c7', F0 = '-apple-system, system-ui, sans-serif';
+    const font = (w, px) => { x.font = w + ' ' + px + 'px ' + F0; };
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W2, H2);
+    x.fillStyle = acc; x.fillRect(0, 0, W2, 10);
+    let y = 70;
+    if (co) { x.fillStyle = acc; font('800', 22); x.fillText(co.toUpperCase(), P, y - 6); y += 26; }
+    x.fillStyle = fg; font('800', 44); x.fillText('Roof measurement report', P, y + 20);
+    x.fillStyle = mut; font('500', 24); x.fillText(String(res.address || ''), P, y + 60);
+    x.textAlign = 'right'; font('700', 22); x.fillStyle = fg; x.fillText(new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), W2 - P, 70);
+    font('500', 18); x.fillStyle = mut; if (imgWhen()) x.fillText(imgWhen(), W2 - P, 98); x.fillText('IncAtor RoofVision', W2 - P, 124); x.textAlign = 'left';
+    y = 190; x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, W2 - 2 * P, dh); x.strokeStyle = line; x.lineWidth = 2; x.strokeRect(P, y, W2 - 2 * P, dh); y += dh + 40;
+    const tiles = [[n0(T.sqft), 'sq ft of roof'], [n1(T.squares), 'squares'], [n1(T.squares * C.wf), 'squares with ' + C.waste + '% waste'], [T.pitch + '/12', 'main pitch'], [String(M.faces.filter((f, k) => !off[k]).length), 'roof faces']];
+    const tw = (W2 - 2 * P - 4 * 16) / 5;
+    tiles.forEach((t, i) => { const tx = P + i * (tw + 16); x.fillStyle = i === 2 ? '#e0f2fe' : '#f8fafc'; rr(x, tx, y, tw, 120, 16); x.fill(); x.fillStyle = i === 2 ? acc : fg; font('800', 40); x.fillText(t[0], tx + 20, y + 58); x.fillStyle = mut; font('600', 18); x.fillText(t[1], tx + 20, y + 94); });
+    y += 150;
+    const cw2 = (W2 - 2 * P - 40) / 2, head = (t, hx, hy) => { x.fillStyle = fg; font('800', 26); x.fillText(t, hx, hy); };
+    const row = (hx, hy, wdt, a, b2, bold, sw) => { x.strokeStyle = line; x.lineWidth = 1.5; x.beginPath(); x.moveTo(hx, hy + 14); x.lineTo(hx + wdt, hy + 14); x.stroke();
+        if (sw) { x.fillStyle = sw; x.fillRect(hx, hy - 10, 22, 8); } x.fillStyle = bold ? fg : '#334155'; font(bold ? '700' : '500', 21); x.fillText(a, hx + (sw ? 32 : 0), hy); x.textAlign = 'right'; font('700', 21); x.fillStyle = fg; x.fillText(b2, hx + wdt, hy); x.textAlign = 'left'; };
+    head('Lines', P, y + 30); let ly = y + 76;
+    EDGE_ROWS.forEach((e) => { row(P, ly, cw2, e[1], F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—', false, KIND[e[2]][1]); ly += 40; });
+    row(P, ly, cw2, 'Starter edge (eaves + rakes)', ftTxt(F.eaves + F.rakes), true); ly += 40; row(P, ly, cw2, 'Cap (hips + ridges)', ftTxt(F.hips + F.ridge), true);
+    const px2 = P + cw2 + 40; head('Squares by pitch (with ' + C.waste + '% waste)', px2, y + 30); let py = y + 76;
+    C.pitch.forEach((q) => { row(px2, py, cw2, q.p + '/12 · ' + n0(q.sqft) + ' sq ft', q.sqW.toFixed(2) + ' sq'); py += 40; });
+    if (C.flat > 1) { row(px2, py, cw2, 'Flat / low slope · ' + n0(C.flat) + ' sq ft', (C.flat * C.wf / 100).toFixed(2) + ' sq'); py += 40; }
+    row(px2, py, cw2, 'Total', (T.squares * C.wf).toFixed(2) + ' sq', true);
+    y += twoH + 30;
+    head('Material list to order', P, y + 30); let my = y + 76; const qx = P + 90, nx = P + 330;
+    x.fillStyle = mut; font('700', 16); x.fillText('QTY', P, y + 56 - 4); x.fillText('UNIT', qx + 20, y + 56 - 4); x.fillText('ITEM', nx, y + 56 - 4); my += 8;
+    C.rows.forEach((r) => { x.strokeStyle = line; x.lineWidth = 1.5; x.beginPath(); x.moveTo(P, my + 14); x.lineTo(W2 - P, my + 14); x.stroke();
+        x.fillStyle = fg; font('800', 24); x.textAlign = 'right'; x.fillText(String(r.q), P + 60, my); x.textAlign = 'left'; font('500', 20); x.fillStyle = '#334155'; x.fillText(unitTxt(r.unit, r.q), qx + 20, my); font('700', 21); x.fillStyle = fg; x.fillText(r.name, nx, my);
+        font('500', 16); x.fillStyle = mut; x.textAlign = 'right'; x.fillText(r.why, W2 - P, my); x.textAlign = 'left'; my += 42; });
+    x.fillStyle = mut; font('500', 17); x.fillText('Measured with IncAtor RoofVision from Google 3D roof data. Lengths include the overhang. Vent and flashing counts are suggestions: check on site before ordering.', P, H2 - 36);
+    const name = 'roof-report-' + String(res.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
     const blob = await new Promise((ok) => out.toBlob(ok, 'image/png')); if (!blob) return;
     const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
-    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Roof measurement' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Roof report' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
-    toast('Diagram saved', 'success');
+    toast('Report picture saved', 'success');
 }
 function rr(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+/* ---------------- v104: the material list to order, and the roof report ----------------
+   The list comes from your own price list (Settings > RoofVision) and is worked out exactly the way RoofVision does it:
+   things that cover area get the waste, things that run along a line use the measured length, and every amount is rounded up
+   to whole bundles, rolls or pieces. Vents and flashings cannot be seen from the satellite: IncAtor suggests a count, you fix it. */
+let matOv = {}, cntOv = {}, wasteSet = null;                             // your changes for this house: amounts, counts, waste
+function resetMat() { matOv = {}; cntOv = {}; wasteSet = null; }
+const FALLBACK_MAT = [
+    { id: 'm-shingle', name: 'IKO Dynasty shingles', unit: 'bundle', basis: 'area', cover: 33.3, on: true },
+    { id: 'm-under', name: 'Storm Tread underlayment', unit: 'roll', basis: 'area', cover: 1000, on: true },
+    { id: 'm-starter', name: 'IKO Leading Edge Plus starter', unit: 'bundle', basis: 'eavesRakes', cover: 109, on: true },
+    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 36.5, on: true },
+    { id: 'm-drip', name: 'Eave flash 8 ft', unit: '8 ft piece', basis: 'eaves', cover: 8, on: true },
+    { id: 'm-valley', name: 'W metal valley 8 ft', unit: '8 ft piece', basis: 'valleys', cover: 8, on: true },
+    { id: 'm-vent', name: 'Dura Flo BC 50 roof vent', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Attic vents' },
+    { id: 'm-pipe', name: '3 in 1 plumbing flashing', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Plumbing jacks' },
+    { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Fan vents' }
+];
+function matItems() { try { if (window.IncRoof && typeof IncRoof.materials === 'function') { const v = IncRoof.materials(); if (Array.isArray(v) && v.length) return v; } } catch (e) { /* fall back */ } return FALLBACK_MAT; }
+function wasteNow(F) { return wasteSet != null ? wasteSet : S().suggestWaste(M, off, { ft: F || edgeTotals() }); }
+const LINE_NAME = { eaves: 'eaves', rakes: 'rakes', eavesRakes: 'eaves + rakes', ridge: 'ridges', hips: 'hips', ridgeHips: 'hips + ridges', valleys: 'valleys', eavesValleys: 'eaves + valleys', walls: 'walls' };
+const pitchFac = (p) => Math.sqrt(1 + (p / 12) * (p / 12));
+function matCalc() {
+    const RS = S(), T = RS.totals(M, off), F = edgeTotals(), waste = wasteNow(F), wf = 1 + waste / 100;
+    // shingles go on the sloped faces; a flat or low-slope face (under 2/12) takes membrane instead
+    let slope = 0, flat = 0, plan = 0, steep = 0, vsteep = 0; const by = {}, O = (window.IncRoof && IncRoof.opts) ? IncRoof.opts() : { steepFrom: 8, vsteepFrom: 10 };
+    M.faces.forEach((f, k) => { if (off[k]) return; const a = f.area * RS.M2SQFT, p = f.pitch12; plan += a / pitchFac(p);
+        if (p < 2) { flat += a; return; } slope += a; const pk = Math.round(p); by[pk] = (by[pk] || 0) + a; if (p >= O.steepFrom) steep += a; if (p >= O.vsteepFrom) vsteep += a; });
+    const pitch = Object.keys(by).map(Number).sort((x, y) => x - y).map((p) => ({ p, sqft: by[p], sq: by[p] / 100, sqW: by[p] * wf / 100 }));
+    const lineOf = { eaves: F.eaves, rakes: F.rakes, eavesRakes: F.eaves + F.rakes, ridge: F.ridge, hips: F.hips, ridgeHips: F.ridge + F.hips, valleys: F.valleys, eavesValleys: F.eaves + F.valleys, walls: F.walls };
+    // counts nobody can see from above: attic vents by the usual 1 sq ft of vent per 300 sq ft of attic, half of it up top (50 sq in each)
+    const C0 = { 'Attic vents': plan > 0 ? Math.max(2, Math.ceil(plan / 300 / 2 * 144 / 50)) : 0, 'Plumbing jacks': plan > 0 ? Math.max(2, Math.round(slope / 800)) : 0, 'Fan vents': plan > 0 ? 2 : 0, 'Chimneys': 0, 'Skylights': 0, 'Sheathing sheets': 0 };
+    const cnt = (k) => (cntOv[k] != null ? cntOv[k] : C0[k] != null ? C0[k] : 0);
+    const rows = [];
+    matItems().forEach((it) => {
+        if (!it || !it.on) return;
+        const cov = +it.cover > 0 ? +it.cover : 1; let need = 0, why = '';
+        switch (it.basis) {
+            case 'area': need = slope * wf / cov; why = n0(slope) + ' sq ft + ' + waste + '% waste ÷ ' + n1(cov) + ' sq ft'; break;
+            case 'squares': need = slope * wf / 100 / cov; why = n1(slope * wf / 100) + ' squares with waste'; break;
+            case 'steep': need = steep * wf / 100 / cov; why = 'steep part'; break;
+            case 'vsteep': need = vsteep * wf / 100 / cov; why = 'very steep part'; break;
+            case 'tearoff': case 'storey': case 'pitch': return;           // labour, not material
+            case 'count': need = cnt(it.count) * cov; why = 'count on site: ' + it.count.toLowerCase(); break;
+            case 'fixed': need = cov; why = 'per job'; break;
+            default: { const L2 = lineOf[it.basis] || 0; need = L2 / cov; why = ftTxt(L2) + ' of ' + (LINE_NAME[it.basis] || it.basis) + ' ÷ ' + n1(cov) + ' ft'; }
+        }
+        const auto = Math.max(0, Math.ceil(need - 1e-9)), q = matOv[it.id] != null ? matOv[it.id] : auto;
+        if (!auto && matOv[it.id] == null && it.basis !== 'count' && it.basis !== 'fixed') return;   // nothing needed here (no valleys, say)
+        rows.push({ id: it.id, name: it.name, unit: it.unit || 'piece', q, auto, why, count: it.basis === 'count' ? it.count : null, price: +it.price || 0 });
+    });
+    return { T, F, waste, wf, slope, flat, plan, pitch, rows, cnt, C0 };
+}
+const unitTxt = (u, q) => { u = String(u || ''); if (q === 1 || !u || /s$/i.test(u)) return u; if (/ of /.test(u)) return u.replace(/^(\S+)/, (w) => (/(x|ch|sh)$/i.test(w) ? w + 'es' : w + 's')); return /(x|ch|sh)$/i.test(u) ? u + 'es' : u + 's'; };   // bundle → bundles, box → boxes, 8 ft piece → 8 ft pieces
+function paintMat() {
+    const el = $('rm-mat'); if (!el || !M) return;
+    const C = matCalc(), wTxt = C.waste + '%';
+    el.innerHTML = `<div class="rm-mh"><div><div class="rm-ct">Material list to order</div><small>From your price list in Settings › RoofVision</small></div>
+        <div class="rm-ws"><span>Waste</span><button type="button" data-rm="w-" aria-label="Less waste">−</button><b>${wTxt}</b><button type="button" data-rm="w+" aria-label="More waste">+</button></div></div>` +
+        (C.pitch.length ? `<div class="rm-psq"><small>Squares by pitch · with ${wTxt} waste</small><div>${C.pitch.map((p) => `<span><b>${p.sqW.toFixed(2)}</b> sq of ${p.p}/12</span>`).join('')}</div></div>` : '') +
+        (C.flat > 1 ? `<div class="rm-mflat">Flat / low slope: <b>${n0(C.flat)} sq ft</b> (${n1(C.flat * C.wf / 100)} squares with waste) takes membrane, not shingles.</div>` : '') +
+        `<div class="rm-ml">${C.rows.map((r) => `<div class="rm-mr${r.q !== r.auto ? ' ov' : ''}"><b class="rm-mq">${r.q}</b><span><b>${h(r.name)}</b><small>${h(unitTxt(r.unit, r.q))} · ${h(r.why)}${r.q !== r.auto ? ` · <button type="button" class="rm-mreset" data-rm="mq0" data-id="${h(r.id)}">IncAtor says ${r.auto}</button>` : ''}</small></span>` +
+            `<span class="rm-mst"><button type="button" data-rm="mq-" data-id="${h(r.id)}" aria-label="One less ${h(r.name)}">−</button><button type="button" data-rm="mq+" data-id="${h(r.id)}" aria-label="One more ${h(r.name)}">+</button></span></div>`).join('')}</div>` +
+        `<div class="rm-macts"><button type="button" class="rm-btn rm-pri" data-rm="report"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Roof report</button><button type="button" class="rm-btn" data-rm="mcopy">Copy list</button></div>` +
+        `<p class="rm-mnote">Vents and flashings can’t be seen from the satellite: check the counts on site. Change products and coverage in Settings › RoofVision.</p>`;
+}
+function matStep(a, b) {
+    const id = b.getAttribute('data-id'), C = matCalc(), r = C.rows.find((x) => x.id === id);
+    if (a === 'w-' || a === 'w+') { wasteSet = Math.max(0, Math.min(40, C.waste + (a === 'w+' ? 1 : -1))); recalc(); return; }
+    if (!r) return;
+    if (a === 'mq0') { delete matOv[id]; if (r.count) delete cntOv[r.count]; paintMat(); return; }
+    const d = a === 'mq+' ? 1 : -1;
+    if (r.count && matOv[id] == null) cntOv[r.count] = Math.max(0, C.cnt(r.count) + d);   // a count: change the count itself
+    else { const v = Math.max(0, r.q + d); if (v === r.auto) delete matOv[id]; else matOv[id] = v; }
+    paintMat();
+}
+function company() { try { const A = window.appSettings || {}; return String(A.homeLogoName || A.invoiceName || A.businessName || '').trim(); } catch (e) { return ''; } }
+function listText() {
+    const C = matCalc(), T = C.T, F = C.F, out = [];
+    out.push('Roof: ' + (res && res.address || ''));
+    out.push('Roof area ' + n0(T.sqft) + ' sq ft · ' + n1(T.squares) + ' squares · ' + C.waste + '% waste = ' + n1(T.squares * C.wf) + ' squares');
+    if (C.pitch.length) out.push('Squares by pitch (with waste): ' + C.pitch.map((p) => p.sqW.toFixed(2) + ' sq of ' + p.p + '/12').join(', '));
+    if (C.flat > 1) out.push('Flat / low slope: ' + n0(C.flat) + ' sq ft (membrane)');
+    out.push('');
+    out.push('Material list:');
+    C.rows.forEach((r) => { if (r.q > 0) out.push(r.q + '  ' + unitTxt(r.unit, r.q) + '  ' + r.name); });
+    out.push('');
+    out.push('Lines: ' + [['eaves', 'Eaves'], ['rakes', 'Rakes'], ['ridge', 'Ridges'], ['hips', 'Hips'], ['valleys', 'Valleys'], ['walls', 'Walls']].filter((e) => F[e[0]] > 0.4).map((e) => e[1] + ' ' + ftTxt(F[e[0]])).join(', '));
+    out.push('Measured with IncAtor RoofVision from Google 3D roof data. Check on site before ordering.');
+    return out.join('\n');
+}
+async function copyList() {
+    const t = listText();
+    try { await navigator.clipboard.writeText(t); toast('Material list copied', 'success'); return; } catch (e) { /* older browsers */ }
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Material list copied', 'success'); } catch (e) { toast('Could not copy', 'error'); } ta.remove();
+}
+// the diagram drawn on white paper at a good size, for the report and the picture
+let forceLM = false;
+function paperDiagram(cw) {
+    const was = view, keepSel = sel, keepVp = vp, keepEdit = editOn, keepAdd = addMode;
+    view = 'diagram'; forceLM = true; baseCache = {}; vp = null; sel = null; editOn = false; addMode = null; revT = 1;
+    draw({ cw: cw || 900, dpr: 2 });
+    const src = $('rm-cv'), copy = document.createElement('canvas'); copy.width = src.width; copy.height = src.height; copy.getContext('2d').drawImage(src, 0, 0);
+    view = was; forceLM = false; vp = keepVp; sel = keepSel; editOn = keepEdit; addMode = keepAdd; baseCache = {}; draw();
+    return copy;
+}
+const EDGE_ROWS = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls (step / headwall)', 'wall']];
+function imgWhen() { const d = res && res.insights && res.insights.imageryDate; if (!d || !d.year) return ''; return 'Aerial photo ' + (d.month ? new Date(d.year, d.month - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : d.year); }
+function openReport() {
+    if (!M || !res) return;
+    closeReport();
+    const RS = S(), C = matCalc(), T = C.T, F = C.F, cv = paperDiagram(900), img = cv.toDataURL('image/png'), co = company();
+    const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), used = {}; curLines().forEach((l) => { if (KIND[l.k]) used[l.k] = 1; });
+    const faces = M.faces.map((f, k) => ({ f, k })).filter((x) => !off[x.k]);
+    const el = document.createElement('div'); el.id = 'rm-rep'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Roof report');
+    el.innerHTML = `<div class="rr-bar"><button type="button" class="rr-x" data-rr="close" aria-label="Close the report"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><b>Roof report</b>
+          <div class="rr-acts"><button type="button" data-rr="print">Print / PDF</button><button type="button" data-rr="png">Save picture</button><button type="button" data-rr="copy">Copy list</button></div></div>
+        <div class="rr-scroll"><article class="rr-paper" id="rr-paper">
+          <header class="rr-head"><div>${co ? `<div class="rr-co">${h(co)}</div>` : ''}<h1>Roof measurement report</h1><p class="rr-addr">${h(res.address || '')}</p></div>
+            <div class="rr-meta"><b>${h(dt)}</b>${imgWhen() ? `<span>${h(imgWhen())}</span>` : ''}<span>IncAtor RoofVision</span></div></header>
+          <section class="rr-tiles">
+            <div><b>${n0(T.sqft)}</b><span>sq ft of roof</span></div><div><b>${n1(T.squares)}</b><span>squares</span></div>
+            <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>roof faces</span></div></section>
+          <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">
+            <figcaption><span class="rr-leg">${Object.keys(KIND).filter((k) => used[k]).map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>Lengths along the roof in feet and inches · North is up · Grid squares are 1 m</span></figcaption></figure>
+          <div class="rr-two">
+            <section><h2>Lines</h2><table class="rr-t"><tbody>${EDGE_ROWS.map((e) => `<tr><td><i class="rr-sw" style="background:${KIND[e[2]][1]}"></i>${e[1]}</td><td class="r">${F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—'}</td></tr>`).join('')}
+              <tr class="sum"><td>Starter edge (eaves + rakes)</td><td class="r">${ftTxt(F.eaves + F.rakes)}</td></tr><tr class="sum"><td>Cap (hips + ridges)</td><td class="r">${ftTxt(F.hips + F.ridge)}</td></tr></tbody></table></section>
+            <section><h2>Squares by pitch</h2><table class="rr-t"><thead><tr><th>Pitch</th><th class="r">Sq ft</th><th class="r">Squares</th><th class="r">With ${C.waste}%</th></tr></thead><tbody>${C.pitch.map((p) => `<tr><td>${p.p}/12</td><td class="r">${n0(p.sqft)}</td><td class="r">${p.sq.toFixed(2)}</td><td class="r"><b>${p.sqW.toFixed(2)}</b></td></tr>`).join('')}
+              ${C.flat > 1 ? `<tr><td>Flat / low slope</td><td class="r">${n0(C.flat)}</td><td class="r">${(C.flat / 100).toFixed(2)}</td><td class="r"><b>${(C.flat * C.wf / 100).toFixed(2)}</b></td></tr>` : ''}
+              <tr class="sum"><td>Total</td><td class="r">${n0(T.sqft)}</td><td class="r">${T.squares.toFixed(2)}</td><td class="r"><b>${(T.squares * C.wf).toFixed(2)}</b></td></tr></tbody></table></section></div>
+          <section><h2>Material list to order</h2><table class="rr-t rr-mat"><thead><tr><th class="r">Qty</th><th>Unit</th><th>Item</th><th>Worked out from</th></tr></thead><tbody>${C.rows.map((r) => `<tr><td class="r"><b>${r.q}</b></td><td>${h(unitTxt(r.unit, r.q))}</td><td>${h(r.name)}</td><td class="m">${h(r.why)}${r.q !== r.auto ? ' · set by you' : ''}</td></tr>`).join('')}</tbody></table></section>
+          <section><h2>Roof faces</h2><table class="rr-t rr-faces"><thead><tr><th>#</th><th>Pitch</th><th>Faces</th><th class="r">Sq ft</th></tr></thead><tbody>${faces.map((x) => `<tr><td><i class="rr-num" style="background:${FACE_C[x.k % FACE_C.length]}">${x.k + 1}</i></td><td>${pTxt(x.f)}</td><td>${RS.facing(x.f.az)}</td><td class="r">${n0(x.f.area * RS.M2SQFT)}</td></tr>`).join('')}</tbody></table></section>
+          <footer class="rr-foot">Measured with IncAtor RoofVision from Google 3D roof data${res.insights && res.insights.imageryDate ? ' (' + h(imgWhen().toLowerCase()) + ')' : ''}. Lengths include the overhang. Vent and flashing counts are suggestions. Check the pitch, the counts and anything under trees on site before ordering.</footer>
+        </article></div>`;
+    document.body.appendChild(el); document.documentElement.classList.add('rr-open');   // while it is open, printing prints only the report
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-rr]'); if (!b) return; const a = b.getAttribute('data-rr');
+        if (a === 'close') closeReport(); else if (a === 'print') printReport(); else if (a === 'png') saveDiagram(); else if (a === 'copy') copyList(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeReport(); } });
+    requestAnimationFrame(() => { el.classList.add('on'); const x = el.querySelector('.rr-x'); if (x) x.focus({ preventScroll: true }); });
+}
+function closeReport() { const el = document.getElementById('rm-rep'); if (el) el.remove(); document.documentElement.classList.remove('rr-open'); }
+function printReport() { setTimeout(() => { try { window.print(); } catch (e) { toast('Printing is not available here: use Save picture', 'info'); } }, 60); }
 /* ---------------- v97: Adjust: pick a face or a line, the picture zooms to it, fix it; Undo, Discard changes, Done ---------------- */
 function curLines() { return ED.lines ? ED.lines.filter((l) => !l.del) : (E ? E.lines : []); }
 function lineLen(l) {                                                   // metres along the roof
@@ -39850,7 +40038,7 @@ function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
     if (!M || !window.IncRoof) return;
-    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = edgeTotals(), waste = RS.suggestWaste(M, off, { ft: F });
+    const RS = S(), job = IncRoof.job(), T = RS.totals(M, off), F = edgeTotals(), waste = wasteNow(F), MC = matCalc();
     if (!add && job.sections && job.sections.length) {
         const ok = await ask({ title: 'Replace your roof sections?', message: 'Your ' + job.sections.length + ' roof section' + (job.sections.length === 1 ? '' : 's') + ' and the edges you typed will be replaced with these measurements. Your prices and other details stay.', confirmText: 'Replace', cancelText: 'Cancel' });
         if (!ok) return;
@@ -39873,6 +40061,8 @@ async function useIt(add) {
         job.satAdds[hk] = { ids: secs.map((x) => x.id), lines: map };
     }
     else { job.sections = secs; job.lines = {}; Object.keys(map).forEach((k) => { if (map[k] > 0.4) job.lines[k] = ftin(map[k]); }); job.waste = String(waste); job.satAdds = { [hk]: { ids: secs.map((x) => x.id), lines: map } }; }
+    // v104: the vent and flashing counts from the material list (yours, or IncAtor's suggestion) go in too, unless you already typed them
+    job.counts = job.counts || {}; Object.keys(MC.C0).forEach((k) => { const v = MC.cnt(k); if (v > 0 && (!add || job.counts[k] === undefined || job.counts[k] === '')) job.counts[k] = v; });
     if (!job.address && res.address) job.address = res.address;
     job.sat = { at: new Date().toISOString(), address: res.address || '', lat: res.lat, lng: res.lng, quality: res.quality, squares: Math.round(T.squares * 10) / 10, faces: n };
     if (IncRoof.save) IncRoof.save(); IncRoof.paint();
@@ -39901,6 +40091,8 @@ async function onClick(e) {
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
     else if (a === 'reset') resetHouse();
     else if (a === 'dsave') saveDiagram();
+    else if (/^(w-|w\+|mq-|mq\+|mq0)$/.test(a)) matStep(a, b);
+    else if (a === 'report') openReport(); else if (a === 'mcopy') copyList();
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
     else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
@@ -40026,6 +40218,39 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v104: the material list */
+'.rm-mat { padding: 14px 14px 12px; }',
+'.rm-mh { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 10px; } .rm-mh small { display: block; font-size: .74rem; opacity: .65; margin-top: 2px; } .rm-mh .rm-ct { margin: 0; }',
+'.rm-ws { display: flex; align-items: center; gap: 6px; flex: none; } .rm-ws span { font-size: .76rem; font-weight: 700; opacity: .7; } .rm-ws b { min-width: 40px; text-align: center; font-size: .95rem; font-variant-numeric: tabular-nums; }',
+'.rm-ws button, .rm-mst button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid rgba(148,163,184,.3); background: rgba(148,163,184,.12); color: inherit; font-size: 1.1rem; font-weight: 800; line-height: 1; cursor: pointer; touch-action: manipulation; }',
+'.rm-ws button:active, .rm-mst button:active { transform: scale(.94); }',
+'.rm-psq { padding: 10px 12px; border-radius: 12px; background: rgba(56,189,248,.1); margin-bottom: 10px; } .rm-psq small { display: block; font-size: .74rem; font-weight: 700; opacity: .75; margin-bottom: 4px; } .rm-psq div { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .88rem; } .rm-psq b { font-size: 1.08rem; font-variant-numeric: tabular-nums; }',
+'.rm-mflat { font-size: .8rem; padding: 8px 12px; border-radius: 10px; background: rgba(251,191,36,.14); margin-bottom: 10px; }',
+'.rm-mr { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid rgba(148,163,184,.16); } .rm-mr:last-child { border-bottom: 0; }',
+'.rm-mq { flex: none; min-width: 44px; text-align: right; font-size: 1.28rem; font-weight: 800; font-variant-numeric: tabular-nums; color: #38bdf8; } html.lm .rm-mq { color: #0369a1; } .rm-mr.ov .rm-mq { color: #f59e0b; } html.lm .rm-mr.ov .rm-mq { color: #b45309; }',
+'.rm-mr > span:not(.rm-mst) { flex: 1; min-width: 0; } .rm-mr > span b { display: block; font-size: .92rem; font-weight: 700; } .rm-mr > span small { display: block; font-size: .74rem; opacity: .68; margin-top: 1px; }',
+'.rm-mst { display: flex; gap: 6px; flex: none; }',
+'.rm-mreset { border: 0; background: none; color: #38bdf8; font: inherit; font-weight: 700; padding: 0; cursor: pointer; text-decoration: underline; } html.lm .rm-mreset { color: #0369a1; }',
+'.rm-macts { display: flex; gap: 8px; margin-top: 12px; } .rm-macts .rm-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }',
+'.rm-mnote { margin: 10px 0 0; font-size: .74rem; opacity: .6; }',
+/* v104: the roof report: white paper on top of everything, printable */
+'#rm-rep { position: fixed; inset: 0; z-index: 2147482600; display: flex; flex-direction: column; background: rgba(2,6,23,.74); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .25s ease; } #rm-rep.on { opacity: 1; }',
+'.rr-bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; background: #0b1424; color: #f1f5f9; box-shadow: 0 1px 0 rgba(148,163,184,.18); } .rr-bar > b { font-size: 1rem; white-space: nowrap; } .rr-acts { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }',
+'.rr-bar button { border: 1px solid rgba(148,163,184,.35); background: rgba(148,163,184,.14); color: inherit; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; } .rr-bar button:hover { background: rgba(148,163,184,.26); } .rr-x { width: 38px; height: 38px; padding: 0 !important; display: grid; place-items: center; flex: none; }',
+'.rr-scroll { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 18px 12px calc(30px + env(safe-area-inset-bottom)); }',
+'.rr-paper { max-width: 880px; margin: 0 auto; background: #fff; color: #0f172a; border-radius: 14px; padding: 32px 34px 24px; box-shadow: 0 30px 80px rgba(0,0,0,.45); font-family: -apple-system, system-ui, sans-serif; border-top: 8px solid #0284c7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }',
+'.rr-head { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; } .rr-co { font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0284c7; } .rr-head h1 { margin: 2px 0 4px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; color: #0f172a; } .rr-addr { margin: 0; color: #475569; font-size: .95rem; }',
+'.rr-meta { display: grid; justify-items: end; text-align: right; gap: 2px; font-size: .8rem; color: #64748b; flex: none; } .rr-meta b { color: #0f172a; font-size: .9rem; }',
+'.rr-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 22px 0 18px; } .rr-tiles div { background: #f8fafc; border-radius: 12px; padding: 12px 12px 10px; } .rr-tiles div.hi { background: #e0f2fe; } .rr-tiles b { display: block; font-size: 1.45rem; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; } .rr-tiles .hi b { color: #0369a1; } .rr-tiles span { font-size: .74rem; color: #64748b; font-weight: 600; }',
+'.rr-fig { margin: 0 0 6px; } .rr-fig img { display: block; width: 100%; height: auto; border: 1px solid #e2e8f0; border-radius: 10px; } .rr-fig figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; margin-top: 8px; font-size: .74rem; color: #64748b; } .rr-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; } .rr-leg span { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: #334155; } .rr-leg i { width: 16px; height: 5px; border-radius: 3px; }',
+'.rr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }',
+'.rr-paper h2 { font-size: 1.02rem; font-weight: 800; margin: 20px 0 8px; color: #0f172a; }',
+'.rr-t { width: 100%; border-collapse: collapse; font-size: .86rem; color: #334155; } .rr-t th { text-align: left; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: #64748b; padding: 6px 8px; border-bottom: 2px solid #e2e8f0; } .rr-t td { padding: 7px 8px; border-bottom: 1px solid #eef2f7; vertical-align: middle; } .rr-t .r { text-align: right; font-variant-numeric: tabular-nums; } .rr-t tr.sum td { font-weight: 800; color: #0f172a; border-top: 2px solid #e2e8f0; } .rr-t b { color: #0f172a; }',
+'.rr-mat td:first-child b { font-size: 1.05rem; } .rr-t td.m { color: #94a3b8; font-size: .74rem; } .rr-t .rm-dec { font-style: normal; color: #94a3b8; }',
+'.rr-sw { display: inline-block; width: 16px; height: 5px; border-radius: 3px; margin-right: 8px; vertical-align: middle; } .rr-num { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-style: normal; font-weight: 800; font-size: .72rem; }',
+'.rr-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: .72rem; color: #94a3b8; }',
+'@media (max-width: 640px) { .rr-paper { padding: 22px 16px 18px; border-radius: 10px; } .rr-head { flex-direction: column; } .rr-meta { justify-items: start; text-align: left; } .rr-tiles { grid-template-columns: repeat(2, 1fr); } .rr-tiles div.hi { grid-column: span 2; } .rr-two { grid-template-columns: 1fr; gap: 0; } .rr-t td.m, .rr-mat th:last-child { display: none; } .rr-bar { flex-wrap: wrap; } .rr-acts { width: 100%; margin-left: 0; justify-content: stretch; } .rr-acts button { flex: 1; padding: 9px 6px; } }',
+'@media print { html.rr-open, html.rr-open body { overflow: visible !important; height: auto !important; background: #fff !important; } html.rr-open body > *:not(#rm-rep) { display: none !important; } html.rr-open #rm-rep { position: static !important; display: block !important; background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important; } html.rr-open .rr-bar { display: none !important; } html.rr-open .rr-scroll { overflow: visible !important; padding: 0 !important; } html.rr-open .rr-paper { box-shadow: none !important; max-width: none !important; border-radius: 0 !important; padding: 0 !important; border-top: 0 !important; } .rr-paper section, .rr-fig, .rr-t tr, .rr-tiles { break-inside: avoid; page-break-inside: avoid; } @page { margin: 12mm; } }',
 '@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }'
 ].join('\n');
 document.head.appendChild(css);
@@ -40034,7 +40259,7 @@ document.addEventListener('click', (e) => { if (e.target.closest && e.target.clo
 window.addEventListener('resize', () => { if ($('rm-sheet') && $('rm-sheet').classList.contains('on') && M) draw(); });
 window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
     _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
-    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, key: () => (res ? curKey : '') || '',
+    open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, mat: () => (M ? matCalc() : null), listText: () => (M ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
 })();
 </script>
