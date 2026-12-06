@@ -25536,14 +25536,15 @@ const DEF_MAT = [   // v104: the products from your supplier's work order (IKO a
     { id: 'm-under', name: 'Storm Tread underlayment', unit: 'roll', basis: 'area', cover: 1000, price: 165, on: true, note: '1 roll covers 10 squares (1,000 sq ft)' },
     { id: 'm-ice', name: 'Ice & water shield', unit: 'roll', basis: 'eavesValleys', cover: 63.3, price: 130, on: false, note: '1 roll covers 1.90 squares (190 sq ft) - about 63 ft at 3 ft wide' },
     { id: 'm-starter', name: 'IKO Leading Edge Plus starter', unit: 'bundle', basis: 'eavesRakes', cover: 109, price: 60, on: true, note: '1 bundle covers 109 ft of eaves and rakes' },
-    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 36.5, price: 80, on: true, note: '1 bundle covers 36.5 ft of hips and ridges' },
+    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 29, price: 80, on: true, note: 'About 29 ft of hips and ridges per bundle, the way your supplier orders it' },
     { id: 'm-raised', name: 'Raised ridge capping (IKO UltraHP)', unit: 'bundle', basis: 'ridge', cover: 20, price: 120, on: false, note: '1 bundle covers 20 ft. Turn on when ridges get raised cap' },
-    { id: 'm-drip', name: 'Eave flash 8 ft', unit: '8 ft piece', basis: 'eaves', cover: 8, price: 12, on: true },
+    { id: 'm-drip', name: 'Eave flash 10 ft black', unit: '10 ft piece', basis: 'eaves', cover: 10, price: 15, on: true },
     { id: 'm-gable', name: 'Gable flash 8 ft', unit: '8 ft piece', basis: 'rakes', cover: 8, price: 12, on: false },
     { id: 'm-valley', name: 'W metal valley 8 ft', unit: '8 ft piece', basis: 'valleys', cover: 8, price: 30, on: true },
     { id: 'm-vent', name: 'Dura Flo BC 50 roof vent', unit: 'piece', basis: 'count', cover: 1, price: 35, on: true, count: 'Attic vents' },
     { id: 'm-pipe', name: '3 in 1 plumbing flashing', unit: 'piece', basis: 'count', cover: 1, price: 20, on: true, count: 'Plumbing jacks' },
     { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, price: 45, on: true, count: 'Fan vents' },
+    { id: 'm-fanvent4', name: 'Metal fan vent 4" black', unit: 'piece', basis: 'count', cover: 1, price: 40, on: true, count: 'Small fan vents (4")' },
     { id: 'm-nails', name: 'Roofing nails (coil)', unit: 'box', basis: 'area', cover: 1500, price: 60, on: true },
     { id: 'm-capnail', name: 'Staples / cap nails', unit: 'box', basis: 'area', cover: 2000, price: 35, on: true },
     { id: 'm-ridgevent', name: 'Ridge vent', unit: '4 ft piece', basis: 'ridge', cover: 4, price: 22, on: false },
@@ -25627,10 +25628,22 @@ function migrateCounts(c) {                                           // "Pipe f
     Object.keys(RENAME).forEach(id => { const r = RENAME[id]; if (r.was && c[r.was] !== undefined && c[r.count] === undefined) { c[r.count] = c[r.was]; delete c[r.was]; } });
     return c;
 }
+/* v111: from your real work orders (1060 Aubrey Rd, 787 Westpoint Dr): eave flash comes in 10 ft pieces, a hip & ridge bundle goes about 29 ft,
+   and some houses get a 4" fan vent too. Your prices and what you turned on or off stay as they were. Runs once. */
+function migrate3(v) {
+    if (!Array.isArray(v)) return v;
+    const out = v.map(x => { if (!x) return x;
+        if (x.id === 'm-drip') return Object.assign({}, x, { name: 'Eave flash 10 ft black', unit: '10 ft piece', cover: 10 });
+        if (x.id === 'm-cap') return Object.assign({}, x, { cover: 29, note: 'About 29 ft of hips and ridges per bundle, the way your supplier orders it' });
+        return x; });
+    if (!out.some(x => x && x.id === 'm-fanvent4')) { const d = DEF_MAT.filter(z => z.id === 'm-fanvent4')[0], i = out.findIndex(x => x && x.id === 'm-fanvent'); out.splice(i >= 0 ? i + 1 : out.length, 0, clone(d)); }
+    return out;
+}
 function matList() {
     let v = sget('roofMat', null);
     if (Array.isArray(v) && !sget('roofItemsV', 0)) { v = migrate(v, 'mat'); sset('roofMat', v); sset('roofItemsV', 1); }
     if (Array.isArray(v) && sget('roofItemsV', 0) < 2) { v = migrate2(v); sset('roofMat', v); sset('roofItemsV', 2); }
+    if (Array.isArray(v) && sget('roofItemsV', 0) < 3) { v = migrate3(v); sset('roofMat', v); sset('roofItemsV', 3); }
     return (Array.isArray(v) ? v : DEF_MAT).map(x => fixItem(x, 'mat'));
 }
 function labList() {
@@ -26314,14 +26327,20 @@ function paintSettings() {
             <label class="rs-sw" title="Gemini AI check"><input type="checkbox" data-ai="on"${sget('roofAI', true) !== false ? ' checked' : ''} aria-label="Gemini AI check after measuring a roof"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-cube"></i></div><div class="setting-content"><h4 class="setting-title">Watch the 3D model being built</h4><p class="setting-description">After Measure from satellite, watch IncAtor build the roof in 3D one face at a time, checking each face and edge (up to about a minute; you can tap Skip). Off: the results show straight away.</p></div>
             <label class="rs-sw" title="Watch the 3D model being built"><input type="checkbox" data-watch="on"${sget('roofWatch', true) !== false ? ' checked' : ''} aria-label="Watch the 3D model being built"><span></span></label></div></div>
+        <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-ruler-combined"></i></div><div class="setting-content"><h4 class="setting-title">Roof area from the 3D model</h4><p class="setting-description">Off: each face's area comes from Google's height points (tested closest on your real jobs' pitch split). On: from the 3D model's clean face shapes. The two are usually within 1–2%.</p></div>
+            <label class="rs-sw" title="Roof area from the 3D model"><input type="checkbox" data-area3d="on"${sget('roofArea3d', false) === true ? ' checked' : ''} aria-label="Roof area from the 3D model"><span></span></label></div></div>
+        <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-street-view"></i></div><div class="setting-content"><h4 class="setting-title">Street View photo size</h4><p class="setting-description">How big the photo of the house from the road is in Measure from satellite.</p></div>
+            <select class="rs-svsel" data-svsize="on" aria-label="Street View photo size">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map((o) => `<option value="${o[0]}"${(sget('roofSvSize', 's') || 's') === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
         <p class="setting-description">Prices are saved with your settings, so they are backed up to Google Drive and come to your other devices. Saved estimates keep the prices they were made with.</p>
-        <style>.rs-ai-set .setting-header{align-items:center}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
+        <style>.rs-ai-set .setting-header{align-items:center}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
 }
 function listOf(kind) { return kind === 'lab' ? labList() : matList(); }
-function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); if (kind !== 'lab') sset('roofItemsV', 2); repaintCalc(); }   // v104: a list you saved is already up to date
+function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); if (kind !== 'lab') sset('roofItemsV', 3); repaintCalc(); }   // v104: a list you saved is already up to date
 function repaintCalc() { if ($('roofcalc-page') && document.querySelector('#roofcalc-page.active')) paintAll(); else paintBanner(); }
 function onSetChange(e) {
     const t = e.target;
+    if (t.hasAttribute('data-area3d')) { sset('roofArea3d', !!t.checked); toast(t.checked ? 'Roof area will come from the 3D model' : 'Roof area will come from Google’s height points', 'success'); return; }
+    if (t.hasAttribute('data-svsize')) { sset('roofSvSize', t.value); toast('Street View photo: ' + ({ s: 'small', m: 'medium', l: 'large' }[t.value] || 'small'), 'success'); return; }
     if (t.hasAttribute('data-watch')) { sset('roofWatch', !!t.checked); toast(t.checked ? 'You will watch the 3D model being built' : 'Results will show straight away', 'success'); return; }
     if (t.hasAttribute('data-ai')) { sset('roofAI', !!t.checked); toast(t.checked ? 'Gemini AI check is on' : 'Gemini AI check is off: nothing is sent to Gemini', 'success'); return; }
     if (t.hasAttribute('data-o')) {
@@ -33947,7 +33966,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v110)';
+var VERSION = '2026.12.06 (v111)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38894,17 +38913,20 @@ function measure(L, ins, opt) {
     faces.forEach((f) => { f.rms = Math.sqrt(f.e2 / Math.max(1, f.nc || 0)); if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area > big * 0.5) { big = Math.max(big, f.area); } });
     eaveZ = -1e9; faces.forEach((f) => { if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area >= big * 0.3 && f.zlo > eaveZ) eaveZ = f.zlo; }); if (eaveZ < -1e8) eaveZ = 1e9;   // the main house's eaves
     const totA = faces.reduce((t, f) => t + f.area, 0);
+    // v111: a sloped face at about the main pitch that sits inside Google's building outline is real roof (a lower garage or wing), not a deck or railings
+    { const inM = faces.map(() => 0), nP = faces.map(() => 0); for (let i = 0; i < lab.length; i++) { const k = lab[i]; if (k < 0) continue; nP[k]++; if (mk[i]) inM[k]++; }
+      faces.forEach((f, k) => { f.inMask = nP[k] ? inM[k] / nP[k] : 0; f.roofy = f.inMask >= 0.85 && f.pitch12 >= 4 && f.pitch12 <= 16 && Math.abs(f.pitch12 - mainP) <= 2.5 && f.area >= totA * 0.03 && !f.bump; }); }
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
-        else if (!f.bump && !(f.fromGoogle && f.gp != null && Math.abs(f.pitch12 - f.gp) < 1.0 && f.area >= 8) && f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   /* v105: a face Google lists, at Google's pitch, is real roof even when its edges are messy */   // bumpy and not like the roof around it: railings, furniture, trees
+        else if (!f.bump && !f.roofy && !(f.fromGoogle && f.gp != null && Math.abs(f.pitch12 - f.gp) < 1.0 && f.area >= 8) && f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   /* v105: a face Google lists, at Google's pitch, is real roof even when its edges are messy */   // bumpy and not like the roof around it: railings, furniture, trees
         else if (mainP >= 3 && flat && small && !f.fromGoogle && f.zhi < eaveZ - 0.3) f.notRoof = 'flat';
-        else if (f.area < totA * 0.06 && f.zhi < eaveZ - 0.5 && (f.rms > 0.08 || Math.abs(f.pitch12 - mainP) > 2.5)) f.notRoof = 'deck';   // v101: a small, lower area with a bumpy or odd slope: a deck or patio cover
+        else if (!f.roofy && f.area < totA * 0.06 && f.zhi < eaveZ - 0.5 && (f.rms > 0.08 || Math.abs(f.pitch12 - mainP) > 2.5)) f.notRoof = 'deck';   // v101: a small, lower area with a bumpy or odd slope: a deck or patio cover
     });
     // v103: a small low piece IncAtor found itself, right against a deck and below the eaves, is part of the deck (railings, stairs, furniture)
     for (let pass = 0; pass < 3; pass++) { let more = 0; const adjD = {};
         for (let r = r0; r <= r1; r++) for (let c = c0; c < c1; c++) { const i = r * W + c, a = lab[i]; for (const j of [i + 1, i + W]) { const b = lab[j]; if (a < 0 || b < 0 || a === b) continue; if (faces[a].notRoof === 'deck') adjD[b] = 1; if (faces[b].notRoof === 'deck') adjD[a] = 1; } }
-        faces.forEach((f, k) => { if (f.notRoof || !f.found || f.bump || !adjD[k] || f.area >= totA * 0.06 || !(f.zhi < eaveZ - 0.3)) return; f.notRoof = 'deck'; more++; });
+        faces.forEach((f, k) => { if (f.notRoof || f.roofy || !f.found || f.bump || !adjD[k] || f.area >= totA * 0.06 || !(f.zhi < eaveZ - 0.3)) return; f.notRoof = 'deck'; more++; });
         if (!more) break; }
     // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
     { const RO = Math.max(2, Math.round(0.3 / px)), isRoof = (k) => k >= 0 && !faces[k].notRoof; let dropped = 0;
@@ -39605,7 +39627,7 @@ function fail(j) {
 // v105: Google's "closest building" has no distance limit. A house it has no data for (newer, or a town Google has not mapped in 3D)
 // can come back as some other building far away. Never measure a building that is not at the address.
 function farFrom(r) { const c = r && r.insights && r.insights.center; if (!c || r.lat == null || c.latitude == null) return 0; const kx = 111320 * Math.cos(r.lat * Math.PI / 180); return Math.hypot((c.longitude - r.lng) * kx, (c.latitude - r.lat) * 111320); }
-async function show(r, fromPhone, seedPix, cacheKey) {
+async function show(r, fromPhone, seedPix, cacheKey, opts) {
     if (!seedPix && !r.tapped && farFrom(r) > 60) { scanOn(false); $('rm-res').hidden = true; fail({ error: 'nocover', far: Math.round(farFrom(r)), year: r.insights && r.insights.imageryDate && r.insights.imageryDate.year }); return; }
     const RS = S(); closeTrace(); scanOn(true); msg(''); resetMat(); closeReport();
     const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
@@ -39631,7 +39653,7 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         if (cacheKey && !seedPix) { try { const rec = await cacheGet(cacheKey); const ed = rec && rec.edits;
             if (ed) { ED.lines = ed.lines || null; if (ed.n === m.faces.length) { ED.faces = ed.faces || {}; if (ed.off) off = ed.off; } } } catch (e) { /* ignore */ } }
         applyFaces();
-        const live = !fromPhone && !seedPix && lvWatch() && !!window.WebGLRenderingContext; if (!live) refineAll();   // the careful second look at every face (while you watch, face by face)
+        const live = (!fromPhone || !!(opts && opts.live)) && !seedPix && lvWatch() && !!window.WebGLRenderingContext; if (!live) { refineAll(); useModelAreas(); }   // the careful second look at every face (while you watch, face by face)
         const Tq = RS.totals(m, off), nOut = m.faces.filter((f) => f.notRoof).length;
         step(2, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' extra face' + (m.dbg.found === 1 ? '' : 's') + ' found (dormers, lower roofs)' : ''));
         step(3, 'run', 'Following every edge between faces…');
@@ -39660,6 +39682,8 @@ function paintModel() {                                                 // v109:
         + (() => { const reps = Object.values(M.refRep || {}).filter(Boolean), rf = reps.filter((r) => r.refit), tr = reps.filter((r) => r.tree && (r.tree.px || r.tree.cut)); return reps.length ? `<div class="rm-mrow"><b>${reps.length}</b><span>faces checked with a careful second fit${rf.length ? ` <small>(re-fitted: ${rf.map((r) => 'face ' + (r.k + 1) + ' ' + r.refit.from.toFixed(1) + '→' + r.refit.to.toFixed(1) + '/12').join(', ')})</small>` : ' <small>(all agreed)</small>'}${tr.length ? ` · trees fixed on face${tr.length > 1 ? 's' : ''} ${tr.map((r) => r.k + 1).join(', ')}` : ''}</span></div>` : ''; })()
         + ((md.ly.dormers || []).length ? `<div class="rm-mrow"><b>${md.ly.dormers.length}</b><span>dormer / small gable side${md.ly.dormers.length > 1 ? 's' : ''}: ${md.ly.dormers.map((k) => 'face ' + (k + 1) + ' (' + n0(M.faces[k].area * S().M2SQFT) + ' sq ft)').join(', ')}</span></div>` : '')
         + (extra.length ? `<div class="rm-mrow"><b>${extra.length}</b><span>${extra.map((g) => h(g.name) + ' (face' + (g.ks.length > 1 ? 's ' : ' ') + g.ks.map((k) => k + 1).join(', ') + ')').join(', ')}</span></div>` : '')
+        + (() => { let pix = 0, mod = 0; M.faces.forEach((f, k) => { if (off[k]) return; const sh = md.shapes[k], sl = Math.sqrt(1 + f.slope * f.slope); pix += (f.planPix != null ? f.planPix : f.plan) * sl; mod += (sh ? sh.plan : f.plan) * sl; });
+            return `<div class="rm-mrow"><b>${area3d() ? '3D' : 'Heights'}</b><span>Roof area from Google’s height points ${n0(pix * S().M2SQFT)} sq ft · from the 3D model’s face shapes ${n0(mod * S().M2SQFT)} sq ft <small>(using ${area3d() ? 'the 3D model' : 'the height points'}; change it in Settings › RoofVision)</small></span></div>`; })()
         + `<p class="rm-mnote">Pitches and line types come from Google’s 3D heights; the photo only puts an edge exactly on the real roof line.</p>`;
 }
 function countUp() {
@@ -39951,12 +39975,13 @@ const FALLBACK_MAT = [
     { id: 'm-shingle', name: 'IKO Dynasty shingles', unit: 'bundle', basis: 'area', cover: 33.3, on: true },
     { id: 'm-under', name: 'Storm Tread underlayment', unit: 'roll', basis: 'area', cover: 1000, on: true },
     { id: 'm-starter', name: 'IKO Leading Edge Plus starter', unit: 'bundle', basis: 'eavesRakes', cover: 109, on: true },
-    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 36.5, on: true },
-    { id: 'm-drip', name: 'Eave flash 8 ft', unit: '8 ft piece', basis: 'eaves', cover: 8, on: true },
+    { id: 'm-cap', name: 'IKO Hip & Ridge 12', unit: 'bundle', basis: 'ridgeHips', cover: 29, on: true },
+    { id: 'm-drip', name: 'Eave flash 10 ft black', unit: '10 ft piece', basis: 'eaves', cover: 10, on: true },
     { id: 'm-valley', name: 'W metal valley 8 ft', unit: '8 ft piece', basis: 'valleys', cover: 8, on: true },
     { id: 'm-vent', name: 'Dura Flo BC 50 roof vent', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Attic vents' },
     { id: 'm-pipe', name: '3 in 1 plumbing flashing', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Plumbing jacks' },
-    { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Fan vents' }
+    { id: 'm-fanvent', name: 'Metal fan vent 6" black', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Fan vents' },
+    { id: 'm-fanvent4', name: 'Metal fan vent 4" black', unit: 'piece', basis: 'count', cover: 1, on: true, count: 'Small fan vents (4")' }
 ];
 function matItems() { try { if (window.IncRoof && typeof IncRoof.materials === 'function') { const v = IncRoof.materials(); if (Array.isArray(v) && v.length) return v; } } catch (e) { /* fall back */ } return FALLBACK_MAT; }
 function satSrc() {
@@ -39981,7 +40006,7 @@ function matCalc() {
     const pitch = Object.keys(by).map(Number).sort((x, y) => x - y).map((p) => ({ p, sqft: by[p], sq: by[p] / 100, sqW: by[p] * wf / 100 }));
     const lineOf = { eaves: F.eaves, rakes: F.rakes, eavesRakes: F.eaves + F.rakes, ridge: F.ridge, hips: F.hips, ridgeHips: F.ridge + F.hips, valleys: F.valleys, eavesValleys: F.eaves + F.valleys, walls: F.walls };
     // counts nobody can see from above: attic vents by the usual 1 sq ft of vent per 300 sq ft of attic, half of it up top (50 sq in each)
-    const C0 = { 'Attic vents': plan > 0 ? Math.max(2, Math.ceil(plan / 300 / 2 * 144 / 50)) : 0, 'Plumbing jacks': plan > 0 ? Math.max(2, Math.round(slope / 800)) : 0, 'Fan vents': plan > 0 ? 2 : 0, 'Chimneys': 0, 'Skylights': 0, 'Sheathing sheets': 0 };
+    const C0 = { 'Attic vents': plan > 0 ? Math.max(2, Math.ceil(plan / 300 / 2 * 144 / 50)) : 0, 'Plumbing jacks': plan > 0 ? Math.max(2, Math.round(slope / 800)) : 0, 'Fan vents': plan > 0 ? 2 : 0, 'Small fan vents (4")': 0, 'Chimneys': 0, 'Skylights': 0, 'Sheathing sheets': 0 };
     const cnt = (k) => (cntOv[k] != null ? cntOv[k] : C0[k] != null ? C0[k] : 0);
     const rows = [];
     matItems().forEach((it) => {
@@ -40137,11 +40162,12 @@ async function svLoad(turn) {
     SV = { k, base, img: j.img, date: j.date || '', heading: j.heading, toHouse: j.toHouse, dist: j.dist, panoLat: j.panoLat, panoLng: j.panoLng, at: Date.now() };
     svPaint(); await cachePut(k, { key: k, at: SV.at, sv: SV }); svTrim();
 }
+function svSize() { try { const v = typeof appSettings !== 'undefined' && appSettings && appSettings.roofSvSize; return v === 'm' || v === 'l' ? v : 's'; } catch (e) { return 's'; } }   // Settings > RoofVision
 function svDate(d) { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : ''; }
 function svPaint() {
     const el = svBox(); if (!el) return; const at = svHere();
     if (!at || !SV || SV.base !== svBase(at.lat, at.lng)) { el.innerHTML = ''; el.hidden = true; return; }
-    el.hidden = false;
+    el.hidden = false; el.setAttribute('data-size', svSize());
     const gm = SV.panoLat != null ? 'https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + SV.panoLat + ',' + SV.panoLng + '&heading=' + Math.round(SV.heading || 0)
         : 'https://www.google.com/maps/search/?api=1&query=' + at.lat + ',' + at.lng;
     const go = `<a class="rm-svgo" href="${gm}" target="_blank" rel="noopener">${SV.panoLat != null ? 'Walk around in Google Maps' : 'Open in Google Maps'} ↗</a>`;
@@ -40930,7 +40956,9 @@ async function aiRun(force, auto) {
     aiState = { st: 'run' }; paintAI();
     const T = RS.totals(M, off), faces = M.faces.map((f, k) => ({ n: k + 1, pitch: Math.round(f.pitch12), sqft: Math.round(f.area * RS.M2SQFT), facing: RS.facing(f.az), out: !!off[k], why: f.notRoof || '' }));
     const lines = pics.lines.map((l, i) => ({ n: i + 1, kind: l.k, ft: Math.round(lineLen(l) * RS.M2FT) }));
-    let j; try { j = await IncMail.api('/roof/ai', { photo: pics.photo, img: pics.img, faces, lines, pitch: T.pitch }); } catch (e) { j = { error: e && (e.status === 404 || /unknown/.test(e.message || '')) ? 'old' : 'net', why: e && e.message }; }
+    let sv = svNow(); if (!sv && SV && SV.loading) { for (let i = 0; i < 25 && SV && SV.loading; i++) await wait(200); sv = svNow(); }   // v111: Gemini also looks at the house from the road
+    const street = sv && /^data:image\/jpeg;base64,/.test(sv.img) ? sv.img.split(',')[1] : '';
+    let j; try { j = await IncMail.api('/roof/ai', Object.assign({ photo: pics.photo, img: pics.img, faces, lines, pitch: T.pitch }, street ? { street } : {})); } catch (e) { j = { error: e && (e.status === 404 || /unknown/.test(e.message || '')) ? 'old' : 'net', why: e && e.message }; }
     if (my !== aiSeq) return;
     if (!j || j.error || !j.review) { aiState = { st: 'err', code: j && j.error || 'failed', why: j && j.why || '' }; paintAI(); return; }
     aiState = { st: 'done', review: j.review, model: j.model, ids: pics.ids, geo: pics.lines.map((l) => [l.x0, l.y0, l.x1, l.y1]), sig, applied: {} };
@@ -40979,9 +41007,33 @@ function paintAI() {
     el.innerHTML = `<div class="rm-aih">${spark}<b>Gemini’s check</b><span class="rm-aic ${R.confidence || ''}">${R.confidence ? R.confidence + ' confidence' : ''}</span></div>
         <p class="rm-ais"><b>${h(R.roofType || '')}</b>${R.summary ? ' · ' + h(R.summary) : ''}</p>
         ${items.length ? `<div class="rm-ail">${items.map((x) => `<div class="rm-aiit${aiState.applied[x.id] ? ' ok' : ''}"><button type="button" class="rm-aigo" data-aigo="${x.id}"><b>${h(x.text)}</b>${x.why ? `<small>${h(x.why)}</small>` : ''}</button>${aiState.applied[x.id] === 'gone' || (x.gone && !aiState.applied[x.id]) ? '<em class="gone">Changed since</em>' : aiState.applied[x.id] ? '<em>✓ Done</em>' : `<button type="button" class="rm-ebtn" data-aiok="${x.id}">Apply</button>`}</div>`).join('')}</div>` : '<p class="rm-aiok">✓ Gemini agrees with the measurement.</p>'}
+        ${aiLow(R)}
         ${(R.missing || []).length ? `<div class="rm-aim"><b>Gemini also noticed</b>${R.missing.map((m) => `<small>• ${h(m)}</small>`).join('')}</div>` : ''}
         <div class="rm-aif">${todo.length > 1 ? `<button type="button" class="rm-ebtn rm-pri" data-rm="aiall">Apply all ${todo.length}</button>` : ''}<button type="button" class="rm-ebtn" data-rm="airun">Check again</button></div>
         <p class="rm-ain">Gemini looks at the photo; the lengths still come from Google’s 3D heights. Check its advice: you know the roof.</p>`;
+}
+function aiLow(R) {                                                     // v111: low roofs Gemini sees from the road
+    const lr = (R && R.lowRoofs) || []; if (!lr.length) return ''; const md = (() => { try { return model(); } catch (e) { return null; } })(), lower = md ? md.ly.groups.filter((g) => g.kind === 'lower').map((g) => g.name) : [];
+    return `<div class="rm-aim rm-ailow"><b>From Street View</b>${lr.map((x) => `<small>• <b>${h(x.kind || 'Low roof')}</b> at the ${h(x.where || 'front')}: ${x.inMeasurement ? 'measured ✓' + (lower.length ? ' (' + h(lower.join(', ')) + ')' : '') : 'not in Google’s 3D data (it may be newer than Google’s photos), so it is not measured.'}${x.why ? ' <i>' + h(x.why) + '</i>' : ''}</small>`).join('')}`
+        + (lr.some((x) => !x.inMeasurement) ? `<button type="button" class="rm-ebtn" data-rm="trace">Trace it on the satellite map, then Add to my sections</button>` : '') + '</div>';
+}
+async function remeasure(kk) {                                          // v111: a house measured before is measured again, in 3D, face by face
+    const r = await cacheGet(kk); if (!r || !r.res) return; $('rm-addr').value = r.res.address || '';
+    const changed = !!(r.edits && (r.edits.lines || Object.keys(r.edits.faces || {}).length)) || r.res.pitchSet != null;
+    if (changed && lvWatch()) {
+        const fresh = await ask({ title: 'You changed this house before', message: 'IncAtor will measure it again in 3D. Start fresh with the new measurement, or keep your changes (the pitch you set, lines you fixed, faces you left in or out)?', confirmText: 'Start fresh', cancelText: 'Keep my changes' });
+        if (fresh) { const keys = [...new Set([kk, r.res.address ? keyOf(r.res.address) : null].filter(Boolean))];
+            for (const k2 of keys) { try { const q = await cacheGet(k2); if (q && q.res) { q.edits = null; q.res.pitchSet = null; q.ai = null; await cachePut(k2, q); } } catch (e) { /* fine */ } }
+            r.res.pitchSet = null; }
+    }
+    show(r.res, true, null, kk, { live: true });
+}
+function area3d() { try { return typeof appSettings !== 'undefined' && appSettings && appSettings.roofArea3d === true; } catch (e) { return false; } }   // Settings > RoofVision
+function useModelAreas() {                                                // v111 (a setting): each face's area from its clean 3D shape instead of its height points
+    if (!M || !area3d() || M.area3d) return; const RS = S(); let e = RS.edges(M, off), lines = e.lines;
+    if (L && L.rgb) { try { if (!M._pp) M._pp = RS.photoPrep(M, L.rgb); lines = RS.photoAlign(M, lines, M._pp).lines; } catch (x) { /* fine */ } }
+    M.faces.forEach((f, k) => { if (off[k]) return; let sh = null; try { sh = RS.faceShape(M, k, lines); } catch (x) { sh = null; } if (sh && sh.plan > 0) { f.planPix = f.plan; f.plan = sh.plan; } });
+    M.area3d = true; applyFaces();
 }
 function aiShow(id) {                                                   // tap a suggestion: zoom to that face or line in Adjust
     const it = aiItems().find((x) => x.id === id); if (!it) return; if (!editOn) enterEdit();
@@ -41234,13 +41286,13 @@ function lvNext() {
     LV.t = setTimeout(lvNext, Math.max(t + lvDelay('face') * 0.65, lvDelay('face')));
 }
 function lvCheck() {
-    LV.cur = -1; LV.info = { check: true }; M.refined = true; recalc(); lvRebuild(); lvPaint(); LV.t = setTimeout(lvDone, lvDelay('check'));
+    LV.cur = -1; LV.info = { check: true }; M.refined = true; useModelAreas(); recalc(); lvRebuild(); lvPaint(); LV.t = setTimeout(lvDone, lvDelay('check'));
 }
 function lvDone() { if (!LV) return; clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); LV.done = true; LV.secs = (performance.now() - LV.started) / 1000; M.refined = true; recalc(); lvRebuild(); lvPaint(); }
 function lvSkip() {                                                         // the rest of the faces, worked out straight away
     if (!LV || LV.done) return; clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); const RS = S();
     for (let i = LV.i + 1; i < LV.order.length; i++) { const k = LV.order[i], t0 = performance.now(); let rep = null; try { rep = RS.refineFace(M, k, L && L.rgb, off); } catch (e) { rep = null; } M.refRep[k] = rep; LV.rep[k] = rep; LV.built.add(k); LV.at[k] = performance.now(); LV.work += performance.now() - t0; }
-    LV.i = LV.order.length; applyFaces(); lvDone();
+    LV.i = LV.order.length; applyFaces(); useModelAreas(); lvDone();
 }
 function lvWhy(rep) {
     if (!rep) return ''; const c = rep.careful, out = [];
@@ -41326,7 +41378,7 @@ async function onClick(e) {
     if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; baseCache = {}; paintTabs(); draw(); return; }
     if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
     if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
-    if (b.hasAttribute('data-rec')) { const kk = b.getAttribute('data-rec'), r = await cacheGet(kk); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk); } return; }
+    if (b.hasAttribute('data-rec')) { remeasure(b.getAttribute('data-rec')); return; }
     const a = b.getAttribute('data-rm');
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
@@ -41470,6 +41522,11 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v111: Street View size; low roofs from the road */
+'.rm-sv[data-size="s"] .rm-svimg, .rm-sv[data-size="s"] .rm-svcap, .rm-sv[data-size="s"] .rm-svb { max-width: 300px; margin-left: auto; margin-right: auto; } .rm-sv[data-size="s"] .rm-svb button { padding: 7px 4px; font-size: .76rem; }',
+'.rm-sv[data-size="m"] .rm-svimg, .rm-sv[data-size="m"] .rm-svcap, .rm-sv[data-size="m"] .rm-svb { max-width: 460px; margin-left: auto; margin-right: auto; }',
+'.rm-sv[data-size="s"] { padding: 10px 12px 10px; } .rm-sv[data-size="s"] .rm-svgo { margin-top: 6px; font-size: .8rem; }',
+'.rm-ailow i { opacity: .75; } .rm-ailow .rm-ebtn { margin-top: 8px; width: 100%; }',
 /* v110: Pitch Finder in the results */
 '.rm-pfb { display: block; width: 100%; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(16,185,129,.45); background: rgba(16,185,129,.12); color: inherit; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; text-align: center; }',
 /* v109: the 3D model, built face by face */
@@ -41581,7 +41638,7 @@ window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').c
 window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
     _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
-    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { const r = await cacheGet(k); if (r && r.res) { $('rm-addr').value = r.res.address || ''; revT = 1; show(r.res, true, null, k); } } } };
+    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; remeasure(k); } } };
 })();
 </script>
 
