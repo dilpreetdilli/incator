@@ -33923,7 +33923,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v102)';
+var VERSION = '2026.12.05 (v103)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38398,6 +38398,56 @@ function measure(L, ins, opt) {
         const nb = [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1];
         for (const j of nb) if (j >= 0 && !B[j] && mk[j]) { B[j] = 1; q[qt++] = j; } }
     if (nB * px * px < 6) return { error: 'tiny' };
+    // v103: Google's outline sometimes cuts one roof in two with a thin gap. If the roof heights carry on across the gap
+    // (no drop to the ground) along at least 1 m of it, the piece on the other side is the same house: join it
+    const GR = new Uint8Array(NPX);   // v103: roof added from the heights (Google's outline missed it)
+    let joined = 0; { const lb = new Int32Array(NPX).fill(-1); let nl = 0; const st = [];
+        for (let i0 = 0; i0 < NPX; i0++) { if (!mk[i0] || B[i0] || lb[i0] >= 0) continue; lb[i0] = nl; st.push(i0);
+            while (st.length) { const i = st.pop(), r = (i / W) | 0, c = i - r * W; for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) if (j >= 0 && mk[j] && !B[j] && lb[j] < 0) { lb[j] = nl; st.push(j); } } nl++; }
+        const gq = []; for (let r = Math.max(0, r0 - 30); r <= Math.min(H - 1, r1 + 30); r += 2) for (let c = Math.max(0, c0 - 30); c <= Math.min(W - 1, c1 + 30); c += 2) { const i = r * W + c; if (!mk[i] && isFinite(Z[i]) && Z[i] > -500) gq.push(Z[i]); }
+        gq.sort((a, b) => a - b); const gnd = gq.length ? gq[Math.floor(gq.length * 0.1)] : -1e9;
+        const roofZ = (i) => isFinite(Z[i]) && Z[i] > -500 && Z[i] - gnd > 2.0, GAP = Math.max(2, Math.round(0.6 / px));
+        for (let pass = 0; pass < 4; pass++) { const hits = {}, bridges = {};
+            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i] || !roofZ(i)) continue;
+                for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c2 = c + dc, r2 = r + dr; if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H || B[r2 * W + c2]) continue;
+                    const path = []; for (let t = 1; t <= GAP + 1; t++) { const cc = c + dc * t, rr = r + dr * t; if (cc < 0 || rr < 0 || cc >= W || rr >= H) break; const j = rr * W + cc; if (B[j]) break;
+                        if (mk[j] && lb[j] >= 0) { const zi = Z[i], zj = Z[j]; let ok = roofZ(j) && Math.abs(zj - zi) < 0.25 + 0.12 * t;   // the roof carries on at about the same height
+                            for (const k of path) { const zk = Z[k]; if (!roofZ(k) || zk < Math.min(zi, zj) - 0.3) ok = false; }         // and does not dip in the gap
+                            if (ok) { const l = lb[j]; hits[l] = (hits[l] || 0) + 1; (bridges[l] = bridges[l] || []).push(...path); } break; }
+                        path.push(j); } } }
+            let add = 0; Object.keys(hits).forEach((l) => { if (hits[l] < Math.round(1.0 / px)) return; add++; joined++;
+                for (const k of bridges[l]) { B[k] = 1; mk[k] = 1; }
+                for (let i = 0; i < NPX; i++) if (lb[i] === +l) B[i] = 1; });
+            if (!add) break;
+            c0 = W; c1 = 0; r0 = H; r1 = 0; nB = 0; for (let i = 0; i < NPX; i++) if (B[i]) { const r = (i / W) | 0, c = i - r * W; nB++; if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r; } }
+        // v103: Google's outline can miss part of the house altogether (no outline there at all). The heights still show it:
+        // wide, smooth areas at roof height, not green (trees), that touch the house, are part of it
+        const RG = L.rgb, green = (i) => { if (!RG) return false; const r = (i / W) | 0, c = i - r * W, q = (Math.min(RG.h - 1, Math.floor(r * RG.h / H)) * RG.w + Math.min(RG.w - 1, Math.floor(c * RG.w / W))) * RG.spp, R0 = RG.data[q], G0 = RG.data[q + (RG.spp > 1 ? 1 : 0)], B0 = RG.data[q + (RG.spp > 2 ? 2 : 0)]; return G0 > R0 + 6 && G0 > B0 + 6; };
+        const C = new Uint8Array(NPX);
+        for (let r = 1; r < H - 1; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c; if (mk[i] || B[i] || !roofZ(i) || !roofZ(i - 1) || !roofZ(i + 1) || !roofZ(i - W) || !roofZ(i + W)) continue;
+            if (Math.abs(Z[i + 1] - Z[i - 1]) / (2 * px) > 1.3 || Math.abs(Z[i + W] - Z[i - W]) / (2 * px) > 1.3 || green(i)) continue; C[i] = 1; }   // steeper than 15/12: the blurred drop at an edge
+        const R3 = Math.max(2, Math.round(0.3 / px)), sq = (A2, keepAll) => { const T = new Uint8Array(NPX), O = new Uint8Array(NPX);   // shrink (keepAll) or grow a square of R3, rows then columns
+            for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { let v = keepAll ? 1 : 0; for (let d = -R3; d <= R3; d++) { const cc = c + d, a = cc >= 0 && cc < W ? A2[r * W + cc] : 0; if (keepAll ? !a : a) { v = keepAll ? 0 : 1; break; } } T[r * W + c] = v; }
+            for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) { let v = keepAll ? 1 : 0; for (let d = -R3; d <= R3; d++) { const rr = r + d, a = rr >= 0 && rr < H ? T[rr * W + c] : 0; if (keepAll ? !a : a) { v = keepAll ? 0 : 1; break; } } O[r * W + c] = v; } return O; };
+        const zB = []; for (let i = 0; i < NPX; i += 3) if (B[i] && isFinite(Z[i])) zB.push(Z[i]); zB.sort((x, y) => x - y); const zEaveB = zB.length ? zB[Math.floor(zB.length * 0.1)] : -1e9;   // the house's low edge
+        const Dg = sq(sq(C, true), false); for (let i = 0; i < NPX; i++) Dg[i] = Dg[i] && C[i] ? 1 : 0;     // thin bands (blurred edges, wires) are gone
+        const seen = new Uint8Array(NPX), near = (i) => { const r = (i / W) | 0, c = i - r * W; for (let dr = -R3 - 1; dr <= R3 + 1; dr++) for (let dc = -R3 - 1; dc <= R3 + 1; dc++) { const rr = r + dr, cc = c + dc; if (rr >= 0 && cc >= 0 && rr < H && cc < W && B[rr * W + cc]) return true; } return false; };
+        let grew = 0;
+        for (let i0 = 0; i0 < NPX; i0++) { if (!Dg[i0] || seen[i0]) continue; const comp = [i0]; seen[i0] = 1; let touch = false;
+            for (let k = 0; k < comp.length; k++) { const i = comp[k], r = (i / W) | 0, c = i - r * W; if (!touch && near(i)) touch = true; for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) if (j >= 0 && Dg[j] && !seen[j]) { seen[j] = 1; comp.push(j); } }
+            if (!touch || comp.length * px * px < 6) continue;
+            // a roof, not a hillside: about as high as the house's own eaves, and dropping away at its outer edges like eaves do
+            const zc = comp.map((i) => Z[i]).sort((x, y) => x - y); if (zc[zc.length >> 1] < zEaveB - 1.0) continue;
+            const inC = new Set(comp), D15 = Math.round(1.5 / px); let edgeN = 0, dropN = 0;
+            for (const i of comp) { const r = (i / W) | 0, c = i - r * W;
+                for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c2 = c + dc, r2 = r + dr; if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H) continue; const j = r2 * W + c2; if (inC.has(j) || B[j]) continue;
+                    const c3 = c + dc * D15, r3 = r + dr * D15; if (c3 < 0 || r3 < 0 || c3 >= W || r3 >= H || B[r3 * W + c3]) continue; edgeN++; if (Z[i] - Z[r3 * W + c3] > 1.5) dropN++; } }
+            if (!edgeN || dropN / edgeN < 0.5) continue;
+            for (const i of comp) { B[i] = 1; mk[i] = 1; GR[i] = 1; } grew += comp.length; }
+        if (grew) { // close the little gap between the old outline and what was added (the smooth roof pixels in between)
+            for (let pass = 0; pass < R3 + 1; pass++) { const add = []; for (let i = 0; i < NPX; i++) { if (B[i] || !C[i]) continue; const r = (i / W) | 0, c = i - r * W; if ((c > 0 && B[i - 1]) || (c < W - 1 && B[i + 1]) || (r > 0 && B[i - W]) || (r < H - 1 && B[i + W])) add.push(i); } add.forEach((i) => { B[i] = 1; mk[i] = 1; GR[i] = 1; }); if (!add.length) break; }
+            joined += 100;   // shows in dbg: 100 = grown from the heights
+            c0 = W; c1 = 0; r0 = H; r1 = 0; nB = 0; for (let i = 0; i < NPX; i++) if (B[i]) { const r = (i / W) | 0, c = i - r * W; nB++; if (c < c0) c0 = c; if (c > c1) c1 = c; if (r < r0) r0 = r; if (r > r1) r1 = r; } } }
     // ground height near the house (for the 3D view and wall checks)
     const gs = []; for (let r = Math.max(0, r0 - 30); r <= Math.min(H - 1, r1 + 30); r += 2) for (let c = Math.max(0, c0 - 30); c <= Math.min(W - 1, c1 + 30); c += 2) { const i = r * W + c; if (!mk[i] && isFinite(Z[i]) && Z[i] > -500) gs.push(Z[i]); }
     gs.sort((a, b) => a - b); const ground = gs.length ? gs[Math.floor(gs.length * 0.1)] : 0;
@@ -38424,6 +38474,20 @@ function measure(L, ins, opt) {
         const z0 = (s.planeHeightAtCenterMeters || 0) + off;
         planes.push({ a: z0 - b * X(pc) - c * Y(pr), b, c, g: s });
     });
+    // v103: roof added from the heights has no faces from Google. Most house roofs use one pitch in four directions at right angles,
+    // so start it with Google's own faces turned to the four sides, each fitted to the real heights where the slope points that way
+    { let nGR = 0; for (let i = 0; i < NPX; i++) if (GR[i]) nGR++;
+      if (nGR * px * px >= 6 && planes.length) {
+        const dirs = [], addD = (b, c) => { if (!dirs.some((d) => Math.hypot(d[0] - b, d[1] - c) < 0.1)) dirs.push([b, c]); };
+        planes.forEach((p) => { if (Math.hypot(p.b, p.c) < 0.08) return; addD(p.b, p.c); addD(-p.c, p.b); addD(-p.b, -p.c); addD(p.c, -p.b); });
+        const SLx = slopes(), who = new Int16Array(NPX).fill(-1), seenS = new Uint8Array(NPX);
+        for (let i = 0; i < NPX; i++) { if (!GR[i] || !SLx.okG[i]) continue; let best = -1, bd = 0.15; dirs.forEach((d, m) => { const e = Math.hypot(SLx.GX2[i] - d[0], SLx.GY2[i] - d[1]); if (e < bd) { bd = e; best = m; } }); who[i] = best; }
+        for (let i0 = 0; i0 < NPX; i0++) { if (who[i0] < 0 || seenS[i0]) continue; const m = who[i0], grp = [i0]; seenS[i0] = 1;
+            for (let k = 0; k < grp.length; k++) { const i = grp[k], r = (i / W) | 0, c = i - r * W; for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) if (j >= 0 && who[j] === m && !seenS[j]) { seenS[j] = 1; grp.push(j); } }
+            if (grp.length * px * px < 2) continue;
+            const [b, c] = dirs[m], offs = grp.map((i) => { const r = (i / W) | 0, cc = i - r * W; return Z[i] - b * X(cc) - c * Y(r); }).sort((x, y) => x - y), a = offs[offs.length >> 1];
+            const mad = offs.map((o) => Math.abs(o - a)).sort((x, y) => x - y)[offs.length >> 1]; if (mad > 0.1) continue;
+            planes.push({ a, b, c, seeded: true }); } } }
     const lab = new Int16Array(NPX).fill(-1);
     function grow() {                                                    // no faces from Google: find them from the slopes (region growing)
         const seen = new Uint8Array(NPX), out = []; let id = 0;
@@ -38465,10 +38529,11 @@ function measure(L, ins, opt) {
         const low = new Uint8Array(NPX), nearZ = (i, c, r) => { const k = lab[i] >= 0 ? lab[i] : nearLab(c, r); return k >= 0 ? zOf(planes[k], c, r) : NaN; };
         const bb = planes.map(() => [W, H, -1, -1]);                        // where each face is (plus 2 m): only faces near a spot count there
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k < 0) continue; const q = bb[k]; if (c < q[0]) q[0] = c; if (r < q[1]) q[1] = r; if (c > q[2]) q[2] = c; if (r > q[3]) q[3] = r; }
+        const zl = []; for (let i = 0; i < NPX; i += 2) if (lab[i] >= 0 && B[i]) zl.push(Z[i]); zl.sort((x, y) => x - y); const roofLo = zl.length ? zl[Math.floor(zl.length * 0.25)] - 0.8 : 1e9;   // v103: about the eaves of the faces Google listed
         const m2 = Math.round(2 / px), live = [];
         planes.forEach((p, k) => { if (!p.dead && !p.box && bb[k][2] >= 0) live.push([p, bb[k][0] - m2, bb[k][1] - m2, bb[k][2] + m2, bb[k][3] + m2]); });
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const z0 = nearZ(i, c, r); if (isFinite(z0) && !(z0 - Z[i] > 0.6)) continue;
-            let zmin = 1e9; for (const q of live) { if (c < q[1] || r < q[2] || c > q[3] || r > q[4]) continue; const z = zOf(q[0], c, r); if (z < zmin) zmin = z; } if (zmin - Z[i] > 0.6) low[i] = 1; }   // lower than every face nearby would be there
+            let zmin = 1e9; for (const q of live) { if (c < q[1] || r < q[2] || c > q[3] || r > q[4]) continue; const z = zOf(q[0], c, r); if (z < zmin) zmin = z; } if (zmin < 1e8 ? zmin - Z[i] > 0.6 : Z[i] < roofLo) low[i] = 1; }   // lower than every face nearby would be there (v103: with no face nearby, lower than the roof's low part)
         const q2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (low[i] && (outside(c - 1, r) || outside(c + 1, r) || outside(c, r - 1) || outside(c, r + 1))) { low[i] = 2; q2.push(i); } }
         for (let h2 = 0; h2 < q2.length; h2++) { const i = q2[h2], r = (i / W) | 0, c = i - r * W; [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1].forEach((j) => { if (j >= 0 && low[j] === 1) { low[j] = 2; q2.push(j); } }); }
         // v96: before cutting, look for real roofs down there (a lower garage, porch or addition, or a deck floor): big, smooth, flat patches
@@ -38644,11 +38709,21 @@ function measure(L, ins, opt) {
     loosePieces();                                                      // v97: again after filling (filling can carry a face's label a long way)
     // v97: real data splits roofs into too many little faces: join neighbours that are really one face, and fold slivers into their neighbour
     // a little face IncAtor found is just blur (where valleys meet a ridge) if its heights sit on its neighbours' planes; a real dormer stands up from them
-    function blurBit(k) { const nb = new Set(); let n = 0, on = 0;
+    function blurBit(k, tolB, fr) { tolB = tolB || 0.2; fr = fr || 0.6; const nb = new Set(); let n = 0, on = 0;
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l >= 0 && l !== k && !planes[l].found) nb.add(l); } }   // only the big faces around it (not its own dormer partner)
         if (!nb.size) return false;
-        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; n++; let best = 9; nb.forEach((l) => { const d = Math.abs(Z[i] - zOf(planes[l], c, r)); if (d < best) best = d; }); if (best < 0.2) on++; }
-        return n > 0 && on / n >= 0.6; }
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; n++; let best = 9; nb.forEach((l) => { const d = Math.abs(Z[i] - zOf(planes[l], c, r)); if (d < best) best = d; }); if (best < tolB) on++; }
+        return n > 0 && on / n >= fr; }
+    // v103: the main pitch of the faces Google listed (blur bits where faces meet come out flatter or steeper than it)
+    let mainS = 0; { const ws = {}; let tw = 0; for (let i = 0; i < NPX; i++) { const k = lab[i]; if (k < 0 || planes[k].found) continue; const p12 = Math.round(12 * Math.hypot(planes[k].b, planes[k].c)); ws[p12] = (ws[p12] || 0) + 1; tw++; } if (tw) mainS = +Object.keys(ws).sort((x, y) => ws[y] - ws[x])[0]; }
+    const inside = (k) => { let bd = 0, out = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) { if (j >= 0 && lab[j] === k) continue; bd++; if (j < 0 || !B[j] || lab[j] < 0) out++; } } return bd > 0 && out / bd < 0.15; };   // blur bits sit inside the roof; decks sit on its edge
+    const notBelow = (k) => { const ds = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; let best = 9, bd = 0; for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l >= 0 && l !== k) { const d = Z[i] - zOf(planes[l], c, r); if (Math.abs(d) < best) { best = Math.abs(d); bd = d; } } } if (best < 9) ds.push(bd); }   // only its edge pixels have a neighbour: enough
+        ds.sort((x, y) => x - y); return ds.length > 0 && ds[ds.length >> 1] > -0.2; };   // blur where faces meet sits on or above them; a patio sits below
+    const oddP = (k) => { const p12 = 12 * Math.hypot(planes[k].b, planes[k].c); return mainS >= 3 && Math.abs(p12 - mainS) >= 1.5; };
+    // blur at a ridge or hip sits a little below the faces, but high up on the roof; a patio or deck sits low, near the eaves or below
+    const zR = []; for (let i = 0; i < NPX; i += 2) if (B[i] && lab[i] >= 0) zR.push(Z[i]); zR.sort((x, y) => x - y);
+    const zLo = zR.length ? zR[Math.floor(zR.length * 0.1)] : 0, zHi = zR.length ? zR[Math.floor(zR.length * 0.95)] : 0;
+    const highUp = (k) => { const zs = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === k) zs.push(Z[i]); } zs.sort((x, y) => x - y); return zs.length > 0 && zHi - zLo > 1 && zs[zs.length >> 1] > zLo + 0.5 * (zHi - zLo); };
     for (let round = 0; round < 40; round++) {
         const cnt = {}, adj = {}, sumDz = {};
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, a2 = lab[i]; if (a2 < 0) continue; cnt[a2] = (cnt[a2] || 0) + 1;
@@ -38660,7 +38735,7 @@ function measure(L, ins, opt) {
             if (n2 >= 8 && gd < 0.16 && dz < 0.2) cands.push({ score: 2 - gd, a2, b2, same: true });           // maybe the same plane on both sides (checked below)
             else if (n2 >= 8 && gd < 0.12 && dz < 0.7 && (pa.found || pb.found) && !pa.low && !pb.low) cands.push({ score: 1.5 + n2 / 1000, a2, b2, same: false, force: true, step: true });   // v101: the same slope a little higher or lower right next to it: a glitch in Google's heights, not a second face
             else if (n2 >= 4) { const sA = cnt[a2] * px * px, sB = cnt[b2] * px * px, smk = sA <= sB ? a2 : b2, smA = Math.min(sA, sB);
-                if (smA < 1.0 || (planes[smk].found && !planes[smk].low && smA < 2.6 && blurBit(smk))) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false, force: smA >= 1.0 }); } });   // a sliver, or a little face IncAtor found itself (usually blur where valleys meet the ridge)
+                if (smA < 1.0 || (planes[smk].found && !planes[smk].low && smA < 2.6 && blurBit(smk)) || (planes[smk].found && !planes[smk].low && !planes[smk].bump && smA < 7 && oddP(smk) && inside(smk) && (notBelow(smk) || highUp(smk)) && blurBit(smk, 0.35, 0.5))) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false, force: smA >= 1.0 }); } });   // a sliver, or a little face IncAtor found itself (usually blur where valleys meet the ridge)
         cands.sort((x, y) => y.score - x.score);
         let done2 = false;
         for (const cd of cands) {
@@ -38773,6 +38848,11 @@ function measure(L, ins, opt) {
         else if (mainP >= 3 && flat && small && !f.fromGoogle && f.zhi < eaveZ - 0.3) f.notRoof = 'flat';
         else if (f.area < totA * 0.06 && f.zhi < eaveZ - 0.5 && (f.rms > 0.08 || Math.abs(f.pitch12 - mainP) > 2.5)) f.notRoof = 'deck';   // v101: a small, lower area with a bumpy or odd slope: a deck or patio cover
     });
+    // v103: a small low piece IncAtor found itself, right against a deck and below the eaves, is part of the deck (railings, stairs, furniture)
+    for (let pass = 0; pass < 3; pass++) { let more = 0; const adjD = {};
+        for (let r = r0; r <= r1; r++) for (let c = c0; c < c1; c++) { const i = r * W + c, a = lab[i]; for (const j of [i + 1, i + W]) { const b = lab[j]; if (a < 0 || b < 0 || a === b) continue; if (faces[a].notRoof === 'deck') adjD[b] = 1; if (faces[b].notRoof === 'deck') adjD[a] = 1; } }
+        faces.forEach((f, k) => { if (f.notRoof || !f.found || f.bump || !adjD[k] || f.area >= totA * 0.06 || !(f.zhi < eaveZ - 0.3)) return; f.notRoof = 'deck'; more++; });
+        if (!more) break; }
     // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
     { const RO = Math.max(2, Math.round(0.3 / px)), isRoof = (k) => k >= 0 && !faces[k].notRoof; let dropped = 0;
       for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const o = r * bw + c, gc = c + c0, gr = r + r0, i = gr * W + gc, k = lab[i]; if (k < 0 || DT[o] > RO || faces[k].notRoof) continue;
@@ -38788,7 +38868,7 @@ function measure(L, ins, opt) {
         for (let i = 0; i < NPX; i++) if (lab[i] === -4) { const r = (i / W) | 0, c = i - r * W; let k = -1; for (let d = 1; d <= RO + 2 && k < 0; d++) for (const [dc, dr] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < W && rr < H && lab[rr * W + cc] >= 0) { k = lab[rr * W + cc]; break; } } lab[i] = k >= 0 ? k : -1; if (k < 0) B[i] = 0; }
           faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
           faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, joined, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -38839,9 +38919,11 @@ function edges(m, off) {
         segs.push(face != null ? { k: kind, s: e.seg, f: face, st: step ? 1 : 0, l3: len } : { k: kind, s: e.seg, l3: len });
         if (e.t === 'p') { const key = e.g + kind, L2 = byPair[key] = byPair[key] || { k: kind, a: e.a, b: e.b, len: 0, pts: [], f3: f3 || 1, tx: e.tx, ty: e.ty }; L2.len += len; L2.pts.push(e.mx * px, -e.my * px); }
     };
+    // v103: a real step: one face clearly higher, and the two faces' planes do not cross close by (if they cross within 0.8 m, it is a ridge, hip or valley drawn a little off)
+    const isStep = (e) => { const fa = faces[e.a], fb = faces[e.b], dz = Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)); if (dz <= 0.22) return false; const gd = Math.hypot(fa.b - fb.b, fa.c - fb.c); return !(gd > 0.2 && dz / gd < 0.8); };
     const vote = {}, stepN = {}, allN = {};
-    rec.forEach((e) => { if (e.t !== 'p') return; allN[e.g] = (allN[e.g] || 0) + 1; if (Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)) > 0.22) stepN[e.g] = (stepN[e.g] || 0) + 1; });
-    rec.forEach((e) => { if (e.t !== 'p') return; const fa = faces[e.a], fb = faces[e.b], gx = fa.b - fb.b, gy = fa.c - fb.c; if (Math.abs(zAt(e.a, e.mx, e.my) - zAt(e.b, e.mx, e.my)) > 0.22) return; vote[e.g] = (vote[e.g] || 0) + Math.sign(gx * e.intoLo[0] + gy * e.intoLo[1]); });
+    rec.forEach((e) => { if (e.t !== 'p') return; allN[e.g] = (allN[e.g] || 0) + 1; if (isStep(e)) stepN[e.g] = (stepN[e.g] || 0) + 1; });
+    rec.forEach((e) => { if (e.t !== 'p') return; const fa = faces[e.a], fb = faces[e.b], gx = fa.b - fb.b, gy = fa.c - fb.c; if (isStep(e)) return; vote[e.g] = (vote[e.g] || 0) + Math.sign(gx * e.intoLo[0] + gy * e.intoLo[1]); });
     const outerKind = (f, nx, ny) => { if (f.slope <= 0.1) return 'eave'; /* flat and low-slope roofs: the whole outside edge is drip edge */ const u = down(f), d = nx * u[0] + ny * u[1]; return d > 0.5 ? 'eave' : 'rake'; };
     rec.forEach((e) => {
         if (e.t === 'o') {
@@ -38853,7 +38935,7 @@ function edges(m, off) {
         }
         const fa = faces[e.a], fb = faces[e.b], cx = e.mx, cy = e.my;
         const dz = zAt(e.a, cx, cy) - zAt(e.b, cx, cy);
-        if (Math.abs(dz) > 0.22) {                                         // one face is clearly higher here: its own edge (and a wall if it is a big step)
+        if (isStep(e)) {                                         // one face is clearly higher here: its own edge (and a wall if it is a big step)
             const up = dz > 0 ? e.a : e.b, fu = faces[up]; let nx = e.ty, ny = -e.tx;
             const into = up === e.a ? e.intoLo : [-e.intoLo[0], -e.intoLo[1]]; if (nx * into[0] + ny * into[1] > 0) { nx = -nx; ny = -ny; }   // pointing out of the higher face
             const dn = up === e.a ? e.b : e.a, dI = dn === e.a ? e.intoLo : [-e.intoLo[0], -e.intoLo[1]];
@@ -38999,7 +39081,7 @@ function totals(m, off) {
 }
 function suggestWaste(m, off, e) {
     const n = totals(m, off).faces, v = e.ft.valleys, hp = e.ft.hips;
-    let w = 7 + Math.min(10, n) * 0.8 + (v > 0 ? 2 : 0) + Math.min(4, (v + hp) / 40);
+    let w = 8 + Math.min(10, n) * 0.5 + (v > 0 ? 1 : 0) + Math.min(3, (v + hp) / 60);   // v103: checked against a real order (7-face hip with valleys: about 15%)
     if (n <= 2 && !v) w = 10;
     return Math.max(10, Math.min(22, Math.round(w)));
 }
@@ -39024,7 +39106,10 @@ const S = () => window.IncRoofSat;
 const $ = (id) => document.getElementById(id);
 const h = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m, t) => { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } };
-const ask = (o) => { try { return showConfirmation(o); } catch (e) { return Promise.resolve(window.confirm(o.message)); } };
+const ask = (o) => {   // v103: the app's confirm box goes above the satellite screen while it asks (it used to open behind it)
+    const m = document.getElementById('confirmation-modal'), old = m ? m.style.zIndex : ''; if (m) m.style.zIndex = '2147483000';
+    let p; try { p = showConfirmation(o); } catch (e) { p = Promise.resolve(window.confirm(o.message)); }
+    return Promise.resolve(p).finally(() => { if (m) m.style.zIndex = old; }); };
 const KIND = { eave: ['Eaves', '#38bdf8'], rake: ['Rakes', '#f472b6'], ridge: ['Ridges', '#fbbf24'], hip: ['Hips', '#c084fc'], valley: ['Valleys', '#34d399'], wall: ['Walls', '#94a3b8'] };
 const FACE_C = ['#60a5fa', '#f59e0b', '#a78bfa', '#34d399', '#f472b6', '#22d3ee', '#fb7185', '#a3e635', '#e879f9', '#fbbf24', '#2dd4bf', '#f87171'];
 const ftin = (ft) => { let f = Math.floor(ft), i = Math.round((ft - f) * 12); if (i === 12) { f++; i = 0; } return f + (i ? '.' + i : ''); };
@@ -39227,7 +39312,7 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         { const T3 = RS.totals(M, off), w3 = RS.suggestWaste(M, off, { ft: F }); step(3, 'done', parts.join(' · ') + ' · <b>' + n1(T3.squares * (1 + w3 / 100)) + ' squares to order with ' + w3 + '% waste</b>'); }
         await wait(450);
         scanOn(false);
-        $('rm-res').hidden = false; msg('');
+        $('rm-res').hidden = false; { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         $('rm-where').textContent = r.address || 'This house';
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
