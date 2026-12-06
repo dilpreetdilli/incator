@@ -33923,7 +33923,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v100)';
+var VERSION = '2026.12.05 (v102)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38449,7 +38449,7 @@ function measure(L, ins, opt) {
             let bi = -1, be = 1e9; for (let k = 0; k < planes.length; k++) { const p = planes[k]; if (p.dead) continue; if (p.box && (c < p.box[0] || c > p.box[2] || r < p.box[1] || r > p.box[3])) continue; const e = Math.abs(Z[i] - zOf(p, c, r)) + 0.35 * Math.hypot(GX[i] - p.b, GY[i] - p.c); if (e < be) { be = e; bi = k; } }
             lab[i] = be < 0.6 ? bi : -2; }                                     // -2: something sticking up (chimney, tree), filled in later
     }
-    let tol = 0.25;
+    let tol = 0.25, treeFix = 0;
     function refit() {                                                   // v95: fit each face on its middle only (edges are blurred in Google's heights), dropping odd points
         const P = planes.map(() => []), Q = planes.map(() => []), R2 = Math.max(2, Math.round(0.25 / px));
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || Math.abs(Z[i] - zOf(planes[k], c, r)) >= tol) continue;
@@ -38553,6 +38553,48 @@ function measure(L, ins, opt) {
                     for (const j of [cc > 0 ? i - 1 : -1, cc < W - 1 ? i + 1 : -1, rr > 0 ? i - W : -1, rr < H - 1 ? i + W : -1]) if (j >= 0 && op[j] && !mark.has(j)) { mark.add(j); st.push(j); } } }
             const mg = Math.round(0.5 / px); pl.box = [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg];
             pl.found = true; planes.push(pl); added++; }
+        added += findDormers(GX2, GY2, okG);
+        return added;
+    }
+    // v102: a small dormer is too blurry for its own slopes, but it sits clearly above the face around it
+    // and its sides point the same ways as the house's main faces: try those directions there
+    function findDormers(GX2, GY2, okG) {
+        const dirs = []; planes.forEach((p) => { if (p.dead || p.found || p.low) return; if (Math.hypot(p.b, p.c) < 0.08) return; if (!dirs.some((d) => Math.hypot(d[0] - p.b, d[1] - p.c) < 0.1)) dirs.push([p.b, p.c]); });
+        if (!dirs.length) return 0;
+        const up = new Uint8Array(NPX), ref = new Int16Array(NPX).fill(-1);   // ref: the face each pixel is measured against (its own, or the nearest if it fits none yet)
+        // a stray piece of a face that lives elsewhere (a dormer side that happens to line up with a far face) is measured against the face it sits in
+        const own = Int16Array.from(lab); { const seenP = new Uint8Array(NPX), pieces = [];
+            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || seenP[i]) continue; const comp = [i]; seenP[i] = 1;
+                for (let q = 0; q < comp.length; q++) { const j = comp[q], rr = (j / W) | 0, cc = j - rr * W; for (const n2 of [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1]) if (n2 >= 0 && !seenP[n2] && lab[n2] === k) { seenP[n2] = 1; comp.push(n2); } }
+                pieces.push({ k, comp }); }
+            const biggest = {}; pieces.forEach((p) => { if (!biggest[p.k] || p.comp.length > biggest[p.k].comp.length) biggest[p.k] = p; });
+            pieces.forEach((p) => { if (biggest[p.k] === p) return; const cnt = {};
+                for (const j of p.comp) { const rr = (j / W) | 0, cc = j - rr * W; for (let d = 1; d <= 6; d++) for (const n2 of [cc - d >= 0 ? j - d : -1, cc + d < W ? j + d : -1, rr - d >= 0 ? j - d * W : -1, rr + d < H ? j + d * W : -1]) if (n2 >= 0 && lab[n2] >= 0 && lab[n2] !== p.k && !planes[lab[n2]].found) cnt[lab[n2]] = (cnt[lab[n2]] || 0) + 1; }
+                const to = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0]; if (to != null) for (const j of p.comp) own[j] = +to; }); }
+        const nearOwn = (c, r) => { for (let d = 1; d <= 12; d++) for (let k = 0; k < 4; k++) { const cc = c + (k === 0 ? d : k === 1 ? -d : 0), rr = r + (k === 2 ? d : k === 3 ? -d : 0); if (cc < 0 || rr < 0 || cc >= W || rr >= H) continue; const l = own[rr * W + cc]; if (l >= 0) return l; } return -1; };
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue; const k = own[i] >= 0 ? own[i] : nearOwn(c, r); if (k < 0 || planes[k].found) continue; ref[i] = k; if (Z[i] - zOf(planes[k], c, r) > 0.2) up[i] = 1; }
+        const seen = new Uint8Array(NPX); let added = 0;
+        for (let s1 = 0; s1 < NPX; s1++) { if (!up[s1] || seen[s1]) continue;
+            const comp = [s1]; seen[s1] = 1;
+            for (let q = 0; q < comp.length; q++) { const i = comp[q], rr = (i / W) | 0, cc = i - rr * W; for (const j of [cc > 0 ? i - 1 : -1, cc < W - 1 ? i + 1 : -1, rr > 0 ? i - W : -1, rr < H - 1 ? i + W : -1]) if (j >= 0 && up[j] && !seen[j]) { seen[j] = 1; comp.push(j); } }
+            if (comp.length * px * px < 2.5 || comp.length * px * px > 40) continue;
+            let peak = 0, gr = 0; for (const i of comp) { const rr = (i / W) | 0, cc = i - rr * W, d = Z[i] - zOf(planes[ref[i]], cc, rr); if (d > peak) peak = d;
+                const RG = L.rgb; if (RG) { const q = (Math.min(RG.h - 1, Math.floor(rr * RG.h / H)) * RG.w + Math.min(RG.w - 1, Math.floor(cc * RG.w / W))) * RG.spp, R0 = RG.data[q], G0 = RG.data[q + (RG.spp > 1 ? 1 : 0)], B0 = RG.data[q + (RG.spp > 2 ? 2 : 0)]; if (G0 > R0 + 6 && G0 > B0 + 6) gr++; } }
+            if (peak < 0.5 || gr / comp.length > 0.3) continue;                                    // a real bump, not a tree
+            // each pixel takes the main direction its slope is closest to; joined pixels of one direction make a face
+            const who = new Int16Array(comp.length).fill(-1), at = new Map(); comp.forEach((i, q) => at.set(i, q));
+            comp.forEach((i, q) => { if (!okG[i]) return; let best = -1, bd = 0.3; dirs.forEach((d, m) => { const e = Math.hypot(GX2[i] - d[0], GY2[i] - d[1]); if (e < bd) { bd = e; best = m; } }); who[q] = best; });
+            const used = new Uint8Array(comp.length); let nNew = 0; const made = [];
+            for (let q0 = 0; q0 < comp.length; q0++) { if (used[q0] || who[q0] < 0) continue; const m = who[q0], grp = [q0]; used[q0] = 1;
+                for (let t = 0; t < grp.length; t++) { const i = comp[grp[t]], rr = (i / W) | 0, cc = i - rr * W; for (const j of [cc > 0 ? i - 1 : -1, cc < W - 1 ? i + 1 : -1, rr > 0 ? i - W : -1, rr < H - 1 ? i + W : -1]) { if (j < 0) continue; const qj = at.get(j); if (qj == null || used[qj] || who[qj] !== m) continue; used[qj] = 1; grp.push(qj); } }
+                if (grp.length * px * px < 0.6) continue;
+                const [b, c] = dirs[m], offs = grp.map((q) => { const i = comp[q], rr = (i / W) | 0, cc = i - rr * W; return Z[i] - b * X(cc) - c * Y(rr); }).sort((x, y) => x - y);
+                const a = offs[offs.length >> 1]; let e2 = 0; offs.forEach((o) => { e2 += (o - a) ** 2; });
+                if (Math.sqrt(e2 / offs.length) > 0.12) continue;
+                let bx0 = W, bx1 = 0, by0 = H, by1 = 0; for (const i of comp) { const rr = (i / W) | 0, cc = i - rr * W; if (cc < bx0) bx0 = cc; if (cc > bx1) bx1 = cc; if (rr < by0) by0 = rr; if (rr > by1) by1 = rr; }
+                const mg = Math.round(0.5 / px); made.push({ a, b, c, found: true, bump: true, box: [bx0 - mg, by0 - mg, bx1 + mg, by1 + mg] }); nNew++; }
+            if (nNew >= 2) { made.forEach((p) => planes.push(p)); added += nNew; }              // a dormer has at least two sides
+        }
         return added;
     }
     const cut = trim(); assign(); refit();
@@ -38560,7 +38602,7 @@ function measure(L, ins, opt) {
     for (let round = 0; round < 2; round++) { const a2 = discover(); found += a2; if (!a2) break; assign(); refit(); assign(); refit(); }
     // faces that are really the same plane (Google sometimes splits one): join them
     for (let i = 0; i < planes.length; i++) for (let j = i + 1; j < planes.length; j++) {
-        const p = planes[i], o = planes[j]; if (p.dead || o.dead) continue;
+        const p = planes[i], o = planes[j]; if (p.dead || o.dead || !p.bump !== !o.bump) continue;   // a dormer side IncAtor found keeps its own face even if a far face lines up with it
         if (p.box && o.box && (p.box[2] < o.box[0] || o.box[2] < p.box[0] || p.box[3] < o.box[1] || o.box[3] < p.box[1])) continue;   // two separate patches (a deck and a porch) stay separate
         if (Math.hypot(p.b - o.b, p.c - o.c) < 0.06) { const mc = (c0 + c1) / 2, mr = (r0 + r1) / 2; if (Math.abs(zOf(p, mc, mr) - zOf(o, mc, mr)) < 0.25) { o.dead = true; if (p.box && o.box) p.box = [Math.min(p.box[0], o.box[0]), Math.min(p.box[1], o.box[1]), Math.max(p.box[2], o.box[2]), Math.max(p.box[3], o.box[3])]; else p.box = null; } }
     }
@@ -38616,13 +38658,15 @@ function measure(L, ins, opt) {
         Object.keys(adj).forEach((kk) => { const [a2, b2] = kk.split('-').map(Number), pa = planes[a2], pb = planes[b2], n2 = adj[kk], dz = sumDz[kk] / n2;
             const small = Math.min(cnt[a2], cnt[b2]) * px * px, gd = Math.hypot(pa.b - pb.b, pa.c - pb.c);
             if (n2 >= 8 && gd < 0.16 && dz < 0.2) cands.push({ score: 2 - gd, a2, b2, same: true });           // maybe the same plane on both sides (checked below)
+            else if (n2 >= 8 && gd < 0.12 && dz < 0.7 && (pa.found || pb.found) && !pa.low && !pb.low) cands.push({ score: 1.5 + n2 / 1000, a2, b2, same: false, force: true, step: true });   // v101: the same slope a little higher or lower right next to it: a glitch in Google's heights, not a second face
             else if (n2 >= 4) { const sA = cnt[a2] * px * px, sB = cnt[b2] * px * px, smk = sA <= sB ? a2 : b2, smA = Math.min(sA, sB);
                 if (smA < 1.0 || (planes[smk].found && !planes[smk].low && smA < 2.6 && blurBit(smk))) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false, force: smA >= 1.0 }); } });   // a sliver, or a little face IncAtor found itself (usually blur where valleys meet the ridge)
         cands.sort((x, y) => y.score - x.score);
         let done2 = false;
         for (const cd of cands) {
             let big = cnt[cd.a2] >= cnt[cd.b2] ? cd.a2 : cd.b2, sm = big === cd.a2 ? cd.b2 : cd.a2;
-            if (!cd.same) {                                                // the little one joins the neighbour it shares the most edge with
+            if (cd.step) { big = planes[cd.a2].found && !planes[cd.b2].found ? cd.b2 : planes[cd.b2].found && !planes[cd.a2].found ? cd.a2 : big; sm = big === cd.a2 ? cd.b2 : cd.a2; }   // the glitch joins the real face with the same slope
+            else if (!cd.same) {                                           // the little one joins the neighbour it shares the most edge with
                 let bestN = -1; Object.keys(adj).forEach((kk) => { const [x2, y2] = kk.split('-').map(Number); if (x2 !== sm && y2 !== sm) return; const o2 = x2 === sm ? y2 : x2; if (adj[kk] > bestN && cnt[o2] > cnt[sm]) { bestN = adj[kk]; big = o2; } }); }
             if (cd.same) {                                                 // one plane through both must fit about as well as two
                 const pa2 = [], pb2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === cd.a2 && Math.abs(Z[i] - zOf(planes[cd.a2], c, r)) < 0.3) pa2.push(X(c), Y(r), Z[i]); else if (lab[i] === cd.b2 && Math.abs(Z[i] - zOf(planes[cd.b2], c, r)) < 0.3) pb2.push(X(c), Y(r), Z[i]); }
@@ -38642,11 +38686,60 @@ function measure(L, ins, opt) {
         }
         if (!done2) break;
     }
+    // v101: where two faces meet at a ridge, hip or valley, the true edge is the line where their two planes cross. Pixels on the
+    // wrong side of that line (bumps, blur or glitches in Google's heights) go to the face whose plane belongs there: at a ridge or
+    // hip each face is the LOWER plane on its own side, at a valley the HIGHER one. This straightens every such edge exactly.
+    function envelopeFix() {
+    for (let it = 0; it < 60; it++) {                                 // only hips and ridges between main faces (dormers and valleys keep their own edges)
+        const vote = {}, cntP = {}, sumD = {};
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, a2 = lab[i]; if (a2 < 0) continue;
+            for (const [j, cj, rj] of [[c < W - 1 ? i + 1 : -1, c + 1, r], [r < H - 1 ? i + W : -1, c, r + 1]]) { if (j < 0) continue; const b2 = lab[j]; if (b2 < 0 || b2 === a2) continue;
+                const kk = Math.min(a2, b2) + '-' + Math.max(a2, b2), da = zOf(planes[a2], c, r) - zOf(planes[b2], c, r), db = zOf(planes[b2], cj, rj) - zOf(planes[a2], cj, rj);
+                cntP[kk] = (cntP[kk] || 0) + 1; sumD[kk] = (sumD[kk] || 0) + Math.abs(zOf(planes[a2], c + 0.5 * (cj - c), r + 0.5 * (rj - r)) - zOf(planes[b2], c + 0.5 * (cj - c), r + 0.5 * (rj - r)));
+                vote[kk] = (vote[kk] || 0) + (da + db < 0 ? 1 : -1); } }                // + : each face is the lower one on its own side (ridge/hip)
+        const moves = [];
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, a2 = lab[i]; if (a2 < 0) continue;
+            for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) { if (j < 0) continue; const b2 = lab[j]; if (b2 < 0 || b2 === a2) continue;
+                const kk = Math.min(a2, b2) + '-' + Math.max(a2, b2); if ((cntP[kk] || 0) < 8 || sumD[kk] / cntP[kk] > 0.6) continue;   // a step between levels: no crossing line
+                if (!(vote[kk] > 0) || planes[a2].found || planes[b2].found || planes[a2].low || planes[b2].low) continue;
+                const za = zOf(planes[a2], c, r), zb = zOf(planes[b2], c, r);
+                if (za > zb + 0.02 && (Math.abs(Z[i] - zb) < 0.6 || Z[i] > zb)) { moves.push([i, b2]); break; } } }
+        if (!moves.length) break;
+        moves.forEach(([i, b2]) => { lab[i] = b2; });
+    }
+    }
+    // v101: a tree over the roof: a patch that stands ABOVE the planes of the faces around it (a sundeck sits below them).
+    // The roof is still there underneath, so its pixels go to the face around it whose plane is there (the lower one at a hip).
+    { const cnt2 = {}, e2s = {}; let tot2 = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, k = lab[i]; if (k >= 0) { cnt2[k] = (cnt2[k] || 0) + 1; tot2++; e2s[k] = (e2s[k] || 0) + Math.min(1, Math.abs(Z[i] - zOf(planes[k], c, r))); } }
+      const good = (l) => e2s[l] / cnt2[l] < 0.18;                    // only faces that really are flat planes take over (not a carport or deck fitted badly)
+      Object.keys(cnt2).map(Number).forEach((k) => { if (planes[k].low || cnt2[k] > tot2 * 0.15) return;
+          const nb = new Set(); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l >= 0 && l !== k && !planes[l].found && !planes[l].low && cnt2[l] > cnt2[k] && good(l)) nb.add(l); } }
+          if (!nb.size) return; let n3 = 0, above = 0;
+          for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; n3++; let zm = 1e9; nb.forEach((l) => { const z = zOf(planes[l], c, r); if (z < zm) zm = z; }); if (Z[i] > zm + 0.25) above++; }
+          if (!n3 || above / n3 < 0.55) return;
+          { const rs = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === k) rs.push(Math.abs(Z[i] - zOf(planes[k], c, r))); }
+            rs.sort((x, y) => x - y);
+            let green = 0, n5 = 0; const RG = L.rgb;                  // the photo: tree leaves are green, shingles are not
+            if (RG) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; n5++;
+                const q = (Math.min(RG.h - 1, Math.floor(r * RG.h / H)) * RG.w + Math.min(RG.w - 1, Math.floor(c * RG.w / W))) * RG.spp, R0 = RG.data[q], G0 = RG.data[q + (RG.spp > 1 ? 1 : 0)], B0 = RG.data[q + (RG.spp > 2 ? 2 : 0)];
+                if (G0 > R0 + 6 && G0 > B0 + 6) green++; }
+            // a glitch in Google's heights at the roof's edge: a lone face IncAtor found, out on the outline, with no dormer partner
+            // (a gable dormer comes as two faces meeting at a ridge) and facing well away from every face around it
+            let edgeN = 0, bnd = 0, partner = false, sameDir = false;
+            for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue;
+                for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l === k) continue; bnd++; if (l < 0 || !B[j]) edgeN++; else if (planes[l].found && !planes[l].dead) partner = true; } }
+            const pk = planes[k], dk = Math.atan2(-pk.c, -pk.b); nb.forEach((l) => { const pl = planes[l]; let dd = Math.abs(Math.atan2(-pl.c, -pl.b) - dk); if (dd > Math.PI) dd = 2 * Math.PI - dd; if (dd < Math.PI / 4) sameDir = true; });
+            const glitch = pk.found && !partner && !sameDir && nb.size >= 2 && n3 * px * px < 10 && bnd && edgeN / bnd > 0.1;   // sits where two big faces meet (a dormer sits inside one face)
+            if (rs[rs.length >> 1] < 0.12 && !(n5 && green / n5 > 0.35) && !glitch) return; }   // flat, standing up, not green and not a glitch: a dormer or a higher wing
+          for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; let best = -1, zm = 1e9; nb.forEach((l) => { const z = zOf(planes[l], c, r); if (z < zm) { zm = z; best = l; } }); if (best >= 0 && zm - ground > 1.5) lab[i] = best; }
+          planes[k].dead = true; treeFix = (treeFix || 0) + 1; }); }
+    envelopeFix();
+    loosePieces();
     // 4. one entry per face
     const used = [...new Set(Array.from(lab).filter((k) => k >= 0))];
     const remap = {}; used.forEach((k, n) => { remap[k] = n; });
     for (let i = 0; i < NPX; i++) if (lab[i] >= 0) lab[i] = remap[lab[i]];
-    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, fromGoogle: !!p.g, gp: p.g && p.g.pitchDegrees != null ? 12 * Math.tan(p.g.pitchDegrees * Math.PI / 180) : null, found: !!(p.found || p.low) }; });
+    const faces = used.map((k, n) => { const p = planes[k], s = Math.hypot(p.b, p.c); return { id: n, a: p.a, b: p.b, c: p.c, slope: s, deg: Math.atan(s) * 180 / Math.PI, pitch12: 12 * s, az: (Math.atan2(-p.b, -p.c) * 180 / Math.PI + 360) % 360, n: 0, sc: 0, sr: 0, bump: !!p.bump, fromGoogle: !!p.g, gp: p.g && p.g.pitchDegrees != null ? 12 * Math.tan(p.g.pitchDegrees * Math.PI / 180) : null, found: !!(p.found || p.low) }; });
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
     faces.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.e2 = 0; f.zlo = 1e9; f.zhi = -1e9; f.p0 = f.pitch12; });
     const R4 = Math.max(3, Math.round(0.35 / px));
@@ -38676,8 +38769,9 @@ function measure(L, ins, opt) {
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
-        else if (f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   // bumpy and not like the roof around it: railings, furniture, trees
+        else if (!f.bump && f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   // bumpy and not like the roof around it: railings, furniture, trees
         else if (mainP >= 3 && flat && small && !f.fromGoogle && f.zhi < eaveZ - 0.3) f.notRoof = 'flat';
+        else if (f.area < totA * 0.06 && f.zhi < eaveZ - 0.5 && (f.rms > 0.08 || Math.abs(f.pitch12 - mainP) > 2.5)) f.notRoof = 'deck';   // v101: a small, lower area with a bumpy or odd slope: a deck or patio cover
     });
     // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
     { const RO = Math.max(2, Math.round(0.3 / px)), isRoof = (k) => k >= 0 && !faces[k].notRoof; let dropped = 0;
@@ -38694,7 +38788,7 @@ function measure(L, ins, opt) {
         for (let i = 0; i < NPX; i++) if (lab[i] === -4) { const r = (i / W) | 0, c = i - r * W; let k = -1; for (let d = 1; d <= RO + 2 && k < 0; d++) for (const [dc, dr] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < W && rr < H && lab[rr * W + cc] >= 0) { k = lab[rr * W + cc]; break; } } lab[i] = k >= 0 ? k : -1; if (k < 0) B[i] = 0; }
           faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
           faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, dbg: { cut, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -38732,6 +38826,10 @@ function edges(m, off) {
         else { const nn = e.t === 'p' ? e.intoLo : e.out; tx = -nn[1]; ty = nn[0]; }
         e.tx = tx; e.ty = ty;
     });
+    // v102: how close each pixel is to the roof's outside edge (within 1 m)
+    const RO = Math.max(2, Math.round(1.0 / px)), dOut = new Uint8Array(W * H).fill(255); { const q = []; for (let i = 0; i < W * H; i++) if (!inc(lab[i])) { dOut[i] = 0; q.push(i); }
+        for (let h = 0; h < q.length; h++) { const i = q[h], d = dOut[i]; if (d >= RO) continue; const r = (i / W) | 0, c = i - r * W; for (const j of [c > 0 ? i - 1 : -1, c < W - 1 ? i + 1 : -1, r > 0 ? i - W : -1, r < H - 1 ? i + W : -1]) if (j >= 0 && dOut[j] > d + 1) { dOut[j] = d + 1; q.push(j); } } }
+    const nearEdge = (x, y) => { const c = Math.min(W - 1, Math.max(0, Math.floor(x))), r = Math.min(H - 1, Math.max(0, Math.floor(y))); return dOut[r * W + c] <= RO; };
     // 3. what each little edge is
     const T = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0, breaks: 0 }, segs = [], byPair = {};
     const down = (f) => f.slope > 0.02 ? [-f.b / f.slope, -f.c / f.slope] : [0, 0];
@@ -38758,7 +38856,9 @@ function edges(m, off) {
         if (Math.abs(dz) > 0.22) {                                         // one face is clearly higher here: its own edge (and a wall if it is a big step)
             const up = dz > 0 ? e.a : e.b, fu = faces[up]; let nx = e.ty, ny = -e.tx;
             const into = up === e.a ? e.intoLo : [-e.intoLo[0], -e.intoLo[1]]; if (nx * into[0] + ny * into[1] > 0) { nx = -nx; ny = -ny; }   // pointing out of the higher face
-            if (Math.abs(dz) > 0.45) addEdge('wall', e, 1);
+            const dn = up === e.a ? e.b : e.a, dI = dn === e.a ? e.intoLo : [-e.intoLo[0], -e.intoLo[1]];
+            const offRoof = () => { for (const t of [2, 4, 6]) { const c2 = Math.round(cx + t * dI[0] - 0.5), r2 = Math.round(cy - t * dI[1] - 0.5); if (c2 < 0 || r2 < 0 || c2 >= W || r2 >= H) return true; const i2 = r2 * W + c2; if (lab[i2] === dn && Z[i2] > zAt(dn, c2, r2) - 0.3) return false; } return true; };
+            if (Math.abs(dz) > 0.45 && !(fu.found && nearEdge(cx, cy) && offRoof())) addEdge('wall', e, 1);   // v102: a dormer out at the gutter has no wall (below it the heights just blur off the roof)
             const kind = outerKind(fu, nx, ny), al = fu.b * e.tx + fu.c * e.ty;
             addEdge(kind, e, kind === 'rake' ? Math.sqrt(1 + al * al) : 1, up, true);
             return;
@@ -38858,6 +38958,13 @@ function edges(m, off) {
           if (Math.hypot(X0 - pa[0], Y0 - pa[1]) > 1.2 / px || Math.hypot(X0 - pb[0], Y0 - pb[1]) > 1.2 / px) return;
           [[A, ei], [Bl, ej]].forEach(([l, e]) => { if (isX(l)) return; if (e) { l.x1 = X0; l.y1 = Y0; } else { l.x0 = X0; l.y0 = Y0; } l.plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * px; l.len = l.plan * Math.sqrt(1 + l.al * l.al); });
           used.add(i + ':' + ei); used.add(j + ':' + ej); }); }
+    // v101: a real rake climbs to a peak: its top end meets a ridge, another rake (a small gable) or a wall. A "rake" whose top
+    // end meets nothing is a ragged eave (a tree or a deck at a corner), so it is counted as eave.
+    { const R2 = 1.0 / px, ends = (l) => [[l.x0, l.y0], [l.x1, l.y1]];
+      const zf = (l, q) => { const f = l.f != null ? faces[l.f] : null; return f ? f.a + f.b * q[0] * px - f.c * q[1] * px : 0; };
+      LN.forEach((l) => { if (l.k !== 'rake') return; const e2 = ends(l), top = zf(l, e2[0]) >= zf(l, e2[1]) ? e2[0] : e2[1];
+          const ok = LN.some((o) => o !== l && (o.k === 'ridge' || o.k === 'rake' || o.k === 'wall' || o.k === 'valley') && ends(o).some((q) => Math.hypot(q[0] - top[0], q[1] - top[1]) < R2));
+          if (!ok) { l.k = 'eave'; l.al = 0; l.fixedRake = true; } }); }
     LN.forEach((l, i) => { l.id = 'a' + i; l.plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * px; l.len = l.plan * Math.sqrt(1 + l.al * l.al); T2[plural[l.k]] += l.len; });
     return { m: T2, ft: Object.fromEntries(Object.keys(T2).map((k) => [k, T2[k] * M2FT])), segs, lines: LN, pix: T };
 }
@@ -39002,10 +39109,11 @@ function sheet() {
         </div>
         <div id="rm-res" hidden>
           <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
-          <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
+          <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="diagram" aria-pressed="false">Diagram</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
             <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas></div>
           <div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div>
+          <button type="button" class="rm-dsave" data-rm="dsave" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Save diagram picture</button>
           <div class="rm-edit" id="rm-edit" hidden></div>
           <div class="rm-ai" id="rm-ai" hidden></div>
           <div class="rm-legend" id="rm-legend"></div>
@@ -39184,15 +39292,31 @@ function recalc() {
 /* ---------------- the photo with the roof drawn on it ---------------- */
 function crop() { const [c0, r0, c1, r1] = M.box, mg = Math.round(3 / M.px); return [Math.max(0, c0 - mg), Math.max(0, r0 - mg), Math.min(M.W - 1, c1 + mg), Math.min(M.H - 1, r1 + mg)]; }
 function hex2rgb(x) { const n = parseInt(x.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+let photoCache = null;
+function photoPix() {                                                   // v101: the aerial photo, enhanced: colours stretched, a little richer, and sharpened
+    const [x0, y0, x1, y1] = crop(), key = [x0, y0, x1, y1].join(','); if (photoCache && photoCache.key === key && photoCache.M === M) return photoCache.P;
+    const w = x1 - x0 + 1, hh = y1 - y0 + 1, R = L.rgb, W = M.W, P = new Float32Array(w * hh * 3);
+    for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) { const gc = x0 + c, gr = y0 + r, i = gr * W + gc, o = (r * w + c) * 3;
+        if (R) { const rc = Math.min(R.w - 1, Math.floor(gc * R.w / M.W)), rr = Math.min(R.h - 1, Math.floor(gr * R.h / M.H)), ri = (rr * R.w + rc) * R.spp; P[o] = R.data[ri]; P[o + 1] = R.data[ri + (R.spp > 1 ? 1 : 0)]; P[o + 2] = R.data[ri + (R.spp > 2 ? 2 : 0)]; }
+        else { const z = M.Z[i], zl = gc > 0 ? M.Z[i - 1] : z, zu = gr > 0 ? M.Z[i - W] : z, v = Math.max(0, Math.min(255, 150 + (z - zl) * 400 + (zu - z) * 400)); P[o] = P[o + 1] = P[o + 2] = v; } }
+    if (R) {
+        const lum = new Float32Array(w * hh); for (let q = 0; q < w * hh; q++) lum[q] = 0.3 * P[q * 3] + 0.59 * P[q * 3 + 1] + 0.11 * P[q * 3 + 2];
+        const srt = Array.from(lum).sort((a, b) => a - b), lo = srt[Math.floor(srt.length * 0.01)], hi = srt[Math.floor(srt.length * 0.995)], gain = 235 / Math.max(30, hi - lo);
+        const bl = new Float32Array(w * hh);                            // a soft copy for sharpening
+        for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) { let t = 0, n = 0; for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) { const rr2 = r + dr, cc = c + dc; if (rr2 < 0 || cc < 0 || rr2 >= hh || cc >= w) continue; t += lum[rr2 * w + cc]; n++; } bl[r * w + c] = t / n; }
+        for (let q = 0; q < w * hh; q++) { const o = q * 3, l0 = lum[q], sharp = 0.9 * (l0 - bl[q]);
+            for (let ch = 0; ch < 3; ch++) { let v = P[o + ch]; v = l0 + (v - l0) * 1.25;                                    // richer colour
+                v = (v - lo) * gain + 10 + sharp; P[o + ch] = v < 0 ? 0 : v > 255 ? 255 : v; } }
+    }
+    photoCache = { key, M, P }; return P;
+}
 function baseCanvas(dim, tint, raw) {                                       // the crop as a picture: photo (or shaded heights), faces tinted
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
-    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, R = L.rgb, W = M.W;
+    const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, W = M.W, PH = photoPix();
     const cols = M.faces.map((f, k) => hex2rgb(FACE_C[k % FACE_C.length]));
     for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) {
-        const gc = x0 + c, gr = y0 + r, i = gr * W + gc, o = (r * w + c) * 4;
-        let p;
-        if (R) { const rc = Math.min(R.w - 1, Math.floor(gc * R.w / M.W)), rr = Math.min(R.h - 1, Math.floor(gr * R.h / M.H)), ri = (rr * R.w + rc) * R.spp; p = [R.data[ri], R.data[ri + (R.spp > 1 ? 1 : 0)], R.data[ri + (R.spp > 2 ? 2 : 0)]]; }
-        else { const z = M.Z[i], zl = gc > 0 ? M.Z[i - 1] : z, zu = gr > 0 ? M.Z[i - W] : z, s = Math.max(0, Math.min(255, 150 + (z - zl) * 400 + (zu - z) * 400)); p = [s, s, s]; }
+        const gc = x0 + c, gr = y0 + r, i = gr * W + gc, o = (r * w + c) * 4, q3 = (r * w + c) * 3;
+        let p = [PH[q3], PH[q3 + 1], PH[q3 + 2]];
         const k = M.lab[i];
         if (!raw && M.B[i] && k >= 0) {
             if (off[k]) { p = [p[0] * 0.35 + 30, p[1] * 0.35 + 30, p[2] * 0.35 + 30]; }
@@ -39204,7 +39328,17 @@ function baseCanvas(dim, tint, raw) {                                       // t
 }
 // edges as clean straight lines: pixel edges of one kind that touch are joined, then straightened when they really are straight
 let baseCache = {}, revT = 1, revRaf = 0;
-function bases() { const k = JSON.stringify(off); if (!baseCache[k]) baseCache = { [k]: { plain: baseCanvas(true, false), tint: baseCanvas(true, true) } }; return baseCache[k]; }
+function bases() { const k = JSON.stringify(off) + (view === 'diagram' ? '|d' + (lightMode() ? 'l' : 'd') : ''); if (!baseCache[k]) baseCache = { [k]: view === 'diagram' ? diagBase() : { plain: baseCanvas(true, false), tint: baseCanvas(true, true) } }; return baseCache[k]; }
+function lightMode() { return document.documentElement.classList.contains('lm'); }
+function diagBase() {                                                   // v101: the diagram: a clean drawing of the faces on paper (light) or blueprint (dark)
+    const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, lm = lightMode(), bg = lm ? [248, 250, 252] : [11, 20, 36];
+    const mk = (fill) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = hh; const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, cols = M.faces.map((f, k) => hex2rgb(FACE_C[k % FACE_C.length]));
+        for (let r = 0; r < hh; r++) for (let c = 0; c < w; c++) { const i = (y0 + r) * M.W + x0 + c, o = (r * w + c) * 4, k = M.lab[i]; let p = bg;
+            if (k >= 0 && M.B[i]) { if (off[k]) p = lm ? (((r + c) >> 2) % 2 ? [226, 232, 240] : [241, 245, 249]) : (((r + c) >> 2) % 2 ? [30, 41, 59] : [20, 30, 48]); else if (fill) { const q = cols[k], a = lm ? 0.2 : 0.26; p = [bg[0] * (1 - a) + q[0] * a, bg[1] * (1 - a) + q[1] * a, bg[2] * (1 - a) + q[2] * a]; } else p = lm ? [236, 241, 247] : [17, 29, 50]; }
+            d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; }
+        ctx.putImageData(img, 0, 0); return cv; };
+    return { plain: mk(false), tint: mk(true), diag: true };
+}
 function reveal(cacheKey) {                                            // a scan line sweeps the photo, the faces appear behind it, then the edges draw themselves
     cancelAnimationFrame(revRaf); const t0 = performance.now(), D = 2200;
     const f = (now) => { revT = Math.min(1, (now - t0) / D); draw(); if (revT < 1) revRaf = requestAnimationFrame(f); else saveThumb(cacheKey); };
@@ -39215,23 +39349,29 @@ async function saveThumb(cacheKey) {
     try { const cv = $('rm-cv'), t = document.createElement('canvas'), w = 120, hh = Math.round(120 * cv.height / cv.width); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, 0, 0, w, hh);
         const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; await cachePut(cacheKey, r); paintRecent(); } } catch (e) { /* ignore */ }
 }
-function draw() {
+function draw(opt) {
     if (!M) return;
     if (view === '3d') { draw3d(); return; }
     stop3d();
     const t = revT, scanP = Math.min(1, t / 0.55), edgeP = Math.max(0, Math.min(1, (t - 0.5) / 0.4)), labA = Math.max(0, Math.min(1, (t - 0.85) / 0.15));
     const cv = $('rm-cv'), box = $('rm-view'); cv.hidden = false; $('rm-gl').hidden = true;
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1;
-    const cw = Math.max(260, box.clientWidth || 360), sc = cw / w, ch = Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
-    const s = Math.min(sc, ch / hh), dpr = Math.min(3, window.devicePixelRatio || 1);
+    const cw = Math.max(260, (opt && opt.cw) || box.clientWidth || 360), sc = cw / w, ch = opt && opt.cw ? Math.round(hh * sc) : Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
+    const s = Math.min(sc, ch / hh), dpr = opt && opt.dpr ? opt.dpr : Math.min(3, window.devicePixelRatio || 1);
     cv.style.width = Math.round(w * s) + 'px'; cv.style.height = Math.round(hh * s) + 'px'; cv.width = Math.round(w * s * dpr); cv.height = Math.round(hh * s * dpr);
     const V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, k = cv.width / (V.x1 - V.x0);
     const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    const bs = bases(), src = [V.x0 - x0, V.y0 - y0, V.x1 - V.x0, V.y1 - V.y0];
+    const bs = bases(), src = [V.x0 - x0, V.y0 - y0, V.x1 - V.x0, V.y1 - V.y0], diag = !!bs.diag, lm = lightMode();
+    ctx.imageSmoothingEnabled = !diag || true;
     ctx.drawImage(bs.plain, src[0], src[1], src[2], src[3], 0, 0, cv.width, cv.height);
+    if (diag) {                                                         // graph-paper grid, one square = 1 m
+        const gpx = k / M.px; ctx.lineWidth = 1; ctx.strokeStyle = lm ? 'rgba(15,23,42,.06)' : 'rgba(125,211,252,.08)'; ctx.beginPath();
+        const ox = -((V.x0 * M.px) % 1) * gpx, oy = -((V.y0 * M.px) % 1) * gpx;
+        for (let x = ox; x < cv.width; x += gpx) { ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); } for (let y = oy; y < cv.height; y += gpx) { ctx.moveTo(0, y); ctx.lineTo(cv.width, y); } ctx.stroke();
+    }
     const sy = Math.round(cv.height * scanP);
     if (sy > 0) { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cv.width, sy); ctx.clip(); ctx.drawImage(bs.tint, src[0], src[1], src[2], src[3], 0, 0, cv.width, cv.height); ctx.restore(); }
-    if (scanP < 1) {                                                    // the scan line with its glow and a light grid behind it
+    if (scanP < 1 && !diag) {                                           // the scan line with its glow and a light grid behind it
         const gg = ctx.createLinearGradient(0, sy - 60 * dpr, 0, sy); gg.addColorStop(0, 'rgba(56,189,248,0)'); gg.addColorStop(1, 'rgba(56,189,248,.35)');
         ctx.fillStyle = gg; ctx.fillRect(0, sy - 60 * dpr, cv.width, 60 * dpr);
         ctx.strokeStyle = 'rgba(56,189,248,.18)'; ctx.lineWidth = 1; const gs = 24 * dpr; ctx.beginPath();
@@ -39247,7 +39387,8 @@ function draw() {
     if (edgeP > 0) lines.forEach((l) => {
         const on = l === selL, ax = X(l.x0), ay = Y(l.y0), bx = X(l.x0 + (l.x1 - l.x0) * edgeP), by = Y(l.y0 + (l.y1 - l.y0) * edgeP);
         if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 * dpr; ctx.shadowColor = KIND[l.k][1]; ctx.shadowBlur = 14 * dpr; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
-        ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = (on ? 5 : editOn ? 3.5 : 3) * dpr; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 3 * dpr;
+        if (diag && !on) { ctx.strokeStyle = lm ? 'rgba(15,23,42,.55)' : 'rgba(0,0,0,.55)'; ctx.lineWidth = 6 * dpr; ctx.shadowBlur = 0; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
+        ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = (on ? 5 : diag ? 3.6 : editOn ? 3.5 : 3) * dpr; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = diag ? 0 : 3 * dpr;
         if (l.user && !on) ctx.setLineDash([7 * dpr, 4 * dpr]);
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
     });
@@ -39258,7 +39399,7 @@ function draw() {
     ctx.globalAlpha = labA; if (labA <= 0) { ctx.globalAlpha = 1; return; }
     const zoom = k / (cv.width / w);
     ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < 2.2 && l !== selL) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), t2 = Math.round(L2 * f) + "'";
+    lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < (diag ? 1.2 : 2.2) && l !== selL) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), ftv = L2 * f, t2 = diag ? Math.floor(ftv + 1 / 24) + "' " + Math.round((ftv - Math.floor(ftv + 1 / 24)) * 12 + 12) % 12 + '"' : Math.round(ftv) + "'";
         const tw = ctx.measureText(t2).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.8)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t2, mx, my + 0.5 * dpr); });
     // face numbers and pitch (small faces only show their number)
     const placed = [];
@@ -39270,7 +39411,7 @@ function draw() {
         ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
-        if (!off[i] && (f.area * S().M2SQFT * zoom * zoom >= 40 || (sel && sel.t === 'face' && sel.k === i))) { const t2 = Math.round(f.pitch12) + '/12'; ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t2).width + 8 * dpr;
+        if (!off[i] && (f.area * S().M2SQFT * zoom * zoom >= 40 || (sel && sel.t === 'face' && sel.k === i))) { const t2 = Math.round(f.pitch12) + '/12' + (diag ? ' · ' + n0(f.area * S().M2SQFT) + ' sf' : ''); ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t2).width + 8 * dpr;
             ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, x - tw / 2, y + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, x, y + r + 9.5 * dpr); }
     });
     M.bumps.forEach((b) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(X(b.c), Y(b.r), 9 * dpr, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); });
@@ -39278,7 +39419,36 @@ function draw() {
     const ax = cv.width - 22 * dpr, ay = 26 * dpr; ctx.fillStyle = 'rgba(10,12,16,.7)'; ctx.beginPath(); ctx.arc(ax, ay, 15 * dpr, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(ax, ay - 10 * dpr); ctx.lineTo(ax + 5 * dpr, ay + 4 * dpr); ctx.lineTo(ax - 5 * dpr, ay + 4 * dpr); ctx.closePath(); ctx.fill();
     ctx.font = '800 ' + Math.round(8 * dpr) + 'px system-ui'; ctx.fillText('N', ax, ay + 9 * dpr);
+    if (diag) {                                                         // a scale bar: 10 ft
+        const L10 = 10 / S().M2FT / M.px * k, bx = 14 * dpr, by = cv.height - 16 * dpr;
+        ctx.strokeStyle = lm ? '#0f172a' : '#e2e8f0'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + L10, by); ctx.moveTo(bx, by - 5 * dpr); ctx.lineTo(bx, by + 5 * dpr); ctx.moveTo(bx + L10, by - 5 * dpr); ctx.lineTo(bx + L10, by + 5 * dpr); ctx.stroke();
+        ctx.fillStyle = lm ? '#0f172a' : '#e2e8f0'; ctx.font = '700 ' + Math.round(10 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.fillText('10 ft', bx + L10 + 6 * dpr, by); ctx.textAlign = 'center';
+    }
     ctx.globalAlpha = 1;
+}
+async function saveDiagram() {                                          // a report picture: header, the diagram, and the totals
+    if (!M || !res) return;
+    const RS = S(), was = view, keepSel = sel; view = 'diagram'; baseCache = {}; const keepVp = vp; vp = null; sel = null; revT = 1; draw({ cw: 700, dpr: 2 });
+    const src = $('rm-cv'), F = edgeTotals(), T = RS.totals(M, off), waste = RS.suggestWaste(M, off, { ft: F }), lm = lightMode();
+    const W2 = 1400, sc = W2 / src.width, dh = Math.round(src.height * sc), H2 = 150 + dh + 260, out = document.createElement('canvas'); out.width = W2; out.height = H2;
+    const x = out.getContext('2d'); x.fillStyle = lm ? '#ffffff' : '#0b1424'; x.fillRect(0, 0, W2, H2);
+    const fg = lm ? '#0f172a' : '#f1f5f9', mut = lm ? '#475569' : '#94a3b8';
+    x.fillStyle = fg; x.font = '800 40px -apple-system, system-ui, sans-serif'; x.fillText('Roof measurement', 40, 64);
+    x.fillStyle = mut; x.font = '500 24px -apple-system, system-ui, sans-serif'; x.fillText((res.address || '') + ' · ' + new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), 40, 104);
+    x.font = '700 22px -apple-system, system-ui, sans-serif'; x.textAlign = 'right'; x.fillStyle = '#38bdf8'; x.fillText('IncAtor RoofVision', W2 - 40, 64); x.textAlign = 'left';
+    x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 130, W2, dh);
+    const y0 = 130 + dh + 40, cells = [[n1(T.squares), 'squares'], [n0(T.sqft), 'sq ft'], [T.pitch + '/12', 'main pitch'], [waste + '%', 'waste'], [n1(T.squares * (1 + waste / 100)), 'squares to order']];
+    cells.forEach((c2, i) => { const cx = 40 + i * ((W2 - 80) / 5); x.fillStyle = fg; x.font = '800 40px -apple-system, system-ui, sans-serif'; x.fillText(c2[0], cx, y0 + 40); x.fillStyle = mut; x.font = '600 20px -apple-system, system-ui, sans-serif'; x.fillText(c2[1], cx, y0 + 72); });
+    const ed = [['eaves', 'Eaves', 'eave'], ['rakes', 'Rakes', 'rake'], ['ridge', 'Ridges', 'ridge'], ['hips', 'Hips', 'hip'], ['valleys', 'Valleys', 'valley'], ['walls', 'Walls', 'wall']];
+    ed.forEach((e2, i) => { const cx = 40 + i * ((W2 - 80) / 6); x.fillStyle = KIND[e2[2]][1]; x.fillRect(cx, y0 + 112, 26, 8); x.fillStyle = fg; x.font = '700 26px -apple-system, system-ui, sans-serif'; x.fillText(F[e2[0]] > 0.4 ? ftTxt(F[e2[0]]) : '—', cx, y0 + 156); x.fillStyle = mut; x.font = '600 18px -apple-system, system-ui, sans-serif'; x.fillText(e2[1], cx + 34, y0 + 121); });
+    x.fillStyle = mut; x.font = '500 16px -apple-system, system-ui, sans-serif'; x.fillText('Measured from Google 3D roof data' + (res.insights && res.insights.imageryDate ? ' (imagery ' + res.insights.imageryDate.year + ')' : '') + '. Check on site before ordering.', 40, H2 - 24);
+    view = was; vp = keepVp; sel = keepSel; baseCache = {}; draw();
+    const name = 'roof-diagram-' + String(res.address || 'house').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40) + '.png';
+    const blob = await new Promise((ok) => out.toBlob(ok, 'image/png')); if (!blob) return;
+    const file = typeof File === 'function' ? new File([blob], name, { type: 'image/png' }) : null;
+    try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Roof measurement' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    toast('Diagram saved', 'success');
 }
 function rr(ctx, x, y, w, hh, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 /* ---------------- v97: Adjust: pick a face or a line, the picture zooms to it, fix it; Undo, Discard changes, Done ---------------- */
@@ -39300,7 +39470,7 @@ async function saveEdits(clear) {
     for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.faces.length, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
 }
 const KCH = [['eave', 'Eave'], ['rake', 'Rake'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall']];
-function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); const hn = $('rm-hint'); if (hn && view === 'photo') hn.textContent = editOn ? (addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap where the new line starts.') : 'Tap a face or a line to fix it.') : 'Tap a face to leave it out. Tap another building to measure it instead.'; }
+function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); const hn = $('rm-hint'); if (hn && view !== '3d' && editOn) hn.textContent = editOn ? (addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap where the new line starts.') : 'Tap a face or a line to fix it.') : 'Tap a face to leave it out. Tap another building to measure it instead.'; }
 function paintEdit() {
     const el = $('rm-edit'); if (!el) return; el.hidden = !editOn; if (!editOn) return;
     const RS = S(), lines = curLines(), L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, f = sel && sel.t === 'face' ? M.faces[sel.k] : null;
@@ -39326,7 +39496,7 @@ function paintEdit() {
 function pushUndo() { undoSt.push(clone({ lines: ED.lines, faces: ED.faces, off })); if (undoSt.length > 80) undoSt.shift(); }
 function restoreState(st) { ED.lines = st.lines; ED.faces = st.faces; off = st.off; applyFaces(); baseCache = {}; faceCache = {}; recalc(); draw(); }
 function enterEdit() {
-    if (!M) return; if (view !== 'photo') { view = 'photo'; paintTabs(); }
+    if (!M) return; if (view === '3d') { view = 'photo'; paintTabs(); }
     editOn = true; revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null;
     if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: 'a' + i }));
     paintTools(); recalc(); draw(); const v = document.querySelector('#rm-res .rm-tabrow'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -39381,7 +39551,7 @@ function wireCanvas(cv) {
     let down = null, raf = 0;
     cv.addEventListener('pointerdown', (ev) => {
         down = { x: ev.clientX, y: ev.clientY, moved: false };
-        if (!editOn || !sel || sel.t !== 'line' || view !== 'photo') return;
+        if (!editOn || !sel || sel.t !== 'line' || view === '3d') return;
         const L = curLines().find((l) => l.id === sel.id); if (!L) return; const P = toPix(ev);
         const e0 = Math.hypot(P.c - L.x0, P.r - L.y0) * P.sc, e1 = Math.hypot(P.c - L.x1, P.r - L.y1) * P.sc;
         if (Math.min(e0, e1) < 24) { drag = { L, end: e0 <= e1 ? 0 : 1, started: false }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); }
@@ -39396,7 +39566,7 @@ function wireCanvas(cv) {
     });
     const up = (ev) => {
         if (drag) { const was = drag.started; drag = null; down = null; if (was) { recalc(); draw(); } return; }
-        if (down && !down.moved && view === 'photo') { if (editOn) editTap(ev); else onTap(ev); }
+        if (down && !down.moved && view !== '3d') { if (editOn) editTap(ev); else onTap(ev); }
         down = null;
     };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; down = null; });
@@ -39590,7 +39760,7 @@ function loop3d() {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.buf.i); gl.drawElements(gl.TRIANGLES, o.buf.count, o.buf.type, 0);
     o.raf = requestAnimationFrame(loop3d);
 }
-function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; paintTools(); }
+function paintTabs() { document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : view === 'diagram' ? 'A clean drawing of exactly what is measured. Tap a face to leave it out.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; const ds = document.querySelector('#rm-sheet .rm-dsave'); if (ds) ds.hidden = view !== 'diagram'; paintTools(); }
 
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
@@ -39637,7 +39807,7 @@ async function onClick(e) {
     if (b.hasAttribute('data-aiok')) { const it = aiItems().find((x) => x.id === b.getAttribute('data-aiok')); if (it) aiApply([it]); return; }
     if (b.hasAttribute('data-aigo')) { aiShow(b.getAttribute('data-aigo')); return; }
     if (b.hasAttribute('data-ek')) { editAction('ek', b); return; }
-    if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; paintTabs(); draw(); return; }
+    if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; baseCache = {}; paintTabs(); draw(); return; }
     if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
     if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
     if (b.hasAttribute('data-rec')) { const kk = b.getAttribute('data-rec'), r = await cacheGet(kk); if (r && r.res) { $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk); } return; }
@@ -39645,6 +39815,7 @@ async function onClick(e) {
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
     else if (a === 'reset') resetHouse();
+    else if (a === 'dsave') saveDiagram();
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
     else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
@@ -39763,6 +39934,8 @@ css.textContent = [
 '.rm-elen button[data-rm="elen"] { padding: 9px 14px; border-radius: 10px; border: 0; background: #0ea5e9; color: #fff; font-weight: 700; cursor: pointer; }',
 '.rm-enote { margin: 8px 0 0; font-size: .78rem; opacity: .75; } .rm-enote.big { font-size: .88rem; opacity: .9; margin: 4px 0; } .rm-erow { margin: 6px 0 10px; } .rm-erow .rm-ebtn { width: 100%; }',
 '.rm-edit .rm-pr { display: flex; align-items: center; gap: 10px; } .rm-edit .rm-pr > span { flex: 1; display: grid; gap: 2px; } .rm-edit .rm-pr small { opacity: .65; font-size: .76rem; } .rm-edit .rm-pr button { width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.35); background: rgba(127,127,127,.12); color: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }',
+'.rm-dsave[hidden] { display: none !important; }',
+'.rm-dsave { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 8px; padding: 11px; border-radius: 12px; border: 1px solid rgba(56,189,248,.45); background: rgba(56,189,248,.12); color: inherit; font-weight: 700; font-size: .86rem; cursor: pointer; }',
 '.rm-order { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 0 12px; padding: 14px 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(14,165,233,.22), rgba(99,102,241,.2)); border: 1px solid rgba(56,189,248,.45); }',
 '.rm-order span { display: grid; } .rm-order small { font-size: .78rem; font-weight: 700; letter-spacing: .02em; opacity: .85; } .rm-order b { font-size: 2rem; font-weight: 800; line-height: 1.1; } .rm-order em { font-style: normal; text-align: right; font-size: .8rem; opacity: .85; line-height: 1.4; }',
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
