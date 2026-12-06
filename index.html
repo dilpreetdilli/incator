@@ -33919,7 +33919,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.05 (v97)';
+var VERSION = '2026.12.05 (v98)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38597,7 +38597,13 @@ function measure(L, ins, opt) {
         lab.set(nl); if (!left) break; }
     loosePieces();                                                      // v97: again after filling (filling can carry a face's label a long way)
     // v97: real data splits roofs into too many little faces: join neighbours that are really one face, and fold slivers into their neighbour
-    for (let round = 0; round < 12; round++) {
+    // a little face IncAtor found is just blur (where valleys meet a ridge) if its heights sit on its neighbours' planes; a real dormer stands up from them
+    function blurBit(k) { const nb = new Set(); let n = 0, on = 0;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; for (const j of [i - 1, i + 1, i - W, i + W]) { const l = lab[j]; if (l >= 0 && l !== k && !planes[l].found) nb.add(l); } }   // only the big faces around it (not its own dormer partner)
+        if (!nb.size) return false;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== k) continue; n++; let best = 9; nb.forEach((l) => { const d = Math.abs(Z[i] - zOf(planes[l], c, r)); if (d < best) best = d; }); if (best < 0.2) on++; }
+        return n > 0 && on / n >= 0.6; }
+    for (let round = 0; round < 40; round++) {
         const cnt = {}, adj = {}, sumDz = {};
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c, a2 = lab[i]; if (a2 < 0) continue; cnt[a2] = (cnt[a2] || 0) + 1;
             for (const j of [c < W - 1 ? i + 1 : -1, r < H - 1 ? i + W : -1]) { if (j < 0) continue; const b2 = lab[j]; if (b2 < 0 || b2 === a2) continue; const kk = Math.min(a2, b2) + '-' + Math.max(a2, b2);
@@ -38606,18 +38612,21 @@ function measure(L, ins, opt) {
         Object.keys(adj).forEach((kk) => { const [a2, b2] = kk.split('-').map(Number), pa = planes[a2], pb = planes[b2], n2 = adj[kk], dz = sumDz[kk] / n2;
             const small = Math.min(cnt[a2], cnt[b2]) * px * px, gd = Math.hypot(pa.b - pb.b, pa.c - pb.c);
             if (n2 >= 8 && gd < 0.16 && dz < 0.2) cands.push({ score: 2 - gd, a2, b2, same: true });           // maybe the same plane on both sides (checked below)
-            else if (small < 1.0 && n2 >= 4) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false }); });   // a sliver
+            else if (n2 >= 4) { const sA = cnt[a2] * px * px, sB = cnt[b2] * px * px, smk = sA <= sB ? a2 : b2, smA = Math.min(sA, sB);
+                if (smA < 1.0 || (planes[smk].found && !planes[smk].low && smA < 2.6 && blurBit(smk))) cands.push({ score: 1 + n2 / 1000, a2, b2, same: false, force: smA >= 1.0 }); } });   // a sliver, or a little face IncAtor found itself (usually blur where valleys meet the ridge)
         cands.sort((x, y) => y.score - x.score);
         let done2 = false;
         for (const cd of cands) {
-            const big = cnt[cd.a2] >= cnt[cd.b2] ? cd.a2 : cd.b2, sm = big === cd.a2 ? cd.b2 : cd.a2;
+            let big = cnt[cd.a2] >= cnt[cd.b2] ? cd.a2 : cd.b2, sm = big === cd.a2 ? cd.b2 : cd.a2;
+            if (!cd.same) {                                                // the little one joins the neighbour it shares the most edge with
+                let bestN = -1; Object.keys(adj).forEach((kk) => { const [x2, y2] = kk.split('-').map(Number); if (x2 !== sm && y2 !== sm) return; const o2 = x2 === sm ? y2 : x2; if (adj[kk] > bestN && cnt[o2] > cnt[sm]) { bestN = adj[kk]; big = o2; } }); }
             if (cd.same) {                                                 // one plane through both must fit about as well as two
                 const pa2 = [], pb2 = []; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] === cd.a2 && Math.abs(Z[i] - zOf(planes[cd.a2], c, r)) < 0.3) pa2.push(X(c), Y(r), Z[i]); else if (lab[i] === cd.b2 && Math.abs(Z[i] - zOf(planes[cd.b2], c, r)) < 0.3) pb2.push(X(c), Y(r), Z[i]); }
                 const rmsOf = (pts, pl) => { if (!pl) return 9; let e2 = 0, n4 = 0; for (let q = 0; q < pts.length; q += 3) { const d = pts[q + 2] - (pl.a + pl.b * pts[q] + pl.c * pts[q + 1]); e2 += Math.min(0.25, d * d); n4++; } return Math.sqrt(e2 / Math.max(1, n4)); };
                 const both = pa2.concat(pb2), pm = lstsq(both), ra = rmsOf(pa2, lstsq(pa2)), rb = rmsOf(pb2, lstsq(pb2)), rm = rmsOf(both, pm);
                 if (!(rm < Math.max(ra, rb) + 0.025 && rm < 0.12)) continue;
             }
-            if (!cd.same) {                                                // a sliver goes to its neighbour only if that plane fits it
+            if (!cd.same && !cd.force) {                                   // a sliver goes to its neighbour only if that plane fits it
                 let ok = 0, n3 = 0; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== sm) continue; n3++; if (Math.abs(Z[i] - zOf(planes[big], c, r)) < 0.35) ok++; }
                 if (!n3 || ok / n3 < 0.5) continue;
             }
@@ -38658,13 +38667,13 @@ function measure(L, ins, opt) {
     // v95: what is probably not shingled roof (sundecks, patios, flat lower roofs, trees): flagged and left out to start with (one tap puts it back)
     let big = 0, mainP = 0, eaveZ = 1e9; { const pa = {}; faces.forEach((f) => { const p = Math.round(f.pitch12); pa[p] = (pa[p] || 0) + f.area; }); mainP = +Object.keys(pa).sort((a, b) => pa[b] - pa[a])[0] || 0; }
     faces.forEach((f) => { f.rms = Math.sqrt(f.e2 / Math.max(1, f.nc || 0)); if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area > big * 0.5) { big = Math.max(big, f.area); } });
-    faces.forEach((f) => { if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area >= big * 0.3 && f.zlo < eaveZ) eaveZ = f.zlo; });
+    eaveZ = -1e9; faces.forEach((f) => { if (Math.abs(f.pitch12 - mainP) < 1.5 && f.area >= big * 0.3 && f.zlo > eaveZ) eaveZ = f.zlo; }); if (eaveZ < -1e8) eaveZ = 1e9;   // the main house's eaves
     const totA = faces.reduce((t, f) => t + f.area, 0);
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
         else if (f.rms > 0.16 && small && (Math.abs(f.pitch12 - mainP) > 2 || f.area < totA * 0.05)) f.notRoof = 'rough';   // bumpy and not like the roof around it: railings, furniture, trees
-        else if (mainP >= 3 && flat && small && !f.fromGoogle) f.notRoof = 'flat';
+        else if (mainP >= 3 && flat && small && !f.fromGoogle && f.zhi < eaveZ - 0.3) f.notRoof = 'flat';
     });
     // thin strips of roof that only touch the outside or a deck (railings, blurred bits): not roof
     { const RO = Math.max(2, Math.round(0.3 / px)), isRoof = (k) => k >= 0 && !faces[k].notRoof; let dropped = 0;
@@ -38824,6 +38833,13 @@ function edges(m, off) {
             LN.push({ k: L2.k, a: L2.a, b: L2.b, f: L2.a, x0: ax0 / px, y0: -ay0 / px, x1: ax1 / px, y1: -ay1 / px, plan, al: gtA, len });
         });
     });
+    // v98: one edge, one line: an eave, rake or wall that lies along a ridge, hip or valley (the same place counted twice) is dropped
+    { const X2 = LN.filter((l) => /ridge|hip|valley/.test(l.k)), tol = 0.5 / px;
+      for (let i = LN.length - 1; i >= 0; i--) { const l = LN[i]; if (!/eave|rake|wall/.test(l.k)) continue; const lx = l.x1 - l.x0, ly = l.y1 - l.y0, ll = Math.hypot(lx, ly); if (ll < 1e-6) continue;
+          const dup = X2.some((x) => { const xx = x.x1 - x.x0, xy = x.y1 - x.y0, xl = Math.hypot(xx, xy); if (xl < 1e-6) return false; if (Math.abs((lx * xy - ly * xx) / (ll * xl)) > 0.26) return false;
+              const dist = (px2, py2) => { const t = Math.max(-0.1, Math.min(1.1, ((px2 - x.x0) * xx + (py2 - x.y0) * xy) / (xl * xl))); return Math.hypot(x.x0 + xx * t - px2, x.y0 + xy * t - py2); };
+              return dist(l.x0, l.y0) < tol && dist(l.x1, l.y1) < tol && dist((l.x0 + l.x1) / 2, (l.y0 + l.y1) / 2) < tol; });
+          if (dup) LN.splice(i, 1); } }
     // close the corners: where two lines end near each other at an angle, both run to the exact corner (ridges, hips and valleys keep their exact ends)
     { const isX = (l) => /ridge|hip|valley/.test(l.k), R = 1.0 / px, cand = [];
       for (let i = 0; i < LN.length; i++) for (let j = i + 1; j < LN.length; j++) for (let ei = 0; ei < 2; ei++) for (let ej = 0; ej < 2; ej++) {
@@ -38984,8 +39000,10 @@ function sheet() {
           <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
           <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
             <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
-          <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div></div>
+          <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas></div>
+          <div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div>
           <div class="rm-edit" id="rm-edit" hidden></div>
+          <div class="rm-ai" id="rm-ai" hidden></div>
           <div class="rm-legend" id="rm-legend"></div>
           <div class="rm-big" id="rm-big"></div>
           <div class="rm-order" id="rm-order"></div>
@@ -39101,9 +39119,10 @@ async function show(r, fromPhone, seedPix, cacheKey) {
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         $('rm-where').textContent = r.address || 'This house';
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
-        view = 'photo'; paintTabs();
+        view = 'photo'; paintTabs(); aiState = null; paintAI();
         setTimeout(() => { const v = $('rm-res'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40);
         reveal(cacheKey);
+        if (!seedPix) setTimeout(() => aiRun(false), 2400);              // Gemini checks it while the reveal plays
     } catch (e) { scanOn(false); msg('Could not read Google’s roof files: ' + h(e && e.message || e), 'bad'); }
 }
 function countUp() {
@@ -39161,7 +39180,7 @@ function recalc() {
 /* ---------------- the photo with the roof drawn on it ---------------- */
 function crop() { const [c0, r0, c1, r1] = M.box, mg = Math.round(3 / M.px); return [Math.max(0, c0 - mg), Math.max(0, r0 - mg), Math.min(M.W - 1, c1 + mg), Math.min(M.H - 1, r1 + mg)]; }
 function hex2rgb(x) { const n = parseInt(x.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
-function baseCanvas(dim, tint) {                                       // the crop as a picture: photo (or shaded heights), faces tinted
+function baseCanvas(dim, tint, raw) {                                       // the crop as a picture: photo (or shaded heights), faces tinted
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = hh;
     const ctx = cv.getContext('2d'), img = ctx.createImageData(w, hh), d = img.data, R = L.rgb, W = M.W;
     const cols = M.faces.map((f, k) => hex2rgb(FACE_C[k % FACE_C.length]));
@@ -39171,10 +39190,10 @@ function baseCanvas(dim, tint) {                                       // the cr
         if (R) { const rc = Math.min(R.w - 1, Math.floor(gc * R.w / M.W)), rr = Math.min(R.h - 1, Math.floor(gr * R.h / M.H)), ri = (rr * R.w + rc) * R.spp; p = [R.data[ri], R.data[ri + (R.spp > 1 ? 1 : 0)], R.data[ri + (R.spp > 2 ? 2 : 0)]]; }
         else { const z = M.Z[i], zl = gc > 0 ? M.Z[i - 1] : z, zu = gr > 0 ? M.Z[i - W] : z, s = Math.max(0, Math.min(255, 150 + (z - zl) * 400 + (zu - z) * 400)); p = [s, s, s]; }
         const k = M.lab[i];
-        if (M.B[i] && k >= 0) {
+        if (!raw && M.B[i] && k >= 0) {
             if (off[k]) { p = [p[0] * 0.35 + 30, p[1] * 0.35 + 30, p[2] * 0.35 + 30]; }
             else if (tint) { const q = cols[k]; p = [p[0] * 0.62 + q[0] * 0.38, p[1] * 0.62 + q[1] * 0.38, p[2] * 0.62 + q[2] * 0.38]; }
-        } else if (dim) { const f = M.mk[i] ? 0.72 : 0.55; p = [p[0] * f, p[1] * f, p[2] * f]; }
+        } else if (dim && !raw) { const f = M.mk[i] ? 0.72 : 0.55; p = [p[0] * f, p[1] * f, p[2] * f]; }
         d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255;
     }
     ctx.putImageData(img, 0, 0); return cv;
@@ -39297,8 +39316,8 @@ function paintEdit() {
             <div class="rm-pr"><span><b>Pitch of this face</b><small>${o.pitch != null ? 'Set by you · measured ' + (f.p0 || 0).toFixed(1) + '/12' : 'Measured ' + f.pitch12.toFixed(1) + '/12'}</small></span><button type="button" data-rm="fp-" aria-label="Lower">−</button><b class="rm-pv">${Math.round(f.pitch12)}/12</b><button type="button" data-rm="fp+" aria-label="Higher">+</button></div>
             ${o.pitch != null ? '<button type="button" class="rm-plink" data-rm="fp0">Back to the measured pitch</button>' : ''}`;
     } else body = `<p class="rm-enote big">${addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap on the picture where the new line starts.') : 'Tap a face or a line on the picture. It zooms in so you can fix it.'}</p>`;
-    el.innerHTML = `<div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>+ Draw a line</button><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button></div>${body}
-        <div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard changes</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>`;
+    el.innerHTML = `<div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>
+        <div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>+ Draw a line</button><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button></div>${body}`;
 }
 function pushUndo() { undoSt.push(clone({ lines: ED.lines, faces: ED.faces, off })); if (undoSt.length > 80) undoSt.shift(); }
 function restoreState(st) { ED.lines = st.lines; ED.faces = st.faces; off = st.off; applyFaces(); baseCache = {}; faceCache = {}; recalc(); draw(); }
@@ -39306,7 +39325,7 @@ function enterEdit() {
     if (!M) return; if (view !== 'photo') { view = 'photo'; paintTabs(); }
     editOn = true; revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null;
     if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: 'a' + i }));
-    paintTools(); recalc(); draw(); const v = $('rm-view'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    paintTools(); recalc(); draw(); const v = document.querySelector('#rm-res .rm-tabrow'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function exitEdit() { editOn = false; sel = null; addMode = null; $('rm-edit').hidden = true; paintTools(); zoomTo(null); recalc(); }
 let faceCache = {};
@@ -39393,13 +39412,94 @@ async function editAction(a, b) {
     if (a === 'ediscard') { if (undoSt.length) { const ok = await ask({ title: 'Discard your changes?', message: 'Everything you changed since you tapped Adjust goes back the way it was.', confirmText: 'Discard', cancelText: 'Keep editing' }); if (!ok) return; } restoreState(editSnap); exitEdit(); return; }
     if (a === 'edone') { await saveEdits(false); exitEdit(); toast('Saved your changes to this house', 'success'); return; }
 }
+/* ---------------- v98: Gemini checks the measurement (a second pair of eyes on the photo; the lengths still come from Google's heights) ---------------- */
+let aiState = null, aiSeq = 0;
+function aiPictures() {                                                 // 1: the photo, 2: the photo with IncAtor's numbered faces and lines
+    const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1, sc = Math.min(4, 1000 / Math.max(w, hh)), W2 = Math.round(w * sc), H2 = Math.round(hh * sc);
+    const mk = (src) => { const c = document.createElement('canvas'); c.width = W2; c.height = H2; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, W2, H2); return [c, x]; };
+    const [c1] = mk(baseCanvas(false, false, true)), [c2, x2] = mk(baseCanvas(false, true));
+    const X = (c) => (c - x0) * sc, Y = (r) => (r - y0) * sc, lines = curLines();
+    x2.lineCap = 'round';
+    lines.forEach((l) => { x2.strokeStyle = KIND[l.k][1]; x2.lineWidth = 4; x2.beginPath(); x2.moveTo(X(l.x0), Y(l.y0)); x2.lineTo(X(l.x1), Y(l.y1)); x2.stroke(); });
+    x2.textAlign = 'center'; x2.textBaseline = 'middle';
+    lines.forEach((l, i) => { const t = 'L' + (i + 1), mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2); x2.font = '700 15px Arial'; const tw = x2.measureText(t).width + 8; x2.fillStyle = 'rgba(0,0,0,.8)'; x2.fillRect(mx - tw / 2, my - 10, tw, 20); x2.fillStyle = KIND[l.k][1]; x2.fillText(t, mx, my + 1); });
+    M.faces.forEach((f, k) => { const x = X((f.lx != null ? f.lx : f.cx) + 0.5), y = Y((f.ly != null ? f.ly : f.cy) + 0.5); x2.fillStyle = off[k] ? '#555' : FACE_C[k % FACE_C.length]; x2.beginPath(); x2.arc(x, y, 15, 0, Math.PI * 2); x2.fill(); x2.strokeStyle = '#fff'; x2.lineWidth = 2.5; x2.stroke(); x2.fillStyle = '#fff'; x2.font = '800 13px Arial'; x2.fillText('F' + (k + 1), x, y + 1); });
+    const b64 = (c) => c.toDataURL('image/jpeg', 0.86).split(',')[1];
+    return { photo: b64(c1), img: b64(c2), ids: lines.map((l) => l.id), lines };
+}
+async function aiRun(force) {
+    if (!M || !window.IncMail || !IncMail.api) return;
+    const my = ++aiSeq, RS = S(), pics = aiPictures();
+    const sig = pics.ids.join(',') + '|' + Object.keys(off).filter((k) => off[k]).join(',');
+    if (!force && curKey) { try { const rec = await cacheGet(curKey); if (rec && rec.ai && rec.ai.review) { aiState = Object.assign({ st: 'done', applied: {}, was: {} }, rec.ai); paintAI(); return; } } catch (e) { /* ignore */ } }   // checked before: no new charge
+    aiState = { st: 'run' }; paintAI();
+    const T = RS.totals(M, off), faces = M.faces.map((f, k) => ({ n: k + 1, pitch: Math.round(f.pitch12), sqft: Math.round(f.area * RS.M2SQFT), facing: RS.facing(f.az), out: !!off[k], why: f.notRoof || '' }));
+    const lines = pics.lines.map((l, i) => ({ n: i + 1, kind: l.k, ft: Math.round(lineLen(l) * RS.M2FT) }));
+    let j; try { j = await IncMail.api('/roof/ai', { photo: pics.photo, img: pics.img, faces, lines, pitch: T.pitch }); } catch (e) { j = { error: 'net', why: e && e.message }; }
+    if (my !== aiSeq) return;
+    if (!j || j.error || !j.review) { aiState = { st: 'err', code: j && j.error || 'failed', why: j && j.why || '' }; paintAI(); return; }
+    aiState = { st: 'done', review: j.review, model: j.model, ids: pics.ids, geo: pics.lines.map((l) => [l.x0, l.y0, l.x1, l.y1]), sig, applied: {} };
+    if (curKey) { try { const rec = await cacheGet(curKey); if (rec) { rec.ai = { review: j.review, model: j.model, ids: pics.ids, geo: aiState.geo, sig, applied: {} }; await cachePut(curKey, rec); } } catch (e) { /* ignore */ } }
+    paintAI();
+}
+function aiItems() {                                                    // Gemini's suggestions that would change something
+    if (!aiState || aiState.st !== 'done') return [];
+    const R = aiState.review || {}, out = [], NAME = { eave: 'eave', rake: 'rake', ridge: 'ridge', hip: 'hip', valley: 'valley', wall: 'wall', not_an_edge: 'not an edge' };
+    const done = aiState.applied || {}, seen = {};
+    (R.faces || []).forEach((x) => { const k = x.n - 1; if (!M.faces[k] || seen['f' + k]) return; seen['f' + k] = 1; const want = x.verdict === 'roof'; if (want === !off[k] && !done['f' + k]) return;
+        out.push({ id: 'f' + k, t: 'face', k, want, text: want ? `Count face ${x.n}: it is roof` : `Leave out face ${x.n}: not roof`, why: x.why || '' }); });
+    (R.lines || []).forEach((x) => { if (seen['l' + x.n]) return; seen['l' + x.n] = 1; const id2 = 'l' + x.n, was = aiState.was && aiState.was[id2]; const l = aiLine(x.n);
+        if (!NAME[x.kind]) return; if (!done[id2] && l && x.kind === l.k) return;
+        if (!done[id2] && !l) { out.push({ id: id2, t: 'line', n: x.n, kind: x.kind, gone: true, text: `Line L${x.n} → ${NAME[x.kind]}`, why: 'That line has changed since Gemini looked. Check it in Adjust.' }); return; }
+        out.push({ id: id2, t: 'line', n: x.n, kind: x.kind, text: `Line L${x.n}: ${(was || (l ? KIND[l.k][0].replace(/s$/, '').toLowerCase() : 'line'))} → ${NAME[x.kind]}`, why: x.why || '' }); });
+    return out;
+}
+function aiLine(n) {                                                    // the line Gemini meant: the one still in the same place (IncAtor renumbers lines when faces change)
+    const g = aiState.geo && aiState.geo[n - 1]; if (!g) return null; let best = null, bd = 4;
+    curLines().forEach((q) => { const d = Math.min(Math.hypot(q.x0 - g[0], q.y0 - g[1]) + Math.hypot(q.x1 - g[2], q.y1 - g[3]), Math.hypot(q.x0 - g[2], q.y0 - g[3]) + Math.hypot(q.x1 - g[0], q.y1 - g[1])); if (d < bd) { bd = d; best = q; } });
+    return best;
+}
+function aiApply(list) {
+    if (!list.length) return; pushUndo(); aiState.was = aiState.was || {};
+    list.filter((it) => it.t === 'face').forEach((it) => { off[it.k] = !it.want; aiState.applied[it.id] = true; });
+    if (list.some((it) => it.t === 'face') && !ED.lines) { baseCache = {}; recalc(); }          // faces first, so IncAtor redraws their edges
+    const ln = list.filter((it) => it.t === 'line');
+    if (ln.length) { const found = ln.map((it) => [it, aiLine(it.n)]);                     // find them before the lines become yours
+        if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: l.id || 'a' + i }));
+        found.forEach(([it, l0]) => { const l = l0 && ED.lines.find((q) => q.id === l0.id); if (!l) { aiState.applied[it.id] = 'gone'; return; } aiState.was[it.id] = KIND[l.k][0].replace(/s$/, '').toLowerCase(); if (it.kind === 'not_an_edge') l.del = true; else l.k = it.kind; aiState.applied[it.id] = true; }); }
+    baseCache = {}; recalc(); draw(); saveEdits(false); paintAI();
+    if (curKey) (async () => { try { const rec = await cacheGet(curKey); if (rec && rec.ai) { rec.ai.applied = aiState.applied; rec.ai.was = aiState.was; await cachePut(curKey, rec); } } catch (e) { /* ignore */ } })();
+    toast(list.length === 1 ? 'Applied (Undo in Adjust brings it back)' : 'Applied ' + list.length + ' fixes from Gemini', 'success');
+}
+function paintAI() {
+    const el = $('rm-ai'); if (!el) return; if (!aiState) { el.hidden = true; return; } el.hidden = false;
+    const spark = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2c.6 4.6 2.9 7.4 8 8-5.1.6-7.4 3.4-8 8-.6-4.6-2.9-7.4-8-8 5.1-.6 7.4-3.4 8-8Z" fill="url(#gmg)"/><defs><linearGradient id="gmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset=".55" stop-color="#a26bff"/><stop offset="1" stop-color="#ff6b9a"/></linearGradient></defs></svg>';
+    if (aiState.st === 'run') { el.className = 'rm-ai run'; el.innerHTML = `<div class="rm-aih">${spark}<b>Gemini is checking the roof…</b></div><div class="rm-aibar"><i></i></div><p>Looking at the photo for decks, missed faces and lines with the wrong type.</p>`; return; }
+    if (aiState.st === 'err') {
+        const msgs = { gemini: 'Gemini isn’t turned on for your Google key yet. Turn on the “Gemini API” in Google Cloud and add it to your key (see the steps Claude gave you).', setup: 'The server has no Google key yet.', cap: 'That’s 60 Gemini checks today. It works again tomorrow.', busy: 'Gemini is busy right now. Try again in a minute.', net: 'Could not reach your IncAtor server.', failed: 'Gemini could not check this roof.' };
+        el.className = 'rm-ai err'; el.innerHTML = `<div class="rm-aih">${spark}<b>AI check</b></div><p>${msgs[aiState.code] || msgs.failed}</p><button type="button" class="rm-ebtn" data-rm="airun">Try again</button>`; return; }
+    const R = aiState.review || {}, items = aiItems(), todo = items.filter((x) => !aiState.applied[x.id] && !x.gone);
+    el.className = 'rm-ai done';
+    el.innerHTML = `<div class="rm-aih">${spark}<b>Gemini’s check</b><span class="rm-aic ${R.confidence || ''}">${R.confidence ? R.confidence + ' confidence' : ''}</span></div>
+        <p class="rm-ais"><b>${h(R.roofType || '')}</b>${R.summary ? ' · ' + h(R.summary) : ''}</p>
+        ${items.length ? `<div class="rm-ail">${items.map((x) => `<div class="rm-aiit${aiState.applied[x.id] ? ' ok' : ''}"><button type="button" class="rm-aigo" data-aigo="${x.id}"><b>${h(x.text)}</b>${x.why ? `<small>${h(x.why)}</small>` : ''}</button>${aiState.applied[x.id] === 'gone' || (x.gone && !aiState.applied[x.id]) ? '<em class="gone">Changed since</em>' : aiState.applied[x.id] ? '<em>✓ Done</em>' : `<button type="button" class="rm-ebtn" data-aiok="${x.id}">Apply</button>`}</div>`).join('')}</div>` : '<p class="rm-aiok">✓ Gemini agrees with the measurement.</p>'}
+        ${(R.missing || []).length ? `<div class="rm-aim"><b>Gemini also noticed</b>${R.missing.map((m) => `<small>• ${h(m)}</small>`).join('')}</div>` : ''}
+        <div class="rm-aif">${todo.length > 1 ? `<button type="button" class="rm-ebtn rm-pri" data-rm="aiall">Apply all ${todo.length}</button>` : ''}<button type="button" class="rm-ebtn" data-rm="airun">Check again</button></div>
+        <p class="rm-ain">Gemini looks at the photo; the lengths still come from Google’s 3D heights. Check its advice: you know the roof.</p>`;
+}
+function aiShow(id) {                                                   // tap a suggestion: zoom to that face or line in Adjust
+    const it = aiItems().find((x) => x.id === id); if (!it) return; if (!editOn) enterEdit();
+    if (it.t === 'face') { sel = { t: 'face', k: it.k }; zoomTo(boxOfFace(it.k)); }
+    else { const l = aiLine(it.n); if (l) { sel = { t: 'line', id: l.id }; zoomTo([Math.min(l.x0, l.x1), Math.min(l.y0, l.y1), Math.max(l.x0, l.x1), Math.max(l.y0, l.y1)]); } }
+    paintEdit(); draw();
+}
 async function resetHouse() {
     if (!M) return;
     const ok = await ask({ title: 'Reset this house?', message: 'Go back to IncAtor’s own measurement: your line changes, faces you left out or added, and pitches you set for this house are cleared.', confirmText: 'Reset', cancelText: 'Cancel' });
     if (!ok) return;
     ED = { lines: null, faces: {} }; off = {}; M.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; }); M.pitchSet = null; if (res) res.pitchSet = null;
     editOn = false; sel = null; addMode = null; undoSt = []; $('rm-edit').hidden = true; vp = null;
-    applyFaces(); baseCache = {}; faceCache = {}; paintTools(); recalc(); draw(); await saveEdits(true); toast('Back to IncAtor’s measurement', 'success');
+    applyFaces(); baseCache = {}; faceCache = {}; paintTools(); recalc(); draw(); await saveEdits(true); if (aiState && aiState.applied) { aiState.applied = {}; paintAI(); } toast('Back to IncAtor’s measurement', 'success');
 }
 async function onTap(ev) {
     if (!M || view !== 'photo') return;
@@ -39525,7 +39625,9 @@ async function paintRecent() {
     el.innerHTML = l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '';
 }
 async function onClick(e) {
-    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug],[data-ek]'); if (!b) return;
+    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug],[data-ek],[data-aiok],[data-aigo]'); if (!b) return;
+    if (b.hasAttribute('data-aiok')) { const it = aiItems().find((x) => x.id === b.getAttribute('data-aiok')); if (it) aiApply([it]); return; }
+    if (b.hasAttribute('data-aigo')) { aiShow(b.getAttribute('data-aigo')); return; }
     if (b.hasAttribute('data-ek')) { editAction('ek', b); return; }
     if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; paintTabs(); draw(); return; }
     if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
@@ -39535,6 +39637,8 @@ async function onClick(e) {
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
     else if (a === 'reset') resetHouse();
+    else if (a === 'airun') aiRun(true);
+    else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
     else if (/^(elen|eauto|fin|fp-|fp\+|fp0|eadd|efit|eundo|ediscard|edone)$/.test(a)) editAction(a, b);
     else if (a === 'p-') setPitch(-1); else if (a === 'p+') setPitch(1); else if (a === 'p0') setPitch(0); else if (a === 'data') saveData();
     else if (a === 'clear') { const ai = $('rm-addr'); ai.value = ''; picked = null; sugList = []; hideSug(); b.hidden = true; ai.focus(); }
@@ -39570,7 +39674,7 @@ css.textContent = [
 '.rm-tabs { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(127,127,127,.16); margin-bottom: 10px; } .rm-tabs button { border: 0; background: none; color: inherit; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: .85rem; cursor: pointer; }',
 '.rm-tabs button[aria-pressed="true"] { background: #0ea5e9; color: #fff; }',
 '.rm-view { position: relative; display: flex; justify-content: center; border-radius: 18px; overflow: hidden; background: #000; } html.lm .rm-view { background: #e7e7e5; } .rm-view canvas { display: block; max-width: 100%; touch-action: none; } .rm-view canvas[hidden] { display: none !important; }',
-'.rm-hint { position: absolute; left: 8px; bottom: 8px; right: 8px; text-align: center; font-size: .72rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); pointer-events: none; }',
+'.rm-hint { margin: 6px 4px 0; text-align: center; font-size: .76rem; opacity: .7; }',
 '.rm-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 10px 2px; font-size: .78rem; } .rm-legend span { display: inline-flex; align-items: center; gap: 6px; } .rm-legend i { width: 14px; height: 4px; border-radius: 2px; }',
 '.rm-big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 12px; } .rm-big div { padding: 10px 6px; border-radius: 14px; background: rgba(127,127,127,.12); text-align: center; display: grid; gap: 2px; } .rm-big b { font-size: 1.15rem; } .rm-big span { font-size: .68rem; opacity: .7; }',
 '.rm-card { margin: 0 0 12px; padding: 12px; border-radius: 16px; background: rgba(127,127,127,.1); border: 1px solid rgba(127,127,127,.18); } .rm-ct { font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 0 0 8px; }',
@@ -39628,7 +39732,18 @@ css.textContent = [
 '.rm-tools { display: flex; gap: 6px; } .rm-tool { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.12); color: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; }',
 '.rm-tool.rm-adj[aria-pressed="true"] { background: #0ea5e9; border-color: #0ea5e9; color: #fff; } .rm-tool.rm-rst { color: #f87171; border-color: rgba(248,113,113,.4); background: rgba(248,113,113,.1); } html.lm .rm-tool.rm-rst { color: #dc2626; }',
 '.rm-edit { margin-top: 10px; padding: 12px; border-radius: 16px; border: 1px solid rgba(14,165,233,.45); background: rgba(14,165,233,.08); position: relative; }',
-'.rm-ebar, .rm-efoot { display: flex; gap: 8px; } .rm-efoot { margin-top: 12px; position: sticky; bottom: 0; } .rm-efoot .rm-ebtn { flex: 1; } .rm-ebar { margin-bottom: 10px; }',
+'.rm-ebar, .rm-efoot { display: flex; gap: 8px; } .rm-efoot { margin-bottom: 10px; } .rm-efoot .rm-ebtn { flex: 1; } .rm-ebar { margin-bottom: 10px; }',
+'#rm-res .rm-tabrow, #rm-view { scroll-margin-top: 90px; }',
+'.rm-ai { margin-top: 12px; padding: 14px; border-radius: 18px; border: 1px solid transparent; background: linear-gradient(var(--rm-aibg, #12151c), var(--rm-aibg, #12151c)) padding-box, linear-gradient(120deg, #4f8bff, #a26bff, #ff6b9a) border-box; }',
+'html.lm .rm-ai { --rm-aibg: #ffffff; }',
+'.rm-aih { display: flex; align-items: center; gap: 8px; } .rm-aih b { font-size: 1rem; } .rm-aic { margin-left: auto; font-size: .72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(127,127,127,.18); text-transform: capitalize; } .rm-aic.high { background: rgba(34,197,94,.2); } .rm-aic.low { background: rgba(245,158,11,.22); }',
+'.rm-ai p { margin: 8px 0 0; font-size: .84rem; line-height: 1.45; } .rm-ai .rm-ain { font-size: .72rem; opacity: .6; } .rm-aiok { font-weight: 700; color: #22c55e; }',
+'.rm-aibar { height: 6px; border-radius: 6px; margin-top: 10px; overflow: hidden; background: rgba(127,127,127,.2); } .rm-aibar i { display: block; height: 100%; width: 40%; border-radius: 6px; background: linear-gradient(90deg, #4f8bff, #a26bff, #ff6b9a); animation: rmaibar 1.3s ease-in-out infinite; }',
+'@keyframes rmaibar { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }',
+'.rm-ail { display: grid; gap: 8px; margin-top: 10px; } .rm-aiit { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 12px; background: rgba(127,127,127,.1); } .rm-aiit.ok { opacity: .6; }',
+'.rm-aigo { flex: 1; display: grid; gap: 2px; text-align: left; border: 0; background: none; color: inherit; padding: 0; cursor: pointer; } .rm-aigo b { font-size: .88rem; } .rm-aigo small { font-size: .76rem; opacity: .7; } .rm-aiit em { font-style: normal; color: #22c55e; font-weight: 700; font-size: .82rem; }',
+'.rm-aiit em.gone { color: inherit; opacity: .6; }',
+'.rm-aim { display: grid; gap: 3px; margin-top: 10px; font-size: .82rem; } .rm-aim small { opacity: .8; } .rm-aif { display: flex; gap: 8px; margin-top: 12px; } .rm-aif .rm-ebtn { flex: 1; }',
 '.rm-ebtn { padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.14); color: inherit; font-weight: 700; font-size: .84rem; cursor: pointer; } .rm-ebtn[disabled] { opacity: .45; } .rm-ebtn[aria-pressed="true"], .rm-ebtn.on { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.55); }',
 '.rm-ebtn.rm-pri { background: #0ea5e9; border-color: #0ea5e9; color: #fff; }',
 '.rm-esel { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; } .rm-esel i { width: 14px; height: 14px; border-radius: 4px; flex: none; } .rm-esel b { font-size: 1.05rem; } .rm-esel span { opacity: .8; font-size: .86rem; }',
