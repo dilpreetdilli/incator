@@ -26344,8 +26344,9 @@ function paintSettings() {
             <label class="rs-sw" title="Roof area from the 3D model"><input type="checkbox" data-area3d="on"${sget('roofArea3d', false) === true ? ' checked' : ''} aria-label="Roof area from the 3D model"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-street-view"></i></div><div class="setting-content"><h4 class="setting-title">Street View photo size</h4><p class="setting-description">How big the photo of the house from the road is in Measure from satellite.</p></div>
             <select class="rs-svsel" data-svsize="on" aria-label="Street View photo size">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map((o) => `<option value="${o[0]}"${(sget('roofSvSize', 's') || 's') === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
+        <div class="rs-gusec" id="rs-gusage"><div class="rs-guhead"><div class="setting-icon"><i class="fas fa-chart-pie"></i></div><div class="rs-gut"><h4 class="setting-title">Google usage</h4><p class="setting-description">Google’s own numbers for this month: how much of each free amount RoofVision has used, when it started counting, and what it would cost.</p></div><button type="button" class="rs-gubtn" data-gusage="check">Check now</button></div><div class="rs-gubody"></div></div>
         <p class="setting-description">Prices are saved with your settings, so they are backed up to Google Drive and come to your other devices. Saved estimates keep the prices they were made with.</p>
-        <style>.rs-ai-set .setting-header{align-items:center}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
+        <style>.rs-ai-set .setting-header{align-items:center}.rs-gusec{margin:22px 0 6px;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(167,139,250,.08))}.rs-guhead{display:flex;align-items:center;gap:12px}.rs-gut{flex:1;min-width:0}.rs-gubtn{flex:none;padding:9px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(120deg,#0ea5e9,#6366f1);cursor:pointer}.rs-gubody{margin-top:12px}.rs-gurow{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}.rs-gurow b{font-size:.9rem}.rs-gurow small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.rs-gubar{display:block;height:8px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.rs-gubar i{display:block;height:100%;border-radius:999px}.rs-gunote{font-size:.8rem;opacity:.8;margin:8px 0;line-height:1.45}.rs-guerr{color:#ef4444;opacity:1}.rs-gutot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.rs-gutot b{font-size:1.2rem}.rs-gucost{color:#ef4444;font-weight:700}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
 }
 function listOf(kind) { return kind === 'lab' ? labList() : matList(); }
 function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); if (kind !== 'lab') sset('roofItemsV', 4); repaintCalc(); }   // v104: a list you saved is already up to date
@@ -33979,7 +33980,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v115)';
+var VERSION = '2026.12.07 (v116)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -39522,7 +39523,7 @@ function sheet() {
     let el = $('rm-sheet'); if (el) return el;
     el = document.createElement('div'); el.id = 'rm-sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Measure from satellite');
     el.innerHTML = `<div class="rm-top"><button type="button" class="rm-x" data-rm="close" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Measure from satellite</b><span class="rm-use" id="rm-usage"></span><button type="button" class="rm-topbtn" data-rm="hist" aria-label="Searched addresses" title="Searched addresses"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
-      <div class="rm-body">
+      <div class="rm-body"><div class="rm-gualert" id="rm-gualert" role="alert" hidden></div>
         <div class="rm-hero" id="rm-hero" aria-hidden="true">
           <div class="rm-orb"><div class="rm-glow"></div><div class="rm-ring r1"></div><div class="rm-ring r2"></div>
             <svg class="rm-house" viewBox="0 0 64 64"><path d="M8 34 32 14l24 20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><path d="M16 30v20h32V30" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M28 50V38h8v12" fill="none" stroke="currentColor" stroke-width="3.5"/></svg>
@@ -39589,8 +39590,42 @@ function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); 
 function msg(t, kind) { const m = $('rm-msg'); if (!m) return; m.className = 'rm-msg' + (kind ? ' ' + kind : ''); m.innerHTML = t; }
 async function usage() {
     const u = $('rm-usage'); if (!u || !window.IncMail || !IncMail.api) return;
-    try { const j = await IncMail.api('/roof/status', {}); u.textContent = j && j.ready ? (j.used || 0) + ' of ' + j.cap + ' today' : ''; if (j && j.ready === false) setupHelp(); } catch (e) { u.textContent = ''; }
+    let st = null; try { st = await IncMail.api('/roof/status', {}); u.textContent = st && st.ready ? (st.used || 0) + ' of ' + st.cap + ' today' : ''; if (st && st.ready === false) setupHelp(); } catch (e) { u.textContent = ''; }
+    guAlert(st);
 }
+/* v115: Google's own usage numbers (Settings > RoofVision > Google usage) and a red alert here when a limit gets close */
+const GU_STEPS = [50, 75, 90, 95, 98, 100];
+const guFmt = (n) => Math.round(n).toLocaleString('en-US'), guDay = (t, y) => new Date(t).toLocaleDateString('en-CA', Object.assign({ month: 'short', day: 'numeric', timeZone: 'America/Vancouver' }, y ? { year: 'numeric' } : {}));
+async function guGet(fresh) { if (!window.IncMail || !IncMail.api) return { error: 'net' }; try { return await IncMail.api('/roof/gusage', fresh ? { fresh: true } : {}); } catch (e) { return { error: e && e.status === 404 ? 'old' : 'net', why: e && e.message }; } }
+async function guAlert(st) {
+    const el = $('rm-gualert'); if (!el) return; const items = [];
+    if (st && st.ready && st.cap) { const p = st.used / st.cap * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: s2 >= 100 ? `<b>Daily limit reached:</b> ${st.used} of ${st.cap} new measurements today. New ones stop until 4 PM; houses you measured before still open free.` : `<b>Daily limit ${s2}% used:</b> ${st.used} of ${st.cap} new measurements today. It starts over at 4 PM.` }); }
+    const g = await guGet(false);
+    if (g && g.ok) (g.list || []).forEach((x) => { if (!x.free) return; const p = x.used / x.free * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: s2 >= 100 ? `<b>${h(x.name)}: free amount used up.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. Google now charges $${x.per1k.toFixed(2)} per 1,000 until ${guDay(g.resets)}.` : `<b>${h(x.name)}: ${s2}% of the free amount used.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. It starts over on ${guDay(g.resets)}.` }); });
+    items.sort((a, b) => b.p - a.p);
+    el.hidden = !items.length; el.innerHTML = items.length ? `<span class="rm-guic" aria-hidden="true">!</span><div>${items.map((x) => `<p>${x.html}</p>`).join('')}<small>Details: Settings › RoofVision › Google usage</small></div>` : '';
+}
+async function usageCard(el, fresh) {                                     // Settings > RoofVision > Google usage
+    if (!el) return; el.dataset.on = '1';
+    const out = el.querySelector('.rs-gubody'); if (!out) return; out.innerHTML = '<p class="rs-gunote">Asking Google…</p>';
+    let st = null; try { st = await IncMail.api('/roof/status', {}); } catch (e) { st = null; }
+    const g = await guGet(fresh), bar = (p) => `<span class="rs-gubar"><i style="width:${Math.min(100, p).toFixed(1)}%;background:${p >= 95 ? '#ef4444' : p >= 75 ? '#f59e0b' : '#22c55e'}"></i></span>`;
+    let html = '';
+    if (st && st.ready) { const p = st.used / st.cap * 100; html += `<div class="rs-gurow"><div><b>New measurements today (IncAtor’s limit)</b><small>${st.used} of ${st.cap} · starts over at 4 PM</small></div>${bar(p)}</div>`; }
+    if (g && g.ok) {
+        html += `<p class="rs-gunote">From Google, for this month: counting since <b>${guDay(g.from, 1)}</b> · starts over on <b>${guDay(g.resets, 1)}</b> (Pacific time). Updated ${new Date(g.to).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}.</p>`;
+        html += (g.list || []).map((x) => { const p = x.free ? x.used / x.free * 100 : 0; return `<div class="rs-gurow"><div><b>${h(x.name)}</b><small>${x.free ? guFmt(x.used) + ' of ' + guFmt(x.free) + ' free (' + (p < 1 && x.used ? '<1' : Math.round(p)) + '%)' : guFmt(x.used) + ' · no separate charge'}${x.cost ? ' · <span class="rs-gucost">$' + x.cost.toFixed(2) + '</span>' : ''}${x.failed ? ' · ' + guFmt(x.failed) + ' failed (not billed)' : ''}</small></div>${x.free ? bar(p) : ''}</div>`; }).join('') || '<p class="rs-gunote">No Google calls yet this month.</p>';
+        html += `<div class="rs-gutot"><span>Estimated cost this month</span><b>$${(g.total || 0).toFixed(2)}</b></div><p class="rs-gunote">Worked out from Google’s price list. Your exact bill is in Google Cloud Console › Billing. You get a notification at 50, 75, 90, 95, 98 and 100% of each free amount.</p>`;
+    } else if (g && g.error === 'nokey') html += `<p class="rs-gunote"><b>Google’s own numbers are not connected yet.</b> Add a read-only key as the Supabase secret <b>GOOGLE_USAGE_KEY</b> (the steps are in your chat with Claude). Then tap Check now.</p>`;
+    else if (g && g.error === 'denied') html += `<p class="rs-gunote rs-guerr"><b>Google said no.</b> Give the service account the role <b>Monitoring Viewer</b> in project ${h(g.project || '')}.</p>`;
+    else if (g && g.error === 'api') html += `<p class="rs-gunote rs-guerr"><b>Cloud Monitoring API is off</b> in project ${h(g.project || '')}. Turn it on in Google Cloud Console › APIs & Services › Library.</p>`;
+    else if (g && (g.error === 'badkey' || g.error === 'key')) html += `<p class="rs-gunote rs-guerr"><b>The key did not work.</b> ${h(g.why || '')} Paste the whole key file into GOOGLE_USAGE_KEY again.</p>`;
+    else if (g && g.error === 'old') html += `<p class="rs-gunote rs-guerr">Update the IncAtor server (index.ts) to see Google’s numbers.</p>`;
+    else html += `<p class="rs-gunote rs-guerr">Could not reach Google right now. ${h((g && g.why) || '')}</p>`;
+    out.innerHTML = html;
+}
+setInterval(() => { const el = document.getElementById('rs-gusage'); if (el && !el.dataset.on && el.offsetParent) usageCard(el, false); }, 900);
+document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-gusage]'); if (b) usageCard(b.closest('#rs-gusage'), true); });
 function setupHelp(why) {
     msg(`<b>Satellite measuring isn't switched on yet.</b> It needs a Google Maps key on your IncAtor server (one-time setup, about 10 minutes).
       <ol><li>Google Cloud console → your IncAtor project → <b>APIs &amp; Services → Library</b>: turn on <b>Solar API</b> and <b>Geocoding API</b>.</li>
@@ -41595,6 +41630,10 @@ css.textContent = [
 '.rm-launch.rm-pfl { border-radius: 18px; }',
 'html[data-theme="sleek"] .rm-launch.rm-lhero, html[data-theme="regular"] .rm-launch.rm-lhero, html.lm[data-theme="sleek"] .rm-launch.rm-lhero { background: radial-gradient(90% 120% at 0% 0%, rgba(56,189,248,.18), transparent 60%), linear-gradient(#111113, #111113) padding-box, linear-gradient(130deg, rgba(255,255,255,.35), rgba(255,255,255,.08)) border-box; box-shadow: none; }',
 '@media (prefers-reduced-motion: reduce) { .rm-lsweep, .rm-lsat { animation: none; } }',
+/* v115: the red alert in Measure from satellite; Google usage in Settings */
+'.rm-gualert { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0 4px; padding: 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #b91c1c, #ef4444); border: 1px solid #fca5a5; box-shadow: 0 10px 28px rgba(239,68,68,.4); }',
+'.rm-gualert p { margin: 0 0 6px; font-size: .86rem; line-height: 1.4; } .rm-gualert small { opacity: .85; font-size: .74rem; } .rm-guic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: #fff; color: #dc2626; }',
+'html.lm #rm-sheet .rm-gualert { color: #fff; }',
 /* v114: searched addresses page; Measure again */
 '#rm-sheet .rm-top > b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
 '.rm-topbtn { flex: none; width: 40px; height: 40px; margin-left: 6px; border-radius: 12px; display: grid; place-items: center; border: 1px solid rgba(127,127,127,.25); background: rgba(127,127,127,.1); color: inherit; cursor: pointer; }',
