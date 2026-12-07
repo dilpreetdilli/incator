@@ -33979,7 +33979,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.06 (v113)';
+var VERSION = '2026.12.06 (v114)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -39542,7 +39542,7 @@ function sheet() {
           <ol class="rm-steps" id="rm-steps"><li>Finding the house</li><li>Downloading Google’s 3D heights</li><li>Finding every roof face</li><li>Measuring every edge</li></ol>
         </div>
         <div id="rm-res" hidden>
-          <div class="rm-head"><b id="rm-where"></b><small id="rm-when"></small></div>
+          <div class="rm-head"><div class="rm-headt"><b id="rm-where"></b><small id="rm-when"></small></div><button type="button" class="rm-again" id="rm-again" data-rm="again" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Measure again</button></div>
           <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="diagram" aria-pressed="false">Diagram</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
             <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
           <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas></div>
@@ -39565,7 +39565,8 @@ function sheet() {
           <div class="rm-acts"><button type="button" class="rm-btn rm-pri" data-rm="use">Use in RoofVision</button><button type="button" class="rm-btn" data-rm="add">Add to my sections</button></div>
         </div>
         <div id="rm-recent"></div>
-      </div>`;
+      </div>
+      <div class="rm-hist" id="rm-hist" hidden role="dialog" aria-label="Searched addresses"></div>`;
     document.body.appendChild(el);
     el.addEventListener('click', onClick);
     el.addEventListener('input', (e) => { const r = e.target.closest('[data-ph]'); if (!r) return; const k = r.getAttribute('data-ph'); phEnh[k] = k === 'auto' ? r.checked : Number(r.value); phEnh.on = true; const o = r.parentNode.querySelector('output'); if (o) o.textContent = r.value; clearTimeout(phT); phT = setTimeout(phSet, 120); });
@@ -39679,6 +39680,7 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         $('rm-res').hidden = false; svLoad(); phAI = null; { const pk = curKeyOf(); cacheGet('phai:' + pk).then((q) => { if (q && q.ai && pk === curKeyOf()) { const im = new Image(); im.onload = () => { phAI = { im, key: pk }; baseCache = {}; draw(); }; im.src = q.ai; } }); } { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         $('rm-where').textContent = r.address || 'This house';
+        { const ag = $('rm-again'); if (ag) ag.hidden = !(fromPhone && cacheKey && !(opts && opts.live)); }   // v114: a saved house: what it measured, and a button to measure it all again
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
         aiState = null; paintAI(); LV = null; paintModel();
         setTimeout(() => { const v = $('rm-res'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 40);
@@ -39725,13 +39727,22 @@ async function saveData() {                                            // the ho
     try { if (file && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
+const RING_C = ['#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#fb923c', '#60a5fa', '#e879f9'];
+function pitchRing(T) {                                                  // v114: the real squares at each pitch, as a ring
+    let P = []; try { P = matCalc().pitch.filter((x) => x.sqW > 0.005); } catch (e) { P = []; }
+    if (!P.length) return '';
+    const tot = P.reduce((t, x) => t + x.sqW, 0), R = 46, C = 2 * Math.PI * R; let at = 0;
+    const segs = P.map((x, i) => { const L = C * x.sqW / tot, gap = P.length > 1 ? Math.min(3, L * 0.3) : 0, seg = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${RING_C[i % RING_C.length]}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${Math.max(0.01, L - gap).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}" transform="rotate(-90 60 60)" class="rm-rseg" style="--d:${i * 0.12}s"/>`; at += L; return seg; }).join('');
+    return `<div class="rm-pring" role="img" aria-label="${P.map((x) => n1(x.sqW) + ' squares at ' + x.p + '/12').join(', ')}"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${R}" fill="none" stroke="rgba(127,127,127,.18)" stroke-width="11"/>${segs}</svg><div class="rm-ringc"><b>${T.pitch}/12</b><small>main pitch</small></div></div>`
+        + `<ul class="rm-rleg">${P.map((x, i) => `<li><i style="background:${RING_C[i % RING_C.length]}"></i><b>${n1(x.sqW)}</b> sq at ${x.p}/12</li>`).join('')}</ul>`;
+}
 function recalc() {
     const RS = S(); E = RS.edges(M, off); mdV++;
     if (L && L.rgb) { try { if (!M._pp) M._pp = RS.photoPrep(M, L.rgb); const A = RS.photoAlign(M, E.lines, M._pp, LV && !LV.done ? [...LV.built] : null); E.lines = A.lines; E.align = A.stats; } catch (e) { /* the photo is only a help */ } }
     const F = edgeTotals(), T = RS.totals(M, off), waste = wasteNow(F);
     $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><button type="button" class="rm-wtile" data-rm="wtype" aria-label="Waste ${waste}%. Tap to type your own"><b data-to="${waste}" data-s="%">${waste}%</b><span>${wasteSet != null ? 'waste (yours) ✎' : 'waste suggested ✎'}</span></button>`;
     const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
-    $('rm-order').innerHTML = `<span><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b></span><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em>`;
+    $('rm-order').innerHTML = `<div class="rm-ordl"><small>Squares to order</small><b data-to="${sqW}" data-d="1">${n1(sqW)}</b><em>${n1(T.squares)} squares + ${waste}% waste<br>${T.pitch >= 2 ? '≈ ' + bundles + ' bundles (3 per square)' : 'flat / low slope: membrane, not shingles'}</em></div>${pitchRing(T)}`;
     countUp(); paintModel();
     const WHY = { deck: 'Flat, below the roof: a sundeck, or a flat roof? Tap to count it as roof', rough: 'Bumpy: railings, furniture or a tree? Tap to count it as roof', flat: 'Flat area: a sundeck, or a flat roof? Tap to count it as roof' };
     $('rm-faces').innerHTML = M.faces.map((f, k) => `<button type="button" class="rm-face${off[k] ? ' out' : ''}${f.notRoof ? ' flag' : ''}" data-face="${k}" aria-pressed="${!off[k]}"><i style="background:${FACE_C[k % FACE_C.length]}">${k + 1}</i><span><b>${n0(f.area * RS.M2SQFT)} sq ft</b><small>${pTxt(f)} · faces ${RS.facing(f.az)}${f.found && !f.notRoof ? (f.area * RS.M2SQFT < 80 ? ' · dormer / small face' : ' · found by IncAtor (Google did not list it)') : ''}${f.pitch12 < 2 && !f.notRoof ? ' · flat / low slope: membrane, not shingles' : ''}</small>${f.notRoof ? `<small class="rm-why">${WHY[f.notRoof]}</small>` : ''}</span><em>${off[k] ? (f.notRoof ? 'Left out · tap to add' : 'Left out') : 'Included'}</em></button>`).join('');
@@ -39850,7 +39861,9 @@ function reveal(cacheKey) {                                            // a scan
 async function saveThumb(cacheKey) {
     if (!cacheKey) return;
     try { const cv = $('rm-cv'), t = document.createElement('canvas'), w = 120, hh = Math.round(120 * cv.height / cv.width); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, 0, 0, w, hh);
-        const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; await cachePut(cacheKey, r); paintRecent(); } } catch (e) { /* ignore */ }
+        const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; await cachePut(cacheKey, r);
+            const k2 = r.res && r.res.address ? keyOf(r.res.address) : null; if (k2 && k2 !== cacheKey) { const r2 = await cacheGet(k2); if (r2) { r2.thumb = r.thumb; r2.sq = r.sq; await cachePut(k2, r2); } }   // v114: the copy under the full address gets its picture too
+            paintRecent(); } } catch (e) { /* ignore */ }
 }
 function draw(opt) {
     if (!M) return;
@@ -41031,7 +41044,8 @@ function paintAI() {
 function aiLow(R) {                                                     // v111: low roofs Gemini sees from the road
     const lr = (R && R.lowRoofs) || []; if (!lr.length) return ''; const md = (() => { try { return model(); } catch (e) { return null; } })(), lower = md ? md.ly.groups.filter((g) => g.kind === 'lower').map((g) => g.name) : [];
     return `<div class="rm-aim rm-ailow"><b>From Street View</b>${lr.map((x) => `<small>• <b>${h(x.kind || 'Low roof')}</b> at the ${h(x.where || 'front')}: ${x.inMeasurement ? 'measured ✓' + (lower.length ? ' (' + h(lower.join(', ')) + ')' : '') : 'not in Google’s 3D data (it may be newer than Google’s photos), so it is not measured.'}${x.why ? ' <i>' + h(x.why) + '</i>' : ''}</small>`).join('')}`
-        + (lr.some((x) => !x.inMeasurement) ? `<button type="button" class="rm-ebtn" data-rm="trace">Trace it on the satellite map, then Add to my sections</button>` : '') + '</div>';
+        + (lr.some((x) => !x.inMeasurement && /turret/i.test(x.kind || '')) ? `<small class="rm-aitur">A turret: in RoofVision, add a section with the <b>Turret</b> shape and type its width across and its pitch. IncAtor works out the cone.</small>` : '')
+        + (lr.some((x) => !x.inMeasurement && !/turret/i.test(x.kind || '')) ? `<button type="button" class="rm-ebtn" data-rm="trace">Trace it on the satellite map, then Add to my sections</button>` : '') + '</div>';
 }
 async function remeasure(kk) {                                          // v111: a house measured before is measured again, in 3D, face by face
     const r = await cacheGet(kk); if (!r || !r.res) return; $('rm-addr').value = r.res.address || '';
@@ -41139,7 +41153,7 @@ function make3d(cv) {
     const pt = (e) => e.touches ? [e.touches[0].clientX, e.touches[0].clientY] : [e.clientX, e.clientY];
     const down = (e) => { o.spin = false; const p = pt(e); px = p[0]; py = p[1]; if (e.touches && e.touches.length === 2) pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); };
     const move = (e) => { if (px == null) return; if (e.touches && e.touches.length === 2 && pd) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); o.dist = Math.max(0.35, Math.min(2.4, o.dist * pd / d)); pd = d; e.preventDefault(); return; }
-        const p = pt(e); o.yaw += (p[0] - px) * 0.01; o.tilt = Math.max(0.12, Math.min(1.5, o.tilt + (p[1] - py) * 0.008)); px = p[0]; py = p[1]; e.preventDefault(); };
+        const p = pt(e); o.userT = performance.now(); o.yaw += (p[0] - px) * 0.01; o.tilt = Math.max(0.12, Math.min(1.5, o.tilt + (p[1] - py) * 0.008)); px = p[0]; py = p[1]; e.preventDefault(); };
     const up = () => { px = py = pd = null; };
     cv.addEventListener('touchstart', down, { passive: true }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
     cv.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
@@ -41213,7 +41227,9 @@ function loop3d() {
     const o = gl3; if (!o || view !== '3d' || !$('rm-sheet') || !$('rm-sheet').classList.contains('on') || !MD || !MD.geo) { if (o) o.raf = 0; const ov = $('rm-gl2'); if (ov && view !== '3d') ov.hidden = true; return; }
     const gl = o.gl, cv = o.cv, G = MD.geo, now = performance.now(); gl.viewport(0, 0, cv.width, cv.height);
     const lm = document.documentElement.classList.contains('lm'); gl.clearColor(lm ? 0.9 : 0.05, lm ? 0.93 : 0.07, lm ? 0.97 : 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
-    if (o.spin) o.yaw += LV && !LV.done ? 0.0022 : 0.0032;
+    // v114: while the model is built, the camera turns so the face being measured faces you (unless you just turned it yourself)
+    if (o.aim != null && LV && !LV.done && !(o.userT && now - o.userT < 4000)) { const d = Math.atan2(Math.sin(o.aim - o.yaw), Math.cos(o.aim - o.yaw)); o.yaw += Math.abs(d) < 0.002 ? d : d * 0.07; }
+    else if (o.spin) o.yaw += LV && !LV.done ? 0.0022 : 0.0032;
     const { MV, eye } = cam3d(o, G), Lt = [-0.42, 0.78, 0.46], ll = Math.hypot(...Lt);
     // which faces and lines are built so far
     const live = LV && !LV.done, built = live ? LV.built : null;
@@ -41292,7 +41308,7 @@ function lvNext() {
     // the real work for this face, now: a careful fit of its plane (re-fitted if the first fit was pulled off), trees over its
     // edges, then its edges worked out again and lined up with the photo where the heights agree
     let rep = null; try { rep = RS.refineFace(M, k, L && L.rgb, off); } catch (e) { rep = null; } M.refRep[k] = rep; LV.rep[k] = rep;
-    LV.cur = k; LV.built.add(k); applyFaces(); if (MD && MD.geo) lvOldGeo = MD.geo; recalc(); lvRebuild();
+    LV.cur = k; LV.built.add(k); if (gl3) gl3.aim = Math.PI - f.az * Math.PI / 180; applyFaces();   // the camera on the side the face slopes down to (az: 0 = north; the 3D view: +x east, +z south) if (MD && MD.geo) lvOldGeo = MD.geo; recalc(); lvRebuild();
     const work = performance.now() - t0; LV.work += work; LV.at[k] = performance.now();
     const md = MD, s = md.shapes[k], mine = lvLinesOf(k), lay = md.ly.byFace[k] || { name: 'Main roof' };
     LV.info = { k, n: LV.i + 1, of: LV.order.length, lay: lay.name, role: lay.role, pitch: f.pitch12, sq: f.area * RS.M2SQFT, dir: RS.facing(f.az), poly: s ? s.poly.length : 0, used: s ? s.used : '', rep, ph: mine.filter((l) => l.photo).length, work, lines: mine };
@@ -41302,9 +41318,9 @@ function lvNext() {
     LV.t = setTimeout(lvNext, Math.max(t + lvDelay('face') * 0.65, lvDelay('face')));
 }
 function lvCheck() {
-    LV.cur = -1; LV.info = { check: true }; M.refined = true; useModelAreas(); recalc(); lvRebuild(); lvPaint(); LV.t = setTimeout(lvDone, lvDelay('check'));
+    LV.cur = -1; if (gl3) gl3.aim = null; LV.info = { check: true }; M.refined = true; useModelAreas(); recalc(); lvRebuild(); lvPaint(); LV.t = setTimeout(lvDone, lvDelay('check'));
 }
-function lvDone() { if (!LV) return; clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); LV.done = true; LV.secs = (performance.now() - LV.started) / 1000; M.refined = true; recalc(); lvRebuild(); lvPaint(); }
+function lvDone() { if (!LV) return; if (gl3) gl3.aim = null; clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); LV.done = true; LV.secs = (performance.now() - LV.started) / 1000; M.refined = true; recalc(); lvRebuild(); lvPaint(); if (curKey) saveThumb(curKey); }
 function lvSkip() {                                                         // the rest of the faces, worked out straight away
     if (!LV || LV.done) return; clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); const RS = S();
     for (let i = LV.i + 1; i < LV.order.length; i++) { const k = LV.order[i], t0 = performance.now(); let rep = null; try { rep = RS.refineFace(M, k, L && L.rgb, off); } catch (e) { rep = null; } M.refRep[k] = rep; LV.rep[k] = rep; LV.built.add(k); LV.at[k] = performance.now(); LV.work += performance.now() - t0; }
@@ -41379,23 +41395,43 @@ async function useIt(add) {
 }
 
 /* ---------------- recent houses (saved on this phone) ---------------- */
+async function histList() {                                             // v114: every house you searched or traced, newest first, one entry per house
+    const l = (await cacheList()).filter((x, i, a) => a.findIndex((y) => y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i);
+    let tl = []; try { tl = ((await dbDo('readonly', (s2) => s2.getAll())) || []).filter((x) => x && x.trace && x.key === 'tr:' + keyOf(x.trace.address)); } catch (e) { tl = []; }
+    return l.map((x) => ({ kind: 'm', key: x.key, address: x.res.address || 'House', at: x.at, sq: x.sq, thumb: x.thumb, changed: !!(x.edits && (x.edits.lines || Object.keys(x.edits.faces || {}).length)) || x.res.pitchSet != null }))
+        .concat(tl.map((x) => ({ kind: 't', key: x.key, address: x.trace.address || 'House', at: x.at }))).sort((a, b) => b.at - a.at);
+}
+const hDate = (t) => new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+function histRow(x) { return `<button type="button" class="rm-hrow" ${x.kind === 't' ? `data-rm="trrec" data-k="${h(x.key)}"` : `data-hrec="${h(x.key)}"`}>${x.thumb ? `<img src="${x.thumb}" alt="">` : `<span class="rm-noimg">${x.kind === 't' ? '✎' : ''}</span>`}<span class="rm-hmain"><b>${h(x.address)}</b><small>${hDate(x.at)}${x.kind === 't' ? ' · traced' : x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}${x.changed ? ' · your changes kept' : ''}</small></span><span class="rm-hgo" aria-hidden="true">›</span></button>`; }
+async function openHist() {
+    const el = $('rm-hist'); if (!el) return; const all = await histList();
+    el.innerHTML = `<div class="rm-hbar"><button type="button" class="rm-hback" data-rm="histback" aria-label="Back to Measure from satellite">‹</button><div><b>Searched addresses</b><small>${all.length} house${all.length === 1 ? '' : 's'} · tap one to see what it measured</small></div></div>
+      ${all.length ? `<div class="rm-hsearch"><input type="search" id="rm-hq" placeholder="Find an address" autocomplete="off" aria-label="Find an address"></div><div class="rm-hlist" id="rm-hlist">${all.map(histRow).join('')}</div>` : '<p class="rm-hempty">Houses you search for will be listed here.</p>'}`;
+    el.hidden = false; el.scrollTop = 0;
+    const q = $('rm-hq'); if (q) q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); $('rm-hlist').innerHTML = all.filter((x) => !t || x.address.toLowerCase().indexOf(t) >= 0).map(histRow).join('') || '<p class="rm-hempty">No address matches.</p>'; });
+}
+function closeHist() { const el = $('rm-hist'); if (el) el.hidden = true; }
+async function openSaved(kk) {                                          // v114: a house from your list opens with what it measured; "Measure again" does it all over
+    closeHist(); const r = await cacheGet(kk); if (!r || !r.res) return; $('rm-addr').value = r.res.address || ''; show(r.res, true, null, kk);
+}
 async function paintRecent() {
     const el = $('rm-recent'); if (!el) return;
-    const l = (await cacheList()).filter((x, i, a) => a.findIndex((y) => y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i).slice(0, 8);
-    let tl = []; try { tl = ((await dbDo('readonly', (s2) => s2.getAll())) || []).filter((x) => x && x.trace && x.key === 'tr:' + keyOf(x.trace.address)).sort((a, b) => b.at - a.at).slice(0, 6); } catch (e) { tl = []; }
-    const trH = tl.length ? '<div class="rm-ct">Traced before</div>' + tl.map((x) => `<button type="button" class="rm-rec" data-rm="trrec" data-k="${h(x.key)}"><span class="rm-noimg"></span><span><b>${h(x.trace.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })} · traced</small></span></button>`).join('') : '';
-    el.innerHTML = trH + (l.length ? '<div class="rm-ct">Measured before (opens free)</div>' + l.map((x) => `<button type="button" class="rm-rec" data-rec="${h(x.key)}">${x.thumb ? `<img src="${x.thumb}" alt="">` : '<span class="rm-noimg"></span>'}<span><b>${h(x.res.address || 'House')}</b><small>${new Date(x.at).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}${x.sq ? ' · ' + n1(x.sq) + ' squares' : ''}</small></span></button>`).join('') : '');
+    const all = await histList();
+    el.innerHTML = all.length ? `<button type="button" class="rm-hopen" data-rm="hist"><span class="rm-hic" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></span><span><b>Searched addresses</b><small>${all.length} house${all.length === 1 ? '' : 's'} · newest ${h(all[0].address.split(',')[0])}</small></span><span class="rm-hgo" aria-hidden="true">›</span></button>` : '';
+
 }
 async function onClick(e) {
-    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-sug],[data-ek],[data-aiok],[data-aigo]'); if (!b) return;
+    const b = e.target.closest('[data-rm],[data-rmv],[data-face],[data-rec],[data-hrec],[data-sug],[data-ek],[data-aiok],[data-aigo]'); if (!b) return;
     if (b.hasAttribute('data-aiok')) { const it = aiItems().find((x) => x.id === b.getAttribute('data-aiok')); if (it) aiApply([it]); return; }
     if (b.hasAttribute('data-aigo')) { aiShow(b.getAttribute('data-aigo')); return; }
     if (b.hasAttribute('data-ek')) { editAction('ek', b); return; }
     if (b.hasAttribute('data-rmv')) { if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; baseCache = {}; paintTabs(); draw(); return; }
     if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
     if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
-    if (b.hasAttribute('data-rec')) { remeasure(b.getAttribute('data-rec')); return; }
+    if (b.hasAttribute('data-rec')) { openSaved(b.getAttribute('data-rec')); return; }
+    if (b.hasAttribute('data-hrec')) { openSaved(b.getAttribute('data-hrec')); return; }
     const a = b.getAttribute('data-rm');
+    if (a === 'hist') { openHist(); return; } if (a === 'histback') { closeHist(); return; } if (a === 'again') { if (curKey) { closeHist(); remeasure(curKey); } return; }
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
     else if (a === 'reset') resetHouse();
@@ -41538,6 +41574,20 @@ css.textContent = [
 '.rf-topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; } .rf-topbar .back-btn { margin-bottom: 0 !important; }',
 '.rf-reset { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 50px; border: 1px solid rgba(248,113,113,.45); background: rgba(248,113,113,.12); color: #f87171; font-size: 14px; font-weight: 600; cursor: pointer; }',
 'html.lm .rf-reset { color: #dc2626; background: rgba(220,38,38,.08); }',
+/* v114: searched addresses page; Measure again */
+'.rm-head { display: flex !important; align-items: flex-start; justify-content: space-between; gap: 10px; } .rm-headt { display: grid; gap: 2px; min-width: 0; } .rm-headt b { font-size: 1.05rem; } .rm-headt small { opacity: .65; font-size: .78rem; }',
+'.rm-again { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 13px; border-radius: 999px; border: 0; font: inherit; font-weight: 700; font-size: .82rem; color: #04121f; background: linear-gradient(135deg, #5eead4, #38bdf8); box-shadow: 0 6px 18px rgba(56,189,248,.35); cursor: pointer; }',
+'.rm-hopen { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; margin-top: 4px; border-radius: 16px; border: 1px solid rgba(56,189,248,.35); background: linear-gradient(135deg, rgba(56,189,248,.14), rgba(167,139,250,.1)); color: inherit; text-align: left; cursor: pointer; }',
+'.rm-hopen > span:nth-child(2) { display: grid; gap: 2px; flex: 1; min-width: 0; } .rm-hopen small { opacity: .65; font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rm-hic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(56,189,248,.2); color: #7dd3fc; }',
+'.rm-hgo { flex: none; font-size: 1.5rem; opacity: .5; line-height: 1; }',
+'.rm-hist { position: absolute; inset: 0; z-index: 5; overflow-y: auto; -webkit-overflow-scrolling: touch; background: inherit; padding: 0 16px 40px; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }',
+'.rm-hbar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 14px 0 12px; padding-top: calc(14px + env(safe-area-inset-top)); background: inherit; } .rm-hbar > div { display: grid; gap: 2px; } .rm-hbar b { font-size: 1.15rem; } .rm-hbar small { opacity: .65; font-size: .8rem; }',
+'.rm-hback { flex: none; width: 40px; height: 40px; border-radius: 12px; border: 1px solid rgba(127,127,127,.25); background: rgba(127,127,127,.1); color: inherit; font-size: 1.6rem; line-height: 1; cursor: pointer; }',
+'.rm-hsearch input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(127,127,127,.28); background: rgba(127,127,127,.08); color: inherit; font: inherit; font-size: 16px; margin-bottom: 12px; }',
+'.rm-hrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; margin: 0 0 8px; border-radius: 14px; border: 1px solid rgba(127,127,127,.2); background: rgba(127,127,127,.07); color: inherit; text-align: left; cursor: pointer; }',
+'.rm-hrow img, .rm-hrow .rm-noimg { flex: none; width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: rgba(127,127,127,.2); display: grid; place-items: center; } .rm-hmain { display: grid; gap: 3px; flex: 1; min-width: 0; } .rm-hmain b { font-size: .95rem; } .rm-hmain small { opacity: .65; font-size: .78rem; }',
+'.rm-hempty { opacity: .65; text-align: center; padding: 30px 10px; }',
+'html.lm .rm-again { color: #04121f; } html.lm .rm-hic { color: #0369a1; }',
 /* v111: Street View size; low roofs from the road */
 '.rm-sv[data-size="s"] .rm-svimg, .rm-sv[data-size="s"] .rm-svcap, .rm-sv[data-size="s"] .rm-svb { max-width: 300px; margin-left: auto; margin-right: auto; } .rm-sv[data-size="s"] .rm-svb button { padding: 7px 4px; font-size: .76rem; }',
 '.rm-sv[data-size="m"] .rm-svimg, .rm-sv[data-size="m"] .rm-svcap, .rm-sv[data-size="m"] .rm-svb { max-width: 460px; margin-left: auto; margin-right: auto; }',
@@ -41645,16 +41695,74 @@ css.textContent = [
 '.rr-foot { margin-top: 22px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: .72rem; color: #94a3b8; }',
 '@media (max-width: 640px) { .rr-paper { padding: 22px 16px 18px; border-radius: 10px; } .rr-head { flex-direction: column; } .rr-meta { justify-items: start; text-align: left; } .rr-tiles { grid-template-columns: repeat(2, 1fr); } .rr-tiles div.hi { grid-column: span 2; } .rr-two { grid-template-columns: 1fr; gap: 0; } .rr-t td.m, .rr-mat th:last-child { display: none; } .rr-bar { flex-wrap: wrap; } .rr-acts { width: 100%; margin-left: 0; justify-content: stretch; } .rr-acts button { flex: 1; padding: 9px 6px; } }',
 '@media print { html.rr-open, html.rr-open body { overflow: visible !important; height: auto !important; background: #fff !important; } html.rr-open body > *:not(#rm-rep) { display: none !important; } html.rr-open #rm-rep { position: static !important; display: block !important; background: #fff !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; opacity: 1 !important; } html.rr-open .rr-bar { display: none !important; } html.rr-open .rr-scroll { overflow: visible !important; padding: 0 !important; } html.rr-open .rr-paper { box-shadow: none !important; max-width: none !important; border-radius: 0 !important; padding: 0 !important; border-top: 0 !important; } .rr-paper section, .rr-fig, .rr-t tr, .rr-tiles { break-inside: avoid; page-break-inside: avoid; } @page { margin: 12mm; } }',
-'@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }'
+'@media (prefers-reduced-motion: reduce) { .rm-sat-orbit, .rm-beam, .rm-sweep, .rm-ping, .rm-glow { animation: none !important; } }',
+'/* ===== v114: "Aurora" look for Measure from satellite ===== */',
+'#rm-sheet { --au1: #38bdf8; --au2: #a78bfa; --au3: #f472b6; --au-bg: #070a12; --au-card: rgba(18,24,40,.62); --au-line: rgba(148,163,184,.16); background: var(--au-bg); }',
+'#rm-sheet::before { content: \'\'; position: absolute; inset: -20% -10% auto; height: 70%; pointer-events: none; z-index: 0; background: radial-gradient(40% 50% at 20% 30%, rgba(56,189,248,.20), transparent 70%), radial-gradient(35% 45% at 80% 20%, rgba(167,139,250,.20), transparent 70%), radial-gradient(30% 40% at 60% 70%, rgba(244,114,182,.12), transparent 70%); filter: blur(10px); animation: rmAurora 18s ease-in-out infinite alternate; }',
+'#rm-sheet::after { content: \'\'; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: .5; background-image: linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px); background-size: 28px 28px; -webkit-mask-image: linear-gradient(to bottom, #000, transparent 55%); mask-image: linear-gradient(to bottom, #000, transparent 55%); }',
+'@keyframes rmAurora { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(4%,3%,0) scale(1.08); } 100% { transform: translate3d(-3%,5%,0) scale(1.03); } }',
+'#rm-sheet > * { position: relative; z-index: 1; } #rm-sheet > .rm-hist { position: absolute; z-index: 5; }',
+'#rm-sheet .rm-top { background: rgba(7,10,18,.55); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-bottom: 1px solid var(--au-line); }',
+'#rm-sheet .rm-top b, #rm-sheet .rm-top h1, #rm-sheet .rm-top .rm-title { letter-spacing: -.01em; }',
+'/* hero */',
+'#rm-sheet .rm-hero h2 { font-size: 1.75rem; line-height: 1.12; letter-spacing: -.025em; background: linear-gradient(100deg, #f8fafc 10%, #7dd3fc 45%, #c4b5fd 75%, #f9a8d4); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }',
+'#rm-sheet .rm-chips span { background: rgba(255,255,255,.05); border: 1px solid var(--au-line); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }',
+'/* search */',
+'#rm-sheet .rm-sbox input, #rm-sheet #rm-addr { border-radius: 16px !important; border: 1px solid transparent !important; background: linear-gradient(var(--au-card), var(--au-card)) padding-box, linear-gradient(120deg, rgba(56,189,248,.55), rgba(167,139,250,.35), rgba(244,114,182,.45)) border-box !important; box-shadow: 0 10px 30px rgba(0,0,0,.35); }',
+'#rm-sheet #rm-addr:focus { box-shadow: 0 0 0 4px rgba(56,189,248,.18), 0 10px 30px rgba(0,0,0,.35); outline: none; }',
+'#rm-sheet .rm-go { border-radius: 16px; background: linear-gradient(120deg, #22d3ee, #6366f1 60%, #a855f7); box-shadow: 0 10px 26px rgba(99,102,241,.45), inset 0 1px 0 rgba(255,255,255,.3); letter-spacing: .01em; }',
+'#rm-sheet .rm-go:active { transform: scale(.97); }',
+'/* results header, tabs and tools */',
+'#rm-sheet .rm-headt b { font-size: 1.2rem; letter-spacing: -.015em; }',
+'#rm-sheet .rm-tabs { background: rgba(255,255,255,.05); border: 1px solid var(--au-line); padding: 4px; border-radius: 999px; }',
+'#rm-sheet .rm-tabs button[aria-pressed="true"] { background: linear-gradient(120deg, #22d3ee, #6366f1); color: #fff; box-shadow: 0 6px 18px rgba(99,102,241,.4); }',
+'/* the picture */',
+'#rm-sheet .rm-view { border-radius: 22px; border: 1px solid transparent; background: linear-gradient(#0b1020, #0b1020) padding-box, linear-gradient(140deg, rgba(56,189,248,.7), rgba(167,139,250,.35) 40%, rgba(244,114,182,.6)) border-box; box-shadow: 0 20px 50px rgba(0,0,0,.5), 0 0 40px rgba(56,189,248,.12); overflow: hidden; }',
+'/* stat tiles */',
+'#rm-sheet .rm-big > div, #rm-sheet .rm-big .rm-wtile { position: relative; overflow: hidden; border-radius: 18px; background: var(--au-card); border: 1px solid var(--au-line); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }',
+'#rm-sheet .rm-big > div::before, #rm-sheet .rm-big .rm-wtile::before { content: \'\'; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--tc, linear-gradient(90deg, #38bdf8, #a78bfa)); }',
+'#rm-sheet .rm-big > div:nth-child(1) { --tc: linear-gradient(90deg, #22d3ee, #38bdf8); } #rm-sheet .rm-big > div:nth-child(2) { --tc: linear-gradient(90deg, #818cf8, #a78bfa); } #rm-sheet .rm-big > div:nth-child(3) { --tc: linear-gradient(90deg, #f472b6, #fb7185); } #rm-sheet .rm-big .rm-wtile { --tc: linear-gradient(90deg, #fbbf24, #fb923c); }',
+'#rm-sheet .rm-big b { font-size: 1.35rem; letter-spacing: -.02em; }',
+'/* squares to order: the hero card, with the pitch ring */',
+'#rm-sheet .rm-order { display: grid !important; grid-template-columns: 1fr auto; grid-template-areas: "l r" "g g"; align-items: center; gap: 10px 14px; padding: 18px !important; border-radius: 24px !important; border: 1px solid transparent !important; background: radial-gradient(120% 140% at 0% 0%, rgba(56,189,248,.28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(168,85,247,.28), transparent 55%), linear-gradient(#0c1326, #0c1326) padding-box, linear-gradient(130deg, #22d3ee, #6366f1 50%, #ec4899) border-box !important; box-shadow: 0 22px 50px rgba(0,0,0,.45), 0 0 50px rgba(99,102,241,.2); }',
+'#rm-sheet .rm-ordl { grid-area: l; display: grid; gap: 4px; min-width: 0; } #rm-sheet .rm-ordl small { font-size: .74rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }',
+'#rm-sheet .rm-ordl b { font-size: 3.1rem; line-height: 1; letter-spacing: -.04em; background: linear-gradient(100deg, #fff, #a5f3fc 50%, #c4b5fd); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }',
+'#rm-sheet .rm-ordl em { font-style: normal; font-size: .8rem; opacity: .75; line-height: 1.4; text-align: left !important; }',
+'#rm-sheet .rm-pring { grid-area: r; position: relative; width: 118px; height: 118px; } #rm-sheet .rm-pring svg { width: 100%; height: 100%; filter: drop-shadow(0 0 10px rgba(56,189,248,.35)); }',
+'#rm-sheet .rm-rseg { animation: rmRing 1.1s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0s); } @keyframes rmRing { from { stroke-dasharray: 0 400; } }',
+'#rm-sheet .rm-ringc { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; } #rm-sheet .rm-ringc b { font-size: 1.2rem; } #rm-sheet .rm-ringc small { font-size: .66rem; opacity: .65; }',
+'#rm-sheet .rm-rleg b { font-size: .92rem !important; line-height: 1.2 !important; background: none !important; -webkit-text-fill-color: currentColor !important; letter-spacing: 0 !important; } #rm-sheet #rm-res > .rm-acts .rm-btn { margin: 0 !important; width: 100%; min-height: 48px; }',
+'#rm-sheet .rm-rleg { grid-area: g; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; } #rm-sheet .rm-rleg li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.06); border: 1px solid var(--au-line); font-size: .8rem; } #rm-sheet .rm-rleg i { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 8px currentColor; }',
+'/* cards */',
+'#rm-sheet .rm-card, #rm-sheet .rm-ai { border-radius: 20px; background: var(--au-card); border: 1px solid var(--au-line); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 12px 30px rgba(0,0,0,.25); }',
+'#rm-sheet .rm-ct { letter-spacing: .08em; }',
+'#rm-sheet .rm-ai.done, #rm-sheet .rm-ai.run { border: 1px solid transparent; background: linear-gradient(var(--au-card), var(--au-card)) padding-box, linear-gradient(130deg, rgba(79,139,255,.7), rgba(162,107,255,.6), rgba(255,107,154,.6)) border-box; }',
+'/* actions stay in reach */',
+'#rm-sheet #rm-res > .rm-acts { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px; position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom, 0px)); z-index: 3; margin: 16px -14px calc(-24px - env(safe-area-inset-bottom, 0px)); padding: 12px 14px calc(36px + env(safe-area-inset-bottom, 0px)); background: rgba(7,10,18,.72); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); border-top: 1px solid var(--au-line); }',
+'#rm-sheet .rm-btn.rm-pri { background: linear-gradient(120deg, #22d3ee, #6366f1 60%, #a855f7); color: #fff; border: 0; box-shadow: 0 10px 24px rgba(99,102,241,.4); }',
+'/* light mode */',
+'html.lm #rm-sheet { --au-bg: #f3f6fc; --au-card: rgba(255,255,255,.78); --au-line: rgba(15,23,42,.1); background: var(--au-bg); }',
+'html.lm #rm-sheet::before { opacity: .55; } html.lm #rm-sheet::after { opacity: .7; background-image: linear-gradient(rgba(15,23,42,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,.05) 1px, transparent 1px); }',
+'html.lm #rm-sheet .rm-top { background: rgba(255,255,255,.7); }',
+'html.lm #rm-sheet .rm-hero h2 { background: linear-gradient(100deg, #0f172a 10%, #0369a1 50%, #7c3aed 80%, #db2777); -webkit-background-clip: text; background-clip: text; }',
+'html.lm #rm-sheet .rm-chips span, html.lm #rm-sheet .rm-tabs, html.lm #rm-sheet .rm-rleg li { background: rgba(255,255,255,.7); }',
+'html.lm #rm-sheet .rm-view { background: linear-gradient(#e2e8f0, #e2e8f0) padding-box, linear-gradient(140deg, rgba(14,165,233,.8), rgba(139,92,246,.45) 40%, rgba(236,72,153,.7)) border-box; box-shadow: 0 18px 40px rgba(15,23,42,.18); }',
+'html.lm #rm-sheet .rm-order { background: radial-gradient(120% 140% at 0% 0%, rgba(14,165,233,.18), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(168,85,247,.18), transparent 55%), linear-gradient(#fff, #fff) padding-box, linear-gradient(130deg, #06b6d4, #6366f1 50%, #ec4899) border-box !important; box-shadow: 0 18px 40px rgba(15,23,42,.14); color: #0f172a; }',
+'html.lm #rm-sheet .rm-ordl b { background: linear-gradient(100deg, #0f172a, #0369a1 55%, #6d28d9); -webkit-background-clip: text; background-clip: text; }',
+'html.lm #rm-sheet .rm-card, html.lm #rm-sheet .rm-ai, html.lm #rm-sheet .rm-big > div, html.lm #rm-sheet .rm-big .rm-wtile { box-shadow: 0 10px 26px rgba(15,23,42,.08); }',
+'html.lm #rm-sheet .rm-ai.done, html.lm #rm-sheet .rm-ai.run, html.lm #rm-sheet #rm-addr { background: linear-gradient(var(--au-card), var(--au-card)) padding-box, linear-gradient(130deg, rgba(79,139,255,.7), rgba(162,107,255,.6), rgba(255,107,154,.6)) border-box !important; }',
+'html.lm #rm-sheet #rm-res > .rm-acts { background: rgba(255,255,255,.8); }',
+'@media (prefers-reduced-motion: reduce) { #rm-sheet::before, #rm-sheet .rm-rseg { animation: none !important; } }',
+'@media (min-width: 900px) { #rm-sheet .rm-order { grid-template-columns: 1fr auto auto; grid-template-areas: "l g r"; } #rm-sheet .rm-rleg { flex-direction: column; } }'
 ].join('\n');
 document.head.appendChild(css);
 const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000);
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
 window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').classList.contains('on')) return; if (trOn && TR) trDraw(); else if (M) draw(); });
-window.IncRoofMeasure = { _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
+window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: gl3.tilt } : null, _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
     _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
-    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; remeasure(k); } } };
+    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
 })();
 </script>
 
