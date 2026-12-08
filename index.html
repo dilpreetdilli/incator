@@ -26322,6 +26322,7 @@ function paintSettings() {
     const el = $('rs-body'); if (!el) return;
     const O = opts(), M = matList(), L = labList();
     el.innerHTML = `
+        <div class="rs-gusec" id="rs-gusage"><div class="rs-guhead"><div class="setting-icon"><i class="fas fa-chart-pie"></i></div><div class="rs-gut"><h4 class="setting-title">Google usage</h4><p class="setting-description">Google’s own numbers for this month: how much of each free amount RoofVision has used, when it started counting, and what it would cost.</p></div><button type="button" class="rs-gubtn" data-gusage="check">Check now</button></div><div class="rs-gubody"></div></div>
         <div class="setting-item" style="flex-direction:column;align-items:stretch;"><div class="setting-header"><div class="setting-icon"><i class="fas fa-sliders-h"></i></div><div class="setting-content"><h4 class="setting-title">General</h4><p class="setting-description">Used on every new estimate. You can still change the waste on each job.</p></div></div>
             <div class="rf-g3 rs-gen">
                 <label class="rf-f"><span>Waste %</span><input class="inv-input" data-o="waste" inputmode="decimal" value="${h(O.waste)}"></label>
@@ -26344,7 +26345,6 @@ function paintSettings() {
             <label class="rs-sw" title="Roof area from the 3D model"><input type="checkbox" data-area3d="on"${sget('roofArea3d', false) === true ? ' checked' : ''} aria-label="Roof area from the 3D model"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-street-view"></i></div><div class="setting-content"><h4 class="setting-title">Street View photo size</h4><p class="setting-description">How big the photo of the house from the road is in Measure from satellite.</p></div>
             <select class="rs-svsel" data-svsize="on" aria-label="Street View photo size">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map((o) => `<option value="${o[0]}"${(sget('roofSvSize', 's') || 's') === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
-        <div class="rs-gusec" id="rs-gusage"><div class="rs-guhead"><div class="setting-icon"><i class="fas fa-chart-pie"></i></div><div class="rs-gut"><h4 class="setting-title">Google usage</h4><p class="setting-description">Google’s own numbers for this month: how much of each free amount RoofVision has used, when it started counting, and what it would cost.</p></div><button type="button" class="rs-gubtn" data-gusage="check">Check now</button></div><div class="rs-gubody"></div></div>
         <p class="setting-description">Prices are saved with your settings, so they are backed up to Google Drive and come to your other devices. Saved estimates keep the prices they were made with.</p>
         <style>.rs-ai-set .setting-header{align-items:center}.rs-gusec{margin:22px 0 6px;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(167,139,250,.08))}.rs-guhead{display:flex;align-items:center;gap:12px}.rs-gut{flex:1;min-width:0}.rs-gubtn{flex:none;padding:9px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(120deg,#0ea5e9,#6366f1);cursor:pointer}.rs-gubody{margin-top:12px}.rs-gurow{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}.rs-gurow b{font-size:.9rem}.rs-gurow small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.rs-gubar{display:block;height:8px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.rs-gubar i{display:block;height:100%;border-radius:999px}.rs-gunote{font-size:.8rem;opacity:.8;margin:8px 0;line-height:1.45}.rs-guerr{color:#ef4444;opacity:1}.rs-gutot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.rs-gutot b{font-size:1.2rem}.rs-gucost{color:#ef4444;font-weight:700}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
 }
@@ -33980,7 +33980,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.07 (v116)';
+var VERSION = '2026.12.07 (v117)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38930,6 +38930,20 @@ function measure(L, ins, opt) {
     // v111: a sloped face at about the main pitch that sits inside Google's building outline is real roof (a lower garage or wing), not a deck or railings
     { const inM = faces.map(() => 0), nP = faces.map(() => 0); for (let i = 0; i < lab.length; i++) { const k = lab[i]; if (k < 0) continue; nP[k]++; if (mk[i]) inM[k]++; }
       faces.forEach((f, k) => { f.inMask = nP[k] ? inM[k] / nP[k] : 0; f.roofy = f.inMask >= 0.85 && f.pitch12 >= 4 && f.pitch12 <= 16 && Math.abs(f.pitch12 - mainP) <= 2.5 && f.area >= totA * 0.03 && !f.bump; }); }
+    // v117: a turret (or other curved, steep roof) does not fit one flat plane. Inside the house outline, small, steep and
+    // rough-fitting: measure its real surface from the heights themselves and keep it as roof.
+    { const zs = faces.map(() => []), gs = faces.map(() => []); let surf = faces.map(() => 0);
+      for (let r = 1; r < H - 1; r++) for (let c = 1; c < W - 1; c++) { const i = r * W + c, k = lab[i]; if (k < 0 || faces[k].rms <= 0.16 || faces[k].bump) continue;
+          const gx = (Z[i + 1] - Z[i - 1]) / (2 * px), gy = (Z[i + W] - Z[i - W]) / (2 * px), g = Math.hypot(gx, gy); if (!isFinite(g)) continue;
+          zs[k].push(Z[i]); gs[k].push(g); surf[k] += Math.sqrt(1 + Math.min(2, g) ** 2) * px * px; }
+      faces.forEach((f, k) => { if (f.rms <= 0.16 || f.bump || !zs[k].length || f.inMask < 0.85 || f.plan < 2.5 || f.plan > 25) return;
+          const z2 = zs[k].slice().sort((p1, p2) => p1 - p2), g2 = gs[k].slice().sort((p1, p2) => p1 - p2), q = (A, t) => A[Math.min(A.length - 1, Math.floor(t * A.length))];
+          const rise = q(z2, 0.98) - q(z2, 0.02), gmed = q(g2, 0.5), g75 = q(g2, 0.75); f.tstat = { rise, gmed, g75, plan: f.plan };
+          if (f.fromGoogle || f.plan > 8 || rise < 1.5 || gmed < 0.5 || g75 < 14 / 12) return;   // Google's own pieces are flat planes; a turret is small and very steep
+          const ratio = Math.max(1.05, surf[k] / (zs[k].length * px * px)), ns = Math.sqrt(ratio * ratio - 1), kk = f.slope > 0.01 ? ns / f.slope : 1;
+          const xc = X(f.cx), yc = Y(f.cy), zc = f.a + f.b * xc + f.c * yc;
+          f.turret = true; f.roofy = true; f.b *= kk; f.c *= kk; f.a = zc - f.b * xc - f.c * yc; f.slope = Math.hypot(f.b, f.c) || ns; f.pitch12 = 12 * f.slope; f.deg = Math.atan(f.slope) * 180 / Math.PI;
+          f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.turretRise = rise; }); }
     faces.forEach((f) => {
         const flat = f.pitch12 < 1.2, lower = f.zhi < eaveZ - 0.8, small = f.area < totA * 0.25;
         if (mainP >= 3 && flat && lower && small) f.notRoof = 'deck';                  // flat and below the eaves: a sundeck or patio cover
@@ -39425,6 +39439,7 @@ function treeEdge(m, k, rgb, off) {                                        // br
 }
 function refineFace(m, k, rgb, off) {
     const f = m.faces[k], t0 = Date.now(), before = { p: f.p0 != null ? f.p0 : f.pitch12, area: f.area }, out = { k, before };
+    if (f.turret) { out.turret = true; out.after = before; return out; }   // v117: a turret keeps the surface measured from its heights
     const cf = carefulFit(m, k); out.careful = { p: cf.p, spread: cf.spread, n: cf.n, of: cf.of };
     const rms = f.rms != null ? f.rms : 0, diff = cf.p - before.p;
     if (cf.n >= 200 && cf.n >= cf.of * 0.3 && cf.spread <= 0.04 && rms > 0.15 && Math.abs(diff) > 0.15) { setPlane(m, k, cf); f.rms = cf.spread; out.refit = { from: before.p, to: cf.p }; out.why = 'The first fit was pulled off by bumpy or blurry points; the careful fit is clean.'; }
@@ -39545,8 +39560,8 @@ function sheet() {
         <div id="rm-res" hidden>
           <div class="rm-head"><div class="rm-headt"><b id="rm-where"></b><small id="rm-when"></small></div><button type="button" class="rm-again" id="rm-again" data-rm="again" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Measure again</button></div>
           <div class="rm-tabrow"><div class="rm-tabs" role="tablist"><button type="button" data-rmv="photo" aria-pressed="true">Photo</button><button type="button" data-rmv="diagram" aria-pressed="false">Diagram</button><button type="button" data-rmv="3d" aria-pressed="false">3D</button></div>
-            <div class="rm-tools"><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
-          <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas></div>
+            <div class="rm-tools"><button type="button" class="rm-tool rm-nums" data-rm="nums" aria-pressed="true" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg>Numbers</button><button type="button" class="rm-tool rm-adj" data-rm="adjust"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Adjust</button><button type="button" class="rm-tool rm-rst" data-rm="reset" aria-label="Reset to IncAtor's measurement"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Reset</button></div></div>
+          <div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rm-zctl" id="rm-zctl"><button type="button" data-rm="zl" aria-label="Turn left">⟲</button><button type="button" data-rm="zr" aria-label="Turn right">⟳</button><button type="button" data-rm="z0" id="rm-z0" hidden>Reset</button></div></div>
           <div class="rm-live" id="rm-live" hidden></div>
           <div class="rm-phbar" id="rm-phbar" hidden></div><div class="rm-phenh rt-enh" id="rm-phenh" hidden></div>
           <div class="rm-hint" id="rm-hint">Tap a face to leave it out. Tap another building to measure it instead.</div>
@@ -39558,6 +39573,7 @@ function sheet() {
           <div class="rm-order" id="rm-order"></div>
           <div class="rm-card rm-sv" id="rm-sv" hidden></div>
           <div class="rm-card rm-mat" id="rm-mat"></div>
+          <div class="rm-card rm-after" id="rm-after" hidden></div>
           <div class="rm-card rm-pitch" id="rm-pitch"></div>
           <div class="rm-card"><div class="rm-ct">Faces</div><div id="rm-faces"></div></div>
           <div class="rm-card"><div class="rm-ct">Edges</div><div id="rm-edges"></div></div>
@@ -39576,7 +39592,7 @@ function sheet() {
     ai.addEventListener('input', () => { el.querySelector('.rm-clr').hidden = !ai.value; picked = null; sugSoon(); });
     ai.addEventListener('focus', () => { session = session || rid(); if (ai.value.length >= 3 && sugList.length) paintSug(); });
     ai.addEventListener('blur', () => setTimeout(hideSug, 180));
-    wireCanvas($('rm-cv'));
+    wireCanvas($('rm-cv')); wireZoom($('rm-view'));
     return el;
 }
 function open() {
@@ -39611,7 +39627,9 @@ async function usageCard(el, fresh) {                                     // Set
     let st = null; try { st = await IncMail.api('/roof/status', {}); } catch (e) { st = null; }
     const g = await guGet(fresh), bar = (p) => `<span class="rs-gubar"><i style="width:${Math.min(100, p).toFixed(1)}%;background:${p >= 95 ? '#ef4444' : p >= 75 ? '#f59e0b' : '#22c55e'}"></i></span>`;
     let html = '';
-    if (st && st.ready) { const p = st.used / st.cap * 100; html += `<div class="rs-gurow"><div><b>New measurements today (IncAtor’s limit)</b><small>${st.used} of ${st.cap} · starts over at 4 PM</small></div>${bar(p)}</div>`; }
+    if (st && st.ready) { const p = st.used / st.cap * 100; html += `<p class="rs-gunote"><b>Today, counted by IncAtor</b> (its own daily limits, so a mistake can never run up a bill). Starts over at 4 PM.</p><div class="rs-gurow"><div><b>New roof measurements</b><small>${st.used} of ${st.cap} today</small></div>${bar(p)}</div>`;
+        if (st.tiles) html += `<div class="rs-gurow"><div><b>Map Tiles (satellite map for tracing)</b><small>${guFmt(st.tiles.used)} of ${guFmt(st.tiles.cap)} today</small></div>${bar(st.tiles.used / st.tiles.cap * 100)}</div>`;
+        if (st.street) html += `<div class="rs-gurow"><div><b>Street View photos</b><small>${st.street.used} of ${st.street.cap} today</small></div>${bar(st.street.used / st.street.cap * 100)}</div>`; }
     if (g && g.ok) {
         html += `<p class="rs-gunote">From Google, for this month: counting since <b>${guDay(g.from, 1)}</b> · starts over on <b>${guDay(g.resets, 1)}</b> (Pacific time). Updated ${new Date(g.to).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })}.</p>`;
         html += (g.list || []).map((x) => { const p = x.free ? x.used / x.free * 100 : 0; return `<div class="rs-gurow"><div><b>${h(x.name)}</b><small>${x.free ? guFmt(x.used) + ' of ' + guFmt(x.free) + ' free (' + (p < 1 && x.used ? '<1' : Math.round(p)) + '%)' : guFmt(x.used) + ' · no separate charge'}${x.cost ? ' · <span class="rs-gucost">$' + x.cost.toFixed(2) + '</span>' : ''}${x.failed ? ' · ' + guFmt(x.failed) + ' failed (not billed)' : ''}</small></div>${x.free ? bar(p) : ''}</div>`; }).join('') || '<p class="rs-gunote">No Google calls yet this month.</p>';
@@ -39714,7 +39732,7 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         scanOn(false);
         $('rm-res').hidden = false; svLoad(); phAI = null; { const pk = curKeyOf(); cacheGet('phai:' + pk).then((q) => { if (q && q.ai && pk === curKeyOf()) { const im = new Image(); im.onload = () => { phAI = { im, key: pk }; baseCache = {}; draw(); }; im.src = q.ai; } }); } { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
-        $('rm-where').textContent = r.address || 'This house';
+        zReset(); $('rm-where').textContent = r.address || 'This house';
         { const ag = $('rm-again'); if (ag) ag.hidden = !(fromPhone && cacheKey && !(opts && opts.live)); }   // v114: a saved house: what it measured, and a button to measure it all again
         $('rm-when').textContent = (d ? 'Aerial photo from ' + new Date(d.year, (d.month || 1) - 1, d.day || 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : '') + (q ? ' · ' + (q === 'HIGH' ? 'sharpest data' : q === 'MEDIUM' ? 'good data' : 'basic data, check on site') : '') + (fromPhone ? ' · saved on this phone' : '');
         aiState = null; paintAI(); LV = null; paintModel();
@@ -39730,6 +39748,7 @@ function paintModel() {                                                 // v109:
     el.innerHTML = `<div class="rm-ct">3D model check</div><div class="rm-mrow"><b>${ck ? (ck.fit * 100).toFixed(1) + '%' : '—'}</b><span>of the roof covered exactly by its ${md.order.length} flat faces${ck ? ` <small>(gaps ${ck.gapM2.toFixed(1)} m² · overlaps ${ck.overM2.toFixed(1)} m²)</small>` : ''}</span></div>`
         + `<div class="rm-mrow"><b>${al.moved}</b><span>of ${al.tried} outside edges lined up with the sharp edge in the photo${al.moved ? ` <small>(moved ${Math.round(al.sum / al.moved * 100)} cm on average; only where the heights agree)</small>` : ''}</span></div>`
         + (() => { const reps = Object.values(M.refRep || {}).filter(Boolean), rf = reps.filter((r) => r.refit), tr = reps.filter((r) => r.tree && (r.tree.px || r.tree.cut)); return reps.length ? `<div class="rm-mrow"><b>${reps.length}</b><span>faces checked with a careful second fit${rf.length ? ` <small>(re-fitted: ${rf.map((r) => 'face ' + (r.k + 1) + ' ' + r.refit.from.toFixed(1) + '→' + r.refit.to.toFixed(1) + '/12').join(', ')})</small>` : ' <small>(all agreed)</small>'}${tr.length ? ` · trees fixed on face${tr.length > 1 ? 's' : ''} ${tr.map((r) => r.k + 1).join(', ')}` : ''}</span></div>` : ''; })()
+        + (() => { const tu = M.faces.map((f, k) => f.turret && !off[k] ? k : -1).filter((k) => k >= 0); return tu.length ? `<div class="rm-mrow"><b>${tu.length}</b><span>turret / curved steep roof: ${tu.map((k) => 'face ' + (k + 1)).join(', ')}. Too round for one flat plane, so its surface is measured from the heights themselves (about ${tu.map((k) => n0(M.faces[k].area * S().M2SQFT) + ' sq ft').join(', ')}).</span></div>` : ''; })()   // v117
         + ((md.ly.dormers || []).length ? `<div class="rm-mrow"><b>${md.ly.dormers.length}</b><span>dormer / small gable side${md.ly.dormers.length > 1 ? 's' : ''}: ${md.ly.dormers.map((k) => 'face ' + (k + 1) + ' (' + n0(M.faces[k].area * S().M2SQFT) + ' sq ft)').join(', ')}</span></div>` : '')
         + (extra.length ? `<div class="rm-mrow"><b>${extra.length}</b><span>${extra.map((g) => h(g.name) + ' (face' + (g.ks.length > 1 ? 's ' : ' ') + g.ks.map((k) => k + 1).join(', ') + ')').join(', ')}</span></div>` : '')
         + (() => { let pix = 0, mod = 0; M.faces.forEach((f, k) => { if (off[k]) return; const sh = md.shapes[k], sl = Math.sqrt(1 + f.slope * f.slope); pix += (f.planPix != null ? f.planPix : f.plan) * sl; mod += (sh ? sh.plan : f.plan) * sl; });
@@ -39902,10 +39921,11 @@ async function saveThumb(cacheKey) {
 }
 function draw(opt) {
     if (!M) return;
+    { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) nb.hidden = view !== 'diagram'; const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d'; }
     if (!opt) phBar();
     if (view === '3d') { draw3d(); return; }
     stop3d();
-    const t = revT, scanP = Math.min(1, t / 0.55), edgeP = Math.max(0, Math.min(1, (t - 0.5) / 0.4)), labA = Math.max(0, Math.min(1, (t - 0.85) / 0.15));
+    const t = revT, scanP = Math.min(1, t / 0.55), edgeP = Math.max(0, Math.min(1, (t - 0.5) / 0.4)), labA = view === 'diagram' && !diagNums ? 0 : Math.max(0, Math.min(1, (t - 0.85) / 0.15));   // v117: the Numbers switch
     const cv = $('rm-cv'), box = $('rm-view'); cv.hidden = false; $('rm-gl').hidden = true;
     const [x0, y0, x1, y1] = crop(), w = x1 - x0 + 1, hh = y1 - y0 + 1;
     const cw = Math.max(260, (opt && opt.cw) || box.clientWidth || 360), sc = cw / w, ch = opt && opt.cw ? Math.round(hh * sc) : Math.min(Math.round(hh * sc), Math.round(window.innerHeight * 0.62));
@@ -40092,6 +40112,7 @@ function matCalc() {
 }
 const unitTxt = (u, q) => { u = String(u || ''); if (q === 1 || !u || /s$/i.test(u)) return u; if (/ of /.test(u)) return u.replace(/^(\S+)/, (w) => (/(x|ch|sh)$/i.test(w) ? w + 'es' : w + 's')); return /(x|ch|sh)$/i.test(u) ? u + 'es' : u + 's'; };   // bundle → bundles, box → boxes, 8 ft piece → 8 ft pieces
 function paintMat() {
+    if (!trOn) setTimeout(paintAfter, 0);
     const el = $(trOn ? 'rt-mat' : 'rm-mat'); if (!el || !SRC()) return;
     const C = matCalc(), wTxt = C.waste + '%';
     el.innerHTML = `<div class="rm-mh"><div><div class="rm-ct">Material list to order</div><small>From your price list in Settings › RoofVision</small></div>
@@ -40102,6 +40123,28 @@ function paintMat() {
             `<span class="rm-mst"><button type="button" data-rm="mq-" data-id="${h(r.id)}" aria-label="One less ${h(r.name)}">−</button><button type="button" data-rm="mq+" data-id="${h(r.id)}" aria-label="One more ${h(r.name)}">+</button></span></div>`).join('')}</div>` +
         `<div class="rm-macts"><button type="button" class="rm-btn rm-pri" data-rm="report"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>Roof report</button><button type="button" class="rm-btn" data-rm="mcopy">Copy list</button></div>` +
         `<p class="rm-mnote">Vents and flashings can’t be seen from the satellite: check the counts on site. Change products and coverage in Settings › RoofVision.</p>`;
+}
+/* v117: After the job. What was really used teaches IncAtor your real waste */
+async function afterJobs() { const l = await cacheList(); return l.filter((x, i, a) => x.after && x.after.used > 0 && x.after.raw > 0 && a.findIndex((y) => y.after && y.res && x.res && y.res.lat === x.res.lat && y.res.lng === x.res.lng) === i); }
+async function paintAfter() {
+    const el = $('rm-after'); if (!el) return; if (trOn || !M || !curKey) { el.hidden = true; return; }
+    let C; try { C = matCalc(); } catch (e) { el.hidden = true; return; }
+    const r = await cacheGet(curKey), a = (r && r.after) || {}, sh = C.rows.find((x) => x.id === 'm-shingle'), sug = sh ? sh.q : Math.ceil(C.T.squares * 3 * (1 + wasteNow() / 100));
+    const jobs = await afterJobs(), avg = jobs.length ? Math.round(jobs.reduce((t, x) => t + x.after.realWaste, 0) / jobs.length) : null;
+    el.hidden = false;
+    el.innerHTML = `<div class="rm-ct">After the job</div><p class="rm-anote">When the roof is done, type what really happened. IncAtor compares it with its own numbers, so the waste it suggests learns from your jobs.</p>
+      <div class="rm-arow"><label>Shingle bundles delivered<input type="number" inputmode="numeric" id="rm-a-del" value="${a.del != null ? a.del : sug}"></label><label>Bundles left over <small>(type − if you were short)</small><input type="number" inputmode="numeric" id="rm-a-left" value="${a.left != null ? a.left : ''}" placeholder="0"></label></div>
+      <button type="button" class="rm-btn rm-asave" data-rm="asave">Save what happened</button>
+      ${a.used ? `<p class="rm-ares">Used <b>${a.used}</b> bundles (${n1(a.used / 3)} squares). Real waste on this job: <b>${a.realWaste}%</b>. IncAtor suggested ${a.sugWaste}%.</p>` : ''}
+      ${jobs.length ? `<div class="rm-ares rm-aavg"><span>Your finished jobs (${jobs.length}): average real waste <b>${avg}%</b></span>${avg !== wasteNow() ? `<button type="button" class="rm-tool" data-rm="ause" data-w="${avg}">Use ${avg}% here</button>` : ''}</div>` : ''}`;
+}
+async function saveAfter() {
+    const del = parseFloat(($('rm-a-del') || {}).value), left = parseFloat(String(($('rm-a-left') || {}).value || '0').replace('−', '-')) || 0;
+    if (!isFinite(del) || del <= 0) { toast('Type how many bundles were delivered', 'info'); return; }
+    const C = matCalc(), used = Math.round(del - left), raw = C.T.squares, realWaste = Math.round((used / 3 / raw - 1) * 100);
+    const after = { del, left, used, raw: Math.round(raw * 100) / 100, realWaste, sugWaste: wasteNow(), at: Date.now() };
+    for (const k of [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))]) { const r = await cacheGet(k); if (r) { r.after = after; await cachePut(k, r); } }
+    toast('Saved: real waste ' + realWaste + '% on this job', 'success'); paintAfter();
 }
 function typeWaste(btn) {                                               // v105: tap the waste % and type your own number
     if (!SRC() || !btn || !btn.parentNode) return;
@@ -40161,6 +40204,7 @@ function openReport() {
     const SR = SRC(); if (!SR) return;
     closeReport();
     const C = matCalc(), T = C.T, F = C.F, cv = SR.diagram(900), img = cv.toDataURL('image/png'), co = company();
+    let img2 = ''; { const wn = diagNums; diagNums = false; try { img2 = SR.diagram(900).toDataURL('image/png'); } catch (e) { img2 = ''; } diagNums = wn; if (img2 === img) img2 = ''; }   // v117: the clean drawing too
     const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
     const faces = SR.faces, sv = svNow();
     const el = document.createElement('div'); el.id = 'rm-rep'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Roof report');
@@ -40172,7 +40216,7 @@ function openReport() {
           <section class="rr-tiles">
             <div><b>${n0(T.sqft)}</b><span>sq ft of roof</span></div><div><b>${n1(T.squares)}</b><span>squares</span></div>
             <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>${SR.kind === 'trace' ? 'roof sections' : 'roof faces'}</span></div></section>
-          <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">
+          <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">${img2 ? `<img class="rr-clean" src="${img2}" alt="Clean drawing of the roof, no numbers">` : ''}
             <figcaption><span class="rr-leg">${SR.kinds.map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>${h(SR.note)}</span></figcaption></figure>
           ${sv ? `<figure class="rr-fig rr-sv"><img src="${sv.img}" alt="The house from the road, Google Street View"><figcaption><span>The house from the road · Google Street View${svDate(sv.date) ? ', photo taken ' + h(svDate(sv.date)) : ''}</span><span>© Google</span></figcaption></figure>` : ''}
           <div class="rr-two">
@@ -40929,7 +40973,27 @@ function zoomTo(bx) {                                                   // glide
     const step2 = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); vp = { x0: from.x0 + (to.x0 - from.x0) * e, y0: from.y0 + (to.y0 - from.y0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y1: from.y1 + (to.y1 - from.y1) * e }; draw(); if (p < 1) vpRaf = requestAnimationFrame(step2); else if (!bx) { vp = null; draw(); } };
     vpRaf = requestAnimationFrame(step2);
 }
-function toPix(ev) { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return { c: V.x0 + (ev.clientX - b.left) / sc, r: V.y0 + (ev.clientY - b.top) / sc, sc }; }
+function toPix(ev) { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0), q = zInv(ev.clientX, ev.clientY); return { c: V.x0 + q[0] / sc, r: V.y0 + q[1] / sc, sc: sc * ZG.s }; }
+/* v117: pinch to zoom, twist to turn, drag to move: the photo and the diagram */
+let ZG = { s: 1, a: 0, tx: 0, ty: 0 }, diagNums = true;
+function zCenter() { const cv = $('rm-cv'), b = $('rm-view').getBoundingClientRect(), bx = $('rm-view'); return [b.left + bx.clientLeft + cv.offsetLeft + cv.offsetWidth / 2 + ZG.tx, b.top + bx.clientTop + cv.offsetTop + cv.offsetHeight / 2 + ZG.ty]; }
+function zInv(x, y) { const cv = $('rm-cv'), [cx, cy] = zCenter(), a = -ZG.a * Math.PI / 180, dx = (x - cx) / ZG.s, dy = (y - cy) / ZG.s; return [cv.offsetWidth / 2 + dx * Math.cos(a) - dy * Math.sin(a), cv.offsetHeight / 2 + dx * Math.sin(a) + dy * Math.cos(a)]; }
+function zFwd(lx, ly) { const cv = $('rm-cv'), [cx, cy] = zCenter(), a = ZG.a * Math.PI / 180, dx = (lx - cv.offsetWidth / 2) * ZG.s, dy = (ly - cv.offsetHeight / 2) * ZG.s; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; }
+function zApply() { const cv = $('rm-cv'); if (!cv) return; if (ZG.s <= 1.01 && Math.abs(ZG.a) < 0.5) { ZG.s = 1; ZG.tx = 0; ZG.ty = 0; ZG.a = Math.abs(ZG.a) < 0.5 ? 0 : ZG.a; }
+    const id = ZG.s === 1 && !ZG.a && !ZG.tx && !ZG.ty; cv.style.transform = id ? '' : `translate(${ZG.tx}px, ${ZG.ty}px) rotate(${ZG.a}deg) scale(${ZG.s})`; const z0 = $('rm-z0'); if (z0) z0.hidden = id; }
+function zReset() { ZG = { s: 1, a: 0, tx: 0, ty: 0 }; zApply(); }
+function wireZoom(box) {
+    let zt = null; const two = (e) => { const a = e.touches[0], b = e.touches[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), ang: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; };
+    box.addEventListener('touchstart', (e) => { if (view === '3d') return; if (e.touches.length === 2) { zt = Object.assign(two(e), { Z: Object.assign({}, ZG) }); e.preventDefault(); } else if (e.touches.length === 1 && ZG.s > 1.02 && !drag) zt = { pan: true, x: e.touches[0].clientX, y: e.touches[0].clientY, Z: Object.assign({}, ZG) }; else zt = null; }, { passive: false });
+    box.addEventListener('touchmove', (e) => { if (!zt || view === '3d') return;
+        if (e.touches.length === 2 && zt.d) { const t = two(e); ZG.s = Math.max(1, Math.min(6, zt.Z.s * t.d / zt.d)); ZG.a = zt.Z.a + (t.ang - zt.ang) * 180 / Math.PI; ZG.tx = zt.Z.tx + t.mx - zt.mx; ZG.ty = zt.Z.ty + t.my - zt.my; e.preventDefault(); zApply(); }
+        else if (zt.pan && e.touches.length === 1 && !drag) { ZG.tx = zt.Z.tx + e.touches[0].clientX - zt.x; ZG.ty = zt.Z.ty + e.touches[0].clientY - zt.y; e.preventDefault(); zApply(); } }, { passive: false });
+    box.addEventListener('touchend', (e) => { if (e.touches.length < 2 && zt && zt.d) zt = null; if (!e.touches.length) zt = null; });
+    box.addEventListener('wheel', (e) => { if (view === '3d' || !e.ctrlKey) return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, ZG.s * (e.deltaY < 0 ? 1.08 : 0.93))); zApply(); }, { passive: false });   // a Mac trackpad pinch
+    let gs = null; box.addEventListener('gesturestart', (e) => { if (view === '3d') return; e.preventDefault(); gs = Object.assign({}, ZG); });   // Safari on the Mac: pinch and twist
+    box.addEventListener('gesturechange', (e) => { if (!gs || view === '3d') return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, gs.s * e.scale)); ZG.a = gs.a + e.rotation; zApply(); });
+    box.addEventListener('gestureend', () => { gs = null; });
+}
 function snapPt(c, r, sc, skip) {                                       // land on a corner that is already there (within 14 screen points)
     let best = null, bd = 14 / sc; curLines().forEach((l) => { if (l === skip) return; [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const d = Math.hypot(q[0] - c, q[1] - r); if (d < bd) { bd = d; best = q; } }); });
     return best ? [best[0], best[1]] : [c, r];
@@ -41133,7 +41197,7 @@ function stop3d() { if (gl3 && gl3.raf) cancelAnimationFrame(gl3.raf); if (gl3) 
    it), every line drawn crisply on top. While it measures you watch it work: the raw heights from Google show faintly, then
    each face is fitted and checked, appears in place, and its edges draw in with their type and length. */
 let MD = null, mdV = 0, LV = null;
-const lvSpeed = () => { try { return localStorage.getItem('inc-rm-speed') === 'quick' ? 'quick' : 'watch'; } catch (e) { return 'watch'; } };
+const lvSpeed = () => { try { return localStorage.getItem('inc-rm-speed-test') === 'quick' ? 'quick' : 'watch'; } catch (e) { return 'watch'; } };   // v117: always face by face at normal speed (the quick pace is for IncAtor's own tests)
 const lvWatch = () => { try { if (localStorage.getItem('inc-rm-watch') === '0') return false; } catch (e) { /* fine */ } try { return typeof appSettings === 'undefined' || !appSettings || appSettings.roofWatch !== false; } catch (e) { return true; } };   // Settings > RoofVision
 function mdLines() { return curLines(); }
 function model() {                                                      // the model for what is on screen now (rebuilt when anything changes)
@@ -41379,7 +41443,7 @@ function lvPaint() {
             + `<small>Every face checked${refits ? ', ' + refits + ' re-fitted' : ', none needed re-fitting'}${trees ? ', ' + trees + ' fixed for trees' : ''}${dorm.length ? ' · dormers / small gables: face' + (dorm.length > 1 ? 's ' : ' ') + dorm.map((k) => k + 1).join(', ') : ''}. Working time ${(LV.work / 1000).toFixed(2)} s.</small><div class="rm-lvb"><button type="button" data-rm="lv-again">Build it again</button></div>`;
         return; }
     const pr = LV.info && LV.info.check ? 100 : Math.round(100 * Math.max(0, LV.i) / Math.max(1, LV.order.length));
-    const sp = lvSpeed(), bar = `<div class="rm-lvbar"><i style="width:${pr}%"></i></div>`, btn = `<div class="rm-lvb"><button type="button" data-rm="lv-speed">${sp === 'quick' ? 'Watch slowly' : 'Faster'}</button><button type="button" data-rm="lv-skip">Skip ›</button></div>`;
+    const sp = lvSpeed(), bar = `<div class="rm-lvbar"><i style="width:${pr}%"></i></div>`, btn = `<div class="rm-lvb" hidden><button type="button" data-rm="lv-speed" tabindex="-1">${sp === 'quick' ? 'Watch slowly' : 'Faster'}</button><button type="button" data-rm="lv-skip" tabindex="-1">Skip ›</button></div>`;
     const I = LV.info;
     if (I && I.check) { el.className = 'rm-live';
         el.innerHTML = bar + `<b>Checking the whole model</b><span>Do the faces fit together, with no gaps and no overlaps?</span><small>${ck ? 'Faces cover ' + (ck.fit * 100).toFixed(1) + '% of the roof · gaps ' + ck.gapM2.toFixed(1) + ' m² · overlaps ' + ck.overM2.toFixed(1) + ' m²' : ''}${al.tried ? ' · ' + al.moved + ' of ' + al.tried + ' outside edges lined up with the photo' + (al.moved ? ' (avg ' + Math.round(al.sum / al.moved * 100) + ' cm)' : '') : ''}</small>` + btn; return; }
@@ -41391,7 +41455,7 @@ function lvPaint() {
       <small>${h(lvWhy(I.rep))} Outline: ${I.poly} corners${I.used === 'snapped' ? ', put exactly on the measured lines' : ''}.${I.ph ? ' ' + I.ph + ' edge' + (I.ph === 1 ? '' : 's') + ' lined up with the photo.' : ''} Worked out in ${(I.work / 1000).toFixed(2)} s.</small>${ed ? '<div class="rm-lved">' + ed + '</div>' : ''}` + btn;
 }
 
-function paintTabs() { setTimeout(lvPaint, 0); document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : view === 'diagram' ? 'A clean drawing of exactly what is measured. Tap a face to leave it out.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; const ds = document.querySelector('#rm-sheet .rm-dsave'); if (ds) ds.hidden = view !== 'diagram'; paintTools(); }
+function paintTabs() { setTimeout(lvPaint, 0); { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) { nb.hidden = view !== 'diagram'; nb.setAttribute('aria-pressed', String(diagNums)); } const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d'; } document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : view === 'diagram' ? 'A clean drawing of exactly what is measured. Tap a face to leave it out.' : 'Tap a face to leave it out. Tap another building to measure it instead.'; const ds = document.querySelector('#rm-sheet .rm-dsave'); if (ds) ds.hidden = view !== 'diagram'; paintTools(); }
 
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
@@ -41467,6 +41531,8 @@ async function onClick(e) {
     if (b.hasAttribute('data-rec')) { openSaved(b.getAttribute('data-rec')); return; }
     if (b.hasAttribute('data-hrec')) { openSaved(b.getAttribute('data-hrec')); return; }
     const a = b.getAttribute('data-rm');
+    if (a === 'nums') { diagNums = !diagNums; paintTabs(); draw(); return; } if (a === 'zl' || a === 'zr') { ZG.a += a === 'zl' ? -15 : 15; if (ZG.s < 1.001) ZG.s = 1.0001; zApply(); return; } if (a === 'z0') { zReset(); return; }
+    if (a === 'asave') { saveAfter(); return; } if (a === 'ause') { wasteSet = +b.getAttribute('data-w'); refresh(); return; }
     if (a === 'hist') { openHist(); return; } if (a === 'histback') { closeHist(); return; } if (a === 'again') { if (curKey) { closeHist(); remeasure(curKey); } return; }
     if (a === 'close') close(); else if (a === 'go') go(picked ? { placeId: picked.id } : undefined); else if (a === 'use') useIt(false); else if (a === 'add') useIt(true);
     else if (a === 'adjust') { if (editOn) editAction('edone', b); else enterEdit(); }
@@ -41634,6 +41700,14 @@ css.textContent = [
 '.rm-gualert { display: flex; gap: 12px; align-items: flex-start; margin: 12px 0 4px; padding: 14px; border-radius: 16px; color: #fff; background: linear-gradient(135deg, #b91c1c, #ef4444); border: 1px solid #fca5a5; box-shadow: 0 10px 28px rgba(239,68,68,.4); }',
 '.rm-gualert p { margin: 0 0 6px; font-size: .86rem; line-height: 1.4; } .rm-gualert small { opacity: .85; font-size: .74rem; } .rm-guic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: #fff; color: #dc2626; }',
 'html.lm #rm-sheet .rm-gualert { color: #fff; }',
+/* v117: zoom and turn controls; the Numbers switch; the clean drawing in the report */
+'.rm-view { touch-action: pan-y; } .rm-view canvas#rm-cv { transform-origin: 50% 50%; will-change: transform; }',
+'.rm-zctl { position: absolute; left: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; } .rm-zctl button { min-width: 34px; height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(10,14,25,.62); color: #fff; font: inherit; font-weight: 700; font-size: .95rem; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; }',
+'.rm-tool.rm-nums[aria-pressed="false"] { opacity: .6; text-decoration: line-through; }',
+'.rr-clean { margin-top: 14px; }',
+'.rm-anote { font-size: .82rem; opacity: .75; margin: 4px 0 10px; line-height: 1.4; } .rm-arow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rm-arow label { display: grid; gap: 6px; font-size: .8rem; font-weight: 700; } .rm-arow small { font-weight: 500; opacity: .7; }',
+'.rm-arow input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.08); color: inherit; font: inherit; font-size: 16px; } .rm-asave { width: 100%; margin-top: 10px; }',
+'.rm-ares { font-size: .86rem; margin: 10px 0 0; line-height: 1.45; } .rm-aavg { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: rgba(56,189,248,.1); }',
 /* v114: searched addresses page; Measure again */
 '#rm-sheet .rm-top > b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
 '.rm-topbtn { flex: none; width: 40px; height: 40px; margin-left: 6px; border-radius: 12px; display: grid; place-items: center; border: 1px solid rgba(127,127,127,.25); background: rgba(127,127,127,.1); color: inherit; cursor: pointer; }',
@@ -41665,7 +41739,7 @@ css.textContent = [
 '.rm-live b { display: block; font-size: .95rem; } .rm-live span { display: block; font-size: .85rem; margin-top: 2px; } .rm-live small { display: block; font-size: .76rem; opacity: .78; margin-top: 6px; line-height: 1.45; }',
 '.rm-lvbar { height: 5px; border-radius: 5px; background: rgba(148,163,184,.25); overflow: hidden; margin-bottom: 9px; } .rm-lvbar i { display: block; height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width .5s ease; }',
 '.rm-lved { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; } .rm-lved em { font-style: normal; font-size: .8rem; font-weight: 700; animation: rmLvIn .35s ease; } @keyframes rmLvIn { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }',
-'.rm-lvb { display: flex; gap: 6px; margin-top: 10px; } .rm-lvb button { flex: 1; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(148,163,184,.35); background: rgba(148,163,184,.14); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }',
+'.rm-lvb { display: flex; gap: 6px; margin-top: 10px; } .rm-lvb[hidden] { display: none !important; } .rm-lvb button { flex: 1; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(148,163,184,.35); background: rgba(148,163,184,.14); color: inherit; font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }',
 '.rm-live.done { background: rgba(52,211,153,.12); border-color: rgba(52,211,153,.4); }',
 '.rm-model .rm-mrow { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid rgba(148,163,184,.15); } .rm-model .rm-mrow:first-of-type { border-top: 0; } .rm-model .rm-mrow b { flex: none; min-width: 58px; font-size: 1.05rem; } .rm-model .rm-mrow span { font-size: .84rem; line-height: 1.4; } .rm-model small { opacity: .7; } .rm-mnote { font-size: .76rem; opacity: .7; margin: 8px 0 0; }',
 /* v108: the photo under the measurement */
@@ -41824,7 +41898,8 @@ const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000)
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
 window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').classList.contains('on')) return; if (trOn && TR) trDraw(); else if (M) draw(); });
 window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: gl3.tilt } : null, _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
-    _scr: (c, r) => { const cv = $('rm-cv'), b = cv.getBoundingClientRect(), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = b.width / (V.x1 - V.x0); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
+    _zoom: (z) => { if (z) { ZG = Object.assign({ s: 1, a: 0, tx: 0, ty: 0 }, z); zApply(); } return Object.assign({}, ZG); },
+    _scr: (c, r) => { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
 })();
