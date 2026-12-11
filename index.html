@@ -33980,7 +33980,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.10 (v118)';
+var VERSION = '2026.12.11 (v119)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37218,15 +37218,16 @@ window.IncVersion = VERSION;
             j.wages += num(s.estimated_amount) || 0;
             if (s.report_id && reps[s.report_id] && repMin[s.report_id] > 0) j.paid += num(reps[s.report_id].amount_paid) * x.min / repMin[s.report_id];
             var d = s.work_date || dayOf(s.clock_in_at); j.days[d] = 1;
-            var who = s.display_name || 'Employee', p = j.people[who] = j.people[who] || { min: 0, days: {} };
-            p.min += x.min; p.days[d] = 1;
+            var who = s.display_name || 'Employee', p = j.people[who] = j.people[who] || { min: 0, days: {}, pay: 0 };
+            p.min += x.min; p.days[d] = 1; p.pay += num(s.estimated_amount) || 0;
             j.sites[label[s.worksite_id] || 'Job site'] = 1;
             if (s.is_active) j.live = true;
         });
         Object.keys(out).forEach(function (k) {
             var j = out[k];
             j.nd = Object.keys(j.days).length; delete j.days;
-            j.people = Object.keys(j.people).map(function (n) { return { n: n, min: j.people[n].min, nd: Object.keys(j.people[n].days).length }; }).sort(function (a, b) { return b.min - a.min; });
+            j.people = Object.keys(j.people).map(function (n) { return { n: n, min: j.people[n].min, nd: Object.keys(j.people[n].days).length, pay: Math.round(j.people[n].pay * 100) / 100 }; }).sort(function (a, b) { return b.min - a.min; });
+            j.payMin = j.people.reduce(function (t, p) { return t + (p.pay > 0 ? p.min : 0); }, 0);   // v119: hours of the people who get paid; someone with hours but no pay is not counted
             j.sites = Object.keys(j.sites);
             j.paid = Math.round(j.paid * 100) / 100; j.wages = Math.round(j.wages * 100) / 100;
         });
@@ -37241,7 +37242,7 @@ window.IncVersion = VERSION;
         var paid = l ? l.paid : 0, wages = l ? l.wages : 0, toPay = Math.max(0, Math.round((wages - paid) * 100) / 100), nd = l ? l.nd : 0;
         if (toPay < 0.5) toPay = 0;
         var earned = b - paid - toPay;
-        return { e: e, l: l, have: !!have, base: b, gst: g, total: t, min: l ? l.min : 0, paid: paid, toPay: toPay, wages: wages, earned: earned, earnedGst: earned + g, nd: nd, avg: nd ? earned / nd : null };
+        return { e: e, l: l, have: !!have, base: b, gst: g, total: t, min: l ? l.min : 0, paid: paid, toPay: toPay, wages: wages, earned: earned, earnedGst: earned + g, nd: nd, payMin: l ? (l.payMin || 0) : 0, avg: nd ? earned / nd : null, avgH: l && l.payMin > 0 ? earned / (l.payMin / 60) : null };   // v119: Average an hour = Earned ÷ paid hours
     }
     function inPeriod(e) {
         var d = String(e.date || '').slice(0, 10), p = st.period;
@@ -37280,6 +37281,7 @@ window.IncVersion = VERSION;
             hours: function (a, b) { return b.min - a.min; },
             days: function (a, b) { return b.nd - a.nd; },
             avg: function (a, b) { return (b.avg == null ? -1e12 : b.avg) - (a.avg == null ? -1e12 : a.avg); },
+            avgH: function (a, b) { return (b.avgH == null ? -1e12 : b.avgH) - (a.avgH == null ? -1e12 : a.avgH); },
             addr: function (a, b) { return String(a.e.address || '').localeCompare(String(b.e.address || '')); }
         }[st.sort] || null;
         list.sort(function (a, b) { return (by ? by(a, b) : 0) || String(b.e.date || '').localeCompare(String(a.e.date || '')); });
@@ -37310,7 +37312,8 @@ window.IncVersion = VERSION;
             ['Earned', money(r.earned), r.earned < 0 ? 'neg' : 'pos'],
             ['Earned + GST', money(r.earnedGst), ''],
             ['Days on site', l ? days(r.nd) : dash, ''],
-            ['Average a day', l ? (r.avg == null ? '<span class="ern-na">no days yet</span>' : money(r.avg)) : dash, r.avg != null && r.avg < 0 ? 'neg' : '']
+            ['Average a day', l ? (r.avg == null ? '<span class="ern-na">no days yet</span>' : money(r.avg)) : dash, r.avg != null && r.avg < 0 ? 'neg' : ''],
+            ['Average an hour', l ? (r.avgH == null ? '<span class="ern-na">no paid hours yet</span>' : money(r.avgH) + '<small class="ern-avgh"> over ' + hrs(r.payMin) + '</small>') : dash, r.avgH != null && r.avgH < 0 ? 'neg' : '']
         ];
         return '<div class="ern-tiles' + (total ? ' ern-tot' : '') + '">' + T.map(function (t) { return '<div class="ern-tile ' + t[2] + '"><span>' + t[0] + '</span><b>' + t[1] + '</b></div>'; }).join('') + '</div>';
     }
@@ -37361,8 +37364,8 @@ window.IncVersion = VERSION;
         paintStatus();
         var list = rows(), box = $('ern-list'), sum = $('ern-sum');
         var T = { base: 0, gst: 0, total: 0, min: 0, paid: 0, toPay: 0, earned: 0, earnedGst: 0, nd: 0, have: sh.state === 'ok' || sh.stale, l: { live: false } };
-        list.forEach(function (r) { T.base += r.base; T.gst += r.gst; T.total += r.total; T.min += r.min; T.paid += r.paid; T.toPay += r.toPay; T.earned += r.earned; T.earnedGst += r.earnedGst; T.nd += r.nd; if (r.l && r.l.live) T.l.live = true; });
-        T.avg = T.nd ? T.earned / T.nd : null;
+        list.forEach(function (r) { T.base += r.base; T.gst += r.gst; T.total += r.total; T.min += r.min; T.paid += r.paid; T.toPay += r.toPay; T.earned += r.earned; T.earnedGst += r.earnedGst; T.nd += r.nd; T.payMin = (T.payMin || 0) + (r.payMin || 0); if (r.l && r.l.live) T.l.live = true; });
+        T.avg = T.nd ? T.earned / T.nd : null; T.avgH = T.payMin > 0 ? T.earned / (T.payMin / 60) : null;
         sum.innerHTML = '<div class="ern-sum-h"><b>' + list.length + ' job' + (list.length === 1 ? '' : 's') + ' ' + esc(periodText()) + '</b>' + (st.q || st.show !== 'all' ? '<span>(searched or filtered)</span>' : '') + '</div>' + tiles(T, true);
         if (!list.length) { box.innerHTML = '<p class="ern-empty">' + (jobs().length ? 'No jobs match. Try another year, or clear the search and filter.' : 'No jobs yet. Jobs you save in Create Job show up here.') + '</p>'; return; }
         if (openId && !list.some(function (r) { return String(r.e.id) === openId; })) openId = null;
@@ -37392,7 +37395,7 @@ window.IncVersion = VERSION;
     }
     function opts(list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
     var SHOW = [['all', 'All jobs'], ['hours', 'With employee hours'], ['nohours', 'No employee hours'], ['topay', 'Employees still to pay'], ['loss', 'Lost money'], ['paid', 'Customer paid'], ['unpaid', 'Customer not paid yet']];
-    var SORT = [['new', 'Newest first'], ['old', 'Oldest first'], ['earned', 'Earned: most first'], ['earnedLow', 'Earned: least first'], ['total', 'Total amount: most first'], ['hours', 'Most employee hours'], ['days', 'Most days on site'], ['avg', 'Best average a day'], ['addr', 'Address A–Z']];
+    var SORT = [['new', 'Newest first'], ['old', 'Oldest first'], ['earned', 'Earned: most first'], ['earnedLow', 'Earned: least first'], ['total', 'Total amount: most first'], ['hours', 'Most employee hours'], ['days', 'Most days on site'], ['avg', 'Best average a day'], ['avgH', 'Best average an hour'], ['addr', 'Address A–Z']];
     function inject() {
         var settings = $('settings-page'); if (!settings || $('earnings-page')) return;
         settings.parentNode.insertAdjacentHTML('beforeend',
@@ -37413,7 +37416,7 @@ window.IncVersion = VERSION;
             '<div id="ern-status" class="ern-status"></div>' +
             '<div id="ern-sum" class="ern-sum"></div>' +
             '<div id="ern-list" class="ern-list"></div>' +
-            '<p class="ern-foot">Earned = Base amount minus what employees were paid and what’s still to pay them (wages not marked Paid in Shiftora yet show as To pay). Average a day = Earned divided by the days someone worked on site. Hours and pay are read from Shiftora; nothing is changed there.</p>' +
+            '<p class="ern-foot">Earned = Base amount minus what employees were paid and what’s still to pay them (wages not marked Paid in Shiftora yet show as To pay). Average a day = Earned divided by the days someone worked on site. Average an hour = Earned divided by the hours worked by the people who get paid (someone with hours but no pay, like you, isn’t counted). Example: 3 people × 10 hours × 3 days = 90 hours; Earned $4,500 ÷ 90 = $50 an hour. Hours and pay are read from Shiftora; nothing is changed there.</p>' +
             '</div></div></div>');
         var pg = $('earnings-page');
         $('ern-q').addEventListener('input', function () { st.q = this.value; shown = 60; this.parentNode.querySelector('.ern-clear').hidden = !this.value; paint(); });
