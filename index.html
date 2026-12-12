@@ -26346,7 +26346,7 @@ function paintSettings() {
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-street-view"></i></div><div class="setting-content"><h4 class="setting-title">Street View photo size</h4><p class="setting-description">How big the photo of the house from the road is in Measure from satellite.</p></div>
             <select class="rs-svsel" data-svsize="on" aria-label="Street View photo size">${[['s', 'Small'], ['m', 'Medium'], ['l', 'Large']].map((o) => `<option value="${o[0]}"${(sget('roofSvSize', 's') || 's') === o[0] ? ' selected' : ''}>${o[1]}</option>`).join('')}</select></div></div>
         <p class="setting-description">Prices are saved with your settings, so they are backed up to Google Drive and come to your other devices. Saved estimates keep the prices they were made with.</p>
-        <style>.rs-ai-set .setting-header{align-items:center}.rs-gusec{margin:22px 0 6px;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(167,139,250,.08))}.rs-guhead{display:flex;align-items:center;gap:12px}.rs-gut{flex:1;min-width:0}.rs-gubtn{flex:none;padding:9px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(120deg,#0ea5e9,#6366f1);cursor:pointer}.rs-gubody{margin-top:12px}.rs-gurow{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}.rs-gurow b{font-size:.9rem}.rs-gurow small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.rs-gubar{display:block;height:8px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.rs-gubar i{display:block;height:100%;border-radius:999px}.rs-gunote{font-size:.8rem;opacity:.8;margin:8px 0;line-height:1.45}.rs-guerr{color:#ef4444;opacity:1}.rs-gutot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.rs-gutot b{font-size:1.2rem}.rs-gucost{color:#ef4444;font-weight:700}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
+        <style>.rs-ai-set .setting-header{align-items:center}.ern-compact{position:relative}#earnings-page .ern-status{padding:8px 12px;min-height:0;font-size:.8rem;margin-top:10px}#earnings-page .ern-status .ern-ico{width:32px;height:32px}.ern-compact .ern-sels{display:none}.ern-compact .ern-search{display:none}.ern-compact.ern-qon .ern-search{display:flex;margin-top:10px}.ern-tbar{display:flex;gap:8px;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px}.ern-tbar::-webkit-scrollbar{display:none}.ern-tb{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(127,127,127,.28);background:rgba(127,127,127,.1);color:inherit;font:inherit;font-size:.86rem;font-weight:700;cursor:pointer;white-space:nowrap}.ern-tb i{opacity:.75;font-size:.8rem}.ern-tb .ern-cv{font-size:.6rem;opacity:.55}.ern-tb-ic{width:40px;padding:0;justify-content:center}.ern-tb[aria-expanded=true],.ern-tb.ern-chon{border-color:rgba(var(--pr,139,92,246),.6);background:rgba(var(--pr,139,92,246),.16)}.ern-tbar #ern-n{display:inline-flex;align-items:center;gap:6px;flex:none}.ern-tbar #ern-n[hidden]{display:none}.ern-tbar #ern-n span{font-size:.78rem;opacity:.7}.ern-tbar #ern-nv{width:70px;height:40px;padding:0 10px;border-radius:999px}.ern-pop{position:absolute;z-index:40;max-height:60vh;overflow:auto;padding:6px;border-radius:16px;border:1px solid rgba(127,127,127,.25);background:var(--card-bg,#1b1530);box-shadow:0 18px 40px rgba(0,0,0,.35);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}html.lm .ern-pop,body.light-mode .ern-pop{background:#fff}.ern-pop-h{padding:8px 12px 6px;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;opacity:.6}.ern-pop-o{display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:.92rem;text-align:left;cursor:pointer}.ern-pop-o:hover,.ern-pop-o.on{background:rgba(var(--pr,139,92,246),.14)}.ern-pop-o.on{font-weight:700}.ern-mon{margin-top:16px;padding:14px;border-radius:16px;border:1px solid rgba(127,127,127,.2);background:rgba(127,127,127,.06)}.ern-mon-h{display:grid;gap:2px;margin-bottom:10px}.ern-mon-h b{font-size:1rem}.ern-mon-h span,.ern-mon-f{font-size:.76rem;opacity:.7}.ern-mon-r{display:grid;grid-template-columns:1.3fr 1fr 1fr .9fr;gap:8px;align-items:baseline;padding:9px 2px;border-top:1px solid rgba(127,127,127,.15);font-size:.88rem}.ern-mon-r span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}.ern-mon-r small{display:block;opacity:.6;font-size:.72rem}.ern-mon-hd{border-top:0;font-size:.7rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.6}.ern-mon-y{font-weight:800;background:rgba(var(--pr,139,92,246),.1);border-radius:10px;padding:10px 8px;border-top:0;margin:4px 0}.ern-mon-r .pos{color:#22c55e}.ern-mon-r .neg{color:#ef4444}.ern-mon-f{margin:8px 0 0}.rs-gusec{margin:22px 0 6px;padding:16px;border-radius:16px;border:1px solid rgba(56,189,248,.35);background:linear-gradient(135deg,rgba(56,189,248,.08),rgba(167,139,250,.08))}.rs-guhead{display:flex;align-items:center;gap:12px}.rs-gut{flex:1;min-width:0}.rs-gubtn{flex:none;padding:9px 14px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:.85rem;color:#fff;background:linear-gradient(120deg,#0ea5e9,#6366f1);cursor:pointer}.rs-gubody{margin-top:12px}.rs-gurow{display:grid;gap:6px;padding:10px 0;border-top:1px solid rgba(127,127,127,.18)}.rs-gurow b{font-size:.9rem}.rs-gurow small{display:block;opacity:.75;font-size:.8rem;margin-top:2px}.rs-gubar{display:block;height:8px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.rs-gubar i{display:block;height:100%;border-radius:999px}.rs-gunote{font-size:.8rem;opacity:.8;margin:8px 0;line-height:1.45}.rs-guerr{color:#ef4444;opacity:1}.rs-gutot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:12px;border-radius:12px;background:rgba(127,127,127,.1)}.rs-gutot b{font-size:1.2rem}.rs-gucost{color:#ef4444;font-weight:700}.rs-svsel{flex:none;margin-left:12px;padding:8px 10px;border-radius:10px;font:inherit;font-weight:600}.rs-sw{position:relative;flex:none;width:52px;height:30px;margin-left:12px;cursor:pointer}.rs-sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}.rs-sw span{position:absolute;inset:0;border-radius:30px;background:rgba(127,127,127,.4);transition:background .2s}.rs-sw span:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}.rs-sw input:checked+span{background:linear-gradient(120deg,#4f8bff,#a26bff)}.rs-sw input:checked+span:before{transform:translateX(22px)}.rs-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}</style>`;
 }
 function listOf(kind) { return kind === 'lab' ? labList() : matList(); }
 function saveList(kind, L) { sset(kind === 'lab' ? 'roofLab' : 'roofMat', L); if (kind !== 'lab') sset('roofItemsV', 4); repaintCalc(); }   // v104: a list you saved is already up to date
@@ -33980,7 +33980,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.11 (v119)';
+var VERSION = '2026.12.11 (v120)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37359,14 +37359,49 @@ window.IncVersion = VERSION;
             (sh.state === 'signin' ? '<button type="button" class="ern-btn" data-ern="snapora">Open Snapora</button>' : '') +
             '<button type="button" class="ern-ico" data-ern="reload" aria-label="Get the hours from Shiftora again">' + ic('sync') + '</button>';
     }
+    /* v120: compact bar. The period, filter and sort are buttons that open a list */
+    function chipText() {
+        var pg = $('earnings-page'); if (!pg) return;
+        [].forEach.call(pg.querySelectorAll('.ern-tb[data-for]'), function (c) { var sel = $(c.getAttribute('data-for')), o = sel && sel.options[sel.selectedIndex]; c.querySelector('span').textContent = o ? o.textContent.replace(/\s*\(this year\)/, '').replace(/^Newest first$/, 'Newest').replace(/^All jobs$/, 'All jobs') : ''; c.classList.toggle('ern-chon', !!(sel && sel.selectedIndex > 0)); });
+        var nb = $('ern-n'); if (nb) nb.hidden = st.period !== 'last:n';
+    }
+    function popClose() { var p = $('ern-pop'); if (p) { p.hidden = true; p.removeAttribute('data-for'); } }
+    function popOpen(btn) {
+        var p = $('ern-pop'), id = btn.getAttribute('data-for'), sel = $(id); if (!p || !sel) return;
+        if (!p.hidden && p.getAttribute('data-for') === id) { popClose(); return; }
+        var title = { 'ern-period': 'Jobs from', 'ern-show': 'Show', 'ern-sort': 'Sort' }[id] || '';
+        p.innerHTML = '<div class="ern-pop-h">' + esc(title) + '</div>' + [].map.call(sel.options, function (o) { return '<button type="button" role="option" class="ern-pop-o' + (o.value === sel.value ? ' on' : '') + '" aria-selected="' + (o.value === sel.value) + '" data-ern="pick" data-for="' + id + '" data-v="' + esc(o.value) + '">' + esc(o.textContent) + (o.value === sel.value ? '<i class="fas fa-check"></i>' : '') + '</button>'; }).join('');
+        p.setAttribute('data-for', id); p.hidden = false;
+        var bar = btn.closest('.ern-bar'), br = bar.getBoundingClientRect(), r = btn.getBoundingClientRect(), w = Math.min(300, br.width);
+        p.style.top = (r.bottom - br.top + 6) + 'px'; p.style.left = Math.max(0, Math.min(r.left - br.left, br.width - w)) + 'px'; p.style.width = w + 'px';
+    }
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') popClose(); });
+    document.addEventListener('click', function (e) { var p = $('ern-pop'); if (p && !p.hidden && e.target.closest && !e.target.closest('#ern-pop') && !e.target.closest('[data-ern="pop"]')) popClose(); }, true);
+    /* v120: by month: earned after paying employees, paid to employees, and the average an hour; and the year */
+    function byMonth(list) {
+        var M = {}, Y = {};
+        list.forEach(function (r) { var d = String(r.e.date || '').slice(0, 7); if (!/^\d{4}-\d{2}$/.test(d)) return; var y = d.slice(0, 4);
+            [M[d] = M[d] || { k: d, earned: 0, pay: 0, payMin: 0, n: 0 }, Y[y] = Y[y] || { k: y, earned: 0, pay: 0, payMin: 0, n: 0 }].forEach(function (a) { a.earned += r.earned; a.pay += r.paid + r.toPay; a.payMin += r.payMin || 0; a.n++; }); });
+        var ks = Object.keys(M).sort().reverse(); if (!ks.length) return '';
+        var hr = function (a) { return a.payMin > 0 ? money(a.earned / (a.payMin / 60)) : '<span class="ern-na">—</span>'; };
+        var mn = function (k) { var t = new Date(k + '-15T12:00:00'); return t.toLocaleDateString(undefined, { month: 'long' }); };
+        var h = '<div class="ern-mon"><div class="ern-mon-h"><b>By month</b><span>Earned after paying employees · paid to employees · average an hour</span></div><div class="ern-mon-t"><div class="ern-mon-r ern-mon-hd"><span>Month</span><span>Earned</span><span>Employees</span><span>An hour</span></div>';
+        var lastY = null;
+        ks.forEach(function (k) { var y = k.slice(0, 4), a = M[k];
+            if (y !== lastY) { if (lastY) h += yrow(Y[lastY]); lastY = y; }
+            h += '<div class="ern-mon-r"><span>' + mn(k) + ' <small>' + y + ' · ' + a.n + ' job' + (a.n === 1 ? '' : 's') + '</small></span><span class="' + (a.earned < 0 ? 'neg' : 'pos') + '">' + money(a.earned) + '</span><span>' + money(a.pay) + '</span><span>' + hr(a) + '</span></div>'; });
+        h += yrow(Y[lastY]);
+        function yrow(a) { return '<div class="ern-mon-r ern-mon-y"><span>' + a.k + ' total</span><span class="' + (a.earned < 0 ? 'neg' : 'pos') + '">' + money(a.earned) + '</span><span>' + money(a.pay) + '</span><span>' + hr(a) + '</span></div>'; }
+        return h + '</div><p class="ern-mon-f">“An hour” = Earned ÷ the hours of the people who get paid. Employees = what they were paid plus what’s still to pay them. Months follow each job’s date.</p></div>';
+    }
     function paint() {
         var pg = $('earnings-page'); if (!pg) return;
-        paintStatus();
+        paintStatus(); chipText();
         var list = rows(), box = $('ern-list'), sum = $('ern-sum');
         var T = { base: 0, gst: 0, total: 0, min: 0, paid: 0, toPay: 0, earned: 0, earnedGst: 0, nd: 0, have: sh.state === 'ok' || sh.stale, l: { live: false } };
         list.forEach(function (r) { T.base += r.base; T.gst += r.gst; T.total += r.total; T.min += r.min; T.paid += r.paid; T.toPay += r.toPay; T.earned += r.earned; T.earnedGst += r.earnedGst; T.nd += r.nd; T.payMin = (T.payMin || 0) + (r.payMin || 0); if (r.l && r.l.live) T.l.live = true; });
         T.avg = T.nd ? T.earned / T.nd : null; T.avgH = T.payMin > 0 ? T.earned / (T.payMin / 60) : null;
-        sum.innerHTML = '<div class="ern-sum-h"><b>' + list.length + ' job' + (list.length === 1 ? '' : 's') + ' ' + esc(periodText()) + '</b>' + (st.q || st.show !== 'all' ? '<span>(searched or filtered)</span>' : '') + '</div>' + tiles(T, true);
+        sum.innerHTML = '<div class="ern-sum-h"><b>' + list.length + ' job' + (list.length === 1 ? '' : 's') + ' ' + esc(periodText()) + '</b>' + (st.q || st.show !== 'all' ? '<span>(searched or filtered)</span>' : '') + '</div>' + tiles(T, true) + (sh.state === 'ok' || sh.stale || sh.at ? byMonth(list) : '');
         if (!list.length) { box.innerHTML = '<p class="ern-empty">' + (jobs().length ? 'No jobs match. Try another year, or clear the search and filter.' : 'No jobs yet. Jobs you save in Create Job show up here.') + '</p>'; return; }
         if (openId && !list.some(function (r) { return String(r.e.id) === openId; })) openId = null;
         box.innerHTML = list.slice(0, shown).map(cardHtml).join('') + (list.length > shown ? '<button type="button" class="ern-more" data-ern="more">Show ' + Math.min(60, list.length - shown) + ' more of ' + (list.length - shown) + '</button>' : '');
@@ -37405,7 +37440,12 @@ window.IncVersion = VERSION;
             '<div class="header-content"><div class="magic-icon"><i class="fas fa-coins"></i><div class="icon-glow"></div></div>' +
             '<h2 class="magic-title">Job Earnings</h2><p class="magic-subtitle">What every job brought in, after wages</p></div></div>' +
             '<div class="form-grid ern-wrap">' +
-            '<div class="ern-bar">' +
+            '<div class="ern-bar ern-compact">' +
+            '<div class="ern-tbar" role="toolbar" aria-label="Search, period, filter and sort"><button type="button" class="ern-tb ern-chip-ic" data-ern="sq" aria-label="Search" aria-expanded="false">' + ic('search') + '</button>' +
+            '<button type="button" class="ern-tb" data-ern="pop" data-for="ern-period" aria-haspopup="listbox"><i class="fas fa-calendar"></i><span></span><i class="fas fa-chevron-down ern-cv"></i></button>' +
+            '<button type="button" class="ern-tb" data-ern="pop" data-for="ern-show" aria-haspopup="listbox"><i class="fas fa-filter"></i><span></span><i class="fas fa-chevron-down ern-cv"></i></button>' +
+            '<button type="button" class="ern-tb" data-ern="pop" data-for="ern-sort" aria-haspopup="listbox"><i class="fas fa-sort"></i><span></span><i class="fas fa-chevron-down ern-cv"></i></button></div>' +
+            '<div class="ern-pop" id="ern-pop" role="listbox" hidden></div>' +
             '<label class="ern-search">' + ic('search') + '<input type="search" id="ern-q" class="app-input" placeholder="Search address, work order no., employee…" autocomplete="off" enterkeyhint="search"><button type="button" class="ern-ico ern-clear" data-ern="clear" aria-label="Clear the search" hidden>' + ic('x') + '</button></label>' +
             '<div class="ern-sels">' +
             '<label><span>Jobs from</span><select id="ern-period" class="year-filter-select">' + periodOpts() + '</select></label>' +
@@ -37424,6 +37464,7 @@ window.IncVersion = VERSION;
         $('ern-nv').addEventListener('input', function () { var v = parseInt(this.value, 10); if (v > 0) { st.n = Math.min(240, v); paint(); } });
         $('ern-show').addEventListener('change', function () { st.show = this.value; shown = 60; paint(); });
         $('ern-sort').addEventListener('change', function () { st.sort = this.value; paint(); });
+        { var nb = $('ern-n'); if (nb) pg.querySelector('.ern-tbar').appendChild(nb); }   // v120: the months box sits in the row
         try { new MutationObserver(function () { if (pg.classList.contains('active') && !pg._on) { pg._on = 1; enter(); } else if (!pg.classList.contains('active')) pg._on = 0; })
             .observe(pg, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
         // navigation bar (under "More" unless you put it on the bar in Settings > Appearance > Navigation bar)
@@ -37443,6 +37484,7 @@ window.IncVersion = VERSION;
         if ($('ern-q')) { $('ern-q').value = ''; $('ern-q').parentNode.querySelector('.ern-clear').hidden = true; }
         if ($('ern-show')) $('ern-show').value = 'all';
         if ($('ern-sort')) $('ern-sort').value = 'new';
+        { var bar = document.querySelector('#earnings-page .ern-bar'); if (bar) bar.classList.remove('ern-qon'); popClose(); }
         paint(); load(false);
     }
     document.addEventListener('click', function (e) {
@@ -37451,6 +37493,9 @@ window.IncVersion = VERSION;
         if (b && pg.contains(b)) {
             var k = b.getAttribute('data-ern');
             if (k === 'reload') { load(true); return; }
+            if (k === 'sq') { var bar = pg.querySelector('.ern-bar'), on = !bar.classList.contains('ern-qon'); bar.classList.toggle('ern-qon', on); b.setAttribute('aria-expanded', String(on)); if (on) setTimeout(function () { try { $('ern-q').focus(); } catch (x) { /* ignore */ } }, 30); else if (st.q) { st.q = ''; $('ern-q').value = ''; paint(); } return; }
+            if (k === 'pop') { popOpen(b); return; }
+            if (k === 'pick') { var sel = $(b.getAttribute('data-for')); if (sel) { sel.value = b.getAttribute('data-v'); sel.dispatchEvent(new Event('change', { bubbles: true })); } popClose(); chipText(); return; }
             if (k === 'snapora') { try { navigateToPage('snapora'); } catch (x) { showPage('snapora'); } return; }
             if (k === 'more') { shown += 60; paint(); return; }
             if (k === 'clear') { st.q = ''; $('ern-q').value = ''; b.hidden = true; paint(); return; }
