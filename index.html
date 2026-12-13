@@ -8465,7 +8465,9 @@ async function applyDecision(d, sess, cloud, opts) {
 }
 async function resolveConflict(sess, cloud, local, meta) {
     var c = cloud.latest;
-    var choice = await dialog({
+    // v121: both copies changed: merge them by itself (every job from both; one deleted on either side stays deleted). The question only comes when you ask for it.
+    var ask = !!resolveConflict.ask; resolveConflict.ask = false;
+    var choice = !ask ? 'merge' : await dialog({
         title: 'Changes on this device and in Google Drive differ',
         html: '<p>Both copies changed. Nothing has been deleted. Choose how to continue:</p><div class="ic-compare">' +
               sideBox('This device', local.entries.length, 'Last change', meta.localChangedAt, 'last synced ' + (meta.lastBackupAt ? fmtTime(meta.lastBackupAt) : 'never')) +
@@ -8484,14 +8486,14 @@ async function resolveConflict(sess, cloud, local, meta) {
         Cloud.paused = false;
         return { kind: r.error ? 'local-kept' : 'uploaded', text: r.error ? 'Kept this device\'s data (could not back up yet)' : 'Kept this device\'s data; Drive versions are preserved in Backup history' };
     }
-    var m = mergeData(local, c.backup, meta.localChangedAt);
+    var m = merge3(local, c, meta.syncedIds);
     saveRecovery('before merging with Google Drive', local);
     if (m.lost.length) saveRecovery('older versions of ' + m.lost.length + ' edited jobs (kept after merge)', { entries: m.lost, settings: null });
     writeLocal(m.entries, m.settings, m.quotes, m.projects, m.receipts, m.extra);
     writeMeta({ baseGen: c.gen, syncedHash: '', syncedEntriesHash: '' });
     var r2 = await performBackup({ force: true }).catch(function (e) { return { error: e }; });
     Cloud.paused = false;
-    try { sessionStorage.setItem('incator:restored', JSON.stringify({ at: Date.now(), n: m.entries.length, merged: true })); } catch (e) { /* ignore */ }
+    try { sessionStorage.setItem('incator:restored', JSON.stringify({ at: Date.now(), n: m.entries.length, merged: true })); if (!ask) sessionStorage.setItem('incator:quietBoot', '1'); } catch (e) { /* ignore */ }
     return { kind: 'merged', reload: true, text: 'Merged: ' + m.entries.length + ' jobs from both copies' + (r2.error ? ' (not backed up yet)' : ' and backed up') };
 }
 async function resolveManually() {
@@ -8502,7 +8504,7 @@ async function resolveManually() {
         var token = await getToken({ interactive: true });
         var cloud = await findLatestValid(token, sess);
         var d = await decide(sess, cloud);
-        Cloud.paused = false;
+        Cloud.paused = false; resolveConflict.ask = true;
         var out = await applyDecision(d, sess, cloud, {});
         afterOutcome(out);
     } catch (e) { toast('Could not check Google Drive: ' + (e.message || 'error'), 'error'); }
@@ -8779,7 +8781,7 @@ document.addEventListener('visibilitychange', function () {
 });
 window.addEventListener('focus', function () { setTimeout(function () { liveCheck('window focused'); }, 700); });
 window.addEventListener('pageshow', function (e) { if (e.persisted) setTimeout(function () { liveCheck('reopened'); }, 700); });
-window.IncLive = { check: liveCheck, merge3: merge3, busy: userBusy };
+window.IncLive = { check: liveCheck, merge3: merge3, busy: userBusy, _resolve: resolveConflict, _read: readLocal };
 function connectQuiet() { var s = readSession(); if (!s) return; recover(s).then(function (o) { if (o.reload) quietReload(); else { Cloud.ready = true; setStatus('ok', ''); syncPill('Back online · synced with Google Drive', 'ok'); } }).catch(function () { /* stays offline */ }); }
 var pillEl = null, pillTimer = null;
 function syncPill(text, kind, opt) {
@@ -33980,7 +33982,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.11 (v120)';
+var VERSION = '2026.12.13 (v121)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
