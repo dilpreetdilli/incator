@@ -5049,6 +5049,7 @@ body[data-pg="home"] .floating-nav .nav-item[data-page="home"] { display: none; 
     #view-page #selected-info, #data-page #selected-info, #settings-page #selected-info { padding: 8px 12px !important; margin-bottom: 10px !important; font-size: 0.85rem; }
 }
 </style>
+<script id="incator-returnhead">try{var _rt=JSON.parse(sessionStorage.getItem('incator:return')||'null');if(_rt&&_rt.p&&_rt.p!=='home'&&Date.now()-_rt.at<180000){document.documentElement.classList.add('ic-returning');setTimeout(function(){document.documentElement.classList.remove('ic-returning');},5000);}}catch(e){}</script><style id="incator-returncss">html.ic-returning #app,html.ic-returning .floating-nav,html.ic-returning #inc-mini{opacity:0!important;transition:none!important}html.ic-returning::after{content:"One moment\2026";position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483000;padding:12px 18px;border-radius:999px;font:600 15px/1.2 -apple-system,system-ui,sans-serif;color:#fff;background:rgba(20,16,40,.75);pointer-events:none}html:not(.ic-returning) #app{transition:opacity .2s}</style>
 <script id="incator-enterhead">try{var _s=JSON.parse(localStorage.getItem('incator:session')||'null');if(_s&&_s.sub){var _a=JSON.parse(localStorage.getItem('incator:'+_s.sub+':appSettings')||'{}')||{};if(_a.showSyncScreen!==true&&!sessionStorage.getItem('incator:quietBoot')&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){document.documentElement.classList.add('inc-pre');setTimeout(function(){document.documentElement.classList.remove('inc-pre')},4000);}}}catch(e){}</script>
 <style id="incator-enter-css">
 html.inc-pre body > *:not(.ic-overlay):not(#inc-lock) { opacity: 0 !important; }
@@ -5502,16 +5503,18 @@ function restore() {
     var goal = ret;                                                 // opening IncAtor always starts on Home; only IncAtor's own
                                                                     // restart (after a sync) puts you back where you were
 
-    if (!goal || !goal.p) return;
-    if (goal.p === 'home' && !(goal.y > 0)) return;
+    var done = function () { document.documentElement.classList.remove('ic-returning'); };   // v122: the page you were on shows straight away, not Home first
+    if (!goal || !goal.p) { done(); return; }
+    if (goal.p === 'home' && !(goal.y > 0)) { done(); return; }
     var n = 0, tm = setInterval(function () {
         var ov = document.getElementById('ic-overlay'), gate = ov && ov.style.display !== 'none' && ov.offsetParent !== null, lock = document.documentElement.classList.contains('inc-locked');
-        if (++n > 120) { clearInterval(tm); return; }
+        if (++n > 120) { clearInterval(tm); done(); return; }
+        if (lock) done();
         if (gate || lock || typeof window.showPage !== 'function' || !document.body.getAttribute('data-pg')) return;
         if (!document.getElementById(goal.p + '-page')) return;          // RoofVision, Snapora and others are built a moment after start: wait for them
         clearInterval(tm);
         if (cur() !== goal.p) { backing = true; try { window.showPage(goal.p); } finally { backing = false; } }
-        window.IncBack.restored = goal.p;
+        window.IncBack.restored = goal.p; { var w = 0, wt = setInterval(function () { if (cur() === goal.p || ++w > 40) { clearInterval(wt); setTimeout(done, 80); } }, 40); }
         setTimeout(function () {                                    // the same section open, the same place on the page
             (goal.open || []).forEach(function (id) { var sec = document.getElementById(id); if (sec && !sec.classList.contains('acc-open')) { var h = sec.querySelector(':scope > .acc-head'); if (h) h.click(); } });
             if (goal.ap && window.IncApMenu) try { IncApMenu.open(goal.ap); } catch (e) { /* ignore */ }
@@ -5519,10 +5522,10 @@ function restore() {
             var put = function () { if (goal.y) try { window.scrollTo(0, goal.y); } catch (e) { /* ignore */ } };
             setTimeout(put, 450); setTimeout(put, 1100);            // again once everything has settled (pictures, sections)
         }, 650);
-    }, 250);
+    }, ret ? 60 : 250);
 }
 window.IncBack = { back: back, goBack: goBack, popup: popup, closePop: closePop, _sw: function () { return sw && { on: sw.on, dead: sw.dead, dx: sw.dx, pop: !!sw.pop }; }, stack: function () { return stack.slice(); }, canBack: canBack, restored: '' };
-function boot() { new MutationObserver(function () { remember(false); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); setTimeout(restore, 900); }
+function boot() { new MutationObserver(function () { remember(false); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); setTimeout(restore, ret ? 30 : 900); }
 if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
 wrap();
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wrap);
@@ -33982,7 +33985,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.13 (v121)';
+var VERSION = '2026.12.13 (v122)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
