@@ -24878,6 +24878,8 @@ var FIX = [
     'html.lm.lm-sky #inc-sky, html.lm.lm-sky #inc-shoot { display: none !important; }',
     'html.lm.lm-sky #inc-stars .rs { background: rgb(var(--pr4)) !important; }',
     'html.lm:not(.lm-sky) #main-header, html.lm:not(.lm-sky) .wx-greet { text-shadow: 0 1px 10px rgba(255,255,255,.6); }',
+    'html.lm.lm-darkbg #main-header, html.lm.lm-darkbg .wx-greet { text-shadow: 0 1px 8px rgba(0,0,0,.5); } html.lm.lm-darkbg #greeting { background-image: linear-gradient(90deg, #ddd6fe, #f5d0fe 50%, #fbcfe8) !important; }',
+    'html.inc-sky-on:not(.lm) #greeting, html.lm.lm-darkbg #greeting { filter: brightness(1.3) drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 2px 10px rgba(0,0,0,.5)); } html.inc-sky-on:not(.lm) .mh-brand, html.inc-sky-on:not(.lm) .mh-tag { text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 2px 12px rgba(0,0,0,.45); }',   /* v125: the greeting stands out on every background picture */   /* v125: your own dark background kept in light mode: the greeting is written in light letters */
     /* headings drawn with a pale colour gradient: deeper colours so they read on light */
     'html.lm .gradient-text, html.lm .magic-title, html.lm .mh-brand, html.lm .breathing-text { background-image: linear-gradient(90deg, rgb(var(--pr5)), rgb(var(--pr3)) 50%, rgb(var(--acc2))) !important; -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important; }',
     'html.lm .breathing-text { text-shadow: none !important; }',
@@ -30264,6 +30266,9 @@ var css = [
 '  #pg-head .ph-sel { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); font-size: .8rem; }',
 '  #pg-head .ph-sel i { opacity: .7; font-size: .8rem; } #pg-head .ph-sel select, html #pg-head .ph-sel select { -webkit-appearance: none !important; appearance: none !important; border: 0 !important; background: transparent !important; box-shadow: none !important; min-height: 0 !important; width: auto !important; color: inherit !important; font: inherit; font-size: 16px; font-weight: 700; padding: 2px 4px; outline: none; max-width: 92px; }',
 '  #pg-head .ph-sel select option { color: #111; }',
+'  html.lm:not(.lm-sky):not([data-theme="sleek"]):not([data-theme="regular"]) #pg-head .ph-tx { flex: 0 1 auto; margin-right: auto; padding: 5px 14px 6px; border-radius: 15px; background: rgba(255,255,255,.88); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 6px 18px rgba(15,10,40,.22); }',   /* v125: light mode over your own dark background: the title sits on a light card, like everything else */
+'  html.lm:not(.lm-sky):not([data-theme="sleek"]):not([data-theme="regular"]) #pg-head .ph-t, html.lm:not(.lm-sky):not([data-theme="sleek"]):not([data-theme="regular"]) #pg-head .ph-s { text-shadow: none !important; } html.lm:not(.lm-sky):not([data-theme="sleek"]):not([data-theme="regular"]) #pg-head .ph-s { opacity: .8; }',
+'  html.lm:not(.lm-sky):not([data-theme="sleek"]):not([data-theme="regular"]) #pg-head .ph-sel { background: rgba(255,255,255,.88) !important; }',
 '  html.lm #pg-head { color: #1d1733; } html.lm #pg-head .ph-sel { border-color: rgba(29,23,51,.15); background: rgba(29,23,51,.04); } html.lm #pg-head .ph-ic { box-shadow: inset 0 1px 1px rgba(255,255,255,.35), 0 6px 14px rgba(29,23,51,.14); }',
 '  html[data-theme="sleek"] #pg-head { color: var(--sk-fg) !important; } html[data-theme="sleek"] #pg-head .ph-t { -webkit-text-fill-color: currentColor !important; background: none !important; }',
 '  html[data-theme="sleek"] #pg-head .ph-ic { background: var(--sk-raise) !important; color: var(--sk-fg) !important; box-shadow: inset 0 0 0 1px var(--sk-line2) !important; }',
@@ -34010,12 +34015,12 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.13 (v124)';
+var VERSION = '2026.12.14 (v125)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
     var p = document.createElement('p'); p.id = 'inc-version'; p.textContent = 'IncAtor version ' + VERSION;
-    p.style.cssText = 'text-align:center;font-size:.75rem;opacity:.55;margin:18px 0 90px;';
+    p.style.cssText = 'text-align:center;font-size:.75rem;opacity:.75;margin:18px 0 90px;';
     (pg.querySelector('.stunning-form-container') || pg).appendChild(p); return true;
 }
 if (!put()) document.addEventListener('DOMContentLoaded', put);
@@ -36005,7 +36010,8 @@ window.IncVersion = VERSION;
    near-black when that reads better). Nothing changes in dark appearance, and it all goes back when you leave Light. */
 (function () {
     'use strict';
-    var ON = false, T = 0, busy = false;
+    var ON = false, T = 0, busy = false, DK = false;                     // v125: DK = dark appearance: only text on a bright coloured button, tab or chip is looked after
+    var DKSEL = 'button, button *, [role="button"], [role="button"] *, [role="tab"], [role="tab"] *, a, a *, .app-btn, .app-btn *, .badge, .chip, [class*="-chip"], [class*="-badge"], [class*="-btn"], [class*="-btn"] *';
     function wallOn() { return document.documentElement.classList.contains('inc-wall-on'); }
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
     var SKIP = 'html[data-theme="sleek"] .floating-nav, #gm-sheet, #nav-tip, #inc-wall, .v87-pv, #rm-sheet, #rm-rep, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
@@ -36082,10 +36088,10 @@ window.IncVersion = VERSION;
     function recheck(el) {                                                // something changed (a tab turned on, a hover): still right?
         var o = parse(el.getAttribute('data-cg-fg')), bg = bgOf(el.tagName === 'I' ? el.parentElement : el); if (!o || !bg) return;
         var cs = getComputedStyle(el), need = el.tagName === 'I' ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6);
-        need += wallOn() ? 1.2 : 0;
+        need += wallOn() ? 1.2 : 0; if (DK) need = el.tagName === 'I' ? 2.4 : 3;
         if (ratio(blend(o, bg), bg) >= need) { halo(el, blend(o, bg)); var st = el.getAttribute(ORIG); if (st) el.setAttribute('style', st); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); return; }
         var now = parse(cs.color); if (now && ratio(now, bg) >= need) { halo(el, now); return; }
-        var hb2 = hsl(bg); if (el.tagName !== 'I' && now && hsl(now)[2] > 0.9 && hb2[1] > 0.45 && hb2[2] > 0.25 && hb2[2] < 0.72 && ratio(now, bg) >= 2.2) return;   // white on a coloured button
+        var hb2 = hsl(bg); if (el.tagName !== 'I' && now && hsl(now)[2] > 0.9 && hb2[1] > 0.45 && hb2[2] > 0.25 && hb2[2] < 0.72 && ratio(now, bg) >= 2.8) return;   // white on a coloured button (v125: only where white reads well)
         var nc = pick(o, bg, need + 0.6);
         el.style.setProperty('color', css(nc), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc), 'important'); halo(el, nc);
     }
@@ -36110,10 +36116,11 @@ window.IncVersion = VERSION;
         }
         var bg = bgOf(icon ? el.parentElement : el); if (!bg) return;
         var f = blend(fg, bg), rt = ratio(f, bg), need = (icon ? 2.6 : (parseFloat(cs.fontSize) >= 18 && +cs.fontWeight >= 600 ? 3 : 3.6)) + (wallOn() ? 1.2 : 0);
+        if (DK) { if (lum(bg) < 0.18) return; need = icon ? 2.4 : 3; }      // v125: dark appearance: white letters on a bright button (Arctic, Gold, Emerald, Ocean...)
         if (rt >= need) { halo(el, f); return; }
         // v87: bold text on a strongly coloured button keeps white letters (as buttons are meant to look)
         var W = [255, 255, 255, 1], hb = hsl(bg);
-        if (!icon && hb[1] > 0.45 && hb[2] > 0.25 && hb[2] < 0.72 && +cs.fontWeight >= 600 && ratio(W, bg) >= 2.2) { if (hsl(f)[2] > 0.9) return; var nc0 = W; el.setAttribute(ORIG, el.getAttribute('style') || ''); el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')')); el.setAttribute(MARK, '1'); el.style.setProperty('color', css(nc0), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc0), 'important'); return; }
+        if (!icon && hb[1] > 0.45 && hb[2] > 0.25 && hb[2] < 0.72 && +cs.fontWeight >= 600 && ratio(W, bg) >= 2.8) { if (hsl(f)[2] > 0.9) return; var nc0 = W; el.setAttribute(ORIG, el.getAttribute('style') || ''); el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')')); el.setAttribute(MARK, '1'); el.style.setProperty('color', css(nc0), 'important'); el.style.setProperty('-webkit-text-fill-color', css(nc0), 'important'); return; }
         var nc = pick(fg, bg, need + 0.6);
         el.setAttribute(ORIG, el.getAttribute('style') || '');
         el.setAttribute('data-cg-fg', css(fg).replace('rgb(', 'rgba(').replace(')', ', ' + fg[3] + ')'));
@@ -36123,13 +36130,13 @@ window.IncVersion = VERSION;
         halo(el, nc);
     }
     function scan() {
-        T = 0; if (!ON || busy) return; busy = true;
+        T = 0; if (!ON || busy) return; busy = true; try { markDark(); } catch (e) { /* ignore */ }
         try {
             var roots = document.querySelectorAll(SCOPE), seen = 0;
-            for (var i = 0; i < roots.length && seen < 6000; i++) {
+            for (var i = 0; i < roots.length && seen < 12000; i++) {
                 if (!roots[i].offsetParent && getComputedStyle(roots[i]).position !== 'fixed') continue;
-                var all = roots[i].querySelectorAll('*');
-                for (var j = 0; j < all.length && seen < 6000; j++) { seen++; try { check(all[j]); } catch (e) { /* ignore */ } }
+                var all = roots[i].querySelectorAll(DK ? DKSEL : '*');
+                for (var j = 0; j < all.length && seen < 12000; j++) { var el = all[j]; if (!el.firstChild && el.tagName !== 'I') continue; if (el.offsetParent === null && !el.getClientRects().length) continue; seen++; try { check(el); } catch (e) { /* ignore */ } }   // v125: only what is on the page (long pages like Settings were cut short)
             }
         } finally { busy = false; }
     }
@@ -36138,10 +36145,12 @@ window.IncVersion = VERSION;
         Array.prototype.forEach.call(document.querySelectorAll('[data-cg-halo]'), function (el) { el.removeAttribute('data-cg-halo'); });
         Array.prototype.forEach.call(document.querySelectorAll('[' + MARK + ']'), function (el) { var o = el.getAttribute(ORIG); if (o) el.setAttribute('style', o); else el.removeAttribute('style'); el.removeAttribute(MARK); el.removeAttribute(ORIG); el.removeAttribute('data-cg-fg'); });
     }
+    function darkKept() { var r = document.documentElement, t = r.getAttribute('data-theme'); return r.classList.contains('lm') && !r.classList.contains('lm-sky') && t !== 'sleek' && t !== 'regular' && !wallOn() && lum(base()) < 0.2; }
+    function markDark() { var r = document.documentElement, d = darkKept(); if (r.classList.contains('lm-darkbg') !== d) r.classList.toggle('lm-darkbg', d); }   // v125
     function apply() {
-        var want = document.documentElement.classList.contains('lm') || wallOn(); baseC = null;
+        var want = document.documentElement.classList.contains('lm') || wallOn(); baseC = null; try { markDark(); } catch (e) { /* ignore */ }
         undo();                                                             // the theme may have changed: measure again from the start
-        ON = want; clearTimeout(T); T = 0;
+        DK = !want; ON = true;                                              // v125: on in dark appearance too (bright buttons only) clearTimeout(T); T = 0;
         if (ON) { later(350); setTimeout(function () { later(10); }, 1400); }
     }
     var mo = new MutationObserver(function (ms) {
@@ -39699,8 +39708,16 @@ function sheet() {
     wireCanvas($('rm-cv')); wireZoom($('rm-view'));
     return el;
 }
+function brightPr() {                                                  // v125: does white text read on the theme's own colour?
+    try {
+        const cs = getComputedStyle(document.documentElement), L = (v) => { const p = (cs.getPropertyValue(v) || '').split(/[ ,]+/).map(Number).filter((x) => !isNaN(x)); if (p.length < 3) return null; const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }; return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2]); };
+        const a = L('--pr'), b = L('--pr2'); if (a == null) return false;
+        const mid = b == null ? a : (a + b) / 2; return 1.05 / (mid + 0.05) < 2.8;
+    } catch (e) { return false; }
+}
 function open() {
     const el = sheet(); document.documentElement.classList.add('rm-open'); el.classList.add('on');
+    el.classList.toggle('rm-brightpr', brightPr());                    // v125
     try { const bs = getComputedStyle(document.body); el.style.setProperty('--rm-bodybg', (bs.backgroundImage && bs.backgroundImage !== 'none' ? bs.backgroundImage + ', ' : '') + bs.backgroundColor); } catch (e) { /* the sheet keeps its own */ }   // v118: the website’s own background
     const j = window.IncRoof && IncRoof.job ? IncRoof.job() : null, a = $('rm-addr');
     if (j && j.address && !a.value) a.value = j.address;
@@ -41873,7 +41890,7 @@ css.textContent = [
 '.rt-enhb { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .rt-enhb button, .rt-aion { flex: 1 1 auto; padding: 8px 10px; border-radius: 12px; border: 1px solid rgba(148,163,184,.3); background: rgba(148,163,184,.12); color: inherit; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; } .rt-enhb button[aria-pressed="true"], .rt-aion[aria-pressed="true"] { border-color: #0284c7; }',
 '.rt-ai { display: grid; gap: 8px; } .rt-ai .rm-btn { width: 100%; } .rt-ai small { font-size: .74rem; line-height: 1.4; opacity: .7; }',
 '.rt-maperr { margin: 0; text-align: left; } .rt-maperr .rm-btn { width: 100%; margin-top: 8px; }',
-'.rm-pfl { background: linear-gradient(135deg, #10b981, #0ea5e9); box-shadow: 0 10px 24px rgba(16,185,129,.25); }',
+'.rm-pfl { background: linear-gradient(135deg, #047857, #0369a1); box-shadow: 0 10px 24px rgba(16,185,129,.25); }',
 'html.pf-open, html.pf-open body { overflow: hidden !important; }',
 '#pf-wrap { position: fixed; inset: 0; z-index: 2147482800; display: none; flex-direction: column; align-items: center; background: #0b1020; color: #f1f5f9; -webkit-text-fill-color: currentColor; font-family: var(--font, -apple-system, system-ui, sans-serif); padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); overflow-y: auto; }',
 '#pf-wrap.on { display: flex; } #pf-wrap > * { position: relative; z-index: 2; } #pf-vid { position: absolute !important; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0 !important; } #pf-cv { position: absolute !important; inset: 0; z-index: 1 !important; pointer-events: none; }',
@@ -42012,6 +42029,12 @@ css.textContent = [
 '/* v118: Measure from satellite wears the website’s theme: its background, its colours, and the stars show through */',
 'html.rm-open #rm-sheet { background: transparent; } html.rm-open #app, html.rm-open .floating-nav, html.rm-open #inc-mini, html.rm-open .lgx-lens, html.rm-open #rc-selbar, html.rm-open #sel-dock, html.rm-open #sel-fab, html.rm-open #ask-fab, html.rm-open #calculation-popup:not(.show):not(.active) { opacity: 0 !important; pointer-events: none !important; }',
 'html.rm-open #rm-sheet::before { opacity: .55; } html.rm-open #rm-sheet .rm-hist { background: var(--rm-bodybg, #0b0f1a); }',
+'/* v125: themes with a bright colour (Arctic, Gold, Emerald, Ocean, Sleek...) get dark letters on their coloured buttons, so the words never fade */',
+'#rm-sheet.rm-brightpr .rm-go, #rm-sheet.rm-brightpr .rm-tabs button[aria-pressed="true"], #rm-sheet.rm-brightpr .rm-btn.rm-pri { color: #0a1020 !important; -webkit-text-fill-color: #0a1020 !important; }',
+'html.rm-open.inc-sky-on:not(.lm) #rm-sheet { background: rgba(5,8,16,.5); }',   /* v125: a bright background picture (hills, sky...) is dimmed a little behind white words */
+'#rm-sheet .rm-svc { background: rgba(0,0,0,.6); padding: 1px 6px; border-radius: 6px; } html.lm #rm-sheet .rm-aiok, html[data-theme="regular"] #rm-sheet .rm-aiok { color: #15803d; }',
+'/* v125: light mode is always light here, even when your own dark background is kept behind the app: a soft daylight veil goes over it */',
+'html.lm.rm-open #rm-sheet { background: linear-gradient(180deg, rgba(247,245,255,.88), rgba(239,243,255,.92)); } html.lm.rm-open #rm-sheet .rm-hist { background: linear-gradient(180deg, rgba(247,245,255,.94), rgba(239,243,255,.96)), var(--rm-bodybg, #f3f6fc); }',
 'html.rm-open #rm-sheet .rm-view { background: linear-gradient(rgba(var(--panel, 18, 24, 40), .92), rgba(var(--panel, 18, 24, 40), .92)) padding-box, linear-gradient(140deg, rgb(var(--pr2, 56, 189, 248)), rgba(var(--pr, 139, 92, 246), .5) 40%, rgb(var(--acc2, 236, 72, 153))) border-box; }',
 'html.rm-open #rm-sheet .rm-order { background: radial-gradient(120% 140% at 0% 0%, rgba(var(--pr2, 56, 189, 248), .28), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(var(--pr, 139, 92, 246), .3), transparent 55%), linear-gradient(rgba(var(--panel, 12, 19, 38), .95), rgba(var(--panel, 12, 19, 38), .95)) padding-box, linear-gradient(130deg, rgb(var(--pr2, 56, 189, 248)), rgb(var(--pr, 139, 92, 246)) 50%, rgb(var(--acc2, 236, 72, 153))) border-box !important; }',
 'html.lm.rm-open #rm-sheet .rm-order { background: radial-gradient(120% 140% at 0% 0%, rgba(var(--pr2, 56, 189, 248), .16), transparent 55%), linear-gradient(#fff, #fff) padding-box, linear-gradient(130deg, rgb(var(--pr2, 56, 189, 248)), rgb(var(--pr, 139, 92, 246)) 50%, rgb(var(--acc2, 236, 72, 153))) border-box !important; } html.lm.rm-open #rm-sheet .rm-view { background: linear-gradient(#f1f5f9, #f1f5f9) padding-box, linear-gradient(140deg, rgb(var(--pr2, 56, 189, 248)), rgb(var(--acc2, 236, 72, 153))) border-box; }'
