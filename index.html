@@ -7466,12 +7466,28 @@ function pfx() { if (setupMode) return ''; var s = readSession(); return s ? 'in
 /* App storage: every account gets its own private namespace. With no signed-in account nothing is readable. */
 var Cloud = { ready: false, paused: false, uploading: false, pendingAgain: false, timer: null, retryIdx: 0, allowEmptyUntil: 0,
               status: { kind: 'boot', text: 'Starting...' }, token: null };
+/* v124: Settings > Appearance is kept per kind of screen: phone, tablet and computer each keep their own theme, Light or Dark,
+   font, background, navigation bar, bubbles, stars and the rest. The other settings (jobs, prices...) stay shared. */
+var LOOK_KEYS = ['font', 'textSize', 'cardStyle', 'lightKeepBg', 'navStyle', 'navIcon', 'navDown', 'navBend', 'navCopy', 'glassOpacity', 'hdrTop', 'glowColor', 'glowMode', 'glowMatch', 'appBg', 'bgRotate', 'bgRotateList', 'bgRotWhen', 'bgRotFx', 'bgRotEvery', 'starsOn', 'starsAmount', 'starsStill', 'shootOn', 'shootRate', 'bubblesOn', 'bubblesLook', 'bubblesMotion', 'bubblesBurst', 'bubblesMirror', 'motionAlways', 'wallOn', 'wallHas', 'wallTone', 'wallDim', 'wallBlur', 'homeLogo', 'homeLogoName', 'homeLogoFit', 'homeTiles', 'bigNumbers', 'bigCalm', 'emptyAnim', 'celebrate', 'celebrateStyle', 'sounds', 'soundVol', 'haptics', 'batterySaver', 'showSyncScreen'];
+function lookKind() {   // m = phone, t = tablet (a touch screen bigger than a phone), d = computer
+    try { var sw = Math.min(screen.width || innerWidth, screen.height || innerHeight); if (sw <= 520) return 'm';
+        var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; return touch ? 't' : 'd'; } catch (e) { return innerWidth <= 700 ? 'm' : 'd'; }
+}
+function lookIn(v) {    // reading: this kind of screen gets its own look
+    try { var o = JSON.parse(v); var b = o && o.lookBy, s = b && b[lookKind()] && b[lookKind()].s; if (!s) return v;
+        LOOK_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k]; else delete o[k]; }); return JSON.stringify(o); } catch (e) { return v; }
+}
+function lookOut(v) {   // saving: remember this kind of screen's look
+    try { var o = JSON.parse(v); if (!o || typeof o !== 'object') return v; var b = o.lookBy && typeof o.lookBy === 'object' ? o.lookBy : (o.lookBy = {}), kk = lookKind(), s = {};
+        LOOK_KEYS.forEach(function (k) { if (o[k] !== undefined) s[k] = o[k]; }); b[kk] = Object.assign({}, b[kk] || {}, { s: s }); return JSON.stringify(o); } catch (e) { return v; }
+}
 var appStore = {
-    getItem: function (k) { var p = pfx(); return p === null ? null : LS.getItem(p + k); },
-    setItem: function (k, v) { var p = pfx(); if (p === null) return; if (window.__incSyncReload && SYNC_KEYS[k]) return; if (k === 'appSettings') v = stampSettings(p, v); LS.setItem(p + k, v); if (SYNC_KEYS[k]) localChanged(k); },
+    getItem: function (k) { var p = pfx(); if (p === null) return null; var v = LS.getItem(p + k); return k === 'appSettings' && v ? lookIn(v) : v; },
+    setItem: function (k, v) { var p = pfx(); if (p === null) return; if (window.__incSyncReload && SYNC_KEYS[k]) return; if (k === 'appSettings') v = stampSettings(p, lookOut(v)); LS.setItem(p + k, v); if (SYNC_KEYS[k]) localChanged(k); },
     removeItem: function (k) { var p = pfx(); if (p === null) return; if (window.__incSyncReload && SYNC_KEYS[k]) return; LS.removeItem(p + k); if (SYNC_KEYS[k]) localChanged(k); }
 };
 window.appStore = appStore;
+window.IncLookKeys = { kind: lookKind, read: lookIn, write: lookOut, keys: LOOK_KEYS };
 /* Every setting remembers when it was last changed, so when two devices both changed settings, each setting keeps the
    newest value (one device's change never wipes out another's). */
 function stampSettings(p, v) {
@@ -8691,6 +8707,14 @@ function paintBurst() {
 function quietReload() { try { sessionStorage.setItem('incator:quietBoot', '1'); } catch (e) { /* ignore */ } icReload('reconnected: Google Drive had newer data', 150); }
 // Every automatic restart of the page goes through here: it remembers where you were (page, open section, scroll)
 // so IncAtor comes back to the same place, and keeps a short note of why (Data Management > Data Statistics).
+/* v124: restart only when Snapora's (Shiftora's) sign-in is not being renewed at that very moment. A restart in the middle of a
+   renewal loses the new sign-in, and Supabase then ends the old one: that is why Snapora asked to sign in again. */
+function sbSafeReload() {
+    var go = function () { try { window.location.reload(); } catch (e) { /* ignore */ } }, done = false, once = function () { if (!done) { done = true; go(); } };
+    try { if (navigator.locks && navigator.locks.request) { navigator.locks.request('lock:sb-maluyhawbjmropvqzjqp-auth-token', function () { once(); return new Promise(function (r) { setTimeout(r, 50); }); }).catch(once); setTimeout(once, 4000); return; } } catch (e) { /* no locks here */ }
+    once();
+}
+window.sbSafeReload = sbSafeReload;
 function icReload(why, delay) {
     try { if (window.IncWait) IncWait.show('boot', 'One moment...'); } catch (e) { /* ignore */ }
     try {
@@ -8702,7 +8726,7 @@ function icReload(why, delay) {
         var log = []; try { log = JSON.parse(localStorage.getItem('incator:reloads') || '[]') || []; } catch (e2) { log = []; }
         log.unshift({ at: Date.now(), why: String(why || 'restart').slice(0, 160), p: pg }); localStorage.setItem('incator:reloads', JSON.stringify(log.slice(0, 15)));
     } catch (e) { /* storage blocked: still restart */ }
-    setTimeout(function () { window.location.reload(); }, delay || 0);
+    setTimeout(function () { sbSafeReload(); }, delay || 0);
 }
 window.icReload = icReload;
 
@@ -8956,10 +8980,10 @@ function signOut(wipe) {
     clearToken();
     try { if (window.google && window.google.accounts && window.google.accounts.id) window.google.accounts.id.disableAutoSelect(); } catch (e) { /* ignore */ }
     var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = false; }
-    if (calm) { window.location.reload(); return; }
+    if (calm) { sbSafeReload(); return; }
     var lv = document.createElement('div'); lv.className = 'ic-leave'; lv.innerHTML = '<b>Inc</b>';
     document.documentElement.classList.add('ic-leaving'); document.body.appendChild(lv);
-    setTimeout(function () { window.location.reload(); }, 900);
+    setTimeout(function () { sbSafeReload(); }, 900);
 }
 
 /* ------------------------------ export / import helpers ------------------------------ */
@@ -33986,7 +34010,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.13 (v123)';
+var VERSION = '2026.12.13 (v124)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -36586,6 +36610,31 @@ window.IncVersion = VERSION;
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
     function toast(m, k) { try { showToast(m, k || 'info'); } catch (e) { /* ignore */ } }
     function signedInBefore() { try { return !!localStorage.getItem(TOKEN_KEY); } catch (e) { return false; } }
+    /* v124: keep the Snapora sign-in fresh while Snapora isn't open, so it never expires: the next time you open Snapora you're
+       still signed in. Renewed under the same lock Snapora itself uses, so the two never renew at once. */
+    var freshing = null;
+    function keepFresh() {
+        if (frame || freshing || navigator.onLine === false) return freshing || Promise.resolve();
+        var raw = null; try { raw = localStorage.getItem(TOKEN_KEY); } catch (e) { raw = null; }
+        if (!raw) return Promise.resolve();
+        var run = function () {
+            var s0 = null; try { s0 = JSON.parse(localStorage.getItem(TOKEN_KEY) || 'null'); } catch (e) { s0 = null; }
+            if (!s0 || !s0.refresh_token || frame) return null;
+            if (((s0.expires_at || 0) * 1000) - Date.now() > 15 * 60 * 1000) return null;           // still good for a while
+            var c = CFG0;
+            return fetch(c.url + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: c.pk, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s0.refresh_token }) })
+                .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+                    if (!j || !j.access_token || !j.refresh_token || frame) return;
+                    var ns = Object.assign({}, s0, j); if (!j.expires_at) ns.expires_at = Math.floor(Date.now() / 1000) + (j.expires_in || 3600);
+                    try { localStorage.setItem(TOKEN_KEY, JSON.stringify(ns)); } catch (e) { /* ignore */ }
+                }).catch(function () { /* offline: Snapora renews it itself later */ });
+        };
+        freshing = Promise.resolve(navigator.locks && navigator.locks.request ? navigator.locks.request('lock:' + TOKEN_KEY, run) : run()).finally(function () { freshing = null; });
+        return freshing;
+    }
+    setTimeout(keepFresh, 4000);
+    setInterval(function () { if (!document.hidden) keepFresh(); }, 10 * 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(keepFresh, 1500); });
     function tone() {
         try { if (window.IncMode && IncMode.mode) return IncMode.mode() === 'light' ? 'light' : 'dark'; } catch (e) { /* ignore */ }
         return document.documentElement.getAttribute('data-theme') === 'regular' ? 'light' : 'dark';
@@ -38212,7 +38261,7 @@ window.IncVersion = VERSION;
 (function () {
     'use strict';
     if (window.IncLookBy) return;
-    function kind() { return innerWidth <= 700 ? 'm' : 'd'; }
+    function kind() { return window.IncLookKeys ? IncLookKeys.kind() : (innerWidth <= 700 ? 'm' : 'd'); }
     function cur() { try { return { theme: IncTheme.get(), mode: IncMode.mode() }; } catch (e) { return null; } }
     function all() { try { var v = appSettings.lookBy; return v && typeof v === 'object' ? v : null; } catch (e) { return null; } }
     function save(v) { try { appSettings.lookBy = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
@@ -38223,6 +38272,7 @@ window.IncVersion = VERSION;
         applying = true;
         try { if (want.theme && want.theme !== c.theme && IncTheme.list().indexOf(want.theme) >= 0) IncTheme.set(want.theme, true); } catch (e) { /* ignore */ }
         try { if (want.mode && want.mode !== c.mode) IncMode.mode(want.mode); } catch (e) { /* ignore */ }
+        try { var f = want.s && want.s.font; if (f && IncTheme.getFont && f !== IncTheme.getFont()) IncTheme.setFont(f, true); } catch (e) { /* ignore */ }
         setTimeout(function () { applying = false; last = cur(); }, 400);
         note();
     }
@@ -38235,15 +38285,15 @@ window.IncVersion = VERSION;
             if (last && c.theme === last.theme && c.mode === last.mode) return;
             last = c;
             var b = all() || {};
-            if (Date.now() - lastAct < 5000) { b[kind()] = c; save(b); }             // you chose it: it's for this kind of screen
+            if (Date.now() - lastAct < 5000) { b[kind()] = Object.assign({}, b[kind()] || {}, c); save(b); }             // you chose it: it's for this kind of screen
             else if (b[kind()]) applyLook();                                          // changed by itself (from your other device): keep this screen's look
         }, 350);
     }
     function start() {
         if (!window.IncTheme || !window.IncMode) return setTimeout(start, 400);
         var b = all(), c = cur();
-        if (!b && c) { b = { m: c, d: c }; save(b); }
-        else if (b && c && !b[kind()]) { b[kind()] = c; save(b); }
+        if (!b && c) { b = {}; b[kind()] = c; save(b); }
+        else if (b && c && !b[kind()]) { b[kind()] = Object.assign({}, kind() === 't' && b.d ? { theme: b.d.theme, mode: b.d.mode } : c); save(b); }
         last = cur(); applyLook();
         try { new MutationObserver(changed).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'data-mode'] }); } catch (e) { /* ignore */ }
         window.addEventListener('resize', function () { var k = kind(); if (k !== lastK) { lastK = k; applyLook(); } note(); });
@@ -38255,7 +38305,7 @@ window.IncVersion = VERSION;
         var g = document.querySelector('#settings-page .theme-grid'); if (!g) return;
         var n = document.getElementById('lk-note');
         if (!n) { n = document.createElement('p'); n.id = 'lk-note'; g.parentNode.insertBefore(n, g); }
-        var txt = 'Phones and computers each keep their own theme and Light or Dark. You’re choosing for ' + (kind() === 'm' ? 'phones' : 'computers (and iPads)') + ' now.';
+        var txt = 'Phones, tablets and computers each keep their own look: everything in Appearance (theme, Light or Dark, font, background, navigation bar, bubbles, stars…). You’re choosing for ' + ({ m: 'phones', t: 'tablets (iPad)', d: 'computers' }[kind()] || 'this screen') + ' now.';
         if (n.textContent !== txt) n.textContent = txt;
     }
     setTimeout(start, 600);
