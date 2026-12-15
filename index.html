@@ -32,6 +32,10 @@ html.isp-light #inc-splash .isp-msg{opacity:.7}
 @keyframes ispShine{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
 @media (prefers-reduced-motion:reduce){#inc-splash .isp-logo,#inc-splash .isp-name,#inc-splash .isp-bar,#inc-splash .isp-msg,#isp-fill:after{animation:none}}
 </style>
+<script id="inc-addr">/* v133: job addresses on screen without the postal code (and without ", Canada"). Invoices keep the full address. */
+window.jnAddr = function (a) { var s = String(a == null ? '' : a).replace(/\s*\n+\s*/g, ', ');
+    s = s.replace(/,?\s*\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, '').replace(/,?\s*\bCanada\b\.?/gi, '');
+    return s.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,{2,}/g, ',').replace(/^[\s,]+|[\s,]+$/g, ''); };</script>
 <script id="inc-splash-head">/* v132: the opening screen (IncAtor logo, loading bar) shows from the very first moment, like other apps */
 (function(){try{var d=document.documentElement,s=null,a={},c=null;try{s=JSON.parse(localStorage.getItem('incator:session')||'null');if(s&&s.sub)a=JSON.parse(localStorage.getItem('incator:'+s.sub+':appSettings')||'{}')||{};}catch(e){}
 if(s&&s.sub&&a.showSyncScreen===true)return;
@@ -7521,14 +7525,15 @@ var Cloud = { ready: false, paused: false, uploading: false, pendingAgain: false
               status: { kind: 'boot', text: 'Starting...' }, token: null };
 /* v124: Settings > Appearance is kept per kind of screen: phone, tablet and computer each keep their own theme, Light or Dark,
    font, background, navigation bar, bubbles, stars and the rest. The other settings (jobs, prices...) stay shared. */
-var LOOK_KEYS = ['font', 'textSize', 'cardStyle', 'lightKeepBg', 'navStyle', 'navIcon', 'navDown', 'navBend', 'navCopy', 'glassOpacity', 'hdrTop', 'glowColor', 'glowMode', 'glowMatch', 'appBg', 'bgRotate', 'bgRotateList', 'bgRotWhen', 'bgRotFx', 'bgRotEvery', 'starsOn', 'starsAmount', 'starsStill', 'shootOn', 'shootRate', 'bubblesOn', 'bubblesLook', 'bubblesMotion', 'bubblesBurst', 'bubblesMirror', 'motionAlways', 'wallOn', 'wallHas', 'wallTone', 'wallDim', 'wallBlur', 'homeLogo', 'homeLogoName', 'homeLogoFit', 'homeTiles', 'bigNumbers', 'bigCalm', 'emptyAnim', 'celebrate', 'celebrateStyle', 'sounds', 'soundVol', 'haptics', 'batterySaver', 'showSyncScreen'];
+var LOOK_KEYS = ['font', 'textSize', 'cardStyle', 'lightKeepBg', 'navStyle', 'navIcon', 'navDown', 'navBend', 'navCopy', 'glassOpacity', 'hdrTop', 'glowColor', 'glowMode', 'glowMatch', 'appBg', 'bgRotate', 'bgRotateList', 'bgRotWhen', 'bgRotFx', 'bgRotEvery', 'starsOn', 'starsAmount', 'starsStill', 'shootOn', 'shootRate', 'bubblesOn', 'bubblesLook', 'bubblesMotion', 'bubblesBurst', 'bubblesMirror', 'motionAlways', 'wallOn', 'wallHas', 'wallTone', 'wallDim', 'wallBlur', 'homeLogo', 'homeLogoName', 'homeLogoFit', 'homeTiles', 'bigNumbers', 'bigCalm', 'emptyAnim', 'celebrate', 'celebrateStyle', 'sounds', 'soundVol', 'haptics', 'batterySaver', 'showSyncScreen', 'jobListView'];
+var LOOK_KEEP = ['jobListView'];   // v133: a screen that never chose keeps the shared choice until it does
 function lookKind() {   // m = phone, t = tablet (a touch screen bigger than a phone), d = computer
     try { var sw = Math.min(screen.width || innerWidth, screen.height || innerHeight); if (sw <= 520) return 'm';
         var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; return touch ? 't' : 'd'; } catch (e) { return innerWidth <= 700 ? 'm' : 'd'; }
 }
 function lookIn(v) {    // reading: this kind of screen gets its own look
     try { var o = JSON.parse(v); var b = o && o.lookBy, s = b && b[lookKind()] && b[lookKind()].s; if (!s) return v;
-        LOOK_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k]; else delete o[k]; }); return JSON.stringify(o); } catch (e) { return v; }
+        LOOK_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k]; else if (LOOK_KEEP.indexOf(k) < 0) delete o[k]; }); return JSON.stringify(o); } catch (e) { return v; }
 }
 function lookOut(v) {   // saving: remember this kind of screen's look
     try { var o = JSON.parse(v); if (!o || typeof o !== 'object') return v; var b = o.lookBy && typeof o.lookBy === 'object' ? o.lookBy : (o.lookBy = {}), kk = lookKind(), s = {};
@@ -10569,7 +10574,7 @@ bootstrap();
                         </div>
                         
                         <div class="entry-header-content">
-                            <h3 class="entry-title">${entry.address}</h3>
+                            <h3 class="entry-title" title="${String(entry.address || '').replace(/"/g, '&quot;')}">${window.jnAddr ? jnAddr(entry.address) : entry.address}</h3>
                             <div class="entry-meta">
                             <div class="entry-date-badge">
                                 <i class="fas fa-calendar-alt"></i>
@@ -34562,7 +34567,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.15 (v132)';
+var VERSION = '2026.12.15 (v133)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37953,7 +37958,7 @@ window.IncVersion = VERSION;
             (r.toPay > 0 ? '<span class="ern-chip ern-topay">To pay <b>' + money(r.toPay) + '</b></span>' : '');
         return '<div class="ern-job' + (on ? ' open' : '') + '" data-id="' + esc(id) + '">' +
             '<button type="button" class="ern-head" aria-expanded="' + on + '">' +
-            '<span class="ern-hl"><b class="ern-addr">' + esc(e.address || 'No address') + '</b><span class="ern-meta">' + meta + '</span><span class="ern-chips">' + chips + '</span></span>' +
+            '<span class="ern-hl"><b class="ern-addr">' + esc((window.jnAddr ? jnAddr(e.address) : e.address) || 'No address') + '</b><span class="ern-meta">' + meta + '</span><span class="ern-chips">' + chips + '</span></span>' +
             '<span class="ern-hr"><small>Earned</small><b class="' + (r.earned < 0 ? 'neg' : 'pos') + '">' + money(r.earned) + '</b>' + ic('chev') + '</span></button>' +
             '<div class="ern-body"><div class="ern-in">' + (on ? bodyHtml(r) : '') + '</div></div></div>';
     }
@@ -38300,13 +38305,13 @@ window.IncVersion = VERSION;
             '.js-act { color: #6ee7b7; background: rgba(16,185,129,.14); border-color: rgba(52,211,153,.45); }',
             '.js-act::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: jsPulse 2s ease-out infinite; margin-left: 1px; }',
             '@keyframes jsPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }',
-            '.js-done { color: #c7d2fe; background: rgba(129,140,248,.14); border-color: rgba(165,180,252,.4); }',
+            '.js-done { color: #f9a8d4; background: rgba(236,72,153,.15); border-color: rgba(244,114,182,.5); }',
             '.js-date { border-style: dashed; }',
             '.js-dueb { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px 0 4px; border-radius: 999px; font-size: .66rem; font-weight: 800; color: #1f1300; background: #fbbf24; }',
             '.js-dueb svg { width: 11px; height: 11px; stroke-width: 2.4; }',
             'html.lm .js-dueb { color: #fff; background: #d97706; }',
-            'html.lm .js-act { color: #047857; background: rgba(16,185,129,.12); border-color: rgba(5,150,105,.4); } html.lm .js-done { color: #4338ca; background: rgba(99,102,241,.1); border-color: rgba(79,70,229,.35); }',
-            'html[data-theme="sleek"] .js-st { background: var(--sk-soft, rgba(255,255,255,.06)) !important; border-color: var(--sk-line, rgba(255,255,255,.14)) !important; } html[data-theme="sleek"] .js-act { color: #34d399 !important; } html[data-theme="sleek"] .js-done { color: var(--sk-fg, #fafafa) !important; }',
+            'html.lm .js-act { color: #047857; background: rgba(16,185,129,.12); border-color: rgba(5,150,105,.4); } html.lm .js-done { color: #be185d; background: rgba(236,72,153,.1); border-color: rgba(190,24,93,.38); }',
+            'html[data-theme="sleek"] .js-st { background: var(--sk-soft, rgba(255,255,255,.06)) !important; border-color: var(--sk-line, rgba(255,255,255,.14)) !important; } html[data-theme="sleek"] .js-act { color: #34d399 !important; } html[data-theme="sleek"] .js-done { color: #f472b6 !important; } html.lm[data-theme="sleek"] .js-done { color: #be185d !important; }',
             '@media (prefers-reduced-motion: reduce) { .js-act::after { animation: none; } } body.battery-saver .js-act::after { animation: none; }'
         ].join('\n');
         document.head.appendChild(css);
@@ -38952,7 +38957,8 @@ window.IncVersion = VERSION;
 <script id="incator-v81-list">
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
    number and total, with the ••• menu for everything else; tap the line to open the job as before. IncAtor remembers
-   your choice on this device. Tap Cards to go back. */
+   your choice on this device. Tap Cards to go back.
+   v133: phone, tablet and computer each keep their own choice (Cards on one, List on another). */
 (function () {
     'use strict';
     if (window.IncJobList) return;
@@ -38974,6 +38980,10 @@ window.IncVersion = VERSION;
         paint(); return true;
     }
     (function wait(n) { if (!inject() && n < 40) setTimeout(function () { wait(n + 1); }, 500); })(0);
+    (function own(n) {                                            // v133: this kind of screen writes down its own choice once
+        try { if (typeof appSettings === 'undefined' || !appSettings) throw 0; var b = appSettings.lookBy, k = window.IncLookKeys ? IncLookKeys.kind() : "d", sv = b && b[k] && b[k].s;
+            if (!sv || !Object.prototype.hasOwnProperty.call(sv, 'jobListView')) save(on()); } catch (e) { if (n < 40) setTimeout(function () { own(n + 1); }, 500); }
+    })(0);
     var V = 'html.jn-list body #view-page';
     var css = document.createElement('style'); css.id = 'v81-list-css';
     css.textContent = [
@@ -39108,6 +39118,163 @@ window.IncVersion = VERSION;
     ].join('\n');
     document.head.appendChild(css);
     window.IncSelMode = { on: function () { return on; }, set: set };
+})();
+</script>
+<script id="incator-jn-align">
+/* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
+   Every badge under an address (date, Active/Completed, work order, project, Invoiced, Paid, photos) has its own column.
+   IncAtor measures the widest one of each kind and gives that kind the same width on every job, so the columns line up
+   from job to job. When they don't all fit on one line they wrap into the same rows and columns on every job.
+   The address shows in full whenever there is room (List: one line, cut with "..." only when it really doesn't fit;
+   Cards: it wraps onto a second line instead). The totals line up on the right. */
+(function () {
+    'use strict';
+    if (window.IncJnAlign) return;
+    var ORDER = ['date', 'st', 'wo', 'proj', 'inv', 'paid', 'ph'];
+    var P = 'html body #view-page.page:not(#jm0):not(#jm1)';
+    function list() { return document.documentElement.classList.contains('jn-list'); }
+    function typeOf(el) {
+        var c = el.classList;
+        if (c.contains('entry-date-badge')) return 'date';
+        if (c.contains('js-st')) return 'st';
+        if (c.contains('wo-badge')) return 'wo';
+        if (c.contains('jp-badge')) return 'ph';
+        if (c.contains('paid-badge')) return 'paid';
+        if (c.contains('invoiced-badge')) return /openProjectByUid/.test(el.getAttribute('onclick') || '') ? 'proj' : 'inv';
+        return '';
+    }
+    function shown(el) { return !el.hidden && el.style.display !== 'none' && el.getClientRects().length > 0; }
+    var dyn = null, lastCss = '', busy = false;
+    function layout() {
+        var page = document.getElementById('view-page'); if (!page || !page.classList.contains('active')) return;
+        var cards = Array.prototype.slice.call(page.querySelectorAll('.iconic-entry-card')).filter(function (c) { return c.offsetParent !== null; }).slice(0, 400);
+        if (!cards.length) return;
+        busy = true;
+        var de = document.documentElement, L = list(), extra = [];
+        // which kind each badge is (anything new gets its own column at the end)
+        cards.forEach(function (c) {
+            var m = c.querySelector('.entry-meta'); if (!m) return;
+            var n = 0;
+            Array.prototype.forEach.call(m.children, function (el) {
+                var t = typeOf(el);
+                if (!t) { t = 'x' + (n++); if (extra.indexOf(t) < 0) extra.push(t); }
+                if (el.getAttribute('data-jm') !== t) el.setAttribute('data-jm', t);
+            });
+        });
+        var types = ORDER.concat(extra);
+        // natural widths
+        de.classList.add('jm-measure');
+        var W = {}, tot = 0, tw = [];
+        cards.forEach(function (c) {
+            var m = c.querySelector('.entry-meta');
+            if (m) Array.prototype.forEach.call(m.children, function (el) {
+                if (!shown(el)) return;
+                var w = el.offsetWidth + 1, t = el.getAttribute('data-jm');   // layout size (a card still sliding in is drawn smaller)
+                if (!W[t] || w > W[t]) W[t] = w;
+            });
+            var tt = c.querySelector('.entry-compact-total'); if (tt) tot = Math.max(tot, tt.offsetWidth + 1);
+            var ti = c.querySelector('.entry-title'); if (ti) tw.push(ti.offsetWidth + 1);
+        });
+        tw.sort(function (a, b) { return a - b; });
+        var need = tw.length ? tw[Math.min(tw.length - 1, Math.floor(tw.length * 0.9))] : 200;   // 9 out of 10 addresses in full
+        de.classList.remove('jm-measure');
+        var on = types.filter(function (t) { return W[t] > 0; });
+        // Cards: a job without the green or blue edge gets an edge in the colour of its own border, so every card starts at the same place
+        try { var plain = cards.filter(function (c) { return !c.classList.contains('is-invoiced') && !c.classList.contains('is-paid'); })[0];
+            if (plain && !L) { var cs0 = getComputedStyle(plain), bl = parseFloat(cs0.borderTopWidth) > 0 ? cs0.borderTopColor : 'transparent'; if (page.style.getPropertyValue('--jm-bl') !== bl) page.style.setProperty('--jm-bl', bl); } } catch (e) { /* ignore */ }
+        // room for the badges
+        var c0 = cards[0], hc = c0.querySelector('.entry-header-content'), acts = c0.querySelector('.entry-actions');
+        var full = hc ? hc.clientWidth : 300, gap = L ? 14 : 8;
+        var aw = acts ? acts.offsetWidth : 0;
+        function colsum(k) { var cw = []; on.forEach(function (t, i) { var j = i % k; cw[j] = Math.max(cw[j] || 0, W[t]); }); return { w: cw, sum: cw.reduce(function (a, b) { return a + b; }, 0) + gap * (cw.length - 1) }; }
+        var one = colsum(Math.max(1, on.length)), mode, room;
+        if (L) {
+            var right = tot + (aw || 32) + 8;
+            mode = full - one.sum - right - 2 * 22 >= Math.max(need, 160) ? 'one' : 'two';
+            room = mode === 'one' ? one.sum : full;
+        } else {
+            mode = full < 560 ? 'stack' : 'side';
+            room = mode === 'stack' ? full : full - aw - 14;
+        }
+        var k = Math.max(1, on.length);
+        while (k > 1 && colsum(k).sum > room) k--;
+        var cs = colsum(k);
+        if (k === 1 && cs.sum > room) cs.w = [Math.floor(room)];
+        var css = [P + ' .iconic-entry-card .entry-meta{grid-template-columns:' + cs.w.map(function (w) { return w + 'px'; }).join(' ') + '!important;column-gap:' + gap + 'px!important}'];
+        on.forEach(function (t, i) { css.push(P + ' .iconic-entry-card .entry-meta>[data-jm="' + t + '"]{grid-row:' + (Math.floor(i / k) + 1) + '!important;grid-column:' + (i % k + 1) + '!important}'); });
+        css.push(P + ' .iconic-entry-card .entry-compact-total{min-width:' + tot + 'px!important}');
+        css = css.join('\n');
+        ['jm-one', 'jm-two', 'jm-stack', 'jm-side'].forEach(function (x) { de.classList.toggle(x, x === 'jm-' + mode); });
+        if (css !== lastCss) {
+            if (!dyn) { dyn = document.createElement('style'); dyn.id = 'jm-dyn'; document.head.appendChild(dyn); }
+            dyn.textContent = css; lastCss = css;
+        }
+        de.classList.add('jm-on');
+        window.__jm = { mode: mode, k: k, cols: cs.w };
+        setTimeout(function () { busy = false; }, 0);
+    }
+    var T = 0, raf = 0;
+    function soon(ms) { clearTimeout(T); T = setTimeout(function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }, ms == null ? 60 : ms); }
+    var css = document.createElement('style'); css.id = 'jn-align-css';
+    var C = P + ' .iconic-entry-card', CL = 'html.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card', CC = 'html:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card';
+    css.textContent = [
+        /* measuring: every badge at its own size, on one line */
+        'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta{display:flex!important;flex-wrap:nowrap!important;overflow:visible!important}',
+        'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta>*{width:auto!important;min-width:0!important;max-width:none!important;flex:none!important;white-space:nowrap!important}',
+        'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta>* *{white-space:nowrap!important}',
+        'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-title{white-space:nowrap!important;width:max-content!important;max-width:none!important;overflow:visible!important}',
+        'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-compact-total{min-width:0!important;width:auto!important}',
+        /* the badges: a grid; each kind in its own column, the badge fills its column */
+        'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta{display:grid!important;justify-content:start!important;align-items:center!important;row-gap:6px!important;flex-wrap:nowrap!important;overflow:visible!important;width:auto!important;max-width:100%!important}',
+        'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta>*{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important;justify-content:flex-start!important;justify-self:stretch!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}',
+        'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta>[hidden]{display:none!important}',
+        C + ' .entry-compact-total{text-align:right!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}',
+        /* the address: in full, no postal code (done when the job is drawn) */
+        C + ' .entry-title{max-width:none!important;width:auto!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;-webkit-box-orient:unset!important;display:block!important;min-width:0!important}',
+        CC + ' .entry-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}',
+        CL + ' .entry-title{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+        'html.jm-two.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-title{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}',
+        /* Cards: the same left edge on every card (the green and blue edge of invoiced and paid jobs no longer pushes them in) */
+        CC + '{border-left-width:4px!important;border-left-style:solid!important}',
+        CC + ':not(.is-invoiced):not(.is-paid){border-left-color:var(--jm-bl,transparent)!important}',
+        /* Cards: address and total on top; badges below; buttons bottom right (phones: buttons on their own line) */
+        'html.jm-on ' + CC.replace('html:not(.jn-list) ', ':not(.jn-list) ').replace(':not(.jn-list) body', 'body').replace('body ', 'body ') + ' .entry-header-content{}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"t r" "m a"!important;column-gap:14px!important;row-gap:10px!important;align-items:start!important;flex:1 1 auto!important;min-width:0!important;width:auto!important}',
+        'html.jm-on.jm-stack:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{grid-template-areas:"t r" "m m" "a a"!important;row-gap:8px!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-right{display:contents!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-title{grid-area:t!important;margin:0!important;align-self:center!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-compact-total{grid-area:r!important;justify-self:end!important;align-self:start!important;margin:0!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-meta{grid-area:m!important;margin:0!important;align-self:end!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-actions{grid-area:a!important;justify-self:end!important;align-self:end!important;margin:0!important;display:flex!important;flex-wrap:nowrap!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-card-header{display:flex!important;flex-direction:row!important;align-items:center!important;gap:14px!important}',
+        'html.jm-on.jm-stack:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-icon-section{display:none!important}',
+        'html.jm-on:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-icon-section{flex:none!important;align-self:center!important}',
+        /* List: one line on wide screens (address | badges | total), two lines on narrow ones (address and total, then badges) */
+        'html.jm-on.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{display:grid!important;column-gap:22px!important;row-gap:4px!important;align-items:center!important}',
+        'html.jm-on.jn-list.jm-one body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{grid-template-columns:minmax(0,1fr) auto auto!important;grid-template-areas:"t m r"!important}',
+        'html.jm-on.jn-list.jm-two body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"t r" "m m"!important}',
+        'html.jm-on.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-title{grid-area:t!important;}',
+        'html.jm-on.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-meta{grid-area:m!important;}',
+        'html.jm-on.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-right{grid-area:r!important;;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:4px!important}'
+    ].filter(function (x) { return x.indexOf('{}') < 0; }).join('\n');
+    document.head.appendChild(css);
+    function watch() {
+        var box = document.getElementById('entries-container') || document.getElementById('view-page');
+        if (!box) return setTimeout(watch, 500);
+        new MutationObserver(function () { soon(); }).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });   // (data-jm, set here, is not watched)
+        var strip = function (v) { return String(v || '').split(/\s+/).filter(function (x) { return x && x.indexOf('jm-') !== 0; }).sort().join(' '); };
+        new MutationObserver(function (ms) {                       // a theme, font, Light/Dark or Cards/List change (not the jm- classes set here)
+            for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.attributeName !== 'class' || strip(m.oldValue) !== strip(document.documentElement.className)) { soon(30); return; } }
+        }).observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['class', 'data-theme', 'data-font'] });
+        var pg = document.getElementById('view-page');
+        if (pg) new MutationObserver(function () { soon(30); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
+        soon(0);
+    }
+    var lastW = innerWidth;
+    window.addEventListener('resize', function () { if (innerWidth !== lastW) { lastW = innerWidth; soon(120); } });
+    try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { soon(0); }); } catch (e) { /* ignore */ }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
+    window.IncJnAlign = { layout: layout, soon: soon };
 })();
 </script>
 <script id="incator-v84-look">
