@@ -27782,7 +27782,8 @@ function compare(wo, jobs) {
         var jk = normWo(j.woNumber), jak = addrKey(j.address), sameAddr = !!ak && ak === jak, sameTotal = sameMoney(j.amount, wo.total), sameDate = !!wo.date && wo.date === j.date;
         if (key && jk) {
             if (key !== jk) return;                                    // different work order numbers are always different jobs
-            if (sameAddr && sameTotal) hits.push({ kind: 'exact', job: j, why: 'Same work order number, address and total.' });
+            if (sameAddr && sameTotal && (!wo.date || !j.date || sameDate)) hits.push({ kind: 'exact', job: j, why: 'Same work order number, address and total.' });
+            else if (sameAddr && sameTotal) hits.push({ kind: 'update', job: j, why: 'Same work order number, address and total, but the date changed (' + j.date + ' \u2192 ' + wo.date + '). This is an updated work order.' });   // v128
             else if (sameAddr || !ak || !jak) hits.push({ kind: 'update', job: j, why: 'Same work order number' + (sameAddr ? ' and address' : '') + ', but the total is different. This may be an updated work order.' });
             else hits.push({ kind: 'conflict', job: j, why: 'Same work order number, but a different address. Please check before saving.' });
             return;
@@ -29136,10 +29137,12 @@ function addButton() {
         '<div class="wm-sleep" id="wm-sleep" hidden role="status">' + SLEEPER + '<div class="wm-sltx"><b id="wm-sleep-t">Auto Import is sleeping</b><small id="wm-sleep-sub"></small></div></div>' +
         '<div class="wm-office" id="wm-boy" hidden role="status"></div>' +
         '<div class="wm-last" id="wm-last" role="status"></div>' +
-        '<button type="button" class="app-btn" id="wm-check"><i class="fas fa-envelope mr-2"></i>Check Gmail for New Work Orders</button><div id="wm-live" hidden></div>' +
+        '<div class="wm-btnrow"><button type="button" class="app-btn" id="wm-check"><i class="fas fa-envelope mr-2"></i>Check Gmail for New Work Orders</button>' +
+        '<button type="button" class="app-btn" id="wm-again" title="Read your emails again from a time you pick"><i class="fas fa-redo-alt mr-2"></i>Look again</button></div><div id="wm-live" hidden></div>' +
         '<div id="wm-hist" class="wm-hist" hidden></div>';
     var zone = document.getElementById('wo-zone'); zone.insertBefore(b, zone.querySelector('.wo-linkbtn'));
     b.querySelector('#wm-check').addEventListener('click', checkNow);
+    b.querySelector('#wm-again').addEventListener('click', lookAgain);
     var tg = b.querySelector('#wm-auto2');
     tg.addEventListener('click', toggleAuto);
     b.querySelector('#wm-hist').addEventListener('click', function (e) { if (e.target.closest('.wm-hh')) toggleHist(); });
@@ -29288,11 +29291,53 @@ async function checkNow() {
     if (window.IncBoy) IncBoy.manual(true);                         // the boy sits down at the computer while it runs
     try { var j = await api('/check', {}); watchRun(j.run, 'Checking Gmail'); } catch (e) { if (window.IncBoy) IncBoy.manual(false, 'The check did not start'); showLive({ status: e.reconnect ? 'reconnect' : 'failed', error: e.message }); }
 }
+/* v128 "Look again": read your emails once more from a time you pick - also the ones skipped before (not from your
+   senders, no PDF, before your start date). Work orders from new senders are found when the email clearly is one. */
+function lookAgain() {
+    if (watching) return;
+    var old = document.getElementById('wm-agp'); if (old) old.remove();
+    var max = new Date(), min = new Date(Date.now() - 60 * 864e5), d2 = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+    var el = document.createElement('div'); el.id = 'wm-agp'; el.className = 'print-modal wm-agp'; el.style.display = 'flex';
+    el.innerHTML = '<div class="filter-box" role="dialog" aria-modal="true" aria-labelledby="wm-agt"><div class="print-modal-head"><h3 id="wm-agt" style="font-weight:600"><i class="fas fa-redo-alt mr-2"></i>Look again for work orders</h3>' +
+        '<button type="button" class="notification-close" data-ag="cancel" title="Close"><i class="fas fa-times"></i></button></div><div class="filter-body">' +
+        '<p class="wm-agnote" style="margin-top:0">Look through the emails received since:</p>' +
+        '<div class="wm-agopts">' + [[24, 'Last 24 hours'], [48, 'Last 2 days'], [96, 'Last 4 days'], [168, 'Last 7 days']].map(function (o, i) { return '<button type="button" class="wm-agopt' + (i === 0 ? ' on' : '') + '" data-h="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="wm-agdate"><label for="wm-agd">Or from</label><input type="date" id="wm-agd" class="app-input" min="' + d2(min) + '" max="' + d2(max) + '"></div>' +
+        '<p class="wm-agnote">Every email in that time is read again, also the ones skipped before. A work order from a sender who is not in your Settings is found too when the email clearly is one; you check those before they are saved. Work orders already imported are not added twice, and a newer version of one replaces the older one waiting for review.</p></div>' +
+        '<div class="print-modal-foot"><button type="button" class="app-btn" data-ag="cancel">Cancel</button><button type="button" class="app-btn" data-ag="go"><i class="fas fa-search mr-2"></i>Look again</button></div></div>';
+    document.body.appendChild(el);
+    var hours = 24, dateIn = el.querySelector('#wm-agd');
+    function pick(h) { hours = h; el.querySelectorAll('.wm-agopt').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-h') === h); }); el.querySelector('.wm-agdate').classList.toggle('on', !h); if (h) dateIn.value = ''; }
+    el.addEventListener('click', function (e) {
+        var o = e.target.closest('.wm-agopt'); if (o) { pick(+o.getAttribute('data-h')); return; }
+        var a = e.target.closest('[data-ag]');
+        if (e.target === el || (a && a.getAttribute('data-ag') === 'cancel')) { el.remove(); return; }
+        if (a && a.getAttribute('data-ag') === 'go') {
+            var since;
+            if (!hours) { var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateIn.value || ''); if (!p) { toast('Pick a date, or one of the choices', 'info'); return; } since = new Date(+p[1], +p[2] - 1, +p[3], 0, 0, 0).getTime(); }
+            else since = Date.now() - hours * 36e5;
+            el.remove(); runAgain(since, hours ? (hours === 24 ? 'the last 24 hours' : 'the last ' + hours / 24 + ' days') : 'since ' + new Date(since).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
+        }
+    });
+    dateIn.addEventListener('input', function () { if (dateIn.value) pick(0); });
+    dateIn.addEventListener('focus', function () { pick(0); });
+}
+async function runAgain(since, label) {
+    if (!status || status.error) await refresh(true);
+    if (!status || status.error) { if (status && status.signin) showLive({ status: 'failed', error: status.error, signin: true }); else toast(status && status.error || 'Your IncAtor server is not reachable', 'error'); return; }
+    if (!status.gmail) { toast('Connect your work order Gmail first: Settings > Work Orders > Work Order Email Integration', 'info'); return; }
+    if (window.IncBoy) IncBoy.manual(true);
+    try {
+        var j = await api('/check', { again: true, since: since });
+        if (!j.again) toast('Your IncAtor server is an older version, so this is an ordinary check. Update the server to v89 to look again at skipped emails.', 'info');
+        watchRun(j.run, 'Looking again (' + label + ')');
+    } catch (e) { if (window.IncBoy) IncBoy.manual(false, 'The check did not start'); showLive({ status: e.reconnect ? 'reconnect' : 'failed', error: e.message }); }
+}
 function showLive(run, title) {
     var el = document.getElementById('wm-live'); if (!el) return;
     el.hidden = false;
     var c = run.counts || {}, ev = run.events || [], fin = run.status && run.status !== 'running';
-    var nums = [['found', 'new emails'], ['checked', 'checked'], ['imported', 'with work orders'], ['filtered', 'skipped by filters'], ['needs-pdf', 'need their PDF'], ['failed', 'failed']].filter(function (x) { return c[x[0]]; }).map(function (x) { return '<span><b>' + c[x[0]] + '</b> ' + x[1] + '</span>'; }).join('');
+    var nums = [['window', 'emails in that time'], ['found', c.window != null ? 'to read' : 'new emails'], ['again', 'read again'], ['checked', 'checked'], ['imported', 'with work orders'], ['filtered', 'skipped by filters'], ['needs-pdf', 'need their PDF'], ['failed', 'failed']].filter(function (x) { return c[x[0]]; }).map(function (x) { return '<span><b>' + c[x[0]] + '</b> ' + x[1] + '</span>'; }).join('');
     var head = !fin ? '<div class="wo-spin" style="width:18px;height:18px;border-width:2px"></div><b>' + esc(title || 'Checking Gmail') + '...</b>'
         : run.status === 'done' ? '<b>' + (c.imported || c['needs-pdf'] ? 'Done: work orders are ready for review' : 'No new work orders found.') + '</b>'
         : run.status === 'reconnect' ? '<b class="wm-bad">Gmail needs reconnecting</b>' : '<b class="wm-bad">The check did not finish</b>';
@@ -29345,6 +29390,7 @@ async function pullDrafts(open) {
                 if (hit) free.splice(free.indexOf(hit), 1);
                 d.src = { server: hit ? hit.id : sd.id };
                 var sw = (hit || sd).wo || {};                                  // what the server read from the same PDF (a second, separate reading)
+                if (e.smart) d.wo.newSender = { from: e.fromName ? e.fromName + ' (' + e.from + ')' : (e.from || ''), why: String(e.smart) };   // v128
                 d.wo.srvRead = { woNumber: sw.woNumber || '', address: sw.address || '', date: sw.date || '', total: sw.total > 0 ? +sw.total : null, ok: !(sw.flags && /Read when you open it/.test(sw.flags.total || '')) };
                 added.push(d);
             });
@@ -29389,6 +29435,7 @@ async function aiCheck(file, list) {                                   // the AI
 function oddities(d, jobs) {                                           // plain reasons why this one should be checked by you; [] = it can be saved
     var C = window.IncWOCore, w = d.wo || {}, R = [], fl = w.flags || {};
     if (d.needsPdf) return ['The work order PDF could not be downloaded.'];
+    if (w.newSender) R.push('It came from ' + (w.newSender.from || 'a sender') + ', who is not in your work order senders. It looks like a work order (' + w.newSender.why + '), so please check it once.');
     var miss = [!w.woNumber && 'the work order number', !w.address && 'the address', !w.date && 'the date', !(w.total > 0) && 'the amount'].filter(Boolean);
     if (miss.length) R.push('Not found: ' + miss.join(', ') + '.');
     ['woNumber', 'address', 'date', 'total'].forEach(function (k) { if (fl[k] && R.length < 5) R.push(String(fl[k])); });
@@ -29638,6 +29685,10 @@ var css = [
 '.wm-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin: 8px 0; border-radius: 14px; border: 1px solid rgba(255,255,255,.15); cursor: pointer; } .wm-opt input[type=radio] { margin-top: 4px; } .wm-opt small { display: block; color: rgba(255,255,255,.7); font-size: .8rem; } .wm-opt .app-input { margin-top: 6px; font-size: 16px; }',
 '.wm-mail { display: block; width: 100%; text-align: left; padding: 10px; margin-top: 6px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #fff; font: inherit; cursor: pointer; } .wm-mail small { display: block; color: rgba(255,255,255,.65); font-size: .76rem; } .wm-mail span { display: block; font-size: .78rem; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
 '#wm-checkbox { margin-top: 12px; text-align: center; } #wm-check { width: 100%; justify-content: center; }',
+'.wm-btnrow { display: flex; gap: 8px; align-items: stretch; } .wm-btnrow #wm-check { flex: 1 1 auto; min-width: 0; } .wm-btnrow #wm-again { flex: 0 0 auto; width: auto; justify-content: center; white-space: nowrap; padding-left: 14px; padding-right: 14px; }',
+'@media (max-width: 420px) { .wm-btnrow #wm-check { font-size: .86rem; padding-left: 10px; padding-right: 10px; } .wm-btnrow #wm-again { font-size: .86rem; padding-left: 10px; padding-right: 10px; } }',
+'.wm-agp .filter-box { width: min(420px, 100%); } .wm-agopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px; } .wm-agopt { padding: 12px 8px; border-radius: 14px; border: 1.5px solid rgba(var(--pr, 139, 92, 246), .35); background: rgba(var(--pr, 139, 92, 246), .08); color: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; } .wm-agopt.on { border-color: rgb(var(--pr, 139, 92, 246)); background: rgba(var(--pr, 139, 92, 246), .22); box-shadow: 0 0 0 3px rgba(var(--pr, 139, 92, 246), .18); }',
+'.wm-agdate { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid rgba(var(--pr, 139, 92, 246), .25); } .wm-agdate.on { border-color: rgb(var(--pr, 139, 92, 246)); } .wm-agdate label { font-weight: 700; flex: 0 0 auto; } .wm-agdate input { flex: 1 1 auto; min-width: 0; } .wm-agnote { font-size: .8rem; opacity: .8; line-height: 1.35; margin: 0 0 12px; text-align: left; } .wm-agact { display: flex; gap: 8px; justify-content: flex-end; }',
 '.wm-autosave { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.06); }',
 '.wm-autosave .wm-cath { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .wm-autosave .wm-cath small { display: block; font-size: .76rem; opacity: .75; margin-top: 2px; font-weight: 400; }',
 '.wm-autosave .wm-cath b i { margin-right: 6px; } .wm-autosave .wm-note { margin: 8px 0 0; }',
@@ -32069,6 +32120,7 @@ var PROPS = {
 
 /* ------------------------------------------------------------------ the house */
 var BEDROOM_X = 0, OFFICE_X = 240, LIVING_X = 480, KITCHEN_X = 720, WORLD_W = 960;
+function roomView(x) { return Math.max(0, Math.min(WORLD_W - 240, Math.floor(Math.max(0, x) / 240) * 240)); }   // v128: the view shows one whole room - bedroom, office, living room or kitchen - and glides to the next when he walks through a door
 var SPOTS = {                                                          // where things happen (world x)
     sofa: LIVING_X + 104, tv: LIVING_X + 104, window: LIVING_X + 52, door: LIVING_X + 162, table: LIVING_X + 172,
     coffee: KITCHEN_X + 36, sink: KITCHEN_X + 70, stove: KITCHEN_X + 102, fridge: KITCHEN_X + 150, dine: KITCHEN_X + 188,
@@ -32625,7 +32677,7 @@ function frame(now) {
     drawRig(me, o); petStep(o, now); doorsUpdate(svg, [o.x, petG ? pet.x : null], now);
     if (o.chair && chairG) chairG.setAttribute('transform', 'translate(' + f1(o.x + 5 * o.dir) + ' 126) scale(' + o.dir + ' 1)');
     if (st.both) { drawRig(f1r, fx[0]); drawRig(f2r, fx[1]); }
-    var want = Math.max(0, Math.min(WORLD_W - 240, o.x - 120)); if (o.t < -45 && o.x < OFFICE_X) want = 0;   // lying in bed: the same view as the sleeping picture
+    var want = roomView(o.x); if (o.t < -45 && o.x < OFFICE_X) want = 0;   // v128: the whole room he is in is always in view (lying in bed: the same view as the sleeping picture)
     if (camTarget == null) camX = want; else camX += (want - camX) * .1;
     camTarget = want;
     world.setAttribute('transform', 'translate(' + f1(-camX) + ' 0)');
@@ -32778,7 +32830,7 @@ window.IncHouse = {
     activity: function () { return act; }, pose: function () { return me && me.pose; }, cam: function () { return camX; },
     plan: function (a) { if (!el) return; steps = steps.slice(0, si + 1); plans_after_current(function () { plans(a); }); },
     _next: nextActivity, _spots: SPOTS, pet: function () { return IncPet.state(); }, tap: onTap, cheer: cheer, tapLines: tapLines,
-    _show: function (o, cx) { if (!me) return; running = false; cancelAnimationFrame(raf); drawRig(me, o); camX = cx == null ? Math.max(0, Math.min(WORLD_W - 240, o.x - 120)) : cx; world.setAttribute('transform', 'translate(' + f1(-camX) + ' 0)'); }   // tests: draw one pose
+    _show: function (o, cx) { if (!me) return; running = false; cancelAnimationFrame(raf); drawRig(me, o); camX = cx == null ? roomView(o.x) : cx; world.setAttribute('transform', 'translate(' + f1(-camX) + ' 0)'); }   // tests: draw one pose
 };
 })();
 
@@ -34367,7 +34419,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.14 (v127)';
+var VERSION = '2026.12.14 (v128)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
