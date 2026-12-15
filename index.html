@@ -28032,7 +28032,7 @@ function refresh() { ['applyAnalyticsFilter', 'applyViewFilter', 'updateEntriesL
 function saveEntries() { appStore.setItem('incomeEntries', JSON.stringify(entries)); }
 
 /* settings */
-var startView = function () { return S('woStartView', 'upload') === 'manual' ? 'manual' : 'upload'; };
+var startView = function () { var v = S('woStartView', 'auto'); return v === 'manual' ? 'manual' : v === 'upload' ? 'upload' : 'auto'; };   // v129: Auto Import first
 var notesOn = function () { return S('woExtractNotes', false) === true; };          // off unless you turn it on
 var aiAllowed = function () { return S('woUseAi', true) !== false; };
 var fileAutoOn = function () { return S('woFileAutoDelete', true) !== false; };
@@ -28520,11 +28520,16 @@ function openJob(entryId) {
 /* ---------------------------------------------------------------- Create Job page: upload or fill in */
 var view = null;
 function setView(v) {
-    view = v === 'manual' ? 'manual' : 'upload';
+    view = v === 'manual' ? 'manual' : v === 'auto' ? 'auto' : 'upload';   // v129: Auto Import has its own tab
     var pg = document.getElementById('add-page'); if (!pg) return;
-    pg.classList.toggle('wo-up', view === 'upload');
+    pg.classList.toggle('wo-up', view !== 'manual'); pg.classList.toggle('wo-auto', view === 'auto'); autoHint();
     pg.querySelectorAll('[data-wov]').forEach(function (b) { var on = b.getAttribute('data-wov') === view; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
 }
+function autoHint() {                                                  // Auto Import tab before Gmail is connected: say how to start
+    var h = document.getElementById('wo-autohint'); if (!h) return;
+    var cb = document.getElementById('wm-checkbox'); h.hidden = !(view === 'auto' && !(cb && !cb.hidden));
+}
+setInterval(autoHint, 2000);
 function formHasData() {
     if (window.editingOriginal || pending) return true;
     return ['address', 'amount', 'notes', 'wo-number'].some(function (id) { var el = document.getElementById(id); return el && el.value.trim(); });
@@ -28539,8 +28544,9 @@ function injectAdd() {
     var pg = document.getElementById('add-page'), grid = pg && pg.querySelector('.form-grid'); if (!grid) return false;
     if (document.getElementById('wo-zone')) return true;
     var top = document.createElement('div'); top.id = 'wo-head';
-    top.innerHTML = '<div class="wo-seg" role="tablist" aria-label="How to create the job"><button type="button" role="tab" data-wov="upload"><i class="fas fa-clipboard-list mr-2"></i>Import work order</button><button type="button" role="tab" data-wov="manual"><i class="fas fa-edit mr-2"></i>Fill in the form</button></div><div id="wo-pending"></div>' +
+    top.innerHTML = '<div class="wo-seg" role="tablist" aria-label="How to create the job"><button type="button" role="tab" data-wov="auto"><svg class="wo-tic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5l8 5.5 8-5.5"/><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M17 2.5v3M7 2.5v3"/></svg>Auto Import</button><button type="button" role="tab" data-wov="upload"><i class="fas fa-clipboard-list mr-2"></i>Import work order</button><button type="button" role="tab" data-wov="manual"><i class="fas fa-edit mr-2"></i>Fill in the form</button></div><div id="wo-pending"></div>' +
         '<div id="wo-zone"><input type="file" id="wo-file" accept="application/pdf,.pdf,image/*" multiple hidden>' +
+        '<div id="wo-autohint" class="wo-autohint" hidden><b>Auto Import reads your work order emails by itself</b><span>Connect your work order Gmail in Settings &gt; Work Orders &gt; Work Order Email Integration, then new work orders arrive here for you to approve.</span><button type="button" class="app-btn" data-wo="gosettings">Open Settings</button></div>' +
         '<div class="wo-drop" role="button" tabindex="0" aria-label="Import Work Order: choose a PDF or screenshots. IncAtor reads the work order number, address, date and total, and you check them before anything is saved." title="PDF, JPG or PNG. Pick several screenshots of one work order at once. IncAtor reads the work order #, address, date and total - you check them before anything is saved."><span class="wo-dic"><i class="fas fa-clipboard-list"></i></span><span class="wo-dtx"><b>Import Work Order</b><span>Tap to choose a PDF or screenshots, or drop them here</span></span><i class="fas fa-chevron-right wo-dgo" aria-hidden="true"></i></div>' +
         '<button type="button" class="wo-linkbtn" data-wov="manual">Fill in the form myself instead</button></div>';
     grid.insertBefore(top, grid.firstChild);
@@ -28549,6 +28555,7 @@ function injectAdd() {
         var t = e.target.closest('[data-wov]'); if (t) { setView(t.getAttribute('data-wov')); return; }
         if (e.target.closest('[data-wo="review"]')) { var list = drafts().filter(function (d) { return !pending || d.id !== pending.draftId; }); if (list.length) openSheet(list.map(function (d) { return Object.assign({}, d); })); return; }
         if (e.target.closest('.wo-drop')) input.click();
+        if (e.target.closest('[data-wo="gosettings"]')) { try { showPage('settings'); setTimeout(function () { var x = document.getElementById('wo-settings-section'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400); } catch (er) { /* ignore */ } }
     });
     drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
     input.addEventListener('change', function () { var f = Array.prototype.slice.call(input.files || []); input.value = ''; importFiles(f); });
@@ -28587,7 +28594,7 @@ function injectSettings() {
     var aiTxt = function () { return window.RcptStore && RcptStore.aiOn && RcptStore.aiOn() ? 'Uses ' + RcptStore.aiName() + ' (set up in SlipVault settings).' : 'Needs the AI reader set up in Settings > SlipVault. Without it, you fill in what is missing.'; };
     box.innerHTML = '<h4 class="wo-sh"><i class="fas fa-upload mr-2"></i>Importing</h4>' +
         '<div class="setting-item" id="wo-start-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-clipboard-list"></i></div><div class="setting-content"><h4 class="setting-title">Create Job opens with</h4><p class="setting-description">What you see first on Create Job. The other is always one tap away.</p></div></div>' +
-        '<div class="setting-control"><select id="wo-start" class="magic-input" style="padding:8px 12px;min-width:190px"><option value="upload">Import a work order</option><option value="manual">Fill in the form</option></select></div></div>' +
+        '<div class="setting-control"><select id="wo-start" class="magic-input" style="padding:8px 12px;min-width:190px"><option value="auto">Auto Import</option><option value="upload">Import a work order</option><option value="manual">Fill in the form</option></select></div></div>' +
         '<div class="setting-item" id="wo-manual-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-upload"></i></div><div class="setting-content"><h4 class="setting-title">Import Work Order Manually</h4><p class="setting-description">Pick a work order PDF or screenshots. Same reading, checks and approval as on Create Job.</p></div></div>' +
         '<div class="setting-control"><button type="button" class="app-btn" id="wo-manual-btn"><i class="fas fa-upload mr-2"></i>Choose files</button><input type="file" id="wo-file2" accept="application/pdf,.pdf,image/*" multiple hidden></div></div>' +
         '<div class="setting-item" id="wo-boyname-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-user"></i></div><div class="setting-content"><h4 class="setting-title">Name your helper</h4><p class="setting-description">The boy on Create New Job who checks your emails. With a name it says, for example, &quot;Dil is working&quot; or &quot;Dil is sleeping&quot;. Leave empty for &quot;Auto Import&quot;.</p></div></div>' +
@@ -28658,7 +28665,7 @@ function injectSettings() {
         img.src = url;
     });
     bn.addEventListener('change', function () { var v = bn.value.trim(); toast(v ? 'Your helper is now called ' + v : 'Your helper is called Auto Import again', 'success'); });
-    sel.addEventListener('change', function () { save('woStartView', sel.value); toast('Create Job will open with ' + (sel.value === 'upload' ? 'Import Work Order' : 'the form'), 'success'); });
+    sel.addEventListener('change', function () { save('woStartView', sel.value); toast('Create Job will open with ' + (sel.value === 'auto' ? 'Auto Import' : sel.value === 'upload' ? 'Import Work Order' : 'the form'), 'success'); });
     var f2 = box.querySelector('#wo-file2');
     box.querySelector('#wo-manual-btn').addEventListener('click', function () { f2.click(); });
     f2.addEventListener('change', function () { var f = Array.prototype.slice.call(f2.files || []); f2.value = ''; importFiles(f); });
@@ -28736,11 +28743,19 @@ function registerAutoDelete() {
 /* ---------------------------------------------------------------- styles */
 var css = [
 '#wo-head { margin: 0 0 14px; }',
-'.wo-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }',
+'.wo-seg { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); }',
 '.wo-seg button { padding: 10px 8px; border-radius: 12px; border: 0; background: transparent; color: rgba(255,255,255,.82); font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; }',
 '.wo-seg button.on { background: rgba(var(--pr2), .32); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.18); }',
 '#wo-zone { display: none; margin-top: 12px; }',
 '#add-page.wo-up #wo-zone { display: block; }',
+'#add-page.wo-auto .wo-drop, #add-page.wo-auto .wo-linkbtn { display: none !important; } #add-page.wo-up:not(.wo-auto) #wm-checkbox { display: none !important; } #add-page.wo-auto #wm-checkbox { margin-top: 0; }',
+'.wo-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.15; } .wo-seg button i.mr-2 { margin-right: 0 !important; } .wo-tic { width: 15px; height: 15px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }',
+'@media (max-width: 480px) { .wo-seg button { flex-direction: column; gap: 3px; font-size: .78rem; padding: 8px 4px; } }',
+'.wo-autohint { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); } .wo-autohint[hidden] { display: none; } .wo-autohint span { font-size: .85rem; opacity: .8; line-height: 1.4; } .wo-autohint .app-btn { margin-top: 4px; }',
+/* v129: Create New Job: a compact header, close to the greeting */
+'#add-page .magical-header { padding: 12px 20px !important; } #add-page .header-content { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; align-items: center; text-align: left; }',
+'#add-page .magic-icon { grid-row: 1 / span 2; margin: 0 !important; font-size: 1.5rem !important; } #add-page .magic-title { margin: 0 !important; font-size: 1.3rem !important; line-height: 1.2 !important; } #add-page .magic-subtitle { margin: 0 !important; font-size: .82rem !important; line-height: 1.3 !important; }',
+'@media (min-width: 700px) { body[data-pg="add"] #main-header { padding-bottom: 8px !important; } #add-page .stunning-form-container { margin-top: -12px; } #add-page .form-grid { padding-top: 16px !important; } }',
 '#add-page.wo-up #entry-form, #add-page.wo-up #live-calculation-magic, #add-page.wo-up #magic-actions-container, #add-page.wo-up #split-percent-panel, #add-page.wo-up #editing-banner { display: none !important; }',
 '.wo-drop { display: flex; flex-direction: row; align-items: center; text-align: left; gap: 12px; padding: 12px 14px; border-radius: 16px; border: 2px dashed rgba(255,255,255,.32); background: rgba(255,255,255,.05); color: #fff; cursor: pointer; transition: background .15s, border-color .15s; }',
 '.wo-drop:hover, .wo-drop:focus-visible, #add-page.wo-dragging .wo-drop { background: rgba(var(--pr2), .16); border-color: rgba(var(--pr2), .9); outline: none; }',
@@ -29137,8 +29152,8 @@ function addButton() {
         '<div class="wm-sleep" id="wm-sleep" hidden role="status">' + SLEEPER + '<div class="wm-sltx"><b id="wm-sleep-t">Auto Import is sleeping</b><small id="wm-sleep-sub"></small></div></div>' +
         '<div class="wm-office" id="wm-boy" hidden role="status"></div>' +
         '<div class="wm-last" id="wm-last" role="status"></div>' +
-        '<div class="wm-btnrow"><button type="button" class="app-btn" id="wm-check"><i class="fas fa-envelope mr-2"></i>Check Gmail for New Work Orders</button>' +
-        '<button type="button" class="app-btn" id="wm-again" title="Read your emails again from a time you pick"><i class="fas fa-redo-alt mr-2"></i>Look again</button></div><div id="wm-live" hidden></div>' +
+        '<div class="wm-btnrow"><button type="button" class="app-btn" id="wm-check" aria-label="Check Gmail for New Work Orders"><i class="fas fa-envelope mr-2"></i>Check Gmail<span class="wm-long">&nbsp;for New Work Orders</span></button>' +
+        '<button type="button" class="wm-again" id="wm-again" title="Read your emails again from a time you pick"><span class="wm-agic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 3.8v4.6h4.6"/><path d="M12 7.6V12l3 2"/></svg></span><span>Look again</span></button></div><div id="wm-live" hidden></div>' +
         '<div id="wm-hist" class="wm-hist" hidden></div>';
     var zone = document.getElementById('wo-zone'); zone.insertBefore(b, zone.querySelector('.wo-linkbtn'));
     b.querySelector('#wm-check').addEventListener('click', checkNow);
@@ -29298,7 +29313,7 @@ function lookAgain() {
     var old = document.getElementById('wm-agp'); if (old) old.remove();
     var max = new Date(), min = new Date(Date.now() - 60 * 864e5), d2 = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
     var el = document.createElement('div'); el.id = 'wm-agp'; el.className = 'print-modal wm-agp'; el.style.display = 'flex';
-    el.innerHTML = '<div class="filter-box" role="dialog" aria-modal="true" aria-labelledby="wm-agt"><div class="print-modal-head"><h3 id="wm-agt" style="font-weight:600"><i class="fas fa-redo-alt mr-2"></i>Look again for work orders</h3>' +
+    el.innerHTML = '<div class="filter-box" role="dialog" aria-modal="true" aria-labelledby="wm-agt"><div class="print-modal-head"><h3 id="wm-agt" style="font-weight:600;display:flex;align-items:center;gap:10px"><span class="wm-agic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 3.8v4.6h4.6"/><path d="M12 7.6V12l3 2"/></svg></span>Look again for work orders</h3>' +
         '<button type="button" class="notification-close" data-ag="cancel" title="Close"><i class="fas fa-times"></i></button></div><div class="filter-body">' +
         '<p class="wm-agnote" style="margin-top:0">Look through the emails received since:</p>' +
         '<div class="wm-agopts">' + [[24, 'Last 24 hours'], [48, 'Last 2 days'], [96, 'Last 4 days'], [168, 'Last 7 days']].map(function (o, i) { return '<button type="button" class="wm-agopt' + (i === 0 ? ' on' : '') + '" data-h="' + o[0] + '">' + o[1] + '</button>'; }).join('') + '</div>' +
@@ -29339,9 +29354,11 @@ function showLive(run, title) {
     var c = run.counts || {}, ev = run.events || [], fin = run.status && run.status !== 'running';
     var nums = [['window', 'emails in that time'], ['found', c.window != null ? 'to read' : 'new emails'], ['again', 'read again'], ['checked', 'checked'], ['imported', 'with work orders'], ['filtered', 'skipped by filters'], ['needs-pdf', 'need their PDF'], ['failed', 'failed']].filter(function (x) { return c[x[0]]; }).map(function (x) { return '<span><b>' + c[x[0]] + '</b> ' + x[1] + '</span>'; }).join('');
     var head = !fin ? '<div class="wo-spin" style="width:18px;height:18px;border-width:2px"></div><b>' + esc(title || 'Checking Gmail') + '...</b>'
-        : run.status === 'done' ? '<b>' + (c.imported || c['needs-pdf'] ? 'Done: work orders are ready for review' : 'No new work orders found.') + '</b>'
+        : run.status === 'done' ? '<b>' + (c.imported || c['needs-pdf'] ? 'Done: work orders are ready for review' + (c.exist ? ' (and ' + c.exist + ' you already have)' : '') : c.exist ? 'No new work orders - found ' + c.exist + ' you already have' : 'No new work orders found.') + '</b>'
         : run.status === 'reconnect' ? '<b class="wm-bad">Gmail needs reconnecting</b>' : '<b class="wm-bad">The check did not finish</b>';
-    el.innerHTML = '<div class="wm-lh">' + head + '</div>' + (nums ? '<div class="wm-nums">' + nums + '</div>' : '') +
+    var have = (c.existing || []).length ? '<div class="wm-have"><b>Found, but you already have ' + (c.existing.length === 1 ? 'it' : 'them') + ':</b><ul>' + c.existing.map(function (x) {   // v129: Look again tells you what it found that already exists
+        return '<li><span class="wm-hwo">' + esc(x.wo ? 'Work order ' + x.wo : 'A work order') + '</span>' + (x.a ? '<span class="wm-ha">' + esc(x.a) + '</span>' : '') + '<span class="wm-hst">' + esc(x.st || 'already imported') + '</span></li>'; }).join('') + '</ul></div>' : '';
+    el.innerHTML = '<div class="wm-lh">' + head + '</div>' + (nums ? '<div class="wm-nums">' + nums + '</div>' : '') + have +
         (ev.length ? '<ol class="wm-ev">' + ev.slice(-6).map(function (x) { return '<li>' + esc(x.msg) + '</li>'; }).join('') + '</ol>' : '') +
         (!fin ? '<p class="wm-note">You can leave this page - the check carries on on your server.</p>' : '') +
         (fin && run.error ? '<p class="wm-note wm-bad">' + esc(run.error) + '</p>' + (run.signin ? googleBtn() : '') : '') +
@@ -29685,8 +29702,21 @@ var css = [
 '.wm-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px; margin: 8px 0; border-radius: 14px; border: 1px solid rgba(255,255,255,.15); cursor: pointer; } .wm-opt input[type=radio] { margin-top: 4px; } .wm-opt small { display: block; color: rgba(255,255,255,.7); font-size: .8rem; } .wm-opt .app-input { margin-top: 6px; font-size: 16px; }',
 '.wm-mail { display: block; width: 100%; text-align: left; padding: 10px; margin-top: 6px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); color: #fff; font: inherit; cursor: pointer; } .wm-mail small { display: block; color: rgba(255,255,255,.65); font-size: .76rem; } .wm-mail span { display: block; font-size: .78rem; color: rgba(255,255,255,.75); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
 '#wm-checkbox { margin-top: 12px; text-align: center; } #wm-check { width: 100%; justify-content: center; }',
-'.wm-btnrow { display: flex; gap: 8px; align-items: stretch; } .wm-btnrow #wm-check { flex: 1 1 auto; min-width: 0; } .wm-btnrow #wm-again { flex: 0 0 auto; width: auto; justify-content: center; white-space: nowrap; padding-left: 14px; padding-right: 14px; }',
-'@media (max-width: 420px) { .wm-btnrow #wm-check { font-size: .86rem; padding-left: 10px; padding-right: 10px; } .wm-btnrow #wm-again { font-size: .86rem; padding-left: 10px; padding-right: 10px; } }',
+'.wm-btnrow { display: flex; gap: 8px; align-items: stretch; } .wm-btnrow #wm-check { flex: 1 1 auto; min-width: 0; }',
+'.wm-have { text-align: left; margin: 8px 0 4px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); font-size: .85rem; } .wm-have ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; } .wm-have li { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; line-height: 1.3; }',
+'@media (max-width: 420px) { .wm-long { display: none; } }',
+'html.lm .wm-agic { background: linear-gradient(135deg, rgb(var(--pr, 139, 92, 246)), rgb(var(--pr2, 196, 181, 253))) !important; } html.lm .wm-agic svg { stroke: #fff !important; }',
+'.wm-hwo { font-weight: 700; } .wm-ha { opacity: .85; } .wm-hst { flex-basis: 100%; font-size: .78rem; color: #86efac; } html.lm .wm-have { background: rgba(29,23,51,.04); border-color: rgba(29,23,51,.12); } html.lm .wm-hst { color: #15803d; }',
+/* v129: Look again - a fresh glassy pill with its own clock-arrow icon */
+'.wm-again { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 16px 6px 6px; border-radius: 999px; font: inherit; font-weight: 700; font-size: .92rem; letter-spacing: .01em; white-space: nowrap; cursor: pointer; color: #fff;'
++ ' border: 1px solid rgba(var(--pr2, 196, 181, 253), .55); background: linear-gradient(135deg, rgba(var(--pr, 139, 92, 246), .38), rgba(var(--pr2, 196, 181, 253), .16)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);'
++ ' box-shadow: 0 6px 18px rgba(var(--pr, 139, 92, 246), .28), inset 0 1px 0 rgba(255,255,255,.22); transition: transform .15s ease, box-shadow .2s ease, background .2s ease; }',
+'.wm-again:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(var(--pr, 139, 92, 246), .4), inset 0 1px 0 rgba(255,255,255,.3); } .wm-again:active { transform: translateY(0) scale(.98); } .wm-again:focus-visible { outline: 2px solid rgba(var(--pr2, 196, 181, 253), .9); outline-offset: 2px; }',
+'.wm-agic { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; flex: 0 0 auto; background: linear-gradient(135deg, rgb(var(--pr, 139, 92, 246)), rgb(var(--pr2, 196, 181, 253))); box-shadow: 0 2px 8px rgba(0,0,0,.25); }',
+'.wm-agic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .wm-again:hover .wm-agic svg { animation: wmSpin .6s ease; } @keyframes wmSpin { from { transform: rotate(0); } to { transform: rotate(-360deg); } }',
+'html.lm .wm-again { color: #1d1733; border-color: rgba(var(--pr, 139, 92, 246), .45); background: linear-gradient(135deg, rgba(var(--pr, 139, 92, 246), .16), rgba(255,255,255,.75)); box-shadow: 0 6px 16px rgba(var(--pr, 139, 92, 246), .18), inset 0 1px 0 #fff; }',
+'html[data-theme="sleek"] .wm-again { color: var(--sk-fg, #fafafa) !important; background: var(--sk-soft, rgba(255,255,255,.06)) !important; border-color: var(--sk-line, rgba(255,255,255,.14)) !important; box-shadow: none !important; } html[data-theme="sleek"] .wm-agic { background: var(--sk-fg, #fafafa) !important; } html[data-theme="sleek"] .wm-agic svg { stroke: var(--sk-bg, #0a0a0a) !important; }',
+'@media (max-width: 420px) { .wm-btnrow #wm-check { font-size: .86rem; padding-left: 10px; padding-right: 10px; } .wm-btnrow .wm-again { font-size: .86rem; padding-right: 12px; } }',
 '.wm-agp .filter-box { width: min(420px, 100%); } .wm-agopts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 10px; } .wm-agopt { padding: 12px 8px; border-radius: 14px; border: 1.5px solid rgba(var(--pr, 139, 92, 246), .35); background: rgba(var(--pr, 139, 92, 246), .08); color: inherit; font-weight: 700; font-size: .95rem; cursor: pointer; } .wm-agopt.on { border-color: rgb(var(--pr, 139, 92, 246)); background: rgba(var(--pr, 139, 92, 246), .22); box-shadow: 0 0 0 3px rgba(var(--pr, 139, 92, 246), .18); }',
 '.wm-agdate { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid rgba(var(--pr, 139, 92, 246), .25); } .wm-agdate.on { border-color: rgb(var(--pr, 139, 92, 246)); } .wm-agdate label { font-weight: 700; flex: 0 0 auto; } .wm-agdate input { flex: 1 1 auto; min-width: 0; } .wm-agnote { font-size: .8rem; opacity: .8; line-height: 1.35; margin: 0 0 12px; text-align: left; } .wm-agact { display: flex; gap: 8px; justify-content: flex-end; }',
 '.wm-autosave { margin-top: 12px; padding: 12px; border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.06); }',
@@ -34419,7 +34449,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.14 (v128)';
+var VERSION = '2026.12.14 (v129)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
