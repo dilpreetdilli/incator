@@ -24888,6 +24888,7 @@ var FIX = [
     'html.lm.lm-sky #inc-sky, html.lm.lm-sky #inc-shoot { display: none !important; }',
     'html.lm.lm-sky #inc-stars .rs { background: rgb(var(--pr4)) !important; }',
     'html.lm:not(.lm-sky) #main-header, html.lm:not(.lm-sky) .wx-greet { text-shadow: 0 1px 10px rgba(255,255,255,.6); }',
+    'html.lm:not([data-theme="sleek"]):not([data-theme="regular"]) .filter-box, html.lm:not([data-theme="sleek"]):not([data-theme="regular"]) .print-modal-box, html.lm:not([data-theme="sleek"]):not([data-theme="regular"]) .print-modal-body { background: #f8f7fc; border-color: rgba(40,30,80,.14); color: #1d1733; } html.lm:not([data-theme="sleek"]):not([data-theme="regular"]) .sel-dock { background: rgba(250,249,255,.97); }',   /* v127: windows (receipt details, filters, print...) are light in light mode too */
     'html.lm.lm-darkbg #main-header, html.lm.lm-darkbg .wx-greet { text-shadow: 0 1px 8px rgba(0,0,0,.5); } html.lm.lm-darkbg #greeting { background-image: linear-gradient(90deg, #ddd6fe, #f5d0fe 50%, #fbcfe8) !important; }',
     'html.inc-sky-on:not(.lm) #greeting, html.lm.lm-darkbg #greeting { filter: brightness(1.3) drop-shadow(0 1px 1px rgba(0,0,0,.6)) drop-shadow(0 2px 10px rgba(0,0,0,.5)); } html.inc-sky-on:not(.lm) .mh-brand, html.inc-sky-on:not(.lm) .mh-tag { text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 2px 12px rgba(0,0,0,.45); }',   /* v125: the greeting stands out on every background picture */   /* v125: your own dark background kept in light mode: the greeting is written in light letters */
     /* headings drawn with a pale colour gradient: deeper colours so they read on light */
@@ -30662,8 +30663,8 @@ var css = [
 '.mo-n { font-size: .82rem; font-weight: 700; opacity: .85; }',
 '.mo-bar { display: block; height: 10px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; } .mo-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, rgb(var(--pr4, 139, 92, 246)), rgb(var(--acc2, 236, 72, 153))); }',
 '.mo-row.top .mo-n { opacity: 1; } .mo-row.top .mo-amt { color: rgb(var(--pr2, 196, 181, 253)); }',
-'.mo-amt { text-align: right; font-size: .88rem; font-weight: 700; white-space: nowrap; min-width: 0; } .mo-amt small { display: block; font-size: .64rem; font-weight: 500; opacity: .6; white-space: normal; line-height: 1.2; margin-top: 1px; }',
-'.mo-row.nil { opacity: .5; }',
+'.mo-amt { text-align: right; font-size: .88rem; font-weight: 700; white-space: nowrap; min-width: 0; } .mo-amt small { display: block; font-size: .64rem; font-weight: 500; opacity: .75; white-space: normal; line-height: 1.2; margin-top: 1px; }',
+'.mo-row.nil { opacity: .72; }',   /* v127: empty months still readable */
 '.mo-back { margin: 0 0 12px; } .mo-back .app-btn { display: inline-flex; align-items: center; gap: 6px; }',
 'html.lm .mo-bar { background: rgba(29,23,51,.08); } html.lm .mo-row:active { background: rgba(29,23,51,.05); } html.lm .mo-row.top .mo-amt { color: rgb(var(--pr1, 124, 58, 237)); }',
 'html[data-theme="sleek"] .mo-bar { background: var(--sk-line, rgba(255,255,255,.1)) !important; } html[data-theme="sleek"] .mo-bar i { background: var(--sk-fg) !important; } html[data-theme="sleek"] .mo-row.top .mo-amt { color: var(--sk-fg) !important; }',
@@ -34366,7 +34367,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.14 (v126)';
+var VERSION = '2026.12.14 (v127)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -36366,7 +36367,7 @@ window.IncVersion = VERSION;
     function wallOn() { return document.documentElement.classList.contains('inc-wall-on'); }
     var MARK = 'data-cg', ORIG = 'data-cg-orig';
     var SKIP = 'html[data-theme="sleek"] .floating-nav, #gm-sheet, #nav-tip, #inc-wall, .v87-pv, #rm-sheet, #rm-rep, .rm-launch, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, #inv-sheet, .theme-prev, .theme-card, .bgx, .bgpv, .sky-pv, .sky-opt .sky-art, #inc-sky, .jp-view, .jpc, .rc-cam, .rc-view, .lgx-lens, .cel-layer, .floating-bubbles, #inc-lock, .gsw, .sky-dots, .bz-dot, canvas, svg, .pdf-page, .inv-paper, .ie-scene, .empty-illus, .glow-sw, [data-cg-skip]';
-    var SCOPE = '#main-header, .page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content';
+    var SCOPE = '#main-header, .page.active, .floating-nav, #mobile-home, .modal.show, .modal.active, .modal-content, .ic-dialog-layer, .notification, .entry-menu, .nm-sheet, .inc-mini-in, #ask-sheet, #ask-tour, #bk-warn, .popup-overlay.active, .popup-content, .biz-modal, .print-modal[style*="flex"]';   // v127: windows too (receipt details, filters, invoices)
     function parse(c) { var m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
     function lum(c) { var f = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
     function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
