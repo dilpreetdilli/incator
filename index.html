@@ -6695,14 +6695,14 @@ setTimeout(wrap, 500);
                                     <div class="setting-header">
                                         <div class="setting-icon"><i class="fas fa-user"></i></div>
                                         <div class="setting-content">
-                                            <h4 class="setting-title">Your Name</h4>
-                                            <p class="setting-description">Shown as the sender on invoices (uses your profile name if blank)</p>
+                                            <h4 class="setting-title">Name on Invoices</h4>
+                                            <p class="setting-description">Your business name, top right on every invoice, on one line (a long name is printed a little smaller to fit). Uses your profile name if blank.</p>
                                         </div>
                                     </div>
                                     <div class="setting-control">
                                         <div class="magic-field">
                                             <div class="field-icon"><i class="fas fa-user"></i></div>
-                                            <input type="text" id="invoice-name-setting" placeholder="Name on invoices" class="magic-input" onchange="updateTextSetting('invoiceName', this.value, 'Your name')">
+                                            <input type="text" id="invoice-name-setting" placeholder="Jattana Roofing and Renovations Ltd." class="magic-input" onchange="updateTextSetting('invoiceName', this.value, 'Name on invoices')">
                                             <div class="field-glow"></div>
                                         </div>
                                     </div>
@@ -10479,6 +10479,7 @@ bootstrap();
                                 <i class="fas fa-calendar-alt"></i>
                                 <span>${formatDate(entry.date)}</span>
                             </div>
+                            <span class="js-st" data-js="${entry.id}" hidden></span>
                             ${entry.woNumber || (entry.woFiles && entry.woFiles.length) ? `<button type="button" class="wo-badge" onclick="event.stopPropagation(); if (window.IncWO) IncWO.openJob(${entry.id})" aria-label="${entry.woFiles && entry.woFiles.length ? 'Open the work order' : 'Work order number'}"><i class="fas fa-clipboard-list"></i><span>${entry.woNumber ? 'WO #' + escapeHtml(entry.woNumber) : 'Work order'}</span></button>` : ''}
                             ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? '<div class="invoiced-badge"><i class="fas fa-flag"></i><span>Invoiced</span></div>' : ''}${entry.paid ? '<div class="invoiced-badge paid-badge"><i class="fas fa-check-circle"></i><span>Paid</span></div>' : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
                             </div>
@@ -33248,6 +33249,20 @@ function logoGeom(hasLogo, ratio) {
     return { size: sz, w: w, h: h, x: x, y: y, tx: tx, align: align, tmax: tmax, def: def, ydef: ydef, ymax: 62 - h, xmax: 200 - w };
 }
 window.IncLogoGeom = logoGeom;
+setTimeout(function setCoName() {                                      // v130, once: invoices show your company name (change it any time in Settings > Invoices)
+    try {
+        if (typeof appSettings === 'undefined' || !appSettings) { setTimeout(setCoName, 3000); return; }
+        if (appSettings.invNameSet130) return;
+        appSettings.invoiceName = 'Jattana Roofing and Renovations Ltd.'; appSettings.invNameSet130 = true;
+        appStore.setItem('appSettings', JSON.stringify(appSettings));
+        var el = document.getElementById('invoice-name-setting'); if (el) el.value = appSettings.invoiceName;
+    } catch (e) { /* tried again next time IncAtor opens */ }
+}, 6000);
+function coSize(co, maxmm) {                                           // v130: your name on one line - full size if it fits, a little smaller for a long name
+    co = String(co || '').replace(/\s*\n\s*/g, ' ').trim(); if (!co) return 10.5;
+    var w = mmw(co, 10.5, true); if (!(w > maxmm)) return 10.5;
+    return Math.max(6.5, Math.floor(10.5 * maxmm / w * 10) / 10 - 0.1);
+}
 /* "INVOICE" and the line under it: they stay put unless the logo is in their way. Then they slide (or shrink a little)
    to the nearest free spot that is still on the dark navy wave, so the white letters can always be read. */
 var NAVY_EDGE = (function () {                                         // where the navy wave ends, going down, for x = 0..122 mm
@@ -33385,9 +33400,10 @@ function draw(d, logo) {
         var bh = LG.h, bw = LG.w, k = Math.min(bw / logo.w, bh / logo.h), lw = logo.w * k, lh = logo.h * k;
         p.image(X(LG.x + (bw - lw) / 2), Y(LG.y + (bh - lh) / 2 + lh), X(lw), X(lh));
     }
-    var nm = mwrap(d.co, 10.5, true, tmax).slice(0, 2), addr = mwrap(d.coAddr, 7.4, false, tmax), ty = 12.5;
+    var coOne = String(d.co || '').replace(/\s*\n\s*/g, ' ').trim(), csz = coSize(coOne, tmax);
+    var nm = mmw(coOne, csz, true) <= tmax + 0.2 ? (coOne ? [coOne] : []) : mwrap(coOne, csz, true, tmax).slice(0, 2), addr = mwrap(d.coAddr, 7.4, false, tmax), ty = 12.5;
     var al = LG.align === 'left' ? {} : { align: 'right' }, ax = LG.tx;
-    nm.forEach(function (ln) { p.t(ln, ax, ty, 10.5, Object.assign({ bold: true, colour: A.navy }, al)); ty += 4.2; });
+    nm.forEach(function (ln) { p.t(ln, ax, ty, csz, Object.assign({ bold: true, colour: A.navy }, al)); ty += Math.max(3.4, csz * 0.4); });
     addr.slice(0, Math.max(2, 5 - nm.length)).forEach(function (ln) { p.t(ln, ax, ty, 7.4, Object.assign({ colour: A.grey }, al)); ty += 3.3; });
 
     /* who it is for */
@@ -33531,7 +33547,7 @@ function file(group, o) {
     });
 }
 
-window.IncInvPdf = { blob: blob, file: file, name: name, text: text, width: width, wrap: wrap, art: ART, logoSrc: logoSrc, logoGeom: logoGeom, titleGeom: titleGeom, shownLogo: shownLogo, logoColour: logoColour };
+window.IncInvPdf = { coSize: coSize, mmw: mmw, blob: blob, file: file, name: name, text: text, width: width, wrap: wrap, art: ART, logoSrc: logoSrc, logoGeom: logoGeom, titleGeom: titleGeom, shownLogo: shownLogo, logoColour: logoColour };
 })();
 
 </script>
@@ -33602,6 +33618,7 @@ function sheetHtml(group, o) {
 
     var logo = shownLogo(), wantLogo = o.showLogo !== false && !!logo, LG = geom(wantLogo), LGs = geomCss(LG);
     var co = S('invoiceName', '') || S('userName', ''), addr = S('myAddress', '');
+    var coFit = (function () { var P = window.IncInvPdf, one = String(co).replace(/\s*\n\s*/g, ' '); try { var pt = P.coSize(one, LG.tmax); return { pt: pt, cls: P.mmw(one, pt, true) <= LG.tmax + 0.2 ? ' one' : '' }; } catch (e) { return { pt: 10.5, cls: '' }; } })();   // v130: one line
     var bill = String(o.billTo || '').split('\n').filter(function (l) { return l.trim(); });
     var pill = function (lab, val) { return '<div class="iv-pr"><span class="iv-pl">' + lab + '</span><span class="iv-pv">' + esc(val) + '</span></div>'; };
     var nums = '';
@@ -33614,7 +33631,7 @@ function sheetHtml(group, o) {
       '<div class="iv-title" style="' + titleCss(LG, wantLogo) + '">INVOICE<i></i></div>' +
       (wantLogo ? '<img class="iv-logo" alt="" src="' + logo + '" style="' + LGs.img + '">' : '') +
       '<div class="iv-me' + (LG.align === 'left' ? ' logo' : '') + '" style="' + LGs.text + '">' +
-        '<div class="iv-met"><div class="iv-co">' + (esc(co) || '&nbsp;') + '</div>' + (addr ? '<div class="iv-ad">' + lines(addr) + '</div>' : '') + '</div>' +
+        '<div class="iv-met"><div class="iv-co' + coFit.cls + '" style="font-size:' + coFit.pt + 'pt">' + (esc(String(co).replace(/\s*\n\s*/g, ' ')) || '&nbsp;') + '</div>' + (addr ? '<div class="iv-ad">' + lines(addr) + '</div>' : '') + '</div>' +
       '</div>' +
     '</div>' +
     '<div class="iv-body">' +
@@ -33710,7 +33727,7 @@ var CSS = [
 '.iv-me.logo { left: 128mm; justify-content: flex-start; text-align: left; gap: 3mm; }',
 '.iv-logo { position: absolute; left: 128mm; top: 9mm; width: 18mm; height: 18mm; object-fit: contain; display: block; }',
 '.iv-met { min-width: 0; }',
-'.iv-co { font-size: 10.5pt; font-weight: 700; color: #0b2a6b; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }',
+'.iv-co { font-size: 10.5pt; font-weight: 700; color: #0b2a6b; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .iv-co.one { display: block; white-space: nowrap; overflow: visible; }',
 '.iv-ad { margin-top: .6mm; font-size: 7.4pt; color: #5d6a82; line-height: 1.35; overflow: hidden; max-height: 13.5mm; }',
 '.iv-body { position: relative; padding: 4mm 14mm 72mm; }',
 '.iv-meta { display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }',
@@ -34449,7 +34466,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.14 (v129)';
+var VERSION = '2026.12.14 (v131)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -36892,7 +36909,8 @@ window.IncVersion = VERSION;
         t(function () { return window.IncWx && IncWx.refresh(); });
         if (pg === 'data') { t(function () { return window.IncShiftoraLog && IncShiftoraLog.refresh(true); }); t(function () { return window.IncBackupLog && IncBackupLog.refresh(true); }); }
         t(function () { return window.IncSnapora && IncSnapora.refresh(); });
-        if (pg === 'earnings') t(function () { return window.IncEarn && IncEarn.refresh(); });   // Job Earnings: Shiftora's hours again
+        if (pg === 'earnings') t(function () { return window.IncEarn && IncEarn.refresh(); });
+        if (pg === 'view') t(function () { return window.IncJobStatus && IncJobStatus.refresh(); });   // v131: Active / Completed from Shiftora   // Job Earnings: Shiftora's hours again
         await Promise.race([Promise.all(tasks), wait(8000)]);
         if (pg !== 'add' && pg !== 'snapora') { try { showPage(pg); } catch (e) { /* ignore */ } }   // the page you're on, drawn again (Create Job keeps what you typed)
     }
@@ -38070,7 +38088,122 @@ window.IncVersion = VERSION;
     document.head.appendChild(css);
     function boot() { inject(); setTimeout(inject, 1500); paint(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-    window.IncEarn = { refresh: function () { return load(true); }, paint: paint, data: function () { return sh; }, rows: function () { return rows(); }, parse: parse, streetNorm: streetNorm, strength: strength, tally: tally };
+    window.IncEarn = { refresh: function () { return load(true); }, paint: paint, data: function () { return sh; }, rows: function () { return rows(); }, parse: parse, streetNorm: streetNorm, strength: strength, tally: tally,
+        shf: { ok: function () { return !!(SN() && SN().signedInBefore && SN().signedInBefore()); }, token: token, rest: rest, dnum: dnum } };   // v131: JobNest's Active / Completed reads Shiftora the same way
+})();
+</script>
+<script id="incator-jobstatus">
+/* v131: JobNest - every job shows Active or Completed.
+   IncAtor asks Shiftora (with your Snapora sign-in, read only): the job's Shiftora job site is Active or Completed (you mark it
+   on the site's card in Shiftora, or Shiftora does it by itself when the crew has moved on). The job site is found the same way
+   as in Job Earnings: the site Shiftora made from this very job, then the same house, then the same street near the job date.
+   When several jobs share one job site, the newest job takes the site's state and the older ones are Completed.
+   A job Shiftora knows nothing about goes by its date (and whether it is paid): upcoming or in the last 7 days = Active. */
+(function () {
+    'use strict';
+    var KEY = 'jst.cache', st = { at: 0, sites: null, err: '' }, busy = null, T = 0;
+    try { var c0 = JSON.parse(localStorage.getItem(KEY) || 'null'); if (c0 && Array.isArray(c0.sites)) st = c0; } catch (e) { /* ignore */ }
+    function E() { return window.IncEarn || null; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function dn(v) { var t = Date.parse(String(v || '').slice(0, 10) + 'T12:00:00'); return isNaN(t) ? null : Math.round(t / 864e5); }
+    function nice(v) { var t = new Date(v); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+    function jobs() { try { return (typeof entries !== 'undefined' && Array.isArray(entries)) ? entries : []; } catch (e) { return []; } }
+    async function load(force) {
+        var e = E(); if (!e || !e.shf || !e.shf.ok()) { st.err = 'signin'; return; }
+        if (busy) return busy;
+        if (!force && st.sites && Date.now() - st.at < 5 * 60000) return;
+        busy = (async function () {
+            try {
+                var tok = await e.shf.token();
+                var sites = await e.shf.rest('worksites?select=id,label,street,locality,incator_key,incator_address,is_active,completed_at,completed_auto,created_at,activated_at&order=created_at.asc', tok);
+                st = { at: Date.now(), sites: sites, err: '' };
+                try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (x) { /* ignore */ }
+            } catch (x) { st.err = (x && x.kind) || 'error'; }
+            busy = null; paint();
+        })();
+        return busy;
+    }
+    var VIA_DATE = 7;
+    function compute() {                                                 // id -> { s: 'active' | 'done', via: 'shiftora' | 'date', site, when }
+        var e = E(), out = {}, list = jobs().filter(function (j) { return j && j.id != null; }), sites = st.sites || [], bySite = {};
+        if (e && sites.length) list.forEach(function (j) {
+            if (!j.address) return;
+            var p = e.parse(j.address), jd = dn(j.date), best = null;
+            sites.forEach(function (w) {
+                var k = e.strength(w, j, p); if (!k) return;
+                var wd = dn(w.created_at);
+                if (k === 1 && jd != null && wd != null && Math.abs(wd - jd) > 120) return;   // only the street, and a long time apart: another job
+                var gap = jd != null && wd != null ? Math.abs(wd - jd) : 9999;
+                if (!best || k > best.k || (k === best.k && gap < best.gap)) best = { w: w, k: k, gap: gap };
+            });
+            if (best) (bySite[best.w.id] = bySite[best.w.id] || []).push({ j: j, w: best.w });
+        });
+        Object.keys(bySite).forEach(function (id) {
+            var L = bySite[id].sort(function (a, b) { return String(b.j.date || '').localeCompare(String(a.j.date || '')); });
+            L.forEach(function (x, i) {
+                var w = x.w, act = !!w.is_active && i === 0;
+                out[x.j.id] = { s: act ? 'active' : 'done', via: 'shiftora', site: w.label || '', when: !act && i === 0 ? w.completed_at : '', auto: !act && i === 0 && !!w.completed_auto, older: i > 0 };
+            });
+        });
+        var today = dn(new Date().toISOString());
+        list.forEach(function (j) {
+            if (out[j.id]) return;
+            var d = dn(j.date), act = !j.paid && d != null && today - d <= VIA_DATE;
+            out[j.id] = { s: act ? 'active' : 'done', via: 'date' };
+        });
+        return out;
+    }
+    var IC = {
+        active: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M2.5 15h19v2.5h-19z"/><path d="M10 7.2V5h4v2.2"/></svg>',
+        done: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.8 2.8 5.6-5.8"/></svg>'
+    };
+    function tip(r) {
+        if (r.via === 'shiftora') {
+            if (r.s === 'active') return 'Active in Shiftora (job site: ' + r.site + ')';
+            if (r.older) return 'Completed - a newer job at the same job site (' + r.site + ') is the one going on now';
+            return 'Completed in Shiftora' + (r.when ? ' on ' + nice(r.when) : '') + (r.auto ? ', marked by itself when the crew moved on' : '') + ' (job site: ' + r.site + ')';
+        }
+        var why = st.err === 'signin' ? 'Sign in to Snapora as the Shiftora administrator so IncAtor can ask Shiftora.' : st.err ? 'Shiftora could not be reached just now.' : 'Shiftora has no job site for this address.';
+        return (r.s === 'active' ? 'Active' : 'Completed') + ' by its date' + (r.s === 'done' ? ' (or paid)' : '') + '. ' + why;
+    }
+    function paint() {
+        var els = document.querySelectorAll('.js-st[data-js]'); if (!els.length) return;
+        var map = compute();
+        els.forEach(function (el) {
+            var r = map[el.getAttribute('data-js')]; if (!r) { el.hidden = true; return; }
+            var k = r.s + '|' + r.via + '|' + (r.when || '') + '|' + (r.site || '') + '|' + (r.older ? 1 : 0);
+            if (el.getAttribute('data-k') === k) return;
+            el.setAttribute('data-k', k); el.hidden = false;
+            el.className = 'js-st ' + (r.s === 'active' ? 'js-act' : 'js-done') + (r.via === 'shiftora' ? ' js-shf' : ' js-date');
+            el.title = tip(r); el.setAttribute('aria-label', tip(r));
+            el.innerHTML = IC[r.s] + '<span>' + (r.s === 'active' ? 'Active' : 'Completed') + '</span>';
+        });
+    }
+    function later() { clearTimeout(T); T = setTimeout(paint, 120); }
+    function boot() {
+        var css = document.createElement('style'); css.id = 'jst-css';
+        css.textContent = [
+            '.js-st { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px 2px 6px; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1.4; white-space: nowrap; border: 1px solid transparent; cursor: default; }',
+            '.js-st[hidden] { display: none; } .js-st svg { width: 13px; height: 13px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }',
+            '.js-act { color: #6ee7b7; background: rgba(16,185,129,.14); border-color: rgba(52,211,153,.45); }',
+            '.js-act::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: jsPulse 2s ease-out infinite; margin-left: 1px; }',
+            '@keyframes jsPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }',
+            '.js-done { color: #c7d2fe; background: rgba(129,140,248,.14); border-color: rgba(165,180,252,.4); }',
+            '.js-date { border-style: dashed; }',
+            'html.lm .js-act { color: #047857; background: rgba(16,185,129,.12); border-color: rgba(5,150,105,.4); } html.lm .js-done { color: #4338ca; background: rgba(99,102,241,.1); border-color: rgba(79,70,229,.35); }',
+            'html[data-theme="sleek"] .js-st { background: var(--sk-soft, rgba(255,255,255,.06)) !important; border-color: var(--sk-line, rgba(255,255,255,.14)) !important; } html[data-theme="sleek"] .js-act { color: #34d399 !important; } html[data-theme="sleek"] .js-done { color: var(--sk-fg, #fafafa) !important; }',
+            '@media (prefers-reduced-motion: reduce) { .js-act::after { animation: none; } } body.battery-saver .js-act::after { animation: none; }'
+        ].join('\n');
+        document.head.appendChild(css);
+        var mo = new MutationObserver(function (m) { for (var i = 0; i < m.length; i++) { if (m[i].addedNodes.length) { later(); return; } } });
+        ['view-page', 'data-page'].forEach(function (id) { var el = document.getElementById(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
+        later();
+        setTimeout(function () { load(false); }, 4000);
+        setInterval(function () { var pg = document.body && document.body.getAttribute('data-pg'); if ((pg === 'view' || pg === 'data') && !document.hidden) load(false); }, 60000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) load(false); });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+    window.IncJobStatus = { refresh: function () { return load(true); }, paint: paint, map: compute, state: function () { return st; } };
 })();
 </script>
 <script id="incator-v80-look">
