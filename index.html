@@ -29116,11 +29116,11 @@ function paintMail() {
     };
     body.innerHTML =
         '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-envelope"></i></div><div class="setting-content"><h4 class="setting-title">Gmail Connection</h4></div></div>' + gm + '</div>' +
-        (g ? '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-inbox"></i></div><div class="setting-content"><h4 class="setting-title">Automatic Work Order Import</h4>' +
+        (g ? '<div class="setting-item wm-stack" id="wm-auto-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-inbox"></i></div><div class="setting-content"><h4 class="setting-title">Automatic Work Order Import</h4>' +
             '<p class="setting-description">' + (s.auto_on ? 'On: checking emails received from <b>' + esc(dayStr(s.start_at)) + '</b>, every few minutes, even when IncAtor is closed.' : 'Off. Checking Gmail by hand and uploading still work.') + '</p></div></div>' +
             '<div class="setting-control">' + tog('wm-auto', s.auto_on, 'Automatic Work Order Import') + '</div>' + schedHtml() + autoSaveHtml() +
             ((s.start_log || []).length ? '<details class="wm-hist"><summary>Start date history</summary>' + s.start_log.slice().reverse().map(function (h) { return '<div>' + esc(dayStr(h.at)) + ': from ' + esc(dayStr(h.start_at)) + '</div>'; }).join('') + '</details>' : '') + '</div>' +
-          '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-sliders-h"></i></div><div class="setting-content"><h4 class="setting-title">Email Filters</h4>' +
+          '<div class="setting-item wm-stack" id="wm-filters-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-sliders-h"></i></div><div class="setting-content"><h4 class="setting-title">Email Filters</h4>' +
             '<p class="setting-description">An email is imported when it matches ANY word in each list that is on, and EVERY list that is on and has words. A work order PDF (attached or behind a work order link) is always needed.</p></div></div>' +
             '<div class="setting-control">' + tog('wm-fon', f.on !== false, 'Email Filters') + '</div>' +
             '<div class="wm-filters' + (f.on === false ? ' off' : '') + '">' + words('sender', 'Sender', 'Email address or name, e.g. pinnacleroofing.ca') + words('subject', 'Subject', 'Words in the subject line') + words('body', 'Email text', 'Words in the email itself') +
@@ -29847,6 +29847,14 @@ var css = [
 'html.lm .wm-autorow { border-color: rgba(29,23,51,.12); background: rgba(29,23,51,.03); } html.lm .wm-hist, html.lm .wm-hr { border-color: rgba(29,23,51,.08); } html.lm .wm-hr .bad { color: #b91c1c; }',
 '#wm-live { margin-top: 10px; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); text-align: left; } .wm-lh { display: flex; align-items: center; gap: 8px; } .wm-nums { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0 4px; font-size: .84rem; } .wm-ev { margin: 6px 0 4px 18px; font-size: .8rem; color: rgba(255,255,255,.8); }',
 '.wm-sched { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1); }',
+/* v134: Automatic Work Order Import and Email Filters read from top to bottom on every screen: title, description and switch
+   on top, then Schedule, Save to JobNest by itself, Start date history (and the filter lists) one under the other, full width */
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; grid-template-rows: auto !important; align-items: start !important; column-gap: 16px !important; row-gap: 0 !important; flex-direction: unset !important; flex-wrap: nowrap !important; }',
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) > .setting-header { grid-column: 1 !important; grid-row: 1 !important; min-width: 0 !important; width: auto !important; max-width: none !important; flex: none !important; margin: 0 !important; }',
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) > .setting-header .setting-content { min-width: 0 !important; max-width: none !important; width: auto !important; flex: 1 1 auto !important; }',
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) > .setting-control { grid-column: 2 !important; grid-row: 1 !important; align-self: center !important; justify-self: end !important; margin: 0 !important; width: auto !important; position: static !important; transform: none !important; }',
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) > :not(.setting-header):not(.setting-control) { grid-column: 1 / -1 !important; width: auto !important; max-width: none !important; min-width: 0 !important; flex: none !important; }',
+'html body .setting-item.wm-stack:not(#wm-x1):not(#wm-x2) > .wm-hist { margin-top: 12px !important; }',
 '.wm-sched .wm-cath b { display: block; font-size: .9rem; } .wm-sched .wm-cath b i { opacity: .7; margin-right: 4px; } .wm-sched .wm-cath small { display: block; font-size: .76rem; opacity: .75; margin-top: 2px; }',
 '.wm-sched .wm-cath .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex-shrink: 0; }',
 '.wm-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .wm-day { padding: 8px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.18); background: transparent; color: inherit; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; } .wm-day.on { background: rgba(var(--pr2, 196, 181, 253), .3); border-color: rgba(var(--pr2, 196, 181, 253), .7); }',
@@ -34567,7 +34575,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.15 (v133)';
+var VERSION = '2026.12.15 (v134)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
