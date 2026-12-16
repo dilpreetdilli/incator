@@ -10597,6 +10597,12 @@ bootstrap();
                                     <i class="fas fa-ellipsis-h"></i>
                                 </button>
                                 <div class="entry-more">
+                                    <div class="em-st" role="group" aria-label="Job status" data-id="${entry.id}"><div class="em-sth"><span>Job status</span><span class="em-why"></span></div><div class="em-seg">
+                                    <button role="menuitemradio" data-st="up" onclick="IncJobStatus.set(${entry.id},'up')"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Upcoming</span></button>
+                                    <button role="menuitemradio" data-st="on" onclick="IncJobStatus.set(${entry.id},'on')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M2.5 15h19v2.5h-19z"/><path d="M10 7.2V5h4v2.2"/></svg><span>Ongoing</span></button>
+                                    <button role="menuitemradio" data-st="done" onclick="IncJobStatus.set(${entry.id},'done')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.8 2.8 5.6-5.8"/></svg><span>Completed</span></button></div>
+                                    <button role="menuitemradio" class="em-auto" onclick="IncJobStatus.set(${entry.id},'auto')"><i class="fas fa-magic"></i><span>Automatic (date, Shiftora, invoice)</span></button></div>
+                                    <hr>
                                     <button role="menuitem" onclick="openInvoice(${entry.id})" class="entry-action-btn print-btn" aria-label="${entry.invoiceNo ? 'Open invoice ' + entry.invoiceNo : 'Create invoice'}"><i class="fas fa-print"></i><span>${entry.invoiceNo ? 'Open invoice ' + escapeHtml(entry.invoiceNo) : 'Create invoice'}</span></button>
                                     <button role="menuitem" onclick="toggleInvoiced(${entry.id})" class="entry-action-btn invoice-btn${entry.invoiced ? ' active' : ''}" aria-label="${entry.invoiced ? 'Invoiced - click to unmark' : 'Mark as invoiced'}"><i class="fas fa-flag"></i><span>${entry.invoiced ? 'Invoiced (tap to unmark)' : 'Mark as invoiced'}</span></button>
                                     <button role="menuitem" onclick="IncJobPhotos.open('e:${entry.id}')" class="entry-action-btn photos-btn" aria-label="Job photos"><i class="fas fa-camera"></i><span>Job photos <span class="jp-count" data-job="e:${entry.id}"></span></span></button>
@@ -34575,7 +34581,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.15 (v134)';
+var VERSION = '2026.12.16 (v135)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38210,7 +38216,11 @@ window.IncVersion = VERSION;
    A job Shiftora knows nothing about goes by its date (and whether it is paid): upcoming or in the last 7 days = Active.
    v132: an invoiced (or paid) job is Completed in IncAtor, whatever Shiftora says. A job Shiftora marked Completed that is not
    invoiced yet is Completed too, with "Invoice" beside it, and Settings > Reminders sends a daily reminder until it is
-   invoiced. IncAtor never changes anything in Shiftora (Shiftora marks its job sites Completed its own way). */
+   invoiced. IncAtor never changes anything in Shiftora (Shiftora marks its job sites Completed its own way).
+   v135: Upcoming, Ongoing or Completed. The job's date (the install date from the work order) decides Upcoming (before it) or
+   Ongoing (from that day on). Only Shiftora (the job site marked Completed) or an invoice (or payment) makes it Completed.
+   ••• > Job status lets you set Upcoming, Ongoing or Completed yourself; your choice stays until something new happens to
+   the job (its date changes, it is invoiced or paid, or Shiftora completes it later), or until you pick Automatic. */
 (function () {
     'use strict';
     var KEY = 'jst.cache', st = { at: 0, sites: null, err: '' }, busy = null, T = 0;
@@ -38236,9 +38246,9 @@ window.IncVersion = VERSION;
         })();
         return busy;
     }
-    var VIA_DATE = 7;
-    function compute() {                                                 // id -> { s: 'active' | 'done', via: 'shiftora' | 'date', site, when }
-        var e = E(), out = {}, list = jobs().filter(function (j) { return j && j.id != null; }), sites = st.sites || [], bySite = {};
+    function siteDone(w) { return !!(w && !w.is_active && w.completed_at); }
+    function compute() {                                                 // id -> { s: 'up' | 'on' | 'done', via: 'you' | 'inv' | 'shiftora' | 'date', ... }
+        var e = E(), out = {}, list = jobs().filter(function (j) { return j && j.id != null; }), sites = st.sites || [], bySite = {}, shf = {};
         if (e && sites.length) list.forEach(function (j) {
             if (!j.address) return;
             var p = e.parse(j.address), jd = dn(j.date), best = null;
@@ -38253,56 +38263,91 @@ window.IncVersion = VERSION;
         });
         Object.keys(bySite).forEach(function (id) {
             var L = bySite[id].sort(function (a, b) { return String(b.j.date || '').localeCompare(String(a.j.date || '')); });
-            L.forEach(function (x, i) {
-                var w = x.w, act = !!w.is_active && i === 0;
-                out[x.j.id] = { s: act ? 'active' : 'done', via: 'shiftora', site: w.label || '', when: !act && i === 0 ? w.completed_at : '', auto: !act && i === 0 && !!w.completed_auto, older: i > 0 };
-            });
+            L.forEach(function (x, i) { shf[x.j.id] = { w: x.w, older: i > 0 }; });
         });
         var today = dn(localDay(new Date()));
         list.forEach(function (j) {
-            var r = out[j.id];
-            if (j.invoiced || j.paid) { out[j.id] = { s: 'done', via: 'inv', when: j.invoicedDate || j.invoiceDate || '', paid: !!j.paid, site: r && r.site || '' }; return; }
-            if (r) { if (r.via === 'shiftora' && r.s === 'done' && !r.older && r.when) { r.cd = localDay(r.when); r.due = today - dn(r.cd) <= DUE_MAX; } return; }
-            var d = dn(j.date), act = d != null && today - d <= VIA_DATE;
-            out[j.id] = { s: act ? 'active' : 'done', via: 'date' };
+            var sh = shf[j.id], w = sh && sh.w, sDone = siteDone(w), invd = !!(j.invoiced || j.paid), m = j.jobState, r;
+            var site = w ? (w.label || '') : '';
+            if (m && m.s && ((m.d || '') !== (j.date || '') || !!m.inv !== invd || (sDone && Date.parse(w.completed_at) > Date.parse(m.at || 0)))) m = null;   // something new happened since you set it
+            if (m && m.s) {
+                r = { s: m.s === 'done' ? 'done' : m.s === 'up' ? 'up' : 'on', via: 'you', when: m.at || '', site: site };
+                if (r.s === 'done' && !invd) { r.cd = localDay(m.at || new Date()); r.due = today - dn(r.cd) <= DUE_MAX; }
+            } else if (invd) {
+                r = { s: 'done', via: 'inv', when: j.invoicedDate || j.invoiceDate || '', paid: !!j.paid, site: site };
+            } else if (sDone) {
+                r = { s: 'done', via: 'shiftora', when: w.completed_at, auto: !!w.completed_auto, older: sh.older, site: site };
+                r.cd = localDay(w.completed_at); r.due = today - dn(r.cd) <= DUE_MAX;
+            } else {
+                var d = dn(j.date);
+                r = { s: d != null && d > today ? 'up' : 'on', via: 'date', date: j.date || '', site: site, siteOn: !!(w && w.is_active) };
+            }
+            out[j.id] = r;
         });
         return out;
     }
     var DUE_MAX = 120;                                                   // a job completed longer ago than this is not reminded about
     function localDay(v) { var t = v instanceof Date ? v : new Date(v); if (isNaN(t)) return ''; var p = function (n) { return String(n).padStart(2, '0'); }; return t.getFullYear() + '-' + p(t.getMonth() + 1) + '-' + p(t.getDate()); }
-    function toInvoice() {                                               // the jobs Shiftora marked Completed that are not invoiced yet (oldest first)
+    function toInvoice() {                                               // the jobs that are Completed (by Shiftora or by you) but not invoiced yet (oldest first)
         var map = compute();
         return jobs().filter(function (j) { var r = map[j.id]; return r && r.due; }).map(function (j) { return { id: String(j.id), a: j.address || '', w: j.woNumber || '', cd: map[j.id].cd, j: j }; })
             .sort(function (a, b) { return a.cd < b.cd ? -1 : a.cd > b.cd ? 1 : 0; });
     }
     var IC = {
-        active: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M2.5 15h19v2.5h-19z"/><path d="M10 7.2V5h4v2.2"/></svg>',
+        up: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13v3l2 1.2"/></svg>',
+        on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15a8 8 0 0 1 16 0"/><path d="M2.5 15h19v2.5h-19z"/><path d="M10 7.2V5h4v2.2"/></svg>',
         done: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.8 12.3l2.8 2.8 5.6-5.8"/></svg>',
-        inv: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9.5 13h6M9.5 17h4"/></svg>'
+        inv: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9.5 13h6M9.5 17h4"/></svg>',
+        you: '<svg class="js-youic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6"/></svg>'
     };
+    var NAME = { up: 'Upcoming', on: 'Ongoing', done: 'Completed' };
     function tip(r) {
+        var dueT = r.due ? ', not invoiced yet. IncAtor reminds you every day until it is invoiced (Settings > Reminders).' : '.';
+        if (r.via === 'you') return NAME[r.s] + ' - you set this' + (r.when ? ' on ' + nice(r.when) : '') + (r.s === 'done' ? dueT : '.') + ' It stays until the date changes, the job is invoiced or Shiftora completes it (or ••• > Job status > Automatic).';
         if (r.via === 'inv') return r.paid ? 'Completed - paid' : 'Completed - invoiced' + (r.when ? ' on ' + nice(r.when) : '');
-        if (r.via === 'shiftora' && r.due) return 'Completed in Shiftora on ' + nice(r.when) + ' (job site: ' + r.site + '), not invoiced yet. IncAtor reminds you every day until it is invoiced (Settings > Reminders).';
-        if (r.via === 'shiftora') {
-            if (r.s === 'active') return 'Active in Shiftora (job site: ' + r.site + ')';
-            if (r.older) return 'Completed - a newer job at the same job site (' + r.site + ') is the one going on now';
-            return 'Completed in Shiftora' + (r.when ? ' on ' + nice(r.when) : '') + (r.auto ? ', marked by itself when the crew moved on' : '') + ' (job site: ' + r.site + ')';
-        }
-        var why = st.err === 'signin' ? 'Sign in to Snapora as the Shiftora administrator so IncAtor can ask Shiftora.' : st.err ? 'Shiftora could not be reached just now.' : 'Shiftora has no job site for this address.';
-        return (r.s === 'active' ? 'Active' : 'Completed') + ' by its date' + (r.s === 'done' ? ' (or paid)' : '') + '. ' + why;
+        if (r.via === 'shiftora') return (r.older ? 'Completed - its Shiftora job site (' + r.site + ') is Completed' : 'Completed in Shiftora' + (r.when ? ' on ' + nice(r.when) : '') + (r.auto ? ', marked by itself when the crew moved on' : '') + ' (job site: ' + r.site + ')') + dueT;
+        var when = r.date ? nice(r.date + 'T12:00:00') : '';
+        var head = r.s === 'up' ? 'Upcoming - starts ' + (when || 'later') : 'Ongoing' + (when ? ' - started ' + when : '');
+        var why = r.site ? ' Shiftora job site: ' + r.site + (r.siteOn ? ' (Active).' : '.') : st.err === 'signin' ? ' Sign in to Snapora as the Shiftora administrator so Shiftora can complete it.' : '';
+        return head + '. Completed when Shiftora completes it or when it is invoiced.' + why;
     }
     function paint() {
         var els = document.querySelectorAll('.js-st[data-js]'); if (!els.length) return;
         var map = compute();
         els.forEach(function (el) {
             var r = map[el.getAttribute('data-js')]; if (!r) { el.hidden = true; return; }
-            var k = r.s + '|' + r.via + '|' + (r.when || '') + '|' + (r.site || '') + '|' + (r.older ? 1 : 0) + '|' + (r.due ? 1 : 0) + '|' + (r.paid ? 1 : 0);
+            var k = r.s + '|' + r.via + '|' + (r.when || '') + '|' + (r.site || '') + '|' + (r.older ? 1 : 0) + '|' + (r.due ? 1 : 0) + '|' + (r.paid ? 1 : 0) + '|' + (r.date || '') + '|' + (r.siteOn ? 1 : 0) + '|' + (st.err || '');
             if (el.getAttribute('data-k') === k) return;
             el.setAttribute('data-k', k); el.hidden = false;
-            el.className = 'js-st ' + (r.s === 'active' ? 'js-act' : 'js-done') + (r.via === 'shiftora' ? ' js-shf' : r.via === 'inv' ? ' js-inv' : ' js-date') + (r.due ? ' js-due' : '');
+            el.className = 'js-st ' + (r.s === 'on' ? 'js-act' : r.s === 'up' ? 'js-up' : 'js-done') + (r.via === 'shiftora' ? ' js-shf' : r.via === 'inv' ? ' js-inv' : r.via === 'you' ? ' js-you' : ' js-date') + (r.due ? ' js-due' : '');
             el.title = tip(r); el.setAttribute('aria-label', tip(r));
-            el.innerHTML = IC[r.s] + '<span>' + (r.s === 'active' ? 'Active' : 'Completed') + '</span>' + (r.due ? '<b class="js-dueb">' + IC.inv + 'Invoice</b>' : '');
+            el.innerHTML = IC[r.s] + '<span>' + NAME[r.s] + '</span>' + (r.via === 'you' ? IC.you : '') + (r.due ? '<b class="js-dueb">' + IC.inv + 'Invoice</b>' : '');
         });
+    }
+    /* ••• > Job status: Upcoming, Ongoing, Completed, or Automatic */
+    function set(id, s) {
+        var list = jobs(), j = null;
+        for (var i = 0; i < list.length; i++) if (String(list[i].id) === String(id)) { j = list[i]; break; }
+        if (!j) return;
+        var r0 = compute()[j.id];
+        if (s === 'auto') delete j.jobState;
+        else {
+            j.jobState = { s: s, at: new Date().toISOString(), d: j.date || '', inv: !!(j.invoiced || j.paid) };
+        }
+        try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (e) { /* ignore */ }
+        paint();
+        var r = compute()[j.id];
+        try { showToast(s === 'auto' ? 'Job status: automatic - ' + NAME[r.s] : 'Marked ' + NAME[s] + (s === 'done' && !(j.invoiced || j.paid) ? ' - reminders to invoice it will follow (Settings > Reminders)' : ''), 'success'); } catch (e) { /* ignore */ }
+        try { if (window.IncInvRem) IncInvRem.changed(); } catch (e) { /* ignore */ }
+        return r0;
+    }
+    function markMenu(menu) {                                            // the open ••• menu shows the job's status now
+        var g = menu.querySelector('.em-st'); if (!g) return;
+        var id = g.getAttribute('data-id'), j = jobs().filter(function (x) { return String(x.id) === String(id); })[0]; if (!j) return;
+        var r = compute()[j.id] || {}, you = r.via === 'you';
+        g.querySelectorAll('[data-st]').forEach(function (b) { var on = b.getAttribute('data-st') === r.s; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
+        var au = g.querySelector('.em-auto'); if (au) { au.classList.toggle('on', !you); au.setAttribute('aria-checked', !you ? 'true' : 'false'); }
+        var hint = g.querySelector('.em-why'); if (hint) hint.textContent = you ? 'Set by you' : r.via === 'inv' ? 'By its invoice' : r.via === 'shiftora' ? 'By Shiftora' : 'By its date';
     }
     function later() { clearTimeout(T); T = setTimeout(paint, 120); }
     function boot() {
@@ -38314,6 +38359,24 @@ window.IncVersion = VERSION;
             '.js-act::after { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: jsPulse 2s ease-out infinite; margin-left: 1px; }',
             '@keyframes jsPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }',
             '.js-done { color: #f9a8d4; background: rgba(236,72,153,.15); border-color: rgba(244,114,182,.5); }',
+            '.js-up { color: #fcd34d; background: rgba(245,158,11,.13); border-color: rgba(251,191,36,.48); }',
+            'html.lm .js-up { color: #b45309; background: rgba(245,158,11,.1); border-color: rgba(180,83,9,.38); } html[data-theme="sleek"] .js-up { color: #fbbf24 !important; } html.lm[data-theme="sleek"] .js-up { color: #b45309 !important; }',
+            '.js-st .js-youic { width: 11px; height: 11px; margin-left: 1px; opacity: .85; stroke-width: 2.4; }',
+            /* ••• > Job status */
+            '.entry-menu .em-st { padding: 6px 6px 8px; } .entry-more .em-st { display: none; } .entry-menu .em-sth { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 6px; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; opacity: .7; }',
+            '.entry-menu .em-sth .em-why { text-transform: none; letter-spacing: 0; font-weight: 600; opacity: .9; }',
+            '.entry-menu .em-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }',
+            '.entry-menu .em-seg button, .entry-menu .em-st button.em-auto { display: flex !important; flex-direction: column; align-items: center !important; justify-content: center !important; gap: 3px !important; height: 52px !important; width: auto !important; min-width: 0 !important; padding: 4px 2px !important; border-radius: 12px !important; font-size: .72rem !important; font-weight: 700 !important; border: 1px solid rgba(255,255,255,.12) !important; background: rgba(255,255,255,.04) !important; }',
+            '.entry-menu .em-seg button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }',
+            '.entry-menu .em-seg button[data-st="up"] { color: #fcd34d !important; } .entry-menu .em-seg button[data-st="on"] { color: #6ee7b7 !important; } .entry-menu .em-seg button[data-st="done"] { color: #f9a8d4 !important; }',
+            '.entry-menu .em-seg button.on { background: currentColor !important; } .entry-menu .em-seg button.on > * { color: #14101f !important; } .entry-menu .em-seg button.on svg { stroke: #14101f; }',
+            '.entry-menu .em-st button.em-auto { flex-direction: row; height: 34px !important; margin-top: 5px; width: 100% !important; font-weight: 600 !important; gap: 6px !important; }',
+            '.entry-menu .em-st button.em-auto.on { border-color: rgba(var(--pr4, 139, 92, 246), .7) !important; background: rgba(var(--pr4, 139, 92, 246), .18) !important; }',
+            'html.lm .entry-menu .em-seg button, html.lm .entry-menu .em-st button.em-auto { border-color: rgba(29,23,51,.14) !important; background: rgba(29,23,51,.03) !important; }',
+            'html.lm .entry-menu .em-seg button[data-st="up"] { color: #b45309 !important; } html.lm .entry-menu .em-seg button[data-st="on"] { color: #047857 !important; } html.lm .entry-menu .em-seg button[data-st="done"] { color: #be185d !important; }',
+            'html.lm body .entry-menu .em-st .em-seg button.on[data-st="up"] { background: #d97706 !important; border-color: #d97706 !important; } html.lm body .entry-menu .em-st .em-seg button.on[data-st="on"] { background: #059669 !important; border-color: #059669 !important; } html.lm body .entry-menu .em-st .em-seg button.on[data-st="done"] { background: #db2777 !important; border-color: #db2777 !important; }',
+            'html.lm body .entry-menu .em-st button.em-auto.on { border-color: rgba(var(--pr4, 139, 92, 246), .75) !important; background: rgba(var(--pr4, 139, 92, 246), .12) !important; }',
+            'html.lm body .entry-menu .em-st .em-seg button.on span { color: #fff !important; } html.lm body .entry-menu .em-st .em-seg button.on svg { stroke: #fff !important; }',
             '.js-date { border-style: dashed; }',
             '.js-dueb { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px 0 4px; border-radius: 999px; font-size: .66rem; font-weight: 800; color: #1f1300; background: #fbbf24; }',
             '.js-dueb svg { width: 11px; height: 11px; stroke-width: 2.4; }',
@@ -38323,6 +38386,7 @@ window.IncVersion = VERSION;
             '@media (prefers-reduced-motion: reduce) { .js-act::after { animation: none; } } body.battery-saver .js-act::after { animation: none; }'
         ].join('\n');
         document.head.appendChild(css);
+        new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1 && n.classList.contains('entry-menu')) markMenu(n); }); }); }).observe(document.body, { childList: true });
         var mo = new MutationObserver(function (m) { for (var i = 0; i < m.length; i++) { if (m[i].addedNodes.length) { later(); return; } } });
         ['view-page', 'data-page'].forEach(function (id) { var el = document.getElementById(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
         later();
@@ -38331,7 +38395,7 @@ window.IncVersion = VERSION;
         document.addEventListener('visibilitychange', function () { if (!document.hidden) load(false); });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-    window.IncJobStatus = { refresh: function () { return load(true); }, load: load, paint: paint, map: compute, toInvoice: toInvoice, localDay: localDay, state: function () { return st; } };
+    window.IncJobStatus = { refresh: function () { return load(true); }, load: load, paint: paint, map: compute, set: set, name: NAME, toInvoice: toInvoice, localDay: localDay, state: function () { return st; } };
 })();
 </script>
 <script id="incator-invrem">
