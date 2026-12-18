@@ -1,4 +1,4 @@
-/* IncAtor app.js · v142 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v143 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v142', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v143', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -21133,6 +21133,12 @@ function findRoof(lines) {
             if (qty > 0.2 && qty < 400 && up > 0 && Math.abs(up * qty - tot) <= Math.max(0.06, tot * 0.012)) { var kd0 = roofKind(t), key0 = kd0 + '|' + qty + '|' + t.toLowerCase().replace(/[^a-z]/g, '').slice(0, 40);
                 if (!seen[key0]) { seen[key0] = 1; cand.push({ v: qty, kind: kd0, p: pitchIn(t.replace(/\bload(?:ing)?\s*\d+\s*-\s*/i, '')), area: (AREA_W.exec(t) || [])[1] ? AREA_W.exec(t)[1].toLowerCase() : '', t: t, row: true }); }
                 return; } }
+        // v143: the same row when the Total column is not there: "... Square $85.00 6.66" (the quantity ends the line; a price per square is $10-$400)
+        var tr2 = /\b(?:sq|sqs|squares?)\b\s*\$\s*([\d,]+(?:\.\d{1,4})?)\s+(\d{1,4}(?:[.,]\d{1,3})?)\s*$/i.exec(t);
+        if (tr2) { var up2 = parseFloat(tr2[1].replace(/,/g, '')), q2 = parseFloat(tr2[2].replace(',', '.'));
+            if (q2 > 0.2 && q2 < 400 && up2 >= 10 && up2 <= 400) { var kd2 = roofKind(t), key2 = kd2 + '|' + q2 + '|' + t.toLowerCase().replace(/[^a-z]/g, '').slice(0, 40);
+                if (!seen[key2]) { seen[key2] = 1; cand.push({ v: q2, kind: kd2, p: pitchIn(t.replace(/\bload(?:ing)?\s*\d+\s*-\s*/i, '')), area: (AREA_W.exec(t) || [])[1] ? AREA_W.exec(t)[1].toLowerCase() : '', t: t, row: true }); }
+                return; } }
         // line items: "Shingle install 7/12 28.00 SQ $85.00 $2,380.00", "28 SQ @ $85"
         var re = /(^|[^\d$.,])(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|sqs|squares?)\b(?!\s*\.?\s*(?:ft|feet|foot))/ig, x, got = false;
         while ((x = re.exec(t))) { var v = parseFloat(x[2]); if (!(v > 0.2 && v < 400)) continue; got = true;
@@ -28071,7 +28077,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.18 (v142)';
+var VERSION = '2026.12.18 (v143)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -32167,11 +32173,11 @@ try {
         CL + ' .ern-chips>.ern-chip{background:transparent!important;padding:0!important;font-size:.76rem!important;border:0!important}',
         C + ' .ern-chips>.js-st{margin:0!important;font-size:.72rem!important}',
         /* v142: Upcoming / Ongoing / Completed as living icons (no words; the name is in the tooltip and for VoiceOver) */
-        C + ' .ern-chips>.js-st{position:relative;gap:0!important;padding:0!important;width:26px;height:26px;justify-content:center;border-radius:50%!important;overflow:visible}',
+        C + ' .ern-chips>.js-st{position:relative;gap:0!important;padding:0!important;width:26px!important;min-width:26px!important;max-width:26px!important;height:26px;flex:none!important;justify-self:start!important;align-self:center;justify-content:center;border-radius:50%!important;overflow:visible}',
         C + ' .ern-chips>.js-st>span{display:none!important}',
         C + ' .ern-chips>.js-st>svg{width:15px!important;height:15px!important}',
         C + ' .ern-chips>.js-st .js-youic{position:absolute;right:-3px;bottom:-3px;width:10px!important;height:10px!important;border-radius:50%;background:rgba(15,10,35,.85);padding:1px}',
-        C + ' .ern-chips>.js-st.js-due{width:auto;padding:0 8px 0 5px!important;border-radius:999px!important;gap:4px!important}',
+        C + ' .ern-chips>.js-st.js-due{width:auto!important;max-width:none!important;padding:0 8px 0 5px!important;border-radius:999px!important;gap:4px!important}',
         C + ' .ern-chips>.js-up>svg{animation:ernUp 2.8s ease-in-out infinite;transform-origin:50% 60%}',
         C + ' .ern-chips>.js-act::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ernPing 2.2s ease-out infinite;pointer-events:none}',
         C + ' .ern-chips>.js-act>svg{animation:ernWork 1.1s ease-in-out infinite}',
