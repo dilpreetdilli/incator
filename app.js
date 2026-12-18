@@ -1,4 +1,4 @@
-/* IncAtor app.js · v143 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v144 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v143', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v144', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -22233,10 +22233,10 @@ async function gc(now) {                                              // files n
 function registerAutoDelete() {
     if (!window.IncAutoDel) return false;
     IncAutoDel.add({ id: 'wofiles', icon: 'fa-clipboard-list', title: 'Work order files',
-        desc: 'The PDFs and screenshots kept with imported jobs. The jobs themselves are never deleted.',
+        desc: 'The PDFs and screenshots kept with imported jobs: delete them by age, or keep only the PDFs of your newest jobs. The jobs themselves are never deleted.',
         on: fileAutoOn, setOn: function (v) { save('woFileAutoDelete', !!v); if (v) sweepFiles(); },
         days: fileDays, setDays: function (n) { save('woFileKeepMode', 'days'); save('woFileAutoDeleteDays', n); sweepFiles(); return fileDays(); },
-        units: ['days', 'months', 'years', 'jobs'], unitLabels: { jobs: 'newest jobs' },   // v142: by age, or keep the files of the newest N jobs
+        units: ['days', 'months', 'years'],   // v143: by age (these), or by number of jobs (its own button: keep the newest N jobs' PDFs)
         mode: fileMode, count: fileJobs, setCount: function (n) { save('woFileKeepMode', 'jobs'); save('woFileKeepJobs', Math.max(1, Math.min(5000, Math.round(n) || 20))); sweepFiles(); return fileJobs(); },
         due: function () { return dueFiles().length; } });
     return true;
@@ -26501,10 +26501,12 @@ function rowHtml(r) {
         '<div class="setting-header"><div class="setting-icon"><i class="fas ' + (r.icon || 'fa-calendar-minus') + '"></i></div>' +
         '<div class="setting-content"><h4 class="setting-title">' + r.title + '</h4>' +
         '<p class="setting-description">' + r.desc + ' <span class="ad-note"></span></p></div></div>' +
+        (r.setCount ? '<div class="ad-by" role="radiogroup" aria-label="Delete by">' +                       // v143: by age, or by number of jobs
+            '<button type="button" role="radio" data-by="age">By age</button><button type="button" role="radio" data-by="jobs">By number of jobs</button></div>' : '') +
         '<div class="ad-controls">' +
           '<div class="magic-toggle ad-toggle" role="switch" tabindex="0" aria-label="Turn ' + r.title + ' on or off"><div class="toggle-orb"></div></div>' +
-          '<div class="ad-age"><input type="number" class="magic-input ad-num" inputmode="numeric" min="1" max="' + (r.max || 36500) + '" step="1" value="' + d.n + '" aria-label="How long to keep">' +
-          '<select class="magic-input ad-unit" aria-label="Days, months or years">' + opts + '</select></div>' +
+          '<div class="ad-age"><span class="ad-jobsl ad-jobs-a" hidden>Keep the newest</span><input type="number" class="magic-input ad-num" inputmode="numeric" min="1" max="' + (r.max || 36500) + '" step="1" value="' + d.n + '" aria-label="How long to keep">' +
+          '<select class="magic-input ad-unit" aria-label="Days, months or years">' + opts + '</select><span class="ad-jobsl ad-jobs-b" hidden>jobs</span></div>' +
         '</div></div>';
 }
 
@@ -26516,11 +26518,17 @@ function paint() {
         var age = el.querySelector('.ad-age'); if (age) { age.style.opacity = on ? '1' : '.4'; age.style.pointerEvents = on ? '' : 'none'; }
         var d = shown(r);
         var num = el.querySelector('.ad-num'); if (num && document.activeElement !== num) num.value = d.n;
-        var sel = el.querySelector('.ad-unit'); if (sel && document.activeElement !== sel) sel.value = d.u;
+        var sel = el.querySelector('.ad-unit'), byJ = cnt(r); if (sel && document.activeElement !== sel && !byJ) sel.value = d.u;
+        if (r.setCount) {                                                // v143: which way, and the controls for it
+            el.querySelectorAll('.ad-by button').forEach(function (b) { var a = (b.getAttribute('data-by') === 'jobs') === byJ; b.classList.toggle('on', a); b.setAttribute('aria-checked', a ? 'true' : 'false'); });
+            if (sel) sel.style.display = byJ ? 'none' : ''; el.querySelectorAll('.ad-jobsl').forEach(function (s) { s.hidden = !byJ; s.style.display = byJ ? '' : 'none'; });
+            if (num) num.setAttribute('aria-label', byJ ? 'How many of your newest jobs keep their PDFs' : 'How long to keep');
+            var byw = el.querySelector('.ad-by'); if (byw) { byw.style.opacity = on ? '1' : '.4'; byw.style.pointerEvents = on ? '' : 'none'; }
+        }
         var note = el.querySelector('.ad-note');
         if (note) {
             if (!on) note.textContent = r.offNote || 'Off: these are kept for ever.';
-            else if (cnt(r)) { var kj = (typeof r.due === 'function') ? r.due() : 0; note.textContent = kj ? kj + ' file' + (kj === 1 ? '' : 's') + ' of older jobs will go shortly.' : 'Only your newest ' + r.count() + ' jobs have files: nothing to delete.'; }
+            else if (cnt(r)) { var kj = (typeof r.due === 'function') ? r.due() : 0; note.textContent = 'PDFs of jobs older than your newest ' + r.count() + ' are deleted by themselves. ' + (kj ? kj + ' file' + (kj === 1 ? '' : 's') + ' will go shortly.' : 'Nothing to delete now.'); }
             else { var k = (typeof r.due === 'function') ? r.due() : 0; note.textContent = k ? k + ' are old enough now and will go shortly.' : 'Nothing is old enough yet.'; }
         }
     });
@@ -26528,6 +26536,13 @@ function paint() {
 
 function wire(box) {
     box.addEventListener('click', function (e) {
+        var by = e.target.closest('.ad-by button');
+        if (by) { var idb = by.closest('[data-ad]').getAttribute('data-ad'), want = by.getAttribute('data-by');
+            ROWS.forEach(function (r) { if (r.id !== idb || !r.setCount || (want === 'jobs') === cnt(r)) return;
+                if (want === 'jobs') { var kept = r.setCount(r.count()); try { showToast(r.title + ': kept for your newest ' + kept + ' jobs', 'success'); } catch (e2) { /* ignore */ } }
+                else { var dd = r.setDays(r.days()); var sh0 = split(dd, unitOf(r)); try { showToast(r.title + ': kept for ' + sh0.n + ' ' + (sh0.n === 1 ? sh0.u.replace(/s$/, '') : sh0.u), 'success'); } catch (e2) { /* ignore */ } }
+                paint(); var nn = by.closest('[data-ad]').querySelector('.ad-num'); if (nn) { try { nn.focus(); nn.select(); } catch (e3) { /* ignore */ } } });
+            return; }
         var t = e.target.closest('.ad-toggle'); if (!t) return;
         var id = t.closest('[data-ad]').getAttribute('data-ad');
         ROWS.forEach(function (r) {
@@ -26545,8 +26560,7 @@ function wire(box) {
         var unit = wrap.querySelector('.ad-unit').value;
         ROWS.forEach(function (r) {
             if (r.id !== id) return;
-            if (unit === 'jobs' && r.setCount) {                      // v142: keep the files of the newest N jobs
-                if (el.classList.contains('ad-unit') && !cnt(r)) n = r.count();
+            if (cnt(r) && el.classList.contains('ad-num')) {        // v143: by number of jobs: keep the files of the newest N jobs
                 var kept = r.setCount(n); paint();
                 try { showToast(r.title + ': kept for your newest ' + kept + ' job' + (kept === 1 ? '' : 's'), 'success'); } catch (e2) { /* ignore */ }
                 return;
@@ -26561,6 +26575,12 @@ function wire(box) {
     });
 }
 
+(function () { if (document.getElementById('ad-by-css')) return; var st = document.createElement('style'); st.id = 'ad-by-css';   // v143
+    st.textContent = '.ad-by{display:flex;gap:4px;padding:3px;margin:10px 0 2px;border-radius:12px;background:rgba(127,127,127,.12);max-width:340px}' +
+        '.ad-by button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-size:.82rem;font-weight:600;padding:8px 6px;border-radius:9px;cursor:pointer;opacity:.7;transition:background .2s,opacity .2s}' +
+        '.ad-by button.on{background:rgba(127,127,127,.28);opacity:1;box-shadow:0 1px 4px rgba(0,0,0,.18)}' +
+        '.ad-jobsl{align-self:center;font-size:.9rem;opacity:.85;white-space:nowrap}.ad-age{align-items:center}';
+    (document.head || document.documentElement).appendChild(st); })();
 function build(rebuild) {
     var page = document.getElementById('settings-page'); if (!page) return false;
     var grid = page.querySelector('.form-grid'); if (!grid) return false;
@@ -28077,7 +28097,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.18 (v143)';
+var VERSION = '2026.12.18 (v144)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
