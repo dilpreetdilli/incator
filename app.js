@@ -1,4 +1,4 @@
-/* IncAtor app.js · v141 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v142 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v141', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v142', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -2449,7 +2449,7 @@ window.IncAtorCloud = {
     tokenTap: function () { if (setupMode || !readSession()) return Promise.resolve(null); return getTokenFromTap().catch(function () { return null; }); },   // same, from a tap: Google may need you to confirm it is you
     session: readSession,
     auto: { on: autoOn, set: setAuto, token: serverToken, clear: clearToken },
-    ui: { overlay: overlay, hide: hideOverlay },
+    ui: { overlay: overlay, hide: hideOverlay, dialog: dialog },
     status: function () { return Cloud.status; },
     backupNow: backupNow,
     openHistory: openHistory,
@@ -19270,7 +19270,9 @@ function openCard(sec, on) {                                          // one ope
 function injectPage() {
     const settings = $('settings-page'); if (!settings || $('roofcalc-page')) return;
     const tabs = `<div class="bz-tabs"><button type="button" class="bz-tab" onclick="showPage('quotes')"><i class="fas fa-file-alt mr-2"></i>Quotes</button><button type="button" class="bz-tab" onclick="showPage('projects')"><i class="fas fa-briefcase mr-2"></i>Projects</button></div>`;
-    const inner = tabs + `<div id="rf-banner"></div>` +
+    // v142: Measure from satellite first, then Pitch Finder with Reset beside it, all inside the card
+    const tools = `<div class="rf-tools" id="rf-tools"><div class="rf-row2"><span id="rf-pfslot" class="rf-pfslot"></span><button type="button" class="rf-reset2" data-rf="reset" aria-label="Reset RoofVision"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v5.5h5.5"/></svg><b>Reset</b></button></div></div>`;
+    const inner = tabs + tools + `<div id="rf-banner"></div>` +
         card('rf-job', 'clipboard-list', '#a78bfa', 'Job', 'Optional: shows on the saved estimate and the quote',
             `<div class="rf-g3"><label class="rf-f"><span>Job name</span><input class="inv-input" data-j="name" maxlength="80" placeholder="e.g. Main house re-roof"></label><label class="rf-f"><span>Customer</span><input class="inv-input" data-j="customer" maxlength="80" placeholder="Name"></label><label class="rf-f"><span>Job address</span><input class="inv-input" data-j="address" maxlength="120" placeholder="Street, city"></label></div><div id="rf-from"></div>`) +
         card('rf-secs', 'home', '#38bdf8', 'Roof sections', 'Add every roof plane or area. Lengths in feet and inches: type 32.6 for 32 ft 6 in.',
@@ -19281,7 +19283,7 @@ function injectPage() {
         `<div class="rf-actions"><button type="button" class="app-btn" data-rf="save"><i class="fas fa-save mr-2"></i>Save estimate</button><button type="button" class="app-btn rf-main" data-rf="quote"><i class="fas fa-file-alt mr-2"></i>Make a quote</button><button type="button" class="app-btn" data-rf="share"><i class="fas fa-share mr-2"></i>Share</button><button type="button" class="app-btn" data-rf="new"><i class="fas fa-plus mr-2"></i>New estimate</button></div>` +
         card('rf-saved', 'folder-open', '#c084fc', 'Saved estimates', '', `<div id="rf-savedlist"></div>`);
     const html = `<div id="roofcalc-page" class="page">
-        <div class="rf-topbar animate-item"><div class="back-btn" onclick="showPage('home')"><i class="fas fa-arrow-left"></i> Back to Home</div><button type="button" class="rf-reset" data-rf="reset" aria-label="Reset this project"><i class="fas fa-rotate-left"></i> Reset</button></div>
+        <div class="rf-topbar animate-item"><div class="back-btn" onclick="showPage('home')"><i class="fas fa-arrow-left"></i> Back to Home</div></div>
         <div class="stunning-form-container animate-item">
             <div class="magical-header"><div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div><div class="floating-orb orb-3"></div>
                 <div class="header-content"><div class="magic-icon"><i class="fas fa-house-roof"></i><div class="icon-glow"></div></div>
@@ -19585,10 +19587,34 @@ async function onClick(e) {
     else if (a === 'save') saveJob();
     else if (a === 'quote') toQuote();
     else if (a === 'share') share();
-    else if (a === 'reset') { const ok = await ask({ title: 'Reset this project?', message: 'This clears the roof sections, edges, counts, extras and notes on this screen so you can start fresh. Your saved estimates and your prices are not touched.', type: 'warning', confirmText: 'Reset', cancelText: 'Cancel' }); if (!ok) return; job = newJob(); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Project reset', 'success'); }
+    else if (a === 'reset') { await resetAsk(); }
     else if (a === 'new') { const c = calc(); if (c.area > 0 && !job.id) { const ok = await ask({ title: 'Start a new estimate?', message: 'This estimate is not saved. Start a new one anyway?', type: 'warning', confirmText: 'Start new', cancelText: 'Keep this one' }); if (!ok) return; } job = newJob(); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else if (a === 'open') { const s = (sget('roofJobs', []) || []).find(x => x.id === b.getAttribute('data-id')); if (!s) return; job = Object.assign(newJob(), clone(s.job), { id: s.id, snap: s.prices ? clone(s.prices) : null }); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); toast('Estimate opened', 'success'); }
     else if (a === 'delsaved') { const id = b.getAttribute('data-id'); const ok = await ask({ title: 'Delete this estimate?', message: 'The saved estimate is removed. Quotes made from it stay.', type: 'danger', confirmText: 'Delete', cancelText: 'Keep' }); if (!ok) return; sset('roofJobs', (sget('roofJobs', []) || []).filter(x => x.id !== id)); if (job.id === id) { job.id = null; keep(); } paintAll(); toast('Estimate deleted', 'info'); }
+}
+/* v142: Reset asks: this estimate only, or also make RoofVision forget every roof it measured before (the next Measure works
+   it all out again from Google's heights). Saved estimates and prices are never touched. */
+async function resetAsk() {
+    const D = window.IncAtorCloud && IncAtorCloud.ui && IncAtorCloud.ui.dialog, RM = window.IncRoofMeasure;
+    let lessons = false, pick;
+    if (D && RM && RM.forget) {
+        const onChg = (e) => { if (e.target && e.target.id === 'rf-rlessons') lessons = !!e.target.checked; };
+        document.addEventListener('change', onChg, true);
+        try {
+            pick = await D({ title: 'Reset RoofVision?', html:
+                '<p><b>Reset this estimate</b>: the roof sections, edges, counts, extras and notes on this screen are cleared.</p>' +
+                '<p style="margin-top:8px"><b>Reset and forget measurements</b>: the same, and RoofVision forgets every roof it measured before: the houses in Searched addresses, your line and pitch changes, its checks and the roofs you traced. Measuring a house again then works everything out fresh. Google\u2019s roof files stay on this phone, so measuring again does not use your Google quota.</p>' +
+                '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:.9rem;cursor:pointer"><input type="checkbox" id="rf-rlessons" style="margin-top:3px;width:18px;height:18px;flex:none"><span>Also forget what it learned from my work orders (the waste it learned from my real squares)</span></label>' +
+                '<p style="margin-top:8px;opacity:.75;font-size:.85rem">Your saved estimates and your prices are not touched.</p>',
+                actions: [{ id: 'no', label: 'Cancel' }, { id: 'one', label: 'Reset this estimate', kind: 'primary' }, { id: 'all', label: 'Reset and forget measurements', kind: 'danger' }] });
+        } finally { document.removeEventListener('change', onChg, true); }
+    } else pick = (await ask({ title: 'Reset this project?', message: 'This clears the roof sections, edges, counts, extras and notes on this screen so you can start fresh. Your saved estimates and your prices are not touched.', type: 'warning', confirmText: 'Reset', cancelText: 'Cancel' })) ? 'one' : 'no';
+    if (pick !== 'one' && pick !== 'all') return;
+    job = newJob(); keep(); resetDom(); paintAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (pick === 'all') {
+        let n = null; try { n = await RM.forget({ lessons }); } catch (e) { n = null; }
+        toast(n ? 'Reset. RoofVision forgot ' + n.houses + ' measured house' + (n.houses === 1 ? '' : 's') + (n.traces ? ' and ' + n.traces + ' traced roof' + (n.traces === 1 ? '' : 's') : '') + (lessons ? ' and what it learned' : '') : 'Reset', 'success');
+    } else toast('Estimate reset', 'success');
 }
 function resetDom() { closeSecEditor(); const l = $('rf-linegrid'); if (l) l.innerHTML = ''; const s = $('rf-seclist'); if (s) { s.removeAttribute('data-sig'); s.innerHTML = ''; } }
 function openSettings() {
@@ -21068,6 +21094,7 @@ function pitchIn(t) {
     return null;
 }
 function roofKind(t) {
+    if (/\bload(?:ing|ed)?\b|\bdeliver|\bstock(?:ing)?\b|\bhaul|\bcarry|\bbundles?\b/i.test(t)) return 'load';   // v142: loading / delivery lines count bundles, not the roof's squares
     if (/\btear|\bstrip|\bremov|\bt\s*\/\s*o\b|dispos|\bdump\b/i.test(t)) return 'tear';
     if (/(?:extra|add(?:itional|'?l)?|2nd|second|3rd|third)\s+layer|\blayers?\s+(?:of|to)\b/i.test(t)) return 'tear';
     if (/underlay|felt|synthetic|ice\s*(?:&|and)?\s*water|i\s*&\s*w\b|membrane/i.test(t)) return 'under';
@@ -21099,6 +21126,13 @@ function findRoof(lines) {
         if (m) { putTotal(parseFloat(m[1]), 5, t); return; }
         m = t.match(/^\s*squares?\s*(?:\(\s*sq\s*\))?\s*[:=\-]\s*(\d{1,3}(?:\.\d{1,2})?)\b/i);
         if (m) { putTotal(parseFloat(m[1]), 4, t); return; }
+        // v142: a table row with the unit first: "Shingle: Re-Roof 6/12 ... sq $90.00 15.33 $1,379.70" (unit, unit cost, quantity, total).
+        // The quantity is only taken when unit cost × quantity = the total, so a price or a total is never read as squares.
+        var tr = /\b(?:sq|sqs|squares?)\b\s*\$\s*([\d,]+(?:\.\d{1,4})?)\s+(\d{1,4}(?:[.,]\d{1,3})?)\s+\$\s*([\d,]+(?:\.\d{1,2})?)/i.exec(t);
+        if (tr) { var up = parseFloat(tr[1].replace(/,/g, '')), qty = parseFloat(tr[2].replace(',', '.')), tot = parseFloat(tr[3].replace(/,/g, ''));
+            if (qty > 0.2 && qty < 400 && up > 0 && Math.abs(up * qty - tot) <= Math.max(0.06, tot * 0.012)) { var kd0 = roofKind(t), key0 = kd0 + '|' + qty + '|' + t.toLowerCase().replace(/[^a-z]/g, '').slice(0, 40);
+                if (!seen[key0]) { seen[key0] = 1; cand.push({ v: qty, kind: kd0, p: pitchIn(t.replace(/\bload(?:ing)?\s*\d+\s*-\s*/i, '')), area: (AREA_W.exec(t) || [])[1] ? AREA_W.exec(t)[1].toLowerCase() : '', t: t, row: true }); }
+                return; } }
         // line items: "Shingle install 7/12 28.00 SQ $85.00 $2,380.00", "28 SQ @ $85"
         var re = /(^|[^\d$.,])(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|sqs|squares?)\b(?!\s*\.?\s*(?:ft|feet|foot))/ig, x, got = false;
         while ((x = re.exec(t))) { var v = parseFloat(x[2]); if (!(v > 0.2 && v < 400)) continue; got = true;
@@ -21114,6 +21148,7 @@ function findRoof(lines) {
         if (split) { var by = {}; list.forEach(function (c) { var k = keyOf(c); if (!by[k] || c.v > by[k].v) by[k] = c; }); var ps = Object.keys(by).map(function (k) { return by[k]; }); return { v: Math.round(ps.reduce(function (a, c) { return a + c.v; }, 0) * 100) / 100, parts: ps }; }
         var best = list.reduce(function (a, c) { return c.v > a.v ? c : a; }); return { v: best.v, parts: [best] };
     }
+    cand = cand.filter(function (c) { return c.kind !== 'load'; });
     var strong = cand.filter(function (c) { return !c.weak; }), pick = null, from = '';
     var roofs = strong.filter(function (c) { return c.kind === 'roof'; }), others = strong.filter(function (c) { return c.kind === 'other'; });
     if (roofs.length) { pick = combine(roofs); from = 'roof'; }
@@ -21482,6 +21517,9 @@ var notesOn = function () { return S('woExtractNotes', false) === true; };      
 var aiAllowed = function () { return S('woUseAi', true) !== false; };
 var fileAutoOn = function () { return S('woFileAutoDelete', true) !== false; };
 var fileDays = function () { var n = parseInt(S('woFileAutoDeleteDays', 30), 10); return isFinite(n) && n >= 1 ? Math.min(n, 36500) : 30; };
+/* v142: or keep the files of your newest N jobs only (Settings > Auto Delete > Work order files > "newest jobs") */
+var fileMode = function () { return S('woFileKeepMode', 'days') === 'jobs' ? 'jobs' : 'days'; };
+var fileJobs = function () { var n = parseInt(S('woFileKeepJobs', 20), 10); return isFinite(n) && n >= 1 ? Math.min(n, 5000) : 20; };
 
 /* ---------------------------------------------------------------- PDF.js (loaded the first time a PDF is opened) */
 var pdfP = null;
@@ -22140,6 +22178,12 @@ function injectSettings() {
 /* ---------------------------------------------------------------- Auto Delete: work order files (30 days by default) */
 function dueFiles() {
     if (!fileAutoOn()) return [];
+    if (fileMode() === 'jobs') {                                      // v142: the newest N jobs (by job date) keep their files; a file shared with one of them stays
+        var withF = allEntries().filter(function (e) { return (e.woFiles || []).length; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.id) || 0) - (Number(a.id) || 0); });
+        var keep = new Set(); withF.slice(0, fileJobs()).forEach(function (e) { e.woFiles.forEach(function (f) { keep.add(f.id); }); });
+        var outJ = []; withF.slice(fileJobs()).forEach(function (e) { e.woFiles.forEach(function (f) { if (!keep.has(f.id)) outJ.push({ entry: e, meta: f }); }); });
+        return outJ;
+    }
     var cut = Date.now() - fileDays() * DAY, out = [];
     allEntries().forEach(function (e) { (e.woFiles || []).forEach(function (f) { var t = Date.parse(f.at || ''); if (isFinite(t) && t < cut) out.push({ entry: e, meta: f }); }); });
     return out;
@@ -22153,7 +22197,7 @@ function sweepFiles(force) {
     saveEntries();
     byFile.forEach(function (v, id) { if (window.IncTrash) IncTrash.add('wofile', id, { meta: v.meta, jobs: v.jobs }, { jobTitle: v.meta.name }); else purgeFile(id); });
     refresh();
-    toast(byFile.size + ' work order file' + (byFile.size === 1 ? '' : 's') + ' older than ' + fileDays() + ' days moved to the Trash. The jobs stay.', 'info');
+    toast(byFile.size + ' work order file' + (byFile.size === 1 ? '' : 's') + (fileMode() === 'jobs' ? ' of jobs older than your newest ' + fileJobs() : ' older than ' + fileDays() + ' days') + ' moved to the Trash. The jobs stay.', 'info');
     return byFile.size;
 }
 async function purgeFile(id) {                                        // for good: here and in the Google Drive backup (only if nothing uses it any more)
@@ -22185,7 +22229,9 @@ function registerAutoDelete() {
     IncAutoDel.add({ id: 'wofiles', icon: 'fa-clipboard-list', title: 'Work order files',
         desc: 'The PDFs and screenshots kept with imported jobs. The jobs themselves are never deleted.',
         on: fileAutoOn, setOn: function (v) { save('woFileAutoDelete', !!v); if (v) sweepFiles(); },
-        days: fileDays, setDays: function (n) { save('woFileAutoDeleteDays', n); sweepFiles(); return fileDays(); },
+        days: fileDays, setDays: function (n) { save('woFileKeepMode', 'days'); save('woFileAutoDeleteDays', n); sweepFiles(); return fileDays(); },
+        units: ['days', 'months', 'years', 'jobs'], unitLabels: { jobs: 'newest jobs' },   // v142: by age, or keep the files of the newest N jobs
+        mode: fileMode, count: fileJobs, setCount: function (n) { save('woFileKeepMode', 'jobs'); save('woFileKeepJobs', Math.max(1, Math.min(5000, Math.round(n) || 20))); sweepFiles(); return fileJobs(); },
         due: function () { return dueFiles().length; } });
     return true;
 }
@@ -26438,10 +26484,12 @@ function add(row) {
     if (BUILT) { build(true); }
 }
 
+function cnt(r) { return !!(r.mode && r.count && r.mode() === 'jobs'); }   // v142: "keep the newest N" rows
+function shown(r) { if (cnt(r)) return { n: r.count(), u: 'jobs' }; var d = split(r.days(), unitOf(r)); if ((r.units || []).length === 1) d = { n: r.days(), u: r.units[0] }; return d; }
 function rowHtml(r) {
-    var d = split(r.days(), unitOf(r)); if ((r.units || []).length === 1) d = { n: r.days(), u: r.units[0] };
+    var d = shown(r);
     var opts = (r.units || ['days', 'months', 'years']).map(function (u) {
-        return '<option value="' + u + '"' + (u === d.u ? ' selected' : '') + '>' + u + '</option>';
+        return '<option value="' + u + '"' + (u === d.u ? ' selected' : '') + '>' + ((r.unitLabels && r.unitLabels[u]) || u) + '</option>';
     }).join('');
     return '<div class="setting-item ad-row" id="ad-' + r.id + '" data-ad="' + r.id + '">' +
         '<div class="setting-header"><div class="setting-icon"><i class="fas ' + (r.icon || 'fa-calendar-minus') + '"></i></div>' +
@@ -26460,12 +26508,13 @@ function paint() {
         var on = r.on();
         var t = el.querySelector('.ad-toggle'); if (t) t.classList.toggle('active', on);
         var age = el.querySelector('.ad-age'); if (age) { age.style.opacity = on ? '1' : '.4'; age.style.pointerEvents = on ? '' : 'none'; }
-        var d = split(r.days(), unitOf(r)); if ((r.units || []).length === 1) d = { n: r.days(), u: r.units[0] };
+        var d = shown(r);
         var num = el.querySelector('.ad-num'); if (num && document.activeElement !== num) num.value = d.n;
         var sel = el.querySelector('.ad-unit'); if (sel && document.activeElement !== sel) sel.value = d.u;
         var note = el.querySelector('.ad-note');
         if (note) {
             if (!on) note.textContent = r.offNote || 'Off: these are kept for ever.';
+            else if (cnt(r)) { var kj = (typeof r.due === 'function') ? r.due() : 0; note.textContent = kj ? kj + ' file' + (kj === 1 ? '' : 's') + ' of older jobs will go shortly.' : 'Only your newest ' + r.count() + ' jobs have files: nothing to delete.'; }
             else { var k = (typeof r.due === 'function') ? r.due() : 0; note.textContent = k ? k + ' are old enough now and will go shortly.' : 'Nothing is old enough yet.'; }
         }
     });
@@ -26490,6 +26539,13 @@ function wire(box) {
         var unit = wrap.querySelector('.ad-unit').value;
         ROWS.forEach(function (r) {
             if (r.id !== id) return;
+            if (unit === 'jobs' && r.setCount) {                      // v142: keep the files of the newest N jobs
+                if (el.classList.contains('ad-unit') && !cnt(r)) n = r.count();
+                var kept = r.setCount(n); paint();
+                try { showToast(r.title + ': kept for your newest ' + kept + ' job' + (kept === 1 ? '' : 's'), 'success'); } catch (e2) { /* ignore */ }
+                return;
+            }
+            if (el.classList.contains('ad-unit') && cnt(r)) n = split(r.days(), unit).n;   // back from "newest jobs": the age it had
             save('adUnit_' + r.id, unit);
             var days = r.setDays(toDays(n, unit));
             paint();
@@ -28015,7 +28071,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.18 (v141)';
+var VERSION = '2026.12.18 (v142)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -31405,12 +31461,31 @@ try {
     /* v139: the squares come by themselves. A job with no squares yet: its work order is read again (the copy on this phone or
        in your Google Drive backup) with the same reader as Work Order Import: squares, pitches and lengths. Each job is read
        once; scanned work orders wait for the button (Read it from the work order), as reading pictures takes a while. */
-    var SQ_V = 1, sqBusy = {}, sqRun = false, sqNote = '';
+    var SQ_V = 2, sqBusy = {}, sqRun = false, sqNote = '';   // v142: 2 = every job is read again with the reader that knows Pinnacle's table rows
     function liveEntry(id) { return jobs().filter(function (x) { return String(x.id) === String(id); })[0] || null; }
     function saveJobs() { try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (x) { /* ignore */ } }
+    /* v142: no squares in the job's own files (or no files kept with it): ask Work Order Import - the same work order in its
+       list (by work order number, else by address) may already know the squares, or still have the PDF to read */
+    function importTwins(e) {
+        var C = window.IncWOCore; if (!C || !window.IncWO || !IncWO.drafts) return [];
+        var want = e.woNumber ? C.normWo(e.woNumber) : '', ak = ''; try { ak = e.address && C.addrKey ? C.addrKey(e.address) : ''; } catch (x) { ak = ''; }
+        return (IncWO.drafts() || []).filter(function (d) { var w = d && d.wo; if (!w) return false; if (want && w.woNumber && C.normWo(w.woNumber) === want) return true; try { return !want && ak && w.address && C.addrKey(w.address) === ak; } catch (x) { return false; } });
+    }
+    async function fromImport(e, ocr) {
+        var list = importTwins(e);
+        for (var i = 0; i < list.length; i++) {
+            var w = list[i].wo, inf = w.info || {};
+            if (inf.roof && inf.roof.squares > 0) return { roof: inf.roof, file: 'Work Order Import' };
+            if (num(inf.squares) > 0) return { roof: { squares: num(inf.squares), how: 'import', parts: [] }, file: 'Work Order Import' };
+            var fl = (list[i].files || []).filter(function (f) { return f && f.id; });
+            if (fl.length) { var o = null; try { o = await IncWO.roofOf({ woFiles: fl, woNumber: e.woNumber || w.woNumber }, { ocr: !!ocr }); } catch (x) { o = null; } if (o) return o; }
+        }
+        return null;
+    }
     async function readOne(e, ocr) {
         var id = String(e.id); sqBusy[id] = 1; var out = null;
         try { out = await IncWO.roofOf(e, { ocr: !!ocr }); } catch (x) { out = null; }
+        if (!(out && out.roof && out.roof.squares > 0)) { try { out = await fromImport(e, ocr); } catch (x) { out = null; } }
         delete sqBusy[id];
         var ej = liveEntry(id); if (!ej) return null;
         if (out && out.roof && out.roof.squares > 0) { if (!(num(ej.squares) > 0) || ocr) { ej.squares = Math.round(out.roof.squares * 100) / 100; ej.squaresFrom = 'wo'; } ej.roofWo = IncWO.roofSlim(out.roof); delete ej.sqRead; saveJobs(); return out; }
@@ -31418,7 +31493,7 @@ try {
     }
     async function fillSquares() {
         if (sqRun || !window.IncWO || !IncWO.roofOf) return;
-        var todo = jobs().filter(function (e) { return e && !(num(e.squares) > 0) && (e.woFiles || []).length && !(e.sqRead >= SQ_V); }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 25);
+        var todo = jobs().filter(function (e) { return e && !(num(e.squares) > 0) && ((e.woFiles || []).length || importTwins(e).length) && !(e.sqRead >= SQ_V); }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 25);
         if (!todo.length) return;
         sqRun = true; var got = 0;
         try {
@@ -31628,7 +31703,6 @@ try {
         var e = r.e, id = String(e.id), on = openId === id, low = isLow(r, S), est = S.est[e.id];
         var chips = chip('date', ic('cal') + nice(e.date)) +
             '<span class="js-st" data-ec="st" data-js="' + esc(id) + '" hidden></span>' +   // v137: Upcoming / Ongoing / Completed, the same as in JobNest
-            chip('wo', e.woNumber ? ic('wo') + 'WO ' + esc(e.woNumber) : '') +
             chip('cust', e.paid ? ic('ok') + 'Paid' : e.invoiced ? ic('flag') + 'Invoiced' : '', e.paid ? 'ern-c-paid' : 'ern-c-inv') +
             chip('tot', 'Total <b>' + money(r.total) + '</b>') +
             (r.have ? (r.min > 0 ? chip('hrs', ic('clock') + '<b>' + hrs(r.min) + '</b>') : chip('hrs', 'No hours', 'ern-dim', 'No Shiftora hours for this job')) : '') +
@@ -32092,6 +32166,23 @@ try {
         CL + ' .ern-chips{grid-area:m}',
         CL + ' .ern-chips>.ern-chip{background:transparent!important;padding:0!important;font-size:.76rem!important;border:0!important}',
         C + ' .ern-chips>.js-st{margin:0!important;font-size:.72rem!important}',
+        /* v142: Upcoming / Ongoing / Completed as living icons (no words; the name is in the tooltip and for VoiceOver) */
+        C + ' .ern-chips>.js-st{position:relative;gap:0!important;padding:0!important;width:26px;height:26px;justify-content:center;border-radius:50%!important;overflow:visible}',
+        C + ' .ern-chips>.js-st>span{display:none!important}',
+        C + ' .ern-chips>.js-st>svg{width:15px!important;height:15px!important}',
+        C + ' .ern-chips>.js-st .js-youic{position:absolute;right:-3px;bottom:-3px;width:10px!important;height:10px!important;border-radius:50%;background:rgba(15,10,35,.85);padding:1px}',
+        C + ' .ern-chips>.js-st.js-due{width:auto;padding:0 8px 0 5px!important;border-radius:999px!important;gap:4px!important}',
+        C + ' .ern-chips>.js-up>svg{animation:ernUp 2.8s ease-in-out infinite;transform-origin:50% 60%}',
+        C + ' .ern-chips>.js-act::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ernPing 2.2s ease-out infinite;pointer-events:none}',
+        C + ' .ern-chips>.js-act>svg{animation:ernWork 1.1s ease-in-out infinite}',
+        C + ' .ern-chips>.js-done>svg path{stroke-dasharray:16;stroke-dashoffset:16;animation:ernTick .7s .2s cubic-bezier(.3,.9,.3,1) forwards}',
+        C + ' .ern-chips>.js-done{animation:ernGlow 3.6s ease-in-out infinite}',
+        '@keyframes ernUp{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-1.5px) rotate(-6deg)}}',
+        '@keyframes ernPing{0%{transform:scale(.85);opacity:.55}80%,100%{transform:scale(1.45);opacity:0}}',
+        '@keyframes ernWork{0%,100%{transform:translateY(0)}45%{transform:translateY(-1.8px) rotate(-4deg)}}',
+        '@keyframes ernTick{to{stroke-dashoffset:0}}',
+        '@keyframes ernGlow{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}50%{box-shadow:0 0 10px 1px rgba(52,211,153,.35)}}',
+        '@media (prefers-reduced-motion:reduce){' + C + ' .ern-chips>.js-st,' + C + ' .ern-chips>.js-st>svg,' + C + ' .ern-chips>.js-st::after,' + C + ' .ern-chips>.js-done>svg path{animation:none!important;stroke-dashoffset:0!important}}',
         CL + ' .ern-hr{grid-area:r;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important}',
         CL + ' .ern-hr small{display:none!important}',
         CL + ' .ern-hr b{font-size:.95rem!important}'
@@ -33783,6 +33874,16 @@ function measure(L, ins, opt) {
     if (planes.length < 1) planes = grow();
     if (!planes.length) return { error: 'noplanes' };
     const zOf = (p, c, r) => p.a + p.b * X(c) + p.c * Y(r);
+    // v142: leaves over the roof (green in the photo AND rough in the heights; a roof is smooth even when green) are not counted
+    // as chimneys or vents (treeComplete() works out the roof under them at the end)
+    const LEAF = new Uint8Array(NPX);
+    try { const rgb = L.rgb; if (rgb && rgb.data && !(opt && opt.noTrees)) { const sp = rgb.spp || 1;
+        for (let r = Math.max(6, r0 - 40); r <= Math.min(H - 7, r1 + 40); r++) for (let c = Math.max(6, c0 - 40); c <= Math.min(W - 7, c1 + 40); c++) {
+            const i = r * W + c, q = (Math.min(rgb.h - 1, Math.floor(r * rgb.h / H)) * rgb.w + Math.min(rgb.w - 1, Math.floor(c * rgb.w / W))) * sp;
+            const R0 = rgb.data[q], G0 = rgb.data[q + (sp > 1 ? 1 : 0)], B0 = rgb.data[q + (sp > 2 ? 2 : 0)]; if (!(G0 > R0 + 6 && G0 > B0 + 4)) continue;
+            let s = 0, n = 0; for (let dr = -2; dr <= 2; dr += 2) for (let dc = -2; dc <= 2; dc += 2) { const j = i + dr * W + dc, z = Z[j], a = Z[j - 2], b = Z[j + 2], u = Z[j - 2 * W], d = Z[j + 2 * W];
+                if (isFinite(z) && isFinite(a) && isFinite(b) && isFinite(u) && isFinite(d)) { s += Math.min(Math.abs(2 * z - a - b), Math.abs(2 * z - u - d)); n++; } }
+            if (n >= 5 && s / n > 0.07) LEAF[i] = 1; } } } catch (e) { /* no photo: as before */ }
     function assign() {
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i]) continue;
             let bi = -1, be = 1e9; for (let k = 0; k < planes.length; k++) { const p = planes[k]; if (p.dead) continue; if (p.box && (c < p.box[0] || c > p.box[2] || r < p.box[1] || r > p.box[3])) continue; const e = Math.abs(Z[i] - zOf(p, c, r)) + 0.35 * Math.hypot(GX[i] - p.b, GY[i] - p.c); if (e < be) { be = e; bi = k; } }
@@ -33977,7 +34078,8 @@ function measure(L, ins, opt) {
     const bumps = []; { const seen = new Uint8Array(NPX);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (lab[i] !== -2 || seen[i]) continue; const reg = [i]; seen[i] = 1;
             for (let k = 0; k < reg.length; k++) { const j = reg[k], rr = (j / W) | 0, cc = j - rr * W; [cc > 0 ? j - 1 : -1, cc < W - 1 ? j + 1 : -1, rr > 0 ? j - W : -1, rr < H - 1 ? j + W : -1].forEach((m) => { if (m >= 0 && !seen[m] && lab[m] === -2) { seen[m] = 1; reg.push(m); } }); }
-            const a2 = reg.length * px * px; if (a2 >= 0.25 && a2 <= 8) { let sx = 0, sy = 0; reg.forEach((j) => { sx += j % W; sy += (j / W) | 0; }); bumps.push({ c: sx / reg.length, r: sy / reg.length, area: a2 }); } } }
+            const a2 = reg.length * px * px; let nl2 = 0; reg.forEach((j) => { if (LEAF[j]) nl2++; }); if (nl2 > reg.length * 0.5) continue;   // v142: leaves are not a chimney or vent
+            if (a2 >= 0.25 && a2 <= 8) { let sx = 0, sy = 0; reg.forEach((j) => { sx += j % W; sy += (j / W) | 0; }); bumps.push({ c: sx / reg.length, r: sy / reg.length, area: a2 }); } } }
     for (let it = 0; it < 60; it++) { let left = 0; const nl = lab.slice();
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (!B[i] || lab[i] >= 0) continue; left++;
             const nb = [c > 0 ? lab[i - 1] : -1, c < W - 1 ? lab[i + 1] : -1, r > 0 ? lab[i - W] : -1, r < H - 1 ? lab[i + W] : -1].filter((k) => k >= 0);
@@ -34189,6 +34291,9 @@ function measure(L, ins, opt) {
         for (let i = 0; i < NPX; i++) if (lab[i] === -4) { const r = (i / W) | 0, c = i - r * W; let k = -1; for (let d = 1; d <= RO + 2 && k < 0; d++) for (const [dc, dr] of [[d, 0], [-d, 0], [0, d], [0, -d]]) { const cc = c + dc, rr = r + dr; if (cc >= 0 && rr >= 0 && cc < W && rr < H && lab[rr * W + cc] >= 0) { k = lab[rr * W + cc]; break; } } lab[i] = k >= 0 ? k : -1; if (k < 0) B[i] = 0; }
           faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
           faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
+    // v142: trees over the roof: hidden corners, eaves, hips and valleys given back to the right face (see treeComplete)
+    const TM = { W, H, px, lab, B, Z, mk, faces, box: [c0, r0, c1, r1] }; let TREE = null;
+    if (!(opt && opt.surveyOnly) && !(opt && opt.noTrees)) { try { TREE = treeComplete(TM, L.rgb); } catch (e) { TREE = { err: String(e && e.message || e) }; } }
     // v138: the plan, checked against what was measured: for every part, how much of it the faces cover and how much of
     // its real heights the faces follow (within 30 cm), and which faces make it up
     try { const P = PLAN.partPix, WP = PLAN.wallPix;
@@ -34202,7 +34307,7 @@ function measure(L, ins, opt) {
             p.faces = Object.keys(p.fk).map(Number).filter((k) => p.fk[k] * px * px >= 1.0 || p.fk[k] >= faces[k].n * 0.4).sort((a, b) => p.fk[b] - p.fk[a]); delete p.fk; });
     } catch (e) { PLAN.err = String(e && e.message || e); }
     delete PLAN.partPix; delete PLAN.wallPix;
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: [c0, r0, c1, r1], ins: ins || null, fromHeights, plan: PLAN, dbg: { cut, joined, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: TM.box, fill: TM.fill || null, treeRep: TREE, ins: ins || null, fromHeights, plan: PLAN, dbg: { cut, joined, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
@@ -34641,7 +34746,7 @@ function carefulFit(m, k) {
     const f = m.faces[k], px = m.px, W = m.W, [c0, r0, c1, r1] = m.box, R = Math.max(2, Math.round(0.3 / px)), P = [];
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (m.lab[i] !== k || !isFinite(m.Z[i])) continue;
         let inner = true; for (let d = -R; d <= R && inner; d++) for (const [dc, dr] of [[d, -R], [d, R], [-R, d], [R, d]]) { const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= m.H || cc >= W || m.lab[rr * W + cc] !== k) { inner = false; break; } }
-        if (inner) P.push([c * px, -r * px, m.Z[i]]); }
+        if (inner && !(m.fill && m.fill[i])) P.push([c * px, -r * px, m.Z[i]]); }   // v142: never the leaves over the roof
     let a = f.a0 != null ? f.a0 : f.a, b = f.b0 != null ? f.b0 : f.b, c = f.c0 != null ? f.c0 : f.c;
     for (let it = 0; it < 8 && P.length >= 30; it++) { let S0 = 0, Sx = 0, Sy = 0, Sz = 0, Sxx = 0, Sxy = 0, Syy = 0, Sxz = 0, Syz = 0;
         P.forEach((q) => { const res = q[2] - (a + b * q[0] + c * q[1]), w = Math.abs(res) < 0.04 ? 1 : 0.04 / Math.abs(res); S0 += w; Sx += w * q[0]; Sy += w * q[1]; Sz += w * q[2]; Sxx += w * q[0] * q[0]; Sxy += w * q[0] * q[1]; Syy += w * q[1] * q[1]; Sxz += w * q[0] * q[2]; Syz += w * q[1] * q[2]; });
@@ -34656,6 +34761,239 @@ function setPlane(m, k, pl) {                                              // th
     let lo = 1e9, hi = -1e9; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (m.lab[r * W + c] !== k) continue; const z = pl.a + pl.b * c * px - pl.c * r * px; if (z < lo) lo = z; if (z > hi) hi = z; }
     f.zlo = f.zlo0 = lo; f.zhi = f.zhi0 = hi; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope);
 }
+/* ---------------------------------------------------------------- v142: trees over the roof, worked out from the house's own lines ----------------------------------------------------------------
+   treeComplete(): after the faces are found, every spot hidden by a tree (green and leafy in the photo, or the heights rough and
+   standing above the roof) that the roof could be under is given back to the right face:
+   1. leaves: green in the photo AND (the heights jump about like leaves, or they stand clearly above the roof). A smooth green
+      metal roof is a plane, so it is never taken for a tree. A "face" that is really a tree crown (mostly green and rough) is taken out.
+   2. each face's outline is looked at first: its edges that run along open ground (eaves and rakes you can see) are kept as lines
+      and extended under the tree; a hidden corner is where they meet. A face can only take hidden spots on the roof side of them.
+   3. where two faces could both take a hidden spot, the roof is where their planes are: a hip or ridge is the lower of the two
+      planes, a valley the higher, so a hip or valley hidden behind leaves comes out exactly where the two planes cross.
+   4. the leaves must be at or above the roof there (a tree can't be under the roof), and no face reaches more than 5 m under
+      the leaves. Where a face's own lines don't close the hidden part off, Google's building outline is the limit.
+   5. two faces a tree split in two (same pitch, same direction, same height) are one face again.
+   The heights under the leaves are never used for fitting (they are the leaves, not the roof). */
+function treeComplete(m, rgb) {
+    const { W, H, px, lab, Z, faces } = m, [c0, r0, c1, r1] = m.box, N = W * H;
+    if (!rgb || !rgb.data || !faces || !faces.length || !Z) return null;
+    const sp = rgb.spp || 1, rep = { tree: 0, filled: 0, merged: 0, crowns: 0, byFace: {} };
+    const zf = (f, c, r) => f.a + f.b * c * px - f.c * r * px;
+    const live = (k) => k >= 0 && !!faces[k] && !faces[k].notRoof && !faces[k].bump && !faces[k].turret && faces[k].n > 0;
+    const MG = Math.round(5 / px), x0 = Math.max(2, c0 - MG), y0 = Math.max(2, r0 - MG), x1 = Math.min(W - 3, c1 + MG), y1 = Math.min(H - 3, r1 + MG);
+    const green = (i) => { const r = (i / W) | 0, c = i - r * W, q = (Math.min(rgb.h - 1, Math.floor(r * rgb.h / H)) * rgb.w + Math.min(rgb.w - 1, Math.floor(c * rgb.w / W))) * sp;
+        const R0 = rgb.data[q], G0 = rgb.data[q + (sp > 1 ? 1 : 0)], B0 = rgb.data[q + (sp > 2 ? 2 : 0)]; return G0 > R0 + 6 && G0 > B0 + 4; };
+    // how leafy the heights are: a plane (even a steep one) has no second difference; leaves jump about
+    const lap = new Float32Array(N), rough = new Float32Array(N);
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c, z = Z[i], a = Z[i - 2], b = Z[i + 2], u = Z[i - 2 * W], d = Z[i + 2 * W];
+        if (isFinite(z) && isFinite(a) && isFinite(b) && isFinite(u) && isFinite(d)) lap[i] = Math.min(Math.abs(2 * z - a - b), Math.abs(2 * z - u - d)); }
+    for (let r = y0 + 2; r <= y1 - 2; r++) for (let c = x0 + 2; c <= x1 - 2; c++) { let s = 0; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) s += lap[(r + dr) * W + c + dc]; rough[r * W + c] = s / 25; }
+    const zs = []; for (let r = y0; r <= y1; r += 3) for (let c = x0; c <= x1; c += 3) { const z = Z[r * W + c]; if (isFinite(z)) zs.push(z); } zs.sort((a, b) => a - b);
+    const zg = zs.length ? zs[Math.floor(zs.length * 0.08)] : 0;
+    const G = new Uint8Array(N); for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (green(i)) G[i] = 1; }
+    // 1a. a "face" that is really a tree crown
+    { const nG = faces.map(() => 0), nR = faces.map(() => 0), nN = faces.map(() => 0);
+      for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c, k = lab[i]; if (!live(k)) continue; nN[k]++; if (G[i]) nG[k]++; if (rough[i] > 0.09) nR[k]++; }
+      faces.forEach((f, k) => { if (!live(k) || !nN[k]) return; if (f.area < 30 && nG[k] / nN[k] > 0.7 && nR[k] / nN[k] > 0.5 && f.rms > 0.15) { f.notRoof = 'tree'; f.crown = true; rep.crowns++; } }); }   // a crown: smallish, leafy colour, rough
+    // 1c. a face called "rough" only because leaves sit on it: without the leaves it is a clean plane, so it is roof (fitted again without them)
+    rep.rescued = 0;
+    faces.forEach((f, k) => { if (!(f.notRoof === 'rough' || (f.notRoof === 'deck' && f.inMask >= 0.8)) || f.bump || f.turret || !f.n) return;   // a deck is flat: only a sloped clean plane inside the house is taken back
+        const pts = []; let nAll = 0, nLeaf = 0;
+        for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (lab[i] !== k) continue; nAll++; if (G[i] && rough[i] > 0.07) { nLeaf++; continue; } if (isFinite(Z[i])) pts.push(c * px, -r * px, Z[i]); }
+        if (nAll < 100 || nLeaf < Math.max(30, nAll * 0.03) || pts.length / 3 < nAll * 0.4 || pts.length / 3 < 150) return;
+        let pl = null; try { pl = lstsq(pts); } catch (e) { pl = null; } if (!pl) return;
+        const res = []; for (let q2 = 0; q2 < pts.length; q2 += 3) res.push(Math.abs(pts[q2 + 2] - (pl.a + pl.b * pts[q2] + pl.c * pts[q2 + 1]))); res.sort((a, b) => a - b);
+        if (res[Math.floor(res.length * 0.5)] > 0.05 || res[Math.floor(res.length * 0.8)] > 0.12) return;
+        if (f.notRoof === 'deck' && 12 * Math.hypot(pl.b, pl.c) < 2) return;
+        f.a = pl.a; f.b = pl.b; f.c = pl.c; f.slope = Math.hypot(pl.b, pl.c); f.pitch12 = 12 * f.slope; f.deg = Math.atan(f.slope) * 180 / Math.PI; f.az = (Math.atan2(-pl.b, -pl.c) * 180 / Math.PI + 360) % 360;
+        f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.rms = res[Math.floor(res.length * 0.5)] * 1.4826; delete f.notRoof; f.rescued = true; rep.rescued++; });
+    // 1b. the leaves
+    const T = new Uint8Array(N);
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c, z = Z[i]; if (!isFinite(z)) continue; const k = lab[i], ro = rough[i] > 0.07;
+        if (live(k)) { const above = z - zf(faces[k], c, r); if (above > 0.3 && (G[i] ? true : ro && above > 0.8)) T[i] = 1; }
+        else if (G[i] ? (ro || z > zg + 2.0) : (ro && z > zg + 2.5 && rough[i] > 0.12)) T[i] = 1; }
+    for (let pass = 0; pass < 2; pass++) { const add = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (T[i] || live(lab[i])) continue; if (T[i - 1] || T[i + 1] || T[i - W] || T[i + W]) add.push(i); } add.forEach((i) => { T[i] = 2; }); }
+    // roof the face-finder lost next to the leaves (a tree splits a face, and the bit beyond it is left over): inside Google's
+    // building outline, at roof height, within 3 m of leaves. It keeps its real heights, so only a face whose plane fits it takes it.
+    const LOST = new Uint8Array(N); { const dT = new Int32Array(N).fill(-1), qt = [];
+        for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (T[i]) { dT[i] = 0; qt.push(i); } }
+        for (let hd = 0; hd < qt.length; hd++) { const i = qt[hd]; if (dT[i] >= 30) continue; for (const j of [i - 1, i + 1, i - W, i + W]) { const rj = (j / W) | 0, cj = j - rj * W; if (rj < y0 || rj > y1 || cj < x0 || cj > x1 || dT[j] >= 0 || live(lab[j])) continue; dT[j] = dT[i] + 1; qt.push(j); } }
+        for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (dT[i] > 0 && !T[i] && m.mk && m.mk[i] && !live(lab[i]) && isFinite(Z[i]) && Z[i] > zg + 1.5) LOST[i] = 1; } }
+    const TL = (i) => T[i] || LOST[i];
+    // 1d. one face a tree broke into pieces: the small faces around the leaves and the lost roof between them, fitted together on
+    //     their own heights (never the leaves). If they are one plane, they are one face again (or part of the big face next to
+    //     them, when it is that same plane). Pieces that are really different (a small dormer) don't fit one plane and stay.
+    rep.pieces = 0;
+    { const seenB = new Uint8Array(N), OV = new Uint8Array(N);       // over the house: at least 0.5 m inside Google's building outline (not the leaves along its edges)
+      if (m.mk) { for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (m.mk[i]) OV[i] = 1; }
+        for (let d = 0; d < Math.round(0.5 / px); d++) { const rm2 = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (OV[i] && (!OV[i - 1] || !OV[i + 1] || !OV[i - W] || !OV[i + W])) rm2.push(i); } rm2.forEach((i) => { OV[i] = 0; }); } }
+      const TLo = (i) => TL(i) && OV[i];
+      for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const s0 = r * W + c; if (seenB[s0] || !TLo(s0)) continue;
+        const comp = [s0]; seenB[s0] = 1; for (let hd = 0; hd < comp.length; hd++) { const i = comp[hd]; for (const j of [i - 1, i + 1, i - W, i + W]) if (!seenB[j] && TLo(j)) { seenB[j] = 1; comp.push(j); } }
+        if (comp.length * px * px < 2) continue;
+        const nbN = new Map(); comp.forEach((i) => { for (const j of [i - 1, i + 1, i - W, i + W]) { const k = lab[j]; if (live(k) && !TL(j)) nbN.set(k, (nbN.get(k) || 0) + 1); } });
+        const smalls = [...nbN.keys()].filter((k) => faces[k].area < 10), bigs = [...nbN.keys()].filter((k) => faces[k].area >= 10);
+        if (smalls.length < 2 && !(smalls.length === 1 && comp.some((i) => LOST[i]))) continue;
+        const S2 = new Set(smalls), pts = [], idx = [];
+        for (let r2 = y0; r2 <= y1; r2++) for (let c2 = x0; c2 <= x1; c2++) { const i = r2 * W + c2, k = lab[i]; if (!((S2.has(k) && !T[i]) || (LOST[i] && seenB[i]))) continue; if (!isFinite(Z[i])) continue; pts.push(c2 * px, -r2 * px, Z[i]); idx.push(i); }
+        const np = idx.length; if (np * px * px < 3) continue;
+        // up to 3 planes, one after the other: each the plane that explains the most of the points left (the big faces' own planes
+        // first: the roof usually just goes on), refitted on the points it explains
+        const resOf = (pl, n) => Math.abs(pts[n * 3 + 2] - (pl.a + pl.b * pts[n * 3] + pl.c * pts[n * 3 + 1]));
+        const used = new Uint8Array(np), planes2 = []; let seed = 12345; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let pass = 0; pass < 3; pass++) {
+            const left = []; for (let n = 0; n < np; n++) if (!used[n]) left.push(n); if (left.length * px * px < 1.5) break;
+            const cands = bigs.map((k) => ({ a: faces[k].a, b: faces[k].b, c: faces[k].c, big: k })).concat(smalls.map((k) => ({ a: faces[k].a, b: faces[k].b, c: faces[k].c })));
+            for (let t = 0; t < 60; t++) { const a = left[Math.floor(rnd() * left.length)], b = left[Math.floor(rnd() * left.length)], c = left[Math.floor(rnd() * left.length)]; const p3 = lstsq([pts[a * 3], pts[a * 3 + 1], pts[a * 3 + 2], pts[b * 3], pts[b * 3 + 1], pts[b * 3 + 2], pts[c * 3], pts[c * 3 + 1], pts[c * 3 + 2], pts[a * 3] + 1e-3, pts[a * 3 + 1], pts[a * 3 + 2] + 1e-3 * 0, pts[b * 3], pts[b * 3 + 1] + 1e-3, pts[b * 3 + 2], pts[c * 3] - 1e-3, pts[c * 3 + 1] - 1e-3, pts[c * 3 + 2]]); if (p3 && Math.hypot(p3.b, p3.c) < 2.5) cands.push(p3); }
+            let best = null, bs = 0; cands.forEach((pl) => { let s1 = 0; for (const n of left) if (resOf(pl, n) < 0.1) s1++; if (s1 > bs || (s1 === bs && pl.big != null && best && best.big == null)) { bs = s1; best = pl; } });
+            if (!best || bs * px * px < 1.5 || bs < left.length * 0.3) break;
+            let pl = best; for (let it = 0; it < 5; it++) { const w = []; for (const n of left) if (resOf(pl, n) < 0.1) w.push(pts[n * 3], pts[n * 3 + 1], pts[n * 3 + 2]); const p2 = w.length >= 30 ? lstsq(w) : null; if (!p2) break; pl = Object.assign(p2, { big: best.big }); }
+            const mine = left.filter((n) => resOf(pl, n) < 0.12); mine.forEach((n) => { used[n] = 1; }); planes2.push({ pl, n: mine.length });
+        }
+        let expl = 0; for (let n = 0; n < np; n++) if (used[n]) expl++;
+        if (!planes2.length || expl < np * 0.7) continue;
+        const azOf = (f) => f.az != null ? f.az : (Math.atan2(-f.b, -f.c) * 180 / Math.PI + 360) % 360;
+        const own = idx.map(() => -1), counts = planes2.map(() => new Map());
+        idx.forEach((i, n) => { let bp = -1, be = 0.12; planes2.forEach((P2, q2) => { const e2 = resOf(P2.pl, n); if (e2 < be) { be = e2; bp = q2; } }); own[n] = bp; if (bp >= 0 && !LOST[i]) { const k = lab[i]; counts[bp].set(k, (counts[bp].get(k) || 0) + 1); } });
+        const target = planes2.map((P2, q2) => { const pl = P2.pl, slope = Math.hypot(pl.b, pl.c), az = (Math.atan2(-pl.b, -pl.c) * 180 / Math.PI + 360) % 360, p12 = 12 * slope;
+            const ns = idx.filter((i, n) => own[n] === q2), mxp = ns.reduce((s1, i) => s1 + (i % W), 0) / ns.length, myp = ns.reduce((s1, i) => s1 + ((i / W) | 0), 0) / ns.length;
+            const big = bigs.find((k) => { const f = faces[k]; return Math.abs(f.pitch12 - p12) < 0.6 && Math.abs(((azOf(f) - az) % 360 + 540) % 360 - 180) < 8 && Math.abs(zf(f, mxp, myp) - (pl.a + pl.b * mxp * px - pl.c * myp * px)) < 0.2; });
+            if (big != null) return big;
+            let bk = -1, bn = -1; counts[q2].forEach((v, k) => { if (S2.has(k) && v > bn) { bn = v; bk = k; } }); if (bk < 0) return -1;
+            const f = faces[bk]; f.a = pl.a; f.b = pl.b; f.c = pl.c; f.slope = slope; f.pitch12 = p12; f.deg = Math.atan(slope) * 180 / Math.PI; f.az = az; return bk; });
+        const usedK = new Set(target.filter((k) => k >= 0));
+        idx.forEach((i, n) => { const q2 = own[n]; if (q2 < 0 || target[q2] < 0) return; lab[i] = target[q2]; if (m.B) m.B[i] = 1; LOST[i] = 0; });
+        smalls.forEach((k) => { if (usedK.has(k)) return; let left2 = 0; for (const i of idx) if (lab[i] === k) left2++; if (left2) return; faces[k].mergedInto = target[0]; faces[k].notRoof = 'merged'; });
+        rep.pieces += smalls.length; } }
+    // only leaves reachable from the roof within 5 m, through leaves
+    const reach = new Int32Array(N).fill(-1), q = [];
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (live(lab[i]) && !(T[i] === 1)) { reach[i] = 0; q.push(i); } }
+    for (let hd = 0; hd < q.length; hd++) { const i = q[hd], d = reach[i]; if (d >= MG) continue; for (const j of [i - 1, i + 1, i - W, i + W]) { if (reach[j] >= 0 || !TL(j)) continue; reach[j] = d + 1; q.push(j); } }
+    // 2. the whole house's outline first (the "drawing" of it): its edges along open ground (eaves and rakes you can see) are
+    //    kept; where a stretch of the outline runs under leaves, the visible lines on both sides are extended until they meet
+    //    (a hidden corner) or joined straight (a hidden stretch of one eave). The roof can only be filled in inside that outline.
+    const UL = new Uint8Array(N); let ux0 = W, uy0 = H, ux1 = 0, uy1 = 0;
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (live(lab[i]) && T[i] !== 1) { UL[i] = 1; if (c < ux0) ux0 = c; if (c > ux1) ux1 = c; if (r < uy0) uy0 = r; if (r > uy1) uy1 = r; } }
+    const Pin = new Uint8Array(N), Pin0 = new Uint8Array(N), MK = new Uint8Array(N); rep.corners = 0; rep.joins = 0;
+    if (m.mk) { const qm = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (m.mk[i]) { MK[i] = 1; qm.push(i); } }   // Google's building outline + 0.5 m
+        for (let d = 0; d < Math.round(0.5 / px); d++) { const nx = []; for (const i of qm) for (const j of [i - 1, i + 1, i - W, i + W]) { const rj = (j / W) | 0, cj = j - rj * W; if (rj < y0 || rj > y1 || cj < x0 || cj > x1 || MK[j]) continue; MK[j] = 1; nx.push(j); } qm.length = 0; for (const j of nx) qm.push(j); } }
+    const kindAt = (x, y) => { const ci = Math.floor(x), ri = Math.floor(y); if (ci < 0 || ri < 0 || ci >= W || ri >= H) return 'o'; const j = ri * W + ci; return UL[j] ? 'r' : (T[j] === 1 || LOST[j]) ? 't' : live(lab[j]) ? 'r' : 'o'; };   // real leaves only (not the soft fringe added around them)
+    function rasterIn(poly, val, into) {                         // pixels whose centre is inside the polygon (even-odd)
+        const PP = into || Pin;
+        let pyMin = H, pyMax = 0; poly.forEach((p) => { if (p[1] < pyMin) pyMin = p[1]; if (p[1] > pyMax) pyMax = p[1]; });
+        for (let r = Math.max(y0, Math.floor(pyMin)); r <= Math.min(y1, Math.ceil(pyMax)); r++) { const yc = r + 0.5, xs = [];
+            for (let i = 0, n = poly.length; i < n; i++) { const a = poly[i], b = poly[(i + 1) % n]; if ((a[1] <= yc) !== (b[1] <= yc)) xs.push(a[0] + (yc - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+            xs.sort((p1, p2) => p1 - p2); for (let k = 0; k + 1 < xs.length; k += 2) for (let c = Math.max(x0, Math.ceil(xs[k] - 0.5)); c <= Math.min(x1, Math.floor(xs[k + 1] - 0.5)); c++) PP[r * W + c] = val; } }
+    function countIn(poly) { let o = 0, t = 0, n = 0; let pyMin = H, pyMax = 0, pxMin = W, pxMax = 0; poly.forEach((p) => { pyMin = Math.min(pyMin, p[1]); pyMax = Math.max(pyMax, p[1]); pxMin = Math.min(pxMin, p[0]); pxMax = Math.max(pxMax, p[0]); });
+        for (let r = Math.max(y0, Math.floor(pyMin)); r <= Math.min(y1, Math.ceil(pyMax)); r++) for (let c = Math.max(x0, Math.floor(pxMin)); c <= Math.min(x1, Math.ceil(pxMax)); c++) { if (!pip(poly, c + 0.5, r + 0.5)) continue; const i = r * W + c; n++; if (UL[i]) continue; if (TL(i)) t++; else o++; }
+        return { o, t, n }; }
+    function pip(poly, x, y) { let inn = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inn = !inn; } return inn; }
+    if (ux1 > ux0) {
+        let loops = []; try { loops = faceLoops({ W, lab: UL, box: [ux0, uy0, ux1, uy1] }, 1); } catch (e) { loops = []; }
+        const sgn = loops.length ? Math.sign(polyArea(loops[0])) : 1;
+        loops.forEach((lp) => { if (Math.sign(polyArea(lp)) !== sgn || Math.abs(polyArea(lp)) * px * px < 4) return;   // the outer edge of each building (holes are inside anyway)
+            let P = simplify(lp, Math.max(1.5, 0.22 / px)); const n = P.length; if (n < 3) return; rasterIn(P, 1, Pin0);
+            // each edge: along open ground (v), along leaves (t) or along roof
+            const ed = P.map((a, i) => { const b = P[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); let nx = dy / (len || 1), ny = -dx / (len || 1);
+                { const mx = (a[0] + b[0]) / 2 - nx * 1.5, my = (a[1] + b[1]) / 2 - ny * 1.5; if (kindAt(mx, my) !== 'r') { nx = -nx; ny = -ny; } }
+                let o = 0, t = 0, tot = 0; for (let s = 0.1; s <= 0.9; s += 0.05) { const k2 = kindAt(a[0] + dx * s + nx * 4, a[1] + dy * s + ny * 4); tot++; if (k2 === 'o') o++; else if (k2 === 't') t++; }
+                return { a, b, len, vis: len * px >= 1.2 && o / tot >= 0.6, hid: t / tot >= 0.3 }; });
+            if (!ed.some((x) => x.vis)) { rasterIn(P, 1); return; }
+            // walk the chains of hidden edges between two visible ones
+            const out = []; let i0 = ed.findIndex((x) => x.vis);
+            const order = []; for (let k = 0; k < n; k++) order.push((i0 + k) % n);
+            let k = 0;
+            while (k < n) { const ei = order[k], E0 = ed[ei];
+                if (E0.vis) { out.push(E0.a); k++; continue; }
+                let k2 = k; while (k2 < n && !ed[order[k2]].vis) k2++;            // edges k..k2-1 are not visible
+                let anyHid = false; for (let q2 = k; q2 < k2; q2++) if (ed[order[q2]].hid) anyHid = true;
+                if (!anyHid) { for (let q2 = k; q2 < k2; q2++) out.push(ed[order[q2]].a); k = k2; continue; }   // a real edge (a step to another roof...), as it is
+                const A = ed[order[(k - 1 + n) % n]], B = ed[order[k2 % n]], chain = []; for (let q2 = k; q2 < k2; q2++) chain.push(ed[order[q2]].a);
+                chain.push(B.a);
+                let done = false;
+                if (A.vis && B.vis) {
+                    const ax = A.b[0] - A.a[0], ay = A.b[1] - A.a[1], bx = B.b[0] - B.a[0], by = B.b[1] - B.a[1], la = Math.hypot(ax, ay), lb = Math.hypot(bx, by), cs = Math.abs((ax * bx + ay * by) / (la * lb));
+                    let X = null;
+                    if (cs < 0.94) X = lineX(A.a, A.b, B.a, B.b);
+                    else { const off2 = Math.abs((B.a[0] - A.a[0]) * ay - (B.a[1] - A.a[1]) * ax) / la; if (off2 * px < 0.5) X = 'join'; }
+                    if (X === 'join') { const poly = chain.slice(); const ct = countIn(poly.concat([A.b])); if (ct.n && ct.o / ct.n < 0.15) { done = true; rep.joins++; } }
+                    else if (X && Math.hypot(X[0] - A.b[0], X[1] - A.b[1]) * px <= 7 && Math.hypot(X[0] - B.a[0], X[1] - B.a[1]) * px <= 7 &&
+                        ((X[0] - A.a[0]) * ax + (X[1] - A.a[1]) * ay) / la >= la * 0.5 && ((B.b[0] - X[0]) * bx + (B.b[1] - X[1]) * by) / lb >= lb * 0.5) {
+                        const ct = countIn([A.b].concat(chain.slice(1, -1), [B.a, X])); if (ct.n === 0 || ct.o / ct.n < 0.15) { out.push(X); done = true; rep.corners++; } }
+                }
+                if (!done && A.vis && B.vis && Math.hypot(B.a[0] - A.b[0], B.a[1] - A.b[1]) * px <= 10) {   // no corner and not one line: straight across, if what it closes off is leaves (never open ground)
+                    const ct = countIn(chain.slice()); if (ct.t + ct.o > 0 && ct.o / (ct.t + ct.o) < 0.15) { out.push(A.b); done = true; rep.joins++; } }
+                if (!done) chain.slice(0, -1).forEach((p) => out.push(p));
+                k = k2; }
+            rasterIn(out.length >= 3 ? out : P, 1); });
+    }
+    // each face's own eave / rake lines still hold for that face (a face never goes past its own visible edge)
+    const outline = {};
+    function linesOf(k) {
+        if (outline[k]) return outline[k]; const out = []; outline[k] = out;
+        let loops = []; try { loops = faceLoops(m, k); } catch (e) { loops = []; } if (!loops.length) return out;
+        const P = simplify(loops[0], Math.max(1.5, 0.22 / px)), n = P.length;
+        for (let e = 0; e < n; e++) { const a = P[e], b = P[(e + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy); if (len * px < 1.0) continue;
+            const ux = dx / len, uy = dy / len; let nx = uy, ny = -ux;
+            { const mx = (a[0] + b[0]) / 2 - nx * 1.5, my = (a[1] + b[1]) / 2 - ny * 1.5, ci = Math.floor(mx), ri = Math.floor(my); if (!(ci >= 0 && ri >= 0 && ci < W && ri < H && lab[ri * W + ci] === k)) { nx = -nx; ny = -ny; } }
+            let o = 0, t = 0, rf = 0; for (let s = 0.12; s <= 0.88; s += 0.04) { const x = a[0] + dx * s + nx * 3, y = a[1] + dy * s + ny * 3, ci = Math.floor(x), ri = Math.floor(y); if (ci < 0 || ri < 0 || ci >= W || ri >= H) { o++; continue; } const j = ri * W + ci; if (live(lab[j]) && lab[j] !== k) rf++; else if (T[j]) t++; else o++; }
+            const tot = o + t + rf; if (tot && o / tot >= 0.6) out.push({ ax: a[0], ay: a[1], ux, uy, nx, ny, len }); }
+        return out;
+    }
+    const E5 = 5 / px, TOL = 0.2 / px;
+    function inside(k, c, r) { const L0 = linesOf(k), x = c + 0.5, y = r + 0.5; for (const l of L0) { const vx = x - l.ax, vy = y - l.ay, t = vx * l.ux + vy * l.uy; if (t < -E5 || t > l.len + E5) continue; if (vx * l.nx + vy * l.ny > TOL) return false; } return true; }
+    const cen = (k) => [faces[k].cx, faces[k].cy], rel = {};
+    function relOf(a, b) { const key = a < b ? a + '|' + b : b + '|' + a; if (rel[key]) return rel[key]; const fa = faces[a], fb = faces[b], [ax, ay] = cen(a), [bx, by] = cen(b);
+        const d1 = zf(fa, bx, by) - zf(fb, bx, by), d2 = zf(fb, ax, ay) - zf(fa, ax, ay); return (rel[key] = d1 > 0.05 && d2 > 0.05 ? 'x' : d1 < -0.05 && d2 < -0.05 ? 'v' : 's'); }   // x: ridge / hip (convex), v: valley
+    // 3. the hidden spots, blob by blob
+    const seen = new Uint8Array(N), add = new Int32Array(N).fill(-1);
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const s0 = r * W + c; if (seen[s0] || reach[s0] < 1) continue;
+        const blob = [s0]; seen[s0] = 1; for (let hd = 0; hd < blob.length; hd++) { const i = blob[hd]; for (const j of [i - 1, i + 1, i - W, i + W]) if (!seen[j] && reach[j] >= 1) { seen[j] = 1; blob.push(j); } }
+        if (blob.length * px * px < 0.3) continue; rep.tree += blob.length;
+        const adj = new Map(); for (const i of blob) for (const j of [i - 1, i + 1, i - W, i + W]) { const k = lab[j]; if (live(k) && !TL(j)) adj.set(k, 1); }
+        const ks = [...adj.keys()]; if (!ks.length) continue;
+        // geodesic distance under the leaves from each face
+        const inB = new Map(); blob.forEach((i, n) => inB.set(i, n)); const dist = ks.map((k) => { const D = new Float32Array(blob.length).fill(1e9), qq = [];
+            blob.forEach((i, n) => { for (const j of [i - 1, i + 1, i - W, i + W]) if (lab[j] === k && !TL(j)) { D[n] = 1; qq.push(n); break; } });
+            for (let hd = 0; hd < qq.length; hd++) { const n = qq[hd], i = blob[n]; for (const j of [i - 1, i + 1, i - W, i + W]) { const m2 = inB.get(j); if (m2 === undefined || D[m2] <= D[n] + 1) continue; D[m2] = D[n] + 1; qq.push(m2); } }
+            return D; });
+        blob.forEach((i, n) => { if (!(Pin[i] && (Pin0[i] || MK[i])) && !LOST[i]) return; const r2 = (i / W) | 0, c2 = i - r2 * W; let own = -1, od = 1e9;   // a rebuilt corner only where Google's outline says the house is
+            if (LOST[i]) {                                           // lost roof: the face whose plane fits its real height (within 25 cm), nearest first
+                let bk = -1, be = 0.25; ks.forEach((k, a) => { if (dist[a][n] > E5 || !inside(k, c2, r2)) return; const e = Math.abs(Z[i] - zf(faces[k], c2, r2)) + dist[a][n] * px * 0.01; if (e < be) { be = e; bk = k; } });
+                if (bk >= 0) add[i] = bk; return; }
+            const cand = []; ks.forEach((k, a) => { const d = dist[a][n]; if (d > E5) return; if (!inside(k, c2, r2)) return; cand.push(a); if (d < od) { od = d; own = a; } });
+            if (own < 0) return;
+            for (let pass = 0; pass < 2; pass++) for (const a of cand) { if (a === own) continue; const k1 = ks[own], k2 = ks[a], t = relOf(k1, k2); if (t === 's') { if (dist[a][n] < dist[own][n] - 3) own = a; continue; }
+                const z1 = zf(faces[k1], c2, r2), z2 = zf(faces[k2], c2, r2); if (t === 'x' ? z2 < z1 : z2 > z1) own = a; }
+            const k = ks[own]; if (!(Z[i] >= zf(faces[k], c2, r2) - 0.3)) return;   // leaves are never below the roof
+            add[i] = k; });
+    }
+    // only filled spots that are not a stray speck
+    const F = new Uint8Array(N); let nAdd = 0;
+    for (let i = 0; i < N; i++) { const k = add[i]; if (k < 0) continue; let nb = 0; for (const j of [i - 1, i + 1, i - W, i + W]) if (add[j] === k || lab[j] === k) nb++; if (nb < 2) continue; if (lab[i] !== k) { lab[i] = k; F[i] = 1; if (m.B) m.B[i] = 1; nAdd++; rep.byFace[k] = (rep.byFace[k] || 0) + 1; } else F[i] = 1; }
+    // leaves on a face itself (already its own) are marked too, so the fits leave them out
+    for (let i = 0; i < N; i++) if (T[i] === 1 && live(lab[i])) F[i] = 1;
+    rep.filled = nAdd; m.fill = F;
+    // 5. two faces a tree split: one face again
+    const keyN = (k) => faces[k];
+    if (nAdd) { const touch = {}; for (let r = y0; r <= y1; r++) for (let c = x0; c < x1; c++) { const i = r * W + c, a = lab[i]; for (const j of [i + 1, i + W]) { const b = lab[j]; if (a < 0 || b < 0 || a === b || !live(a) || !live(b)) continue; if (F[i] || F[j]) touch[a < b ? a + '|' + b : b + '|' + a] = 1; } }
+        Object.keys(touch).forEach((key) => { let [a, b] = key.split('|').map(Number); while (faces[a].mergedInto != null) a = faces[a].mergedInto; while (faces[b].mergedInto != null) b = faces[b].mergedInto; if (a === b || !live(a) || !live(b)) return;
+            const fa = keyN(a), fb = keyN(b), azOf = (f) => f.az != null ? f.az : (Math.atan2(-f.b, -f.c) * 180 / Math.PI + 360) % 360, dp = Math.abs(fa.pitch12 - fb.pitch12), da = Math.abs(((azOf(fa) - azOf(fb)) % 360 + 540) % 360 - 180);
+            const mx = (fa.cx + fb.cx) / 2, my = (fa.cy + fb.cy) / 2, dz = Math.abs(zf(fa, mx, my) - zf(fb, mx, my));
+            if (dp > 0.5 || da > 8 || dz > 0.2) return; const [k, j] = fa.n >= fb.n ? [a, b] : [b, a];
+            for (let i = 0; i < N; i++) if (lab[i] === j) lab[i] = k; faces[j].mergedInto = k; faces[j].notRoof = 'merged'; faces[j].n = 0; faces[j].plan = 0; faces[j].area = 0; rep.merged++; }); }
+    // the faces' sizes and centres again
+    if (nAdd || rep.merged || rep.crowns) { faces.forEach((f) => { f.n0 = f.n; f.n = 0; f.sc = 0; f.sr = 0; });
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0 && faces[k]) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
+        // a fill can go a little past the box: count those too
+        for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { if (r >= r0 && r <= r1 && c >= c0 && c <= c1) continue; const i = r * W + c, k = lab[i]; if (F[i] && k >= 0 && faces[k]) { const f = faces[k]; f.n++; f.sc += c; f.sr += r; } }
+        faces.forEach((f) => { if (f.n) { f.cx = f.sc / f.n; f.cy = f.sr / f.n; } delete f.sc; delete f.sr; f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); if (f.n0 !== f.n && f.n0) f.tree = (f.tree || 0) + Math.abs(f.n - f.n0) * px * px; delete f.n0; });
+        // the box grows to hold what was filled in
+        let bx0 = c0, by0 = r0, bx1 = c1, by1 = r1; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (F[r * W + c] && lab[r * W + c] >= 0) { if (c < bx0) bx0 = c; if (c > bx1) bx1 = c; if (r < by0) by0 = r; if (r > by1) by1 = r; }
+        m.box = [bx0, by0, bx1, by1]; }
+    rep.m2 = Math.round(nAdd * px * px * 10) / 10; m.treeRep = rep; Object.defineProperty(rep, 'T', { value: T, enumerable: false }); Object.defineProperty(rep, 'Pin', { value: Pin, enumerable: false });
+    return rep;
+}
 function treeEdge(m, k, rgb, off) {                                        // branches over the face's edge: canopy sticking out past the edge is cut off, roof hidden under it is filled in
     if (!rgb) return { px: 0, cut: 0 }; off = off || {}; const f = m.faces[k], px = m.px, W = m.W, H = m.H, [c0, r0, c1, r1] = m.box;
     const zp = (c, r) => f.a + f.b * c * px - f.c * r * px, sp = rgb.spp;
@@ -34668,7 +35006,7 @@ function treeEdge(m, k, rgb, off) {                                        // br
     const hit = (c, r, dc, dr) => { for (let t = 1; t <= R; t++) { const cc = c + dc * t, rr = r + dr * t; if (cc < 0 || rr < 0 || cc >= W || rr >= H) return false; const j = rr * W + cc; if (own[j]) return true; const l = m.lab[j]; if (l >= 0 && l !== k && !off[l]) return false; } return false; };
     const between = (c, r) => DIRS.some(([dc, dr]) => hit(c, r, dc, dr) && hit(c, r, -dc, -dr));
     // 1. leaves sticking out past the face's edge are not roof
-    const cut = []; if (nCan) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (m.lab[i] === k && !own[i] && !m.mk[i] && !between(c, r)) cut.push(i); }
+    const cut = []; if (nCan) for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const i = r * W + c; if (m.lab[i] === k && !own[i] && !m.mk[i] && !(m.fill && m.fill[i]) && !between(c, r)) cut.push(i); }
     if (cut.length > f.n * 0.3) cut.length = 0;
     cut.forEach((i) => { m.lab[i] = -1; if (m.B) m.B[i] = 0; });
     // 2. roof hidden under leaves, inside the face's outline, is roof
@@ -34794,7 +35132,8 @@ function dbDo(mode, fn) { return idb().then((d) => new Promise((res, rej) => { c
 const keyOf = (a) => 'a:' + String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 async function cacheGet(k) { try { return await dbDo('readonly', (s) => s.get(k)); } catch (e) { return null; } }
 async function cachePut(k, v) { try { await dbDo('readwrite', (s) => s.put(v, k)); } catch (e) { /* storage full: fine */ } }
-async function cacheList() { try { const all = await dbDo('readonly', (s) => s.getAll()); return (all || []).filter((x) => x && x.res).sort((a, b) => b.at - a.at); } catch (e) { return []; } }
+async function cacheList() { try { const all = await dbDo('readonly', (s) => s.getAll()); return (all || []).filter((x) => x && x.res && !/^g:/.test(String(x.key || ''))).sort((a, b) => b.at - a.at); } catch (e) { return []; } }
+async function googleCopy(k) { try { const g = await cacheGet('g:' + k); return g && g.res && g.res.layers ? g.res : null; } catch (e) { return null; } }   // v142: Google's files of a house RoofVision forgot
 async function cacheTrim() { const l = await cacheList(); for (const x of l.slice(25)) { try { await dbDo('readwrite', (s) => s.delete(x.key)); } catch (e) { /* ignore */ } } }
 
 /* ---------------- state ---------------- */
@@ -34917,10 +35256,28 @@ function open() {
     try { const bs = getComputedStyle(document.body); el.style.setProperty('--rm-bodybg', (bs.backgroundImage && bs.backgroundImage !== 'none' ? bs.backgroundImage + ', ' : '') + bs.backgroundColor); } catch (e) { /* the sheet keeps its own */ }   // v118: the website’s own background
     const j = window.IncRoof && IncRoof.job ? IncRoof.job() : null, a = $('rm-addr');
     if (j && j.address && !a.value) a.value = j.address;
-    msg(''); paintRecent(); usage();
+    msg(''); paintRecent(); usage(); navOn(true);
     if (res) setTimeout(draw, 30);
 }
-function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('rm-open'); stop3d(); closeReport(); }
+function close() { const el = $('rm-sheet'); if (el) el.classList.remove('on'); document.documentElement.classList.remove('rm-open'); navOn(false); stop3d(); closeReport(); }
+/* v142: the navigation bar stays on Measure from satellite (above it, with room kept for it at the bottom). It steps aside while
+   you trace a roof, use Pitch Finder or read the report, where the bottom of the screen has its own buttons. Tapping a page in
+   the bar (or in More) closes Measure from satellite and goes there; RoofVision brings you back to the estimate. */
+let navT = 0;
+function navOn(on) {
+    clearInterval(navT); navT = 0; const R = document.documentElement;
+    if (!on) { R.classList.remove('rm-nav'); return; }
+    const sync = () => {
+        const sh = $('rm-sheet'), rep0 = $('rm-rep'), pf = document.getElementById('pf-sheet') || document.querySelector('.pf-sheet.on, #pf.on');
+        const busy = !sh || !sh.classList.contains('on') || (typeof trOn !== 'undefined' && trOn) || (typeof PFS !== 'undefined' && PFS && PFS.on) || (rep0 && !rep0.hidden && rep0.classList.contains('on')) || !!(pf && pf.offsetParent);
+        R.classList.toggle('rm-nav', !busy);
+    };
+    sync(); navT = setInterval(sync, 400);
+}
+document.addEventListener('click', (e) => {
+    if (!document.documentElement.classList.contains('rm-nav') || !e.target.closest) return;
+    if (e.target.closest('.floating-nav .nav-item:not(.nav-more), .nm-sheet .nm-it:not([data-edit])')) setTimeout(close, 0);
+}, true);
 function msg(t, kind) { const m = $('rm-msg'); if (!m) return; m.className = 'rm-msg' + (kind ? ' ' + kind : ''); m.innerHTML = t; }
 async function usage() {
     const u = $('rm-usage'); if (!u || !window.IncMail || !IncMail.api) return;
@@ -34989,6 +35346,7 @@ async function go(extra) {
     try {
         const k = extra && extra.lat ? 'll:' + extra.lat.toFixed(5) + ',' + extra.lng.toFixed(5) : keyOf(addr);
         let r = extra && extra.fresh ? null : await cacheGet(k), fromPhone = !!r;
+        if (!r && !(extra && extra.fresh)) { const g = await googleCopy(k); if (g) { r = { key: k, at: Date.now(), res: Object.assign({}, g, { pitchSet: null }) }; await cachePut(k, r); fromPhone = true; } }   // v142: measured fresh, from the files already here
         msg(''); hideSug(); $('rm-res').hidden = true; stop3d(); scanOn(true);
         step(0, 'run', h(addr || 'the spot you tapped'));
         if (!r) {
@@ -35222,8 +35580,9 @@ function teachQueue() {
     return { todo, left: todo.length, done: learnStore().filter((o) => o.how === 'teach').length };
 }
 async function teachOne(job) {
-    const RS = S(); let j;
-    try { j = await IncMail.api('/roof/lookup', { address: job.address }); } catch (e) { return { err: 'net' }; }
+    const RS = S(); let j = null;
+    try { const k0 = keyOf(job.address), c0 = await cacheGet(k0); j = c0 && c0.res && c0.res.layers ? c0.res : await googleCopy(k0); } catch (e) { j = null; }   // v142: the files already on this phone first (no Google request)
+    if (!j) try { j = await IncMail.api('/roof/lookup', { address: job.address }); } catch (e) { return { err: 'net' }; }
     if (!j || j.error || !j.layers) return { err: (j && j.error) || 'nolayers' };
     if (farFrom(j) > 60) return { err: 'far' };
     try { const k = keyOf(j.address || job.address); const ex = await cacheGet(k); if (!ex) { await cachePut(k, { key: k, at: Date.parse(job.date || '') || (Date.now() - 864e5 * 30), res: j, taught: true }); cacheTrim(); } } catch (e) { /* only a copy */ }
@@ -37018,6 +37377,7 @@ function lvWhy(rep) {
     if (!rep) return ''; const c = rep.careful, out = [];
     out.push(c.n >= 30 ? `Careful fit on ${n0(c.n)} points well inside the face (±${Math.max(1, Math.round(c.spread * 100))} cm): ${c.p.toFixed(1)}/12.` : 'Too small for a careful fit of its own.');
     if (rep.refit) out.push(`Re-fitted: ${rep.refit.from.toFixed(1)}/12 → ${rep.refit.to.toFixed(1)}/12. ${rep.why}`); else out.push(rep.why);
+    { const tr0 = M && M.treeRep, nk = tr0 && tr0.byFace && rep.k != null ? tr0.byFace[rep.k] : 0; if (nk) out.push(`Rebuilt ${(nk * M.px * M.px).toFixed(1)} m² of this face hidden under leaves: its eave and rake lines run on under the tree until they meet, and where it meets another face under the leaves, the line is where the two roof planes cross.`); }   // v142
     if (rep.tree && (rep.tree.px || rep.tree.cut)) out.push((rep.tree.px ? `Filled in ${rep.tree.m2.toFixed(1)} m² of roof hidden under branches. ` : '') + (rep.tree.cut ? `Took off ${rep.tree.cutM2.toFixed(1)} m² of leaves sticking out past the edge.` : ''));
     else out.push('No trees over its edges.');
     return out.join(' ');
@@ -37029,7 +37389,7 @@ function lvPaint() {
     if (LV.done) {
         el.className = 'rm-live done';
         el.innerHTML = `<b>3D model built: ${md.order.length} face${md.order.length === 1 ? '' : 's'}${extra.length ? ' · ' + h(extra.join(', ')) : ''}</b><span>${ck ? 'Faces cover ' + (ck.fit * 100).toFixed(1) + '% of the roof exactly' : ''}${al.moved ? ' · ' + al.moved + ' edge' + (al.moved === 1 ? '' : 's') + ' lined up with the photo' : ''}</span>`
-            + `<small>Every face checked${refits ? ', ' + refits + ' re-fitted' : ', none needed re-fitting'}${trees ? ', ' + trees + ' fixed for trees' : ''}${dorm.length ? ' · dormers / small gables: face' + (dorm.length > 1 ? 's ' : ' ') + dorm.map((k) => k + 1).join(', ') : ''}. Working time ${(LV.work / 1000).toFixed(2)} s.</small><div class="rm-lvb"><button type="button" data-rm="lv-again">Build it again</button></div>`;
+            + `<small>Every face checked${refits ? ', ' + refits + ' re-fitted' : ', none needed re-fitting'}${trees ? ', ' + trees + ' fixed for trees' : ''}${M.treeRep && M.treeRep.filled ? ' · under trees: ' + M.treeRep.m2 + ' m² of roof rebuilt' + (M.treeRep.corners ? ', ' + M.treeRep.corners + ' hidden corner' + (M.treeRep.corners === 1 ? '' : 's') + ' found where the edges meet' : '') + (M.treeRep.merged ? ', ' + M.treeRep.merged + ' face' + (M.treeRep.merged === 1 ? '' : 's') + ' a tree had split joined again' : '') : ''}${dorm.length ? ' · dormers / small gables: face' + (dorm.length > 1 ? 's ' : ' ') + dorm.map((k) => k + 1).join(', ') : ''}. Working time ${(LV.work / 1000).toFixed(2)} s.</small><div class="rm-lvb"><button type="button" data-rm="lv-again">Build it again</button></div>`;
         return; }
     const pr = LV.info && LV.info.check ? 100 : Math.round(100 * Math.max(0, LV.i) / Math.max(1, LV.order.length));
     const sp = lvSpeed(), bar = `<div class="rm-lvbar"><i style="width:${pr}%"></i></div>`, btn = `<div class="rm-lvb" hidden><button type="button" data-rm="lv-speed" tabindex="-1">${sp === 'quick' ? 'Watch slowly' : 'Faster'}</button><button type="button" data-rm="lv-skip" tabindex="-1">Skip ›</button></div>`;
@@ -37149,8 +37509,8 @@ async function onClick(e) {
 
 /* ---------------- the button in RoofVision ---------------- */
 function inject() {
-    const card = $('rf-secs'); if (!card || card.querySelector('.rm-launch')) return;
-    const body = card.querySelector('.rf-view') || card.querySelector('#rf-view'); if (!body || !body.parentNode) return;
+    const card = $('rf-secs'), tools = $('rf-tools'); if (!card || document.querySelector('#roofcalc-page .rm-launch')) return;
+    const body = card.querySelector('.rf-view') || card.querySelector('#rf-view'); if (!tools && (!body || !body.parentNode)) return;   // v142: at the top of the card (rf-tools)
     const b = document.createElement('button'); b.type = 'button'; b.className = 'rm-launch';
     b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7 9 3 5 7l4 4"/><path d="m17 11 4 4-4 4-4-4"/><path d="m8 12 4 4 6-6-4-4Z"/><path d="m16 8 3-3"/><path d="M9 21a6 6 0 0 0-6-6"/></svg><span><b>Measure from satellite</b><small>Faces, pitch, area and every edge from Google’s 3D roof data</small></span>';
     b.classList.add('rm-lhero'); b.insertAdjacentHTML('afterbegin', '<span class="rm-lorb" aria-hidden="true"><i class="rm-lsweep"></i><i class="rm-lsat"></i><i class="rm-lpin"></i></span>');
@@ -37158,14 +37518,28 @@ function inject() {
     { const sp = b.querySelector('span:not(.rm-lorb):not(.rm-lgo)'); if (sp) sp.insertAdjacentHTML('beforeend', '<em class="rm-lchips"><i>3D heights</i><i>Street View</i><i>Gemini check</i></em><em class="rm-lsaved" hidden></em>');
       histList().then((l) => { const el = b.querySelector('.rm-lsaved'); if (el && l.length) { el.textContent = l.length + ' house' + (l.length === 1 ? '' : 's') + ' in Searched addresses'; el.hidden = false; } }).catch(() => {}); }   // v114: a real count, not a decoration
     b.addEventListener('click', open);
-    body.parentNode.insertBefore(b, body);
+    if (tools) tools.insertBefore(b, tools.firstChild); else body.parentNode.insertBefore(b, body);
     const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'rm-launch rm-pfl';
     pb.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M2 20 12 12l10 8"/></svg><span><b>Pitch Finder</b><small>Use your phone to find the pitch: lay it on the roof, or line it up from the ground</small></span>';
     pb.addEventListener('click', () => pfOpen({}));
-    body.parentNode.insertBefore(pb, body);
+    const slot = $('rf-pfslot'); if (slot) slot.appendChild(pb); else body.parentNode.insertBefore(pb, body);
 }
 const css = document.createElement('style'); css.id = 'v87-rm-css';
 css.textContent = [
+'/* v142: the navigation bar on Measure from satellite */',
+'html.rm-nav .floating-nav { z-index: 2147482100 !important; } html.rm-nav .lgx-lens { z-index: 2147482099 !important; }',
+'html.rm-open.rm-nav .floating-nav { opacity: 1 !important; pointer-events: auto !important; } html.rm-open.rm-nav .lgx-lens { opacity: 1 !important; }',   /* v118 hid them under the sheet */
+'html.rm-nav .nm-sheet { z-index: 2147482150 !important; } html.rm-nav .nm-bridge { z-index: 2147482149 !important; }',
+'html.rm-nav #rm-sheet .rm-body, html.rm-nav #rm-sheet .rm-hist { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 118px) !important; }',
+'/* v142: the top of the RoofVision card: Measure from satellite, then Pitch Finder with Reset beside it */',
+'.rf-tools { display: grid; gap: 10px; margin: 0 0 14px; } .rf-tools .rm-launch { margin: 0 !important; }',
+'.rf-row2 { display: flex; gap: 10px; align-items: stretch; } .rf-pfslot { flex: 1; min-width: 0; display: flex; } .rf-pfslot .rm-launch { height: 100%; }',
+'.rf-reset2 { flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 18px; cursor: pointer; font: inherit; color: #fca5a5; background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.38); transition: transform .15s, background .2s; }',
+'.rf-reset2 b { font-size: .82rem; font-weight: 700; } .rf-reset2:active { transform: scale(.96); } .rf-reset2:hover { background: rgba(248,113,113,.18); }',
+'.rf-reset2 svg { transition: transform .5s cubic-bezier(.3,1.4,.4,1); } .rf-reset2:active svg { transform: rotate(-200deg); }',
+'html.lm .rf-reset2 { color: #dc2626; background: rgba(220,38,38,.07); border-color: rgba(220,38,38,.3); }',
+'html[data-theme="sleek"] .rf-reset2, html[data-theme="regular"] .rf-reset2 { border-radius: 16px; }',
+'#roofcalc-page .rf-topbar { display: none; }',   /* only "Back to Home" was left in it, and that is hidden everywhere (the bar takes you home) */
 '.rm-launch { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0 0 12px; padding: 14px 16px; border-radius: 16px; border: 0; cursor: pointer; text-align: left; color: #fff; background: linear-gradient(135deg, #0ea5e9, #6366f1); box-shadow: 0 10px 24px rgba(14,165,233,.28); -webkit-text-fill-color: #fff; }',
 '.rm-launch span { display: grid; gap: 2px; } .rm-launch b { font-size: 1rem; } .rm-launch small { opacity: .9; font-size: .78rem; line-height: 1.3; }',
 'html[data-theme="sleek"] .rm-launch, html[data-theme="regular"] .rm-launch { background: #111113; box-shadow: none; } html.lm[data-theme="sleek"] .rm-launch { background: #111113; }',
@@ -37526,6 +37900,31 @@ window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: 
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
 window.IncRoofMeasure.learnSoon = () => teachSoon(3000);   // v139: Job Earnings found new squares: teach from them
 window.IncRoofMeasure.teach = (m) => teachRun(!!m);
+/* v142: Reset > Reset and forget measurements. Every roof RoofVision measured (or you traced) is forgotten: the house list,
+   your line and pitch changes, its checks and photo work. Google's own files of each house are kept apart ('g:') so that
+   measuring it again works it all out fresh without a new Google request. Street View photos stay. */
+async function forgetAll(o) {
+    o = o || {}; let ks = [], vs = [];
+    try { ks = (await dbDo('readonly', (s) => s.getAllKeys())) || []; vs = (await dbDo('readonly', (s) => s.getAll())) || []; } catch (e) { return { houses: 0, traces: 0 }; }
+    let houses = 0, traces = 0; const seen = new Set();
+    for (let i = 0; i < ks.length; i++) {
+        const k = String(ks[i]), v = vs[i]; if (/^(g|sv):/.test(k)) continue;
+        try {
+            if (v && v.res && v.res.layers) { const gk = 'g:' + k; if (!(await cacheGet(gk))) await cachePut(gk, { key: gk, at: v.at || Date.now(), res: Object.assign({}, v.res, { pitchSet: null }) }); const ll = v.res.lat + ',' + v.res.lng; if (!seen.has(ll)) { seen.add(ll); houses++; } }
+            else if (v && v.trace) traces++;
+            await dbDo('readwrite', (s) => s.delete(ks[i]));
+        } catch (e) { /* the next one */ }
+    }
+    try { const g = ((await dbDo('readonly', (s) => s.getAll())) || []).filter((x) => x && /^g:/.test(String(x.key || ''))).sort((a, b) => b.at - a.at); for (const x of g.slice(40)) await dbDo('readwrite', (s) => s.delete(x.key)); } catch (e) { /* fine */ }
+    if (o.lessons) { try { appSettings.rvLearn = []; appSettings.rvTaught = {}; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* fine */ } }
+    try { const sh = $('rm-sheet'); if (sh && sh.classList.contains('on')) close(); } catch (e) { /* fine */ }
+    try { stop3d(); } catch (e) { /* fine */ }
+    res = null; L = null; M = null; E = null; curKey = null; off = {}; ED = { lines: null, faces: {} }; editOn = false; undoSt = []; phAI = null;
+    try { const r0 = $('rm-res'); if (r0) r0.hidden = true; } catch (e) { /* fine */ }
+    const ls = document.querySelector('#roofcalc-page .rm-lsaved'); if (ls) { ls.hidden = true; ls.textContent = ''; }
+    return { houses, traces };
+}
+window.IncRoofMeasure.forget = forgetAll;
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
