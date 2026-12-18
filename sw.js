@@ -1,19 +1,35 @@
 /* IncAtor service worker: lets the app open instantly and when offline, and shows work order notifications from your IncAtor server.
-   Your data is never touched (it lives in the browser / your Google Drive). */
-var CACHE = 'incator-v139';
+   Your data is never touched (it lives in the browser / your Google Drive).
+   v141: IncAtor is index.html + app.js + styles.css. The page asks for app.js?v=<update> and styles.css?v=<fingerprint>, so a new
+   index.html always asks for its own app.js: an old app.js can never be used with a new page. The app's own files are always
+   checked with GitHub first (fresh after an upload) and the copy kept here is only for when there is no connection.
+   This file has no version in it, so it only needs uploading again when what it does changes. */
+var CACHE = 'incator-files';
 self.addEventListener('install', function (e) { self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
 });
+var OWN = /\.(html?|js|css|webmanifest)$/;
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
   if (/(^|\.)(google|googleapis|gstatic|googleusercontent)\.com$/.test(u.hostname) && !/fonts\./.test(u.hostname)) return;   // never cache sign-in or Drive traffic
   if (/(^|\.)open-meteo\.com$/.test(u.hostname)) return;              // the weather outside his windows: always live
-  // the page itself is always fetched fresh from GitHub (not from the browser's 10-minute cache), so an upload shows up right away
+  var own = u.origin === self.location.origin && (r.mode === 'navigate' || OWN.test(u.pathname) || /\/$/.test(u.pathname));
   e.respondWith(
-    fetch(r.mode === 'navigate' || /\.html?$/.test(u.pathname) ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : r).then(function (res) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(r, copy); }); return res; })
-      .catch(function () { return caches.match(r).then(function (m) { return m || (r.mode === 'navigate' ? caches.match('./index.html') || caches.match('./') : undefined); }); })
+    fetch(own ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : r).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) {
+          c.put(r, copy);
+          // keep only this update's app.js and styles.css (older ?v= copies go)
+          if (own && u.search && /\/(app\.js|styles\.css)$/.test(u.pathname)) c.keys().then(function (ks) { ks.forEach(function (k) { var ku = new URL(k.url); if (ku.pathname === u.pathname && ku.search !== u.search) c.delete(k); }); });
+        });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(r).then(function (m) { return m || (r.mode === 'navigate' ? caches.match('./index.html').then(function (x) { return x || caches.match('./'); }) : undefined); });
+    })
   );
 });
 
