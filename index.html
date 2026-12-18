@@ -26495,6 +26495,10 @@ function paintSettings() {
             <label class="rs-sw" title="Roof area from the 3D model"><input type="checkbox" data-area3d="on"${sget('roofArea3d', false) === true ? ' checked' : ''} aria-label="Roof area from the 3D model"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-vector-square"></i></div><div class="setting-content"><h4 class="setting-title">Square up the roof lines</h4><p class="setting-description">Turns lines that are nearly square onto the house’s real square and 45° directions, so corners meet cleanly like a drawn plan. Corners never move more than 60 cm.</p></div>
             <label class="rs-sw" title="Square up the roof lines"><input type="checkbox" data-rsq="on"${sget('roofSquare', true) !== false ? ' checked' : ''} aria-label="Square up the roof lines"><span></span></label></div></div>
+        <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-ruler"></i></div><div class="setting-content"><h4 class="setting-title">Builder pitches</h4><p class="setting-description">Roofs are framed at whole pitches (6/12, 7/12…), and work orders are written that way. Faces measured within 0.3/12 of a whole pitch are set to it. Off: every face keeps its exact measured pitch.</p></div>
+            <label class="rs-sw" title="Builder pitches"><input type="checkbox" data-rsnap="on"${sget('roofSnap', true) !== false ? ' checked' : ''} aria-label="Builder pitches"><span></span></label></div></div>
+        <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-chalkboard-teacher"></i></div><div class="setting-content"><h4 class="setting-title">Teach RoofVision from my work orders</h4><p class="setting-description">RoofVision measures the addresses of jobs that have real squares by itself, up to 2 a day, and learns from them. It only runs while your RoofVision lookups are well inside Google’s free amount.</p></div>
+            <label class="rs-sw" title="Teach RoofVision from my work orders"><input type="checkbox" data-rteach="on"${sget('rvTeach', true) !== false ? ' checked' : ''} aria-label="Teach RoofVision from my work orders"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-graduation-cap"></i></div><div class="setting-content"><h4 class="setting-title">Learn the waste from my jobs</h4><p class="setting-description">Compares RoofVision with the squares on your real jobs at the same address. After 3 jobs, new roofs get the waste your jobs actually use.</p></div>
             <label class="rs-sw" title="Learn the waste from my jobs"><input type="checkbox" data-rlearn="on"${sget('rvLearnUse', true) !== false ? ' checked' : ''} aria-label="Learn the waste from my jobs"><span></span></label></div></div>
         <div class="setting-item rs-ai-set"><div class="setting-header"><div class="setting-icon"><i class="fas fa-street-view"></i></div><div class="setting-content"><h4 class="setting-title">Street View photo size</h4><p class="setting-description">How big the photo of the house from the road is in Measure from satellite.</p></div>
@@ -26508,6 +26512,8 @@ function repaintCalc() { if ($('roofcalc-page') && document.querySelector('#roof
 function onSetChange(e) {
     const t = e.target;
     if (t.hasAttribute('data-rsq')) { sset('roofSquare', !!t.checked); toast(t.checked ? 'Roof lines will be squared up' : 'Roof lines stay exactly as measured', 'success'); return; }   // v138
+    if (t.hasAttribute('data-rsnap')) { sset('roofSnap', !!t.checked); toast(t.checked ? 'Faces will be set to whole builder pitches' : 'Every face keeps its exact measured pitch', 'success'); return; }   // v139
+    if (t.hasAttribute('data-rteach')) { sset('rvTeach', !!t.checked); toast(t.checked ? 'RoofVision will learn from your work orders by itself' : 'RoofVision learns only from roofs you measure', 'success'); return; }
     if (t.hasAttribute('data-rlearn')) { sset('rvLearnUse', !!t.checked); toast(t.checked ? 'The waste will be learned from your jobs' : 'IncAtor’s own waste guess will be used', 'success'); return; }
     if (t.hasAttribute('data-area3d')) { sset('roofArea3d', !!t.checked); toast(t.checked ? 'Roof area will come from the 3D model' : 'Roof area will come from Google’s height points', 'success'); return; }
     if (t.hasAttribute('data-svsize')) { sset('roofSvSize', t.value); toast('Street View photo: ' + ({ s: 'small', m: 'medium', l: 'large' }[t.value] || 'small'), 'success'); return; }
@@ -27811,26 +27817,89 @@ function findNotes(lines) {
     return sections.join('\n').slice(0, 1500).trim();              // exactly as written in the work order, in the same order
 }
 
-/* ---------- v136: the roof's squares, when the work order lists them ("Squares: 28.33", "Roof size 28 SQ", "Install shingles 30 sq") ---------- */
-function findSquares(lines) {
-    var best = null;
-    function put(v, rank) { if (!(v > 0.5 && v < 400)) return; if (!best || rank > best.rank || (rank === best.rank && v > best.v)) best = { v: Math.round(v * 100) / 100, rank: rank }; }
+/* ---------- v139: everything the work order says about the roof ----------
+   "Shingle install 6/12 7.66 SQ" + "Shingle install 7/12 28.00 SQ" -> 35.66 squares (7.66 at 6/12, 28 at 7/12).
+   Tear-off, extra layer, steep charge and underlayment lines repeat the same squares, so they are not added on top.
+   Also the lengths it lists (ridge, hip, valley, drip edge, starter...) and the layers to tear off. */
+function pitchIn(t) {
+    var s = String(t || ''), m;
+    m = /(?:^|[^\d\/.])(\d{1,2}(?:\.\d)?)\s*(?:\/\s*12)?\s*(?:-|–|to)\s*(\d{1,2}(?:\.\d)?)\s*\/\s*12(?![\/\d])/i.exec(s);
+    if (m && +m[1] < +m[2] && +m[2] <= 24) return { lo: +m[1], hi: +m[2] };
+    m = /(?:^|[^\d\/.])(\d{1,2}(?:\.\d)?)\s*(?:\/|:|\s+in\s+)\s*12(?![\/\d])(\s*(?:\+|and\s+(?:up|over|above|steeper)|or\s+(?:more|steeper)))?/i.exec(s);
+    if (m && +m[1] > 0 && +m[1] <= 24) return m[2] ? { lo: +m[1], hi: null } : { lo: +m[1], hi: +m[1] };
+    m = /\b(?:over|above|steeper\s+than)\s+(\d{1,2})\s*\/\s*12/i.exec(s);
+    if (m) return { lo: +m[1] + 1, hi: null };
+    return null;
+}
+function roofKind(t) {
+    if (/\btear|\bstrip|\bremov|\bt\s*\/\s*o\b|dispos|\bdump\b/i.test(t)) return 'tear';
+    if (/(?:extra|add(?:itional|'?l)?|2nd|second|3rd|third)\s+layer|\blayers?\s+(?:of|to)\b/i.test(t)) return 'tear';
+    if (/underlay|felt|synthetic|ice\s*(?:&|and)?\s*water|i\s*&\s*w\b|membrane/i.test(t)) return 'under';
+    if (/steep|high[\s-]*pitch|pitch\s*(?:charge|premium|extra|surcharge|add)|walkable|surcharge/i.test(t) && !/\binstall|\bshingl/i.test(t)) return 'steep';
+    if (/install|shingl|re-?roof|\broof(?:ing)?\b|labou?r|\bapply|asphalt|laminate|architectural|\b3[\s-]*tab|cedar|metal\s+roof|\bsbs\b|torch/i.test(t)) return 'roof';
+    return 'other';
+}
+var AREA_W = /\b(main|house|garage|shop|shed|detached|upper|lower|porch|dormer|addition|front|back|rear|east|west|north|south|left|right|carport|bay|section\s*\w+|building\s*\w+|unit\s*\w+)\b/i;
+function findRoof(lines) {
+    var total = null, cand = [], lf = {}, layers = null, seen = {};
+    function putTotal(v, rank, t) { if (!(v > 0.5 && v < 400)) return; if (!total || rank > total.rank || (rank === total.rank && v > total.v)) total = { v: Math.round(v * 100) / 100, rank: rank, t: t }; }
     lines.forEach(function (ln) {
-        var t = String(ln.text || ''), m;
-        if (/\bsq(?:uare)?\.?\s*(?:ft|feet|foot)\b|\bsquare\s*(?:feet|foot)\b|\bsf\b/i.test(t)) {
-            m = t.match(/(?:roof\s*(?:area|size)|total\s*area)\D{0,12}([\d,]+(?:\.\d+)?)\s*(?:sq\.?\s*(?:ft|feet)|square\s*feet|sf)\b/i);
-            if (m) put(parseFloat(m[1].replace(/,/g, '')) / 100, 2);
+        var t = String(ln.text || '').replace(/\s+/g, ' ').trim(), m; if (!t) return;
+        // lengths: "Ridge cap 45 LF", "Valley metal 32 lin ft", "Drip edge: 210 ft"
+        var L = /(\d{1,4}(?:[.,]\d{1,2})?)\s*(?:l\.?\s*f\.?|lin(?:eal|ear)?\.?\s*f(?:ee|oo)?t|lft)\b/i.exec(t) || (/\b(ridge|hip|valley|drip|eave|rake|starter|gable|flashing)\b/i.test(t) ? /(\d{1,4}(?:\.\d{1,2})?)\s*(?:ft|feet|')(?![\w²])/i.exec(t) : null);
+        if (L) { var n = parseFloat(L[1].replace(',', '.')), k = /hip\s*(?:&|and|\/)\s*ridge|ridge\s*(?:&|and|\/)\s*hip/i.test(t) ? 'hipRidge' : /ridge/i.test(t) ? 'ridge' : /\bhips?\b/i.test(t) ? 'hip' : /valley/i.test(t) ? 'valley' : /drip|edge\s*metal/i.test(t) ? 'drip' : /starter|eave/i.test(t) ? 'eave' : /rake|gable/i.test(t) ? 'rake' : /step|wall|head\s*wall|counter|apron/i.test(t) ? 'wall' : null;
+            if (k && n > 0 && n < 5000) lf[k] = Math.max(lf[k] || 0, Math.round(n * 10) / 10); }
+        m = /(\d)\s*layers?\b|(one|two|three|single|double)\s+layers?\b/i.exec(t);
+        if (m && /tear|remov|strip|existing|layer/i.test(t)) { var nl = m[1] ? +m[1] : { one: 1, single: 1, two: 2, double: 2, three: 3 }[m[2].toLowerCase()]; if (nl >= 1 && nl <= 4) layers = Math.max(layers || 0, nl); }
+        // square feet: "Roof area 2,850 sq ft"
+        if (/\bsq(?:uare)?\.?\s*(?:ft|feet|foot)\b|\bsquare\s*(?:feet|foot)\b|\bsf\b|ft²/i.test(t)) {
+            m = t.match(/(?:roof\s*(?:area|size)|total\s*(?:roof\s*)?area)\D{0,12}([\d,]+(?:\.\d+)?)\s*(?:sq\.?\s*(?:ft|feet)|square\s*feet|sf|ft²)/i);
+            if (m) putTotal(parseFloat(m[1].replace(/,/g, '')) / 100, 2, t);
             return;
         }
-        m = t.match(/\b(?:total\s*|roof\s*|number\s*of\s*)?squares?\b\s*(?:\(\s*sq\s*\))?\s*[:=\-]?\s*(\d{1,3}(?:\.\d{1,2})?)\b/i);
-        if (m) put(parseFloat(m[1]), /total|roof/i.test(m[0]) ? 4 : 3);
-        m = t.match(/(?:roof\s*size|roof\s*area)\D{0,10}(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|squares?)\b/i);
-        if (m) put(parseFloat(m[1]), 4);
-        var re = /(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|sqs|squares?)\b(?!\s*\.?\s*(?:ft|feet|foot))/ig, x;
-        while ((x = re.exec(t))) put(parseFloat(x[1]), /shingle|roof|install|tear|re-?roof/i.test(t) ? 2 : 1);
+        m = t.match(/\b(?:total\s*(?:roof\s*)?squares?|roof\s*squares|number\s*of\s*squares|squares?\s*total)\b\s*(?:\(\s*sq\s*\))?\s*[:=\-]?\s*(\d{1,3}(?:\.\d{1,2})?)\b/i);
+        if (m) { putTotal(parseFloat(m[1]), 5, t); return; }
+        m = t.match(/(?:roof\s*size|roof\s*area|total\s*area)\D{0,10}(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|squares?)\b/i);
+        if (m) { putTotal(parseFloat(m[1]), 5, t); return; }
+        m = t.match(/^\s*squares?\s*(?:\(\s*sq\s*\))?\s*[:=\-]\s*(\d{1,3}(?:\.\d{1,2})?)\b/i);
+        if (m) { putTotal(parseFloat(m[1]), 4, t); return; }
+        // line items: "Shingle install 7/12 28.00 SQ $85.00 $2,380.00", "28 SQ @ $85"
+        var re = /(^|[^\d$.,])(\d{1,3}(?:\.\d{1,2})?)\s*(?:sq|sqs|squares?)\b(?!\s*\.?\s*(?:ft|feet|foot))/ig, x, got = false;
+        while ((x = re.exec(t))) { var v = parseFloat(x[2]); if (!(v > 0.2 && v < 400)) continue; got = true;
+            var kd = roofKind(t), key = kd + '|' + v + '|' + t.toLowerCase().replace(/[^a-z]/g, '').slice(0, 40);
+            if (seen[key]) continue; seen[key] = 1;
+            cand.push({ v: v, kind: kd, p: pitchIn(t), area: (AREA_W.exec(t) || [])[1] ? AREA_W.exec(t)[1].toLowerCase() : '', t: t }); }
+        if (!got) { m = /\b(?:sq|squares?)\b\s*[:x×]?\s*(\d{1,3}(?:\.\d{1,2})?)\b(?!\s*\/)/i.exec(t); if (m && +m[1] > 0.5 && !/\$\s*$/.test(t.slice(0, m.index))) cand.push({ v: +m[1], kind: roofKind(t), p: pitchIn(t), area: '', t: t, weak: true }); }
     });
-    return best ? best.v : null;
+    function combine(list) {                                           // several lines of the same kind: different pitches or different parts of the house add up
+        if (!list.length) return null; if (list.length === 1) return { v: list[0].v, parts: list };
+        var keyOf = function (c) { return (c.p ? c.p.lo + '-' + c.p.hi : '') + '|' + c.area; }, ks = {}; list.forEach(function (c) { ks[keyOf(c)] = 1; });
+        var split = Object.keys(ks).length > 1 && list.every(function (c) { return c.p || c.area; });
+        if (split) { var by = {}; list.forEach(function (c) { var k = keyOf(c); if (!by[k] || c.v > by[k].v) by[k] = c; }); var ps = Object.keys(by).map(function (k) { return by[k]; }); return { v: Math.round(ps.reduce(function (a, c) { return a + c.v; }, 0) * 100) / 100, parts: ps }; }
+        var best = list.reduce(function (a, c) { return c.v > a.v ? c : a; }); return { v: best.v, parts: [best] };
+    }
+    var strong = cand.filter(function (c) { return !c.weak; }), pick = null, from = '';
+    var roofs = strong.filter(function (c) { return c.kind === 'roof'; }), others = strong.filter(function (c) { return c.kind === 'other'; });
+    if (roofs.length) { pick = combine(roofs); from = 'roof'; }
+    else if (others.length) { pick = combine(others); from = 'other'; }
+    else if (strong.some(function (c) { return c.kind === 'tear'; })) { pick = combine(strong.filter(function (c) { return c.kind === 'tear'; })); from = 'tear'; }
+    else if (strong.some(function (c) { return c.kind === 'under'; })) { pick = combine(strong.filter(function (c) { return c.kind === 'under'; })); from = 'under'; }
+    else if (cand.length) { pick = combine(cand); from = 'weak'; }
+    var sq = null, how = '';
+    if (total && (total.rank >= 4 || !pick)) { sq = total.v; how = 'total'; }
+    else if (pick) { sq = pick.v; how = from; }
+    else if (total) { sq = total.v; how = 'total'; }
+    if (!(sq > 0)) return null;
+    var parts = pick && how !== 'total' ? pick.parts.filter(function (c) { return c.p; }).map(function (c) { return { sq: c.v, lo: c.p.lo, hi: c.p.hi, what: c.area || '' }; }) : [];
+    if (how === 'total' && pick && pick.parts.some(function (c) { return c.p; }) && Math.abs(pick.v - sq) / sq < 0.03) parts = pick.parts.filter(function (c) { return c.p; }).map(function (c) { return { sq: c.v, lo: c.p.lo, hi: c.p.hi, what: c.area || '' }; });
+    var steep = cand.filter(function (c) { return c.kind === 'steep'; }).map(function (c) { return { sq: c.v, lo: c.p ? c.p.lo : null, hi: c.p ? c.p.hi : null }; });
+    var pAll = null; if (!parts.length) { for (var i = 0; i < lines.length && !pAll; i++) { var tt = String(lines[i].text || ''); if (/pitch|slope|\/12/i.test(tt) && roofKind(tt) !== 'steep') pAll = pitchIn(tt); } }
+    var main = parts.length ? parts.reduce(function (a, c) { return c.sq > a.sq ? c : a; }) : pAll;
+    var out = { squares: sq, how: how, parts: parts, pitch: main ? (main.hi && main.hi !== main.lo ? main.lo + '-' + main.hi : main.lo + (main.hi == null ? '+' : '')) : '', lf: lf };
+    if (layers) out.layers = layers; if (steep.length) out.steep = steep;
+    return out;
 }
+function findSquares(lines) { var r = findRoof(lines); return r ? r.squares : null; }
 
 /* ---------- one work order from a block of lines ---------- */
 function extractOne(lines, opts) {
@@ -27865,7 +27934,7 @@ function extractOne(lines, opts) {
             flags.total = 'This work order lists GST, and its Total ($' + best.value.toFixed(2) + ') already includes it. IncAtor adds GST to Base Amount, so you may want the amount before GST ($' + sub.toFixed(2) + ').';
         } else if (tax != null) info.taxListed = tax;
     } else flags.total = 'No total amount found.';
-    try { var sqv = findSquares(lines); if (sqv) info.squares = sqv; } catch (e) { /* ignore */ }
+    try { var rf = findRoof(lines); if (rf) { info.squares = rf.squares; info.roof = rf; } } catch (e) { /* ignore */ }   // v139: squares, pitches, lengths
     var out = { woNumber: f.woNumber, address: f.address, date: f.date, total: f.total, flags: flags, info: info };
     out.notes = opts.notes ? findNotes(lines) : '';                    // Extract Notes is off by default: Notes stays empty
     out.complete = !!(f.woNumber && f.address && f.date && f.total > 0);
@@ -28127,7 +28196,7 @@ function schedText(s) {
 
 var API = {
     version: 1, parseMoney: parseMoney, parseDate: parseDate, moneyTokens: moneyTokens, toLines: toLines, linesFromItems: linesFromItems,
-    extract: extract, extractOne: extractOne, findNotes: findNotes, addrKey: addrKey, normWo: normWo, compare: compare, diff: diff, mergeBatch: mergeBatch,
+    extract: extract, extractOne: extractOne, findRoof: findRoof, pitchIn: pitchIn, findNotes: findNotes, addrKey: addrKey, normWo: normWo, compare: compare, diff: diff, mergeBatch: mergeBatch,
     checkAi: checkAi, AI_PROMPT: AI_PROMPT, fromEmail: fromEmail, filterMatch: filterMatch, workOrderLinks: workOrderLinks, pdfLinksInPage: pdfLinksInPage, looksLikeLogin: looksLikeLogin, isPdfBytes: isPdfBytes,
     schedClean: schedClean, schedActive: schedActive, schedNext: schedNext, schedLastEnd: schedLastEnd, schedText: schedText
 };
@@ -28393,11 +28462,14 @@ function addFilesTo(entry, files) {
     var have = new Set((entry.woFiles || []).map(function (f) { return f.id; }));
     return (entry.woFiles || []).concat(cleanFiles(files).filter(function (f) { return !have.has(f.id); }));
 }
+function roofSlim(r) { if (!r) return null; var o = { sq: r.squares, how: r.how || '', at: new Date().toISOString().slice(0, 10) }; if (r.parts && r.parts.length) o.parts = r.parts; if (r.pitch) o.pitch = r.pitch; if (r.lf && Object.keys(r.lf).length) o.lf = r.lf; if (r.layers) o.layers = r.layers; if (r.steep) o.steep = r.steep; return o; }
 function createJob(v, files) {
     var a = amountsFor(v.amount, 0), addr = v.address || S('defaultAddress', '') || 'Address not available';
     var e = saveEntryRecord({ address: addr, date: v.date, amount: r2(v.amount), extras: 0, extrasList: [], baseAmount: a.baseAmount, gst: a.gst, total: a.total, notes: v.notes || '', woNumber: v.woNumber || '', woFiles: cleanFiles(files), woImport: { at: new Date().toISOString(), via: (files[0] && files[0].via) || 'upload' } }, null);
-    if (v.squares > 0 && !(e.squares > 0)) { e.squares = r2(+v.squares); e.squaresFrom = 'wo'; appStore.setItem('incomeEntries', JSON.stringify(entries)); }   // v136
-    files.forEach(function (f) { inFlight.delete(f.id); }); Sync.schedule(2000); refresh(); return e;
+    if (v.squares > 0 && !(e.squares > 0)) { e.squares = r2(+v.squares); e.squaresFrom = 'wo'; if (v.roof) e.roofWo = roofSlim(v.roof); appStore.setItem('incomeEntries', JSON.stringify(entries)); }   // v136; v139: the pitches and lengths too
+    files.forEach(function (f) { inFlight.delete(f.id); }); Sync.schedule(2000); refresh();
+    if (e.squares > 0) { try { if (window.IncRoofMeasure && IncRoofMeasure.learnSoon) IncRoofMeasure.learnSoon(); } catch (x) { /* ignore */ } }   // v139: a new work order with squares: RoofVision can learn from it
+    return e;
 }
 function linkJob(job, files) {
     var orig = allEntries().find(function (e) { return String(e.id) === String(job.id); }); if (!orig) return null;
@@ -28530,7 +28602,7 @@ async function onSheetClick(e) {
     if (act === 'close') { closeSheet(); return; }
     if (act === 'saveall') {
         var list = current.filter(function (d) { return d.wo.clean && d.match.kind === 'new'; }), n = 0;
-        list.forEach(function (d) { var card = sheet.querySelector('[data-wd="' + d.id + '"]'); var v = readCard(card); v.squares = (d.wo.info || {}).squares; if (v.date && v.amount > 0) { var en = createJob(v, d.files); n++; done(d, 'saved', en); } });
+        list.forEach(function (d) { var card = sheet.querySelector('[data-wd="' + d.id + '"]'); var v = readCard(card); v.squares = (d.wo.info || {}).squares; v.roof = (d.wo.info || {}).roof; if (v.date && v.amount > 0) { var en = createJob(v, d.files); n++; done(d, 'saved', en); } });
         toast(n + ' job' + (n === 1 ? '' : 's') + ' saved from work orders', 'success'); return;
     }
     var card = b.closest('.wo-card'); if (!card) return;
@@ -28551,7 +28623,7 @@ async function onSheetClick(e) {
             var go = await showConfirmation({ title: 'Save without ' + (!v.address && !v.woNumber ? 'an address and a work order number' : !v.address ? 'an address' : 'a work order number') + '?', message: 'You can add it later from JobNest > Edit.', type: 'info', confirmText: 'Save job', cancelText: 'Go back' });
             if (!go) return;
         }
-        v.squares = (d.wo.info || {}).squares; var e1 = createJob(v, d.files); done(d, 'saved', e1); toast('Job saved: ' + money(e1.total) + ' with GST', 'success'); return;
+        v.squares = (d.wo.info || {}).squares; v.roof = (d.wo.info || {}).roof; var e1 = createJob(v, d.files); done(d, 'saved', e1); toast('Job saved: ' + money(e1.total) + ' with GST', 'success'); return;
     }
     if (act === 'link') { var e2 = linkJob(d.match.job, d.files); done(d, 'linked', e2); toast('The work order file is now on the saved job. Nothing else changed.', 'success'); return; }
     if (act === 'update') {
@@ -28584,7 +28656,8 @@ function takePending(data) {
     saveDrafts(drafts().filter(function (x) { return x.id !== p.draftId; }));
     p.files.forEach(function (f) { inFlight.delete(f.id); }); Sync.schedule(2000);
     setTimeout(function () { resolved(p.d, 'saved', null); }, 0);
-    return Object.assign({}, data, { woFiles: cleanFiles(p.files), woImport: { at: new Date().toISOString(), via: (p.files[0] && p.files[0].via) || 'upload' } });
+    var inf = (p.d && p.d.wo && p.d.wo.info) || {}, extra = inf.squares > 0 && !(data.squares > 0) ? { squares: r2(+inf.squares), squaresFrom: 'wo', roofWo: roofSlim(inf.roof) } : {};   // v139: a work order you checked keeps its squares
+    return Object.assign({}, data, { woFiles: cleanFiles(p.files), woImport: { at: new Date().toISOString(), via: (p.files[0] && p.files[0].via) || 'upload' } }, extra);
 }
 
 /* ---------------------------------------------------------------- import: the whole flow */
@@ -28601,7 +28674,7 @@ async function importFiles(files, opts) {
         list.forEach(function (d) { d.match = C.compare(d.wo, allEntries()); });
         if (S('autoSave', false) === true) {                             // Auto-Save Job details: clear, new work orders go straight in
             var auto = list.filter(function (d) { return d.wo.clean && d.match.kind === 'new'; });
-            auto.forEach(function (d) { createJob({ woNumber: d.wo.woNumber, address: d.wo.address, date: d.wo.date, amount: d.wo.total, notes: d.wo.notes, squares: (d.wo.info || {}).squares }, d.files); });
+            auto.forEach(function (d) { createJob({ woNumber: d.wo.woNumber, address: d.wo.address, date: d.wo.date, amount: d.wo.total, notes: d.wo.notes, squares: (d.wo.info || {}).squares, roof: (d.wo.info || {}).roof }, d.files); });
             if (auto.length) toast(auto.length + ' job' + (auto.length === 1 ? '' : 's') + ' saved from the work order' + (auto.length === 1 ? '' : 's') + ' (Auto-Save is on)', 'success');
             list = list.filter(function (d) { return auto.indexOf(d) < 0; });
         }
@@ -28954,8 +29027,36 @@ function boot() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 
+/* v139: read the roof (squares, pitches, lengths) again from a job's own work order files: the copy on this device or in
+   your Google Drive backup. The same reader as an import. Scanned pages and screenshots are read only when you ask (ocr). */
+async function roofOf(entry, opts) {
+    opts = opts || {}; var files = ((entry && entry.woFiles) || []).slice().reverse();
+    for (var fi = 0; fi < files.length; fi++) {
+        var rec = null; try { rec = await record(files[fi].id); } catch (e) { rec = null; } if (!rec || !rec.blob) continue;
+        var pages = [];
+        try {
+            if (/pdf/i.test(rec.type || rec.blob.type || '') || /\.pdf$/i.test(rec.name || files[fi].name || '')) {
+                var lib = await pdfjs(), doc = await lib.getDocument({ data: new Uint8Array(await rec.blob.arrayBuffer()) }).promise;
+                for (var i = 1; i <= doc.numPages && i <= 40; i++) {
+                    var pg = await doc.getPage(i), tc = await pg.getTextContent(), lines = C.linesFromItems(tc.items), chars = lines.reduce(function (a, l) { return a + l.text.length; }, 0);
+                    if (chars < 25 && opts.ocr && window.RcptStore && RcptStore.ocrEach) { try { var img = await canvasBlob(await renderPage(pg, 2000), 'image/png'); lines = C.toLines((await RcptStore.ocrEach([img]))[0] || ''); } catch (e) { /* skipped */ } }
+                    pages.push(lines);
+                }
+                try { doc.destroy(); } catch (e) { /* ignore */ }
+            } else if (opts.ocr && /^image\//.test(rec.type || rec.blob.type || '') && window.RcptStore && RcptStore.ocrEach) {
+                pages.push(C.toLines((await RcptStore.ocrEach([rec.blob]))[0] || ''));
+            }
+        } catch (e) { continue; }
+        if (!pages.length) continue;
+        var list = []; try { list = C.extract(pages, {}); } catch (e) { list = []; }
+        var want = entry.woNumber ? C.normWo(entry.woNumber) : '', hit = list.filter(function (w) { return want && C.normWo(w.woNumber) === want; })[0] || (list.length === 1 ? list[0] : null);
+        var roof = hit && hit.info && hit.info.roof; if (!roof && list.length <= 1) { try { roof = C.findRoof([].concat.apply([], pages)); } catch (e) { roof = null; } }
+        if (roof && roof.squares > 0) return { roof: roof, file: files[fi].name || 'work order' };
+    }
+    return null;
+}
 window.IncWO = {
-    importFiles: importFiles, readFiles: readFiles, openSheet: openSheet, drafts: drafts, saveDrafts: saveDrafts, openJob: openJob, openFile: openFile,
+    roofOf: roofOf, roofSlim: roofSlim, importFiles: importFiles, readFiles: readFiles, openSheet: openSheet, drafts: drafts, saveDrafts: saveDrafts, openJob: openJob, openFile: openFile,
     takePending: takePending, formCleared: formCleared, onResolved: function (fn) { resolveHooks.push(fn); }, strip: strip, setView: setView, view: function () { return view; },
     autoOn: fileAutoOn, days: fileDays, due: function () { return dueFiles().length; }, sweep: sweepFiles, purgeFile: purgeFile, restoreFile: restoreFile, gc: gc,
     vault: Vault, record: record, refs: refs, sync: Sync, pdfjs: pdfjs, createJob: createJob, linkJob: linkJob, updateJob: updateJob
@@ -29652,7 +29753,7 @@ async function autoSaveRun() {
             if (!why.length) {
                 var cl = null; try { cl = await api('/draft', { id: d.src.server, action: 'claim' }); } catch (e) { cl = { ok: true, old: true }; }   // an older server has no claims
                 if (!cl || !cl.ok) { IncWO.saveDrafts(IncWO.drafts().filter(function (x) { return x.id !== d.id; })); savedIds.push(d.id); continue; }   // another of your devices is saving it
-                var en = IncWO.createJob({ woNumber: w.woNumber, address: w.address, date: w.date, amount: w.total, notes: w.notes || '', squares: (w.info || {}).squares }, d.files || []);
+                var en = IncWO.createJob({ woNumber: w.woNumber, address: w.address, date: w.date, amount: w.total, notes: w.notes || '', squares: (w.info || {}).squares, roof: (w.info || {}).roof }, d.files || []);
                 IncWO.saveDrafts(IncWO.drafts().filter(function (x) { return x.id !== d.id; }));
                 savedIds.push(d.id); saved.push({ w: w, en: en });
                 autoLogAdd({ at: new Date().toISOString(), job: en && en.id, woNumber: w.woNumber, address: w.address, date: w.date, total: w.total });
@@ -34610,7 +34711,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.17 (v138)';
+var VERSION = '2026.12.17 (v139)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -37933,6 +38034,51 @@ window.IncVersion = VERSION;
     function jobState(e) { try { if (!stMemo.m || Date.now() - stMemo.at > 3000) stMemo = { at: Date.now(), m: window.IncJobStatus ? IncJobStatus.map() : {} }; var r = stMemo.m[e.id]; return r ? r.s : ''; } catch (x) { return ''; } }
     function money0(n) { n = Math.round(Number(n) || 0); return (n < 0 ? '−' : '') + cs() + Math.abs(n).toLocaleString(); }
     function sqTxt(n) { return (Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 }); }
+    /* v139: employee hours a square, next to earned an hour */
+    function hsqOf(r) { return r && r.sq > 0 && r.min > 0 ? r.min / 60 / r.sq : null; }
+    function hsqTxt(v) { return v >= 10 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toFixed(1); }
+    function slowSq(r, S) { var v = hsqOf(r); return !!(v != null && S && S.hps && finished(r) && r.sq >= 5 && v > S.hps * 1.35); }
+    /* v139: the squares come by themselves. A job with no squares yet: its work order is read again (the copy on this phone or
+       in your Google Drive backup) with the same reader as Work Order Import: squares, pitches and lengths. Each job is read
+       once; scanned work orders wait for the button (Read it from the work order), as reading pictures takes a while. */
+    var SQ_V = 1, sqBusy = {}, sqRun = false, sqNote = '';
+    function liveEntry(id) { return jobs().filter(function (x) { return String(x.id) === String(id); })[0] || null; }
+    function saveJobs() { try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (x) { /* ignore */ } }
+    async function readOne(e, ocr) {
+        var id = String(e.id); sqBusy[id] = 1; var out = null;
+        try { out = await IncWO.roofOf(e, { ocr: !!ocr }); } catch (x) { out = null; }
+        delete sqBusy[id];
+        var ej = liveEntry(id); if (!ej) return null;
+        if (out && out.roof && out.roof.squares > 0) { if (!(num(ej.squares) > 0) || ocr) { ej.squares = Math.round(out.roof.squares * 100) / 100; ej.squaresFrom = 'wo'; } ej.roofWo = IncWO.roofSlim(out.roof); delete ej.sqRead; saveJobs(); return out; }
+        ej.sqRead = ocr ? SQ_V + 1 : SQ_V; saveJobs(); return null;
+    }
+    async function fillSquares() {
+        if (sqRun || !window.IncWO || !IncWO.roofOf) return;
+        var todo = jobs().filter(function (e) { return e && !(num(e.squares) > 0) && (e.woFiles || []).length && !(e.sqRead >= SQ_V); }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }).slice(0, 25);
+        if (!todo.length) return;
+        sqRun = true; var got = 0;
+        try {
+            for (var i = 0; i < todo.length; i++) {
+                sqNote = 'Reading squares from work orders: ' + (i + 1) + ' of ' + todo.length; paintSqNote();
+                var c = document.querySelector('#ern-list .ern-job[data-id="' + String(todo[i].id) + '"] [data-ec="sq"]'); if (c) c.innerHTML = '<span class="ern-sqread">Reading squares…</span>';
+                if (await readOne(todo[i], false)) got++;
+                await new Promise(function (r) { setTimeout(r, 120); });
+            }
+        } finally { sqRun = false; sqNote = ''; paintSqNote(); }
+        if (got) { smartMemo.k = ''; paint(); try { showToast('Squares read from ' + got + ' work order' + (got === 1 ? '' : 's'), 'success'); } catch (x) { /* ignore */ } }
+        try { if (window.IncRoofMeasure && IncRoofMeasure.learnSoon) IncRoofMeasure.learnSoon(); } catch (x) { /* ignore */ }
+    }
+    function paintSqNote() { var el = document.getElementById('ern-sqnote'); if (!el) { var sum = document.getElementById('ern-sum'); if (!sum || !sqNote) return; el = document.createElement('p'); el.id = 'ern-sqnote'; el.className = 'ern-sqnote'; sum.parentNode.insertBefore(el, sum.nextSibling); } el.hidden = !sqNote; el.textContent = sqNote; }
+    function roofWoHtml(e) {
+        var w = e.roofWo; if (!w) return '';
+        var bits = [];
+        if (w.parts && w.parts.length) bits.push(w.parts.map(function (p) { return sqTxt(p.sq) + ' sq at ' + (p.hi == null ? p.lo + '/12 and up' : p.hi !== p.lo ? p.lo + '–' + p.hi + '/12' : p.lo + '/12') + (p.what ? ' (' + esc(p.what) + ')' : ''); }).join(' + '));
+        else if (w.pitch) bits.push('pitch ' + esc(w.pitch) + '/12');
+        var LFN = { ridge: 'ridge', hip: 'hips', hipRidge: 'hips & ridge', valley: 'valleys', eave: 'eaves / starter', drip: 'drip edge', rake: 'rakes', wall: 'wall flashing' };
+        if (w.lf) Object.keys(w.lf).forEach(function (k) { bits.push((LFN[k] || k) + ' ' + Math.round(w.lf[k]) + ' ft'); });
+        if (w.layers) bits.push(w.layers + ' layer' + (w.layers === 1 ? '' : 's') + ' to tear off');
+        return bits.length ? '<p class="ern-sline">' + ic('wo') + '<span><b>The work order says:</b> ' + bits.join(' · ') + '</span></p>' : '';
+    }
     function listOn() { try { return !!appSettings.ernListView; } catch (e) { return false; } }
     function med(a) { a = a.filter(function (x) { return isFinite(x); }).sort(function (x, y) { return x - y; }); if (!a.length) return null; var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
     /* v136: what IncAtor learns from your finished jobs */
@@ -37948,12 +38094,15 @@ window.IncVersion = VERSION;
         var wageH = med(fin.filter(function (r) { return r.wages > 0 && r.min > 0; }).map(function (r) { return r.wages / (r.min / 60); }));
         var hpd = med(fin.filter(function (r) { return r.nd > 0; }).map(function (r) { return r.min / 60 / r.nd; }));
         var withSq = fin.filter(function (r) { return r.sq > 0; });
+        var hps = withSq.filter(function (r) { return r.min > 0; }).length >= 3 ? med(withSq.filter(function (r) { return r.min > 0; }).map(function (r) { return r.min / 60 / r.sq; })) : null;   // v139
+        var pOf = function (r) { var w = r.e.roofWo, p = w && w.parts && w.parts.length ? w.parts.reduce(function (a, c) { return c.sq > a.sq ? c : a; }).lo : w && w.pitch ? parseFloat(w.pitch) : null; return isFinite(p) ? p : null; };
         function estimate(r) {
             if (!(r.base > 0) || fin.length < 3 || !wageH) return null;
             var pool, per, basis, h;
             if (r.sq > 0 && withSq.length >= 3) {
-                pool = withSq.slice().sort(function (a, b) { return Math.abs(a.sq - r.sq) - Math.abs(b.sq - r.sq); }).slice(0, 5);
-                per = med(pool.map(function (x) { return x.min / 60 / x.sq; })); h = per * r.sq; basis = pool.length + ' finished roofs with about the same squares';
+                var rp = pOf(r), dist = function (x) { var d = Math.abs(Math.log(x.sq / r.sq)), xp = pOf(x); if (rp != null && xp != null) d += Math.abs(xp - rp) / 6; return d; };   // v139: the same size and, when the work orders say, the same pitch
+                pool = withSq.filter(function (x) { return x.min > 0; }).sort(function (a, b) { return dist(a) - dist(b); }).slice(0, 5); if (pool.length < 3) pool = withSq.slice().sort(function (a, b) { return Math.abs(a.sq - r.sq) - Math.abs(b.sq - r.sq); }).slice(0, 5);
+                per = med(pool.map(function (x) { return x.min / 60 / x.sq; })); h = per * r.sq; basis = pool.length + ' finished roofs with about the same squares' + (rp != null && pool.some(function (x) { return pOf(x) != null; }) ? ' and pitch' : '');
             } else {
                 pool = fin.slice().sort(function (a, b) { return Math.abs(Math.log(a.base / r.base)) - Math.abs(Math.log(b.base / r.base)); }).slice(0, 5);
                 per = med(pool.map(function (x) { return x.min / 60 / x.base; })); h = per * r.base; basis = pool.length + ' finished jobs with about the same amount';
@@ -37966,7 +38115,7 @@ window.IncVersion = VERSION;
         var coming = R.filter(function (r) { return (r.st === 'up' || r.st === 'on') && !r.e.invoiced && !r.e.paid; }).map(function (r) { return { r: r, est: estimate(r) }; }).filter(function (x) { return x.est; })
             .sort(function (a, b) { return String(a.r.e.date || '').localeCompare(String(b.r.e.date || '')); });
         var est = {}; coming.forEach(function (x) { est[x.r.e.id] = x.est; });
-        smartMemo = { k: k, at: Date.now(), v: { usual: usual, nUsual: recent.length, wageH: wageH, est: est, coming: coming, fin: fin } };
+        smartMemo = { k: k, at: Date.now(), v: { usual: usual, nUsual: recent.length, wageH: wageH, est: est, coming: coming, fin: fin, hps: hps } };
         return smartMemo.v;
     }
     function isLow(r, S) { return !!(S && S.usual && r.avgH != null && finished(r) && r.payMin >= 4 * 60 && r.avgH < S.usual * LOW); }
@@ -38087,7 +38236,9 @@ window.IncVersion = VERSION;
         h += '<div class="ern-sqrow">' + ic('sq') + '<span class="ern-sqt">' + (r.sq > 0 ? '<b>' + sqTxt(r.sq) + ' squares</b> <small>' + from + '</small>' : '<b>Squares not known</b> <small>add them for hours per square and better estimates</small>') + '</span>' +
             '<span class="ern-sqed"><input type="number" inputmode="decimal" step="0.01" min="0" class="app-input ern-sqin" data-id="' + esc(e.id) + '" placeholder="Squares" value="' + (num(e.squares) > 0 ? esc(e.squares) : '') + '" aria-label="Squares on this roof"><button type="button" class="ern-btn" data-ern="sqsave" data-id="' + esc(e.id) + '">Save</button>' +
             (num(e.squares) > 0 && e.squaresFrom !== 'wo' ? '<button type="button" class="ern-ico" data-ern="sqclear" data-id="' + esc(e.id) + '" aria-label="Clear the squares">' + ic('x') + '</button>' : '') + '</span></div>';
-        if (r.sq > 0 && r.min > 0) h += '<p class="ern-sline">' + ic('clock') + '<span><b>' + (Math.round(r.min / 60 / r.sq * 100) / 100) + ' hours per square</b>' + (r.nd ? ' · ' + sqTxt(r.sq / r.nd) + ' squares a day' : '') + (S.wageH ? ' · wages about ' + money0(r.wages / r.sq) + ' a square' : '') + '</span></p>';
+        if ((e.woFiles || []).length && !(e.squaresFrom === 'wo' && e.roofWo)) h += '<p class="ern-sline">' + ic('wo') + '<span>' + (e.sqRead ? 'The work order file did not list the squares in words IncAtor could find. ' : 'IncAtor can read the squares from this job’s work order. ') + '<button type="button" class="ern-btn ern-sqwo" data-ern="sqread" data-id="' + esc(e.id) + '">' + (sqBusy[String(e.id)] ? 'Reading…' : 'Read it from the work order') + '</button></span></p>';
+        h += roofWoHtml(e);
+        if (r.sq > 0 && r.min > 0) h += '<p class="ern-sline' + (slowSq(r, S) ? ' ern-warnl' : '') + '">' + ic('clock') + '<span><b>' + (Math.round(r.min / 60 / r.sq * 100) / 100) + ' hours per square</b>' + (S.hps ? ' (your usual ' + hsqTxt(S.hps) + (slowSq(r, S) ? ', ' + Math.round((hsqOf(r) / S.hps - 1) * 100) + '% slower' : '') + ')' : '') + (r.nd ? ' · ' + sqTxt(r.sq / r.nd) + ' squares a day' : '') + (S.wageH ? ' · wages about ' + money0(r.wages / r.sq) + ' a square' : '') + '</span></p>';
         if (isLow(r, S)) h += '<p class="ern-sline ern-warnl">' + ic('warn') + '<span>This job earned <b>' + money(r.avgH) + ' an hour</b>, ' + Math.round((1 - r.avgH / S.usual) * 100) + '% below your usual ' + money(S.usual) + ' an hour (the middle of your last ' + S.nUsual + ' finished jobs).</span></p>';
         if (est) h += '<div class="ern-estb"><div class="ern-esth">' + ic('est') + '<b>Estimate</b><small>' + esc(est.basis) + '</small></div><div class="ern-estg">' +
             '<span><small>Hours</small><b>about ' + Math.round(est.h) + ' h</b>' + (est.so > 0 ? '<em>' + Math.round(est.so * 10) / 10 + ' h so far' + (est.over ? ', more than expected' : '') + '</em>' : '') + '</span>' +
@@ -38119,7 +38270,8 @@ window.IncVersion = VERSION;
             (r.have ? (r.min > 0 ? chip('hrs', ic('clock') + '<b>' + hrs(r.min) + '</b>') : chip('hrs', 'No hours', 'ern-dim', 'No Shiftora hours for this job')) : '') +
             chip('days', r.min > 0 ? ic('cal') + '<b>' + days(r.nd) + '</b>' : '') +
             chip('rate', r.avgH != null && r.payMin > 0 ? (low ? ic('warn') : ic('rate')) + '<b>' + money0(r.avgH) + '</b>/h' : '', low ? 'ern-c-low' : '', low ? 'Well below your usual ' + money0(S.usual) + ' an hour' : 'Earned an hour') +
-            chip('sq', r.sq > 0 ? ic('sq') + '<b>' + sqTxt(r.sq) + '</b> sq' : '', '', r.sq > 0 ? 'Squares ' + ({ wo: 'from the work order', rv: 'from RoofVision', you: 'typed in' }[r.sqFrom] || '') : '') +
+            chip('hsq', hsqOf(r) != null ? (slowSq(r, S) ? ic('warn') : ic('clock')) + '<b>' + hsqTxt(hsqOf(r)) + '</b> h/sq' : '', slowSq(r, S) ? 'ern-c-low' : '', hsqOf(r) != null ? 'Employee hours a square' + (S.hps ? ' (your usual ' + hsqTxt(S.hps) + ')' : '') : '') +   // v139
+            chip('sq', r.sq > 0 ? ic('sq') + '<b>' + sqTxt(r.sq) + '</b> sq' : (sqBusy[String(e.id)] ? '<span class="ern-sqread">Reading squares…</span>' : ''), '', r.sq > 0 ? 'Squares ' + ({ wo: 'from the work order', rv: 'from RoofVision', you: 'typed in' }[r.sqFrom] || '') : '') +
             chip('pay', r.toPay > 0 ? ic('pay') + 'To pay <b>' + money(r.toPay) + '</b>' : '', 'ern-topay') +
             chip('est', est ? ic('est') + 'Est. <b>' + money0(est.earned) + '</b>' : '', 'ern-c-est', est ? 'Estimated earned: ' + est.basis : '');
         return '<div class="ern-job' + (on ? ' open' : '') + (low ? ' ern-islow' : '') + '" data-id="' + esc(id) + '">' +
@@ -38269,6 +38421,7 @@ window.IncVersion = VERSION;
         var vb = pg.querySelector('[data-ern="view"]'); if (vb) vb.innerHTML = listOn() ? ic('cards') + '<span>Cards</span>' : ic('list') + '<span>List</span>';
         box.innerHTML = list.slice(0, shown).map(function (r) { return cardHtml(r, S); }).join('') + (list.length > shown ? '<button type="button" class="ern-more" data-ern="more">Show ' + Math.min(60, list.length - shown) + ' more of ' + (list.length - shown) + '</button>' : '');
         try { if (window.IncJobStatus) IncJobStatus.paint(); } catch (x) { /* ignore */ }   // v137: Upcoming / Ongoing / Completed
+        if (!sqRun) setTimeout(fillSquares, 1500); paintSqNote();   // v139
         var n = $('ern-n'); if (n) n.hidden = st.period !== 'last:n';
     }
     function setOpen(id) {
@@ -38370,6 +38523,11 @@ window.IncVersion = VERSION;
             if (k === 'showlow') { st.show = 'low'; if ($('ern-show')) $('ern-show').value = 'low'; panel = null; shown = 60; paint(); var L0 = $('ern-list'); if (L0) L0.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
             if (k === 'openjob') { var jid = b.getAttribute('data-id'); setOpen(jid); var c0 = pg.querySelector('.ern-job[data-id="' + jid + '"]'); if (!c0) { st.show = 'all'; st.q = ''; if ($('ern-show')) $('ern-show').value = 'all'; shown = 1e4; openId = jid; paint(); c0 = pg.querySelector('.ern-job[data-id="' + jid + '"]'); } if (c0) c0.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
             if (k === 'view') { try { appSettings.ernListView = !listOn(); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (x) { /* ignore */ } paint(); return; }
+            if (k === 'sqread') {   // v139: the work order again, scanned pages and screenshots too
+                var rid = b.getAttribute('data-id'), ee = liveEntry(rid); if (!ee || sqBusy[rid]) return; b.textContent = 'Reading…'; b.disabled = true;
+                readOne(ee, true).then(function (out) { smartMemo.k = ''; paint(); try { showToast(out ? 'Squares from the work order: ' + sqTxt(out.roof.squares) : 'No squares found in the work order. Type them in, or measure the roof in RoofVision.', out ? 'success' : 'info'); } catch (x) { /* ignore */ } });
+                return;
+            }
             if (k === 'sqsave' || k === 'sqclear') {
                 var sid = b.getAttribute('data-id'), ej = jobs().filter(function (x) { return String(x.id) === sid; })[0]; if (!ej) return;
                 if (k === 'sqclear') { delete ej.squares; delete ej.squaresFrom; }
@@ -38472,6 +38630,7 @@ window.IncVersion = VERSION;
         '@media (max-width:560px){.ern-crow{grid-template-columns:minmax(110px,1.6fr) repeat(4,minmax(48px,1fr));gap:6px;font-size:.78rem}}' +
         '.ern-chip .ern-svg{opacity:.75}.ern-c-paid{color:var(--ern-pos)}.ern-c-inv{color:#f59e0b}.ern-c-low{color:var(--ern-neg);background:rgba(248,113,113,.14)!important}.ern-c-est{color:var(--ern-acc);background:rgba(var(--pr4,139,92,246),.14)!important}' +
         '.ern-job.ern-islow{border-color:rgba(248,113,113,.45)}' +
+        '.ern-sqread{font-size:.78em;opacity:.7;animation:ernpulse 1.2s ease-in-out infinite}@keyframes ernpulse{50%{opacity:.35}}.ern-sqnote{margin:6px 2px 0;font-size:.8rem;opacity:.75}.ern-sqnote[hidden]{display:none}.ern-sqwo{margin-left:6px;padding:4px 10px!important;font-size:.78rem!important}' +
         '.ern-smart{margin-top:10px;display:grid;gap:6px}.ern-sqrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.08)}.ern-sqrow>.ern-svg{font-size:16px;opacity:.8}' +
         '.ern-sqt{flex:1 1 180px;min-width:0;font-size:.85rem}.ern-sqt small{opacity:.7;font-size:.74rem}.ern-sqed{display:flex;align-items:center;gap:6px}.ern-sqin{width:96px!important;padding:6px 10px!important;font-size:16px!important}' +
         '.ern-sline{display:flex;gap:8px;align-items:flex-start;margin:0;padding:6px 10px;font-size:.82rem;line-height:1.4}.ern-sline .ern-svg{font-size:15px;margin-top:2px;opacity:.8}.ern-warnl{color:var(--ern-neg);background:rgba(248,113,113,.1);border-radius:10px}' +
@@ -38492,7 +38651,7 @@ window.IncVersion = VERSION;
 (function () {
     'use strict';
     if (window.IncErnAlign) return;
-    var ORDER = ['date', 'st', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'sq', 'pay', 'est'];
+    var ORDER = ['date', 'st', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'hsq', 'sq', 'pay', 'est'];   // v139: hours a square next to an hour
     var P = 'html body #earnings-page.page:not(#ea0):not(#ea1)';
     var dyn = null, last = '';
     function list() { return document.documentElement.classList.contains('ern-listv'); }
@@ -38522,6 +38681,9 @@ window.IncVersion = VERSION;
         var css = [P + ' .ern-chips{grid-template-columns:' + c.w.map(function (w) { return w + 'px'; }).join(' ') + '!important;column-gap:' + gap + 'px!important}'];
         on.forEach(function (t, i) { css.push(P + ' .ern-chips>[data-ec="' + t + '"]{grid-row:' + (Math.floor(i / k) + 1) + '!important;grid-column:' + (i % k + 1) + '!important}'); });
         css.push(P + ' .ern-hr{width:' + rw + 'px!important}');
+        /* v139: when the chips take a whole line under the address, Earned's column is exactly as wide as Earned (a grid would
+           otherwise widen it for the chips and squeeze the address to a sliver) */
+        if ((L && mode === 'two') || (!L && mode === 'stack')) css.push('html.ea-on body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2):not(#ea3) #ern-list .ern-head{grid-template-columns:minmax(0,1fr) ' + rw + 'px!important}');
         css = css.join('\n');
         ['ea-one', 'ea-two', 'ea-stack', 'ea-side'].forEach(function (x) { de.classList.toggle(x, x === 'ea-' + mode); });
         if (css !== last) { if (!dyn) { dyn = document.createElement('style'); dyn.id = 'ea-dyn'; document.head.appendChild(dyn); } dyn.textContent = css; last = css; }
@@ -38534,7 +38696,7 @@ window.IncVersion = VERSION;
     st.textContent = [
         'html.ea-measure body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2) .ern-chips{display:flex!important;flex-wrap:nowrap!important}',
         'html.ea-measure body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2) .ern-chips>*{width:auto!important;min-width:0!important;max-width:none!important;flex:none!important;white-space:nowrap!important}',
-        'html.ea-measure body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2) .ern-hr{width:auto!important}',
+        'html.ea-measure body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2) .ern-hr{width:max-content!important;justify-self:start!important}',   // v139: its own width, never the grid column's
         'html.ea-measure body #earnings-page.page:not(#ea0):not(#ea1):not(#ea2) .ern-addr{white-space:nowrap!important;width:max-content!important;max-width:none!important}',
         /* the chips: a grid, each kind in its own column, filling it */
         'html.ea-on:not(.ea-measure) ' + C.replace('html body ', 'body ') + ' .ern-chips{display:grid!important;row-gap:5px!important;justify-content:start!important;align-items:center!important;margin:0!important}',
@@ -40836,6 +40998,21 @@ function adjustFace(m, k, target) {
     f.b *= kk; f.c *= kk; f.a = zc - f.b * xc - f.c * yc; f.slope = Math.hypot(f.b, f.c); f.pitch12 = 12 * f.slope; f.deg = Math.atan(f.slope) * 180 / Math.PI;
     f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.zlo = zc + (f.zlo - zc) * kk; f.zhi = zc + (f.zhi - zc) * kk; f.adj = true;
 }
+/* v139: builder pitches. Roofs are framed at whole pitches (4/12, 6/12, 7/12...), and work orders are written that way. Faces whose
+   measured pitches sit together (within 0.45/12 of each other, 0.6 at most) are one family: the family's average, weighted by area,
+   goes to the nearest whole pitch when it is within 0.3/12 of it (0.4 for a small family). Faces in between two pitches, or tiny ones on their own, stay as measured. */
+function snapPitches(m, off) {
+    off = off || {}; const fs = m.faces.map((f, k) => ({ f, k })).filter((o) => !off[o.k] && !o.f.notRoof && !o.f.turret && o.f.slope > 0.12 && o.f.plan > 0.3).sort((a, b) => a.f.pitch12 - b.f.pitch12);
+    const fam = []; fs.forEach((o) => { const g = fam[fam.length - 1]; if (g && o.f.pitch12 - g[g.length - 1].f.pitch12 <= 0.45 && o.f.pitch12 - g[0].f.pitch12 <= 0.6) g.push(o); else fam.push([o]); });
+    let n = 0; const rep = [];
+    fam.forEach((g) => {
+        const w = g.reduce((a, o) => a + o.f.plan, 0), mean = g.reduce((a, o) => a + o.f.plan * o.f.pitch12, 0) / (w || 1), t = Math.round(mean);
+        if (t < 2 || Math.abs(mean - t) > (w >= 15 ? 0.3 : 0.4) || (g.length === 1 && g[0].f.plan < 2)) return;   // a big family is measured closely, so it must be close
+        g.forEach((o) => { const from = o.f.pitch12; if (Math.abs(from - t) < 1e-6) return; adjustFace(m, o.k, t); o.f.snap = { from, to: t }; n++; });
+        rep.push({ to: t, faces: g.map((o) => o.k), mean });
+    });
+    m.snapped = { n, fam: rep }; return m.snapped;
+}
 function totals(m, off) {
     off = off || {};
     let area = 0, plan = 0, w = 0, wp = 0; const pitches = {};
@@ -41170,7 +41347,7 @@ function squareUp(m, lines, opt) {
         out.push(o); });
     return { lines: out, n, of: Ls.length, th: (th * 180 / Math.PI + 360) % 90, moved: V.length ? mv / V.length * px : 0 };
 }
-window.IncRoofSat = { readTiff, squareUp, b64bytes, toUTM, fromUTM, grid, measure, edges, faceShape, cleanHeights, carefulFit, refineFace, treeEdge, setPlane, layers, buildOrder, photoPrep, photoAlign, modelCheck, totals, suggestWaste, facing, adjustPitch, adjustFace, M2FT, M2SQFT };
+window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM, grid, measure, edges, faceShape, cleanHeights, carefulFit, refineFace, treeEdge, setPlane, layers, buildOrder, photoPrep, photoAlign, modelCheck, totals, suggestWaste, facing, adjustPitch, adjustFace, M2FT, M2SQFT };
 })();
 </script>
 
@@ -41553,43 +41730,129 @@ function paintPlan() {
         pc.rows.map((r) => `<div class="rm-pln ${r.st}"><span class="rm-pst ${r.st}">${ic[r.st]}</span><span><b>${(r.p.no || r.i + 1) + '. '}${h(r.name)}</b><small>${n0(r.p.area * S().M2SQFT)} sq ft of plan · ${r.deck || r.p.pitch12 < 1.5 ? 'flat' : 'about ' + Math.round(r.p.pitch12) + '/12'}${r.fs.length ? ' · face' + (r.fs.length > 1 ? 's ' : ' ') + r.fs.map((k) => k + 1).join(', ') : ''}<br>${h(r.why)}</small></span>${r.st === 'out' && r.outF.length ? `<button type="button" class="rm-btn rm-plb" data-rm="planon" data-k="${r.outF.join(',')}">Count it</button>` : ''}</div>`).join('') +
         (pc.ups ? `<div class="rm-pln"><span class="rm-pst info">▢</span><span><b>${pc.ups} thing${pc.ups === 1 ? '' : 's'} sticking up through the roof</b><small>Chimney, vent or skylight: drawn as dashed boxes in Lines. Not roof area, but count its flashing on site.</small></span></div>` : '') +
         pc.near.map((n, i) => `<div class="rm-pln near"><span class="rm-pst info">⌂</span><span><b>${h(n.name)}</b><small>${n0(n.area * S().M2SQFT)} sq ft of building · not joined to the house, so not in these numbers</small></span><button type="button" class="rm-btn rm-plb" data-rm="plannear" data-i="${i}">Measure it</button></div>`).join('') +
+        (M.snapped && M.snapped.n ? `<div class="rm-pln"><span class="rm-pst ok">✓</span><span><b>Builder pitches</b><small>${M.snapped.n} face${M.snapped.n === 1 ? '' : 's'} set to ${[...new Set(M.snapped.fam.map((f) => f.to))].sort((a, b) => a - b).map((p) => p + '/12').join(', ')}: ${M.snapped.fam.map((f) => 'measured ' + f.mean.toFixed(1)).join(', ')}. Roofs are framed at whole pitches. Turn it off in Settings › RoofVision.</small></span></div>` : '') +
         (pc.g ? `<div class="rm-pln"><span class="rm-pst ${Math.abs(pc.gd) < 0.08 ? 'ok' : 'check'}">${Math.abs(pc.gd) < 0.08 ? '✓' : '!'}</span><span><b>Google’s own roof area: ${n0(pc.g * S().M2SQFT)} sq ft</b><small>RoofVision: ${n0(S().totals(M, off).sqft)} sq ft (${pc.gd >= 0 ? '+' : '−'}${Math.abs(pc.gd * 100).toFixed(1)}%). ${Math.abs(pc.gd) < 0.08 ? 'They agree.' : pc.gd < 0 ? 'Google counts more roof: look for a part left out (a deck you count as roof, a porch).' : 'RoofVision counts more: Google often leaves out overhangs, porches and small roofs.'}</small></span></div>` : '') + sqL;
     const big = el.querySelector('.rm-planbig'), cv = planCanvas(M.plan, Math.min(520, (el.clientWidth || 340) - 28), mark, 300); if (big && cv) big.appendChild(cv);
 }
-/* learning from your jobs: the squares on a job (from its work order, or typed in Job Earnings) next to what RoofVision
-   measured at the same address. Kept in your settings (so it is backed up and on every device). */
+/* learning from your jobs (v138; v139 smarter). Every job with real squares (read from its work order, or typed in) is put
+   next to what RoofVision measures at the same address: when you measure it, or by itself in the background ("teaching": a few
+   of your work orders a day, only inside Google's free amount). Each pair keeps the roof's size, pitch and how cut-up it is
+   (faces, valleys, hips), so a new roof is compared with the jobs most like it, not with every job. The pitches on a work
+   order are checked against RoofVision's too. Kept in your settings: backed up, and the same on every device. */
 function akey(a) { const m = /^\s*(\d+[a-z]?)\s+([^,]+)/i.exec(String(a || '')); if (!m) return ''; const st = m[2].toLowerCase().replace(/\b(street|st|road|rd|drive|dr|avenue|ave|court|ct|place|pl|crescent|cres|lane|ln|way|boulevard|blvd|trail|trl|close|terrace|circle|cir|highway|hwy)\b\.?/g, '').replace(/[^a-z0-9]/g, ''); return st ? m[1].toLowerCase() + '|' + st : ''; }
-function learnPairs(skipKey) { let L0 = []; try { L0 = Array.isArray(appSettings.rvLearn) ? appSettings.rvLearn : []; } catch (e) { L0 = []; } return L0.filter((o) => o && o.k !== skipKey && o.rv > 0 && o.real > 0 && o.real / o.rv > 0.7 && o.real / o.rv < 1.6); }
-function learnStats(skipKey) {
-    const P = learnPairs(skipKey), r = P.map((o) => o.real / o.rv).sort((a, b) => a - b); if (!r.length) return { n: 0, pairs: P };
-    const med = r.length % 2 ? r[r.length >> 1] : (r[r.length / 2 - 1] + r[r.length / 2]) / 2, dev = r.map((x) => Math.abs(x - med) / med).sort((a, b) => a - b);
-    return { n: r.length, med, spread: dev[dev.length >> 1], pairs: P };
+function learnStore() { try { return Array.isArray(appSettings.rvLearn) ? appSettings.rvLearn : []; } catch (e) { return []; } }
+function learnSave(L0) { try { appSettings.rvLearn = L0.slice(-80); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+function learnPairs(skipKey) { return learnStore().filter((o) => o && o.k !== skipKey && o.rv > 0 && o.real > 0 && o.real / o.rv > 0.7 && o.real / o.rv < 1.6); }
+function cplx(o) { return o && o.f != null ? o.f + (o.v || 0) / 25 + (o.hp || 0) / 60 : null; }   // how cut-up a roof is
+function wmed(xs) { xs = xs.slice().sort((a, b) => a.x - b.x); const W = xs.reduce((a, q) => a + q.w, 0); let acc = 0; for (const q of xs) { acc += q.w; if (acc >= W / 2) return q.x; } return xs.length ? xs[xs.length - 1].x : null; }
+function learnStats(skipKey, me) {
+    const P = learnPairs(skipKey); if (!P.length) return { n: 0, pairs: P };
+    const r = P.map((o) => o.real / o.rv).sort((a, b) => a - b), med = r.length % 2 ? r[r.length >> 1] : (r[r.length / 2 - 1] + r[r.length / 2]) / 2, dev = r.map((x) => Math.abs(x - med) / med).sort((a, b) => a - b);
+    const out = { n: P.length, med, spread: dev[dev.length >> 1], pairs: P, ratio: med, sp: dev[dev.length >> 1], like: null };
+    if (me && me.rv > 0 && P.length >= 3) {                              // the jobs most like this roof: size, pitch, how cut-up
+        const W = P.map((o) => { let d = Math.abs(Math.log(o.rv / me.rv)) / 0.35; d += o.p != null && me.p != null ? Math.abs(o.p - me.p) / 2.5 : 0.6; const c1 = cplx(o), c2 = cplx(me); d += c1 != null && c2 != null ? Math.abs(c1 - c2) / 4 : 0.6; return { o, d, w: Math.exp(-d * d / 2) + 1e-4 }; })
+            .sort((a, b) => a.d - b.d).slice(0, Math.min(6, P.length));
+        const lr = wmed(W.map((q) => ({ x: q.o.real / q.o.rv, w: q.w }))), ls = wmed(W.map((q) => ({ x: Math.abs(q.o.real / q.o.rv - lr) / lr, w: q.w })));
+        out.like = { r: lr, sp: ls, near: W.map((q) => q.o), close: W.filter((q) => q.d < 1.2).length }; out.ratio = lr; out.sp = ls;
+    }
+    const pc = P.filter((o) => o.p != null && o.wlo != null); out.pitchN = pc.length; out.pitchOk = pc.filter((o) => o.p >= o.wlo - 0.5 && o.p <= (o.whi == null ? 24 : o.whi) + 0.5).length;
+    return out;
 }
+function featOf(m, offs, lines) {                                       // what is kept about a roof (no pictures, a few numbers)
+    const RS = S(), T = RS.totals(m, offs), t = { valleys: 0, hips: 0 }; (lines || []).forEach((l) => { if (l.k === 'valley') t.valleys += l.plan * Math.sqrt(1 + (l.al || 0) * (l.al || 0)); if (l.k === 'hip') t.hips += l.plan * Math.sqrt(1 + (l.al || 0) * (l.al || 0)); });
+    const pp = {}; m.faces.forEach((f, k) => { if (offs[k]) return; const p = Math.round(f.pitch12); pp[p] = Math.round(((pp[p] || 0) + f.area * RS.M2SQFT / 100) * 100) / 100; });
+    return { rv: Math.round(T.squares * 100) / 100, f: T.faces, p: T.pitch, v: Math.round(t.valleys * RS.M2FT), hp: Math.round(t.hips * RS.M2FT), pp };
+}
+function featNow() { try { return M ? featOf(M, off, curLines()) : null; } catch (e) { return null; } }
+function woPitch(j) { const w = j && j.roofWo; if (!w) return {}; if (w.parts && w.parts.length) { const m = w.parts.reduce((a, c) => (c.sq > a.sq ? c : a)); return { wlo: m.lo, whi: m.hi, wpp: w.parts }; } const p = w.pitch ? /^(\d+(?:\.\d)?)(?:-(\d+(?:\.\d)?))?(\+)?$/.exec(w.pitch) : null; return p ? { wlo: +p[1], whi: p[3] ? null : p[2] ? +p[2] : +p[1] } : {}; }
+function pairFrom(k, j, feat, how) { return Object.assign({ k, a: j.address, real: Math.round(+j.squares * 100) / 100, from: j.squaresFrom || '', at: new Date().toISOString().slice(0, 10), how: how || 'you' }, feat, woPitch(j)); }
 function learnUse() { try { return appSettings.rvLearnUse !== false; } catch (e) { return true; } }
-function learnWaste() { if (!res || !learnUse()) return null; const st = learnStats(akey(res.address)); return st.n >= 3 && st.med >= 1 && st.med <= 1.35 ? Math.round((st.med - 1) * 100) : null; }
+function learnWaste() { if (!res || !learnUse()) return null; const st = learnStats(akey(res.address), featNow()); return st.n >= 3 && st.ratio >= 1 && st.ratio <= 1.35 ? Math.round((st.ratio - 1) * 100) : null; }
+function jobsWithSquares() {
+    let EN = []; try { EN = (typeof entries !== 'undefined' && Array.isArray(entries)) ? entries : JSON.parse(appStore.getItem('incomeEntries') || '[]') || []; } catch (e) { EN = []; }
+    const J = {}; EN.filter((e) => e && +e.squares > 0 && e.squaresFrom !== 'rv' && e.address).forEach((e) => { const k = akey(e.address); if (k && (!J[k] || String(e.date || '') > String(J[k].date || ''))) J[k] = e; });
+    return J;
+}
 let learnT = 0; function paintLearnSoon() { clearTimeout(learnT); learnT = setTimeout(paintLearn, 400); }
 async function paintLearn() {
     const el = $('rm-learn'); if (!el || !M || !res) return;
     let list = []; try { list = await cacheList(); } catch (e) { list = []; }
-    let EN = []; try { EN = JSON.parse(appStore.getItem('incomeEntries') || '[]') || []; } catch (e) { EN = []; }
-    const jobs = (Array.isArray(EN) ? EN : []).filter((e) => e && +e.squares > 0 && e.squaresFrom !== 'rv' && e.address), J = {};
-    jobs.forEach((e) => { const k = akey(e.address); if (k && (!J[k] || String(e.date || '') > String(J[k].date || ''))) J[k] = e; });
-    let A = null; try { A = appSettings; } catch (e) { A = null; }
-    if (A) { const store = Array.isArray(A.rvLearn) ? A.rvLearn.slice() : []; let ch = false;
-        list.forEach((x) => { const a = x.res && x.res.address, sq = +x.sq; if (!a || !(sq > 0)) return; const k = akey(a), j = J[k]; if (!k || !j) return;
-            const o = { k, a: j.address, rv: Math.round(sq * 100) / 100, real: Math.round(+j.squares * 100) / 100, from: j.squaresFrom || '', at: new Date().toISOString().slice(0, 10) }, i = store.findIndex((q) => q.k === k);
-            if (i < 0) { store.push(o); ch = true; } else if (store[i].rv !== o.rv || store[i].real !== o.real) { store[i] = o; ch = true; } });
-        if (ch) { A.rvLearn = store.slice(-60); try { appStore.setItem('appSettings', JSON.stringify(A)); } catch (e) { /* storage full */ } } }
-    const me = akey(res.address), st = learnStats(me), T = S().totals(M, off), mine = J[me], lw = learnWaste();
+    const J = jobsWithSquares(), me = akey(res.address), fNow = featNow();
+    { const store = learnStore().slice(); let ch = false;
+        const put = (o) => { const i = store.findIndex((q) => q.k === o.k); if (i < 0) { store.push(o); ch = true; } else if (store[i].rv !== o.rv || store[i].real !== o.real || store[i].f !== o.f || store[i].wlo !== o.wlo) { store[i] = o; ch = true; } };
+        list.forEach((x) => { const a = x.res && x.res.address, sq = +x.sq; if (!a || !(sq > 0)) return; const k = akey(a), j = J[k]; if (!k || !j || k === me) return; put(pairFrom(k, j, Object.assign({ rv: Math.round(sq * 100) / 100 }, x.feat || {}, { rv: Math.round(sq * 100) / 100 }), 'you')); });
+        if (me && J[me] && fNow) put(pairFrom(me, J[me], fNow, 'you'));
+        if (ch) learnSave(store); }
+    const st = learnStats(me, fNow), T = S().totals(M, off), mine = J[me], lw = learnWaste(), tq = teachQueue();
+    const band = st.n ? [T.squares * st.ratio * (1 - st.sp), T.squares * st.ratio * (1 + st.sp)] : null, like = st.like;
+    const pTxt = (lo, hi) => hi == null ? lo + '/12 and up' : hi !== lo ? lo + '–' + hi + '/12' : lo + '/12';
     el.hidden = false;
-    el.innerHTML = `<div class="rm-ct">Learned from your jobs</div>` + (!st.n ? `<p class="rm-plnote">When a job has its squares (read from the work order, or typed in Job Earnings) and you measure the same address here, IncAtor puts the two side by side and learns how your jobs compare with RoofVision. No jobs to compare yet.</p>`
-        : `<div class="rm-lrn"><b>${st.med.toFixed(2)}×</b><span>Your jobs count ${st.med >= 1 ? Math.round((st.med - 1) * 100) + '% more' : Math.round((1 - st.med) * 100) + '% less'} squares than RoofVision measures <small>(the middle of ${st.n} job${st.n === 1 ? '' : 's'}, usually within ±${(st.spread * 100).toFixed(1)}%)</small></span></div>
-           <div class="rm-lrn"><b>${n1(T.squares * st.med)}</b><span>squares your jobs would count for this roof <small>(RoofVision measures ${n1(T.squares)})</small></span></div>` +
-          (st.n >= 3 && st.med >= 1 && st.med <= 1.35 ? `<div class="rm-lrnuse"><span>${learnUse() ? 'Used as the waste: <b>' + lw + '%</b> (learned from your jobs)' : 'Not used for the waste (IncAtor’s own guess is used)'}</span><button type="button" class="rm-btn rm-plb" data-rm="learnuse">${learnUse() ? 'Use my own waste' : 'Use the learned waste'}</button></div>` : st.n < 3 ? `<p class="rm-plnote">After 3 jobs, IncAtor uses what it learned as the waste for new roofs.</p>` : st.med < 1 ? `<p class="rm-plnote">RoofVision measures more than your jobs count: check overhangs and parts that are left out on your jobs.</p>` : '') +
-          `<div class="rm-lrnl">${st.pairs.slice(-8).reverse().map((o) => `<div><span>${h(window.jnAddr ? window.jnAddr(o.a) : o.a)}</span><em>RoofVision ${n1(o.rv)} · job ${n1(o.real)}</em><b>×${(o.real / o.rv).toFixed(2)}</b></div>`).join('')}</div>`) +
-        (mine ? `<p class="rm-plnote rm-mine">This address is one of your jobs: it says <b>${n1(+mine.squares)} squares</b>${mine.squaresFrom === 'wo' ? ' (from its work order)' : ''}. RoofVision measures ${n1(T.squares)} (×${(+mine.squares / T.squares).toFixed(2)}).${(+mine.squares / T.squares) > 1.6 || (+mine.squares / T.squares) < 0.7 ? ' That is too far apart to learn from: the job may include another building, or a part was left out here (see Roof plan check).' : ''}</p>` : '');
+    el.innerHTML = `<div class="rm-ct">Learned from your jobs</div>` + (!st.n ? `<p class="rm-plnote">When a job has its squares (read from its work order, or typed in Job Earnings), IncAtor puts them next to what RoofVision measures at the same address, and learns how your jobs compare. It also measures a few of your work orders by itself each day (see below). No jobs to compare yet.</p>`
+        : `<div class="rm-lrn"><b>${n1(T.squares * st.ratio)}</b><span>squares your jobs would count for this roof <small>(RoofVision measures ${n1(T.squares)}${band && band[1] - band[0] >= 0.2 ? '; most likely ' + n1(band[0]) + ' to ' + n1(band[1]) : ''})</small></span></div>
+           <div class="rm-lrn"><b>${st.ratio.toFixed(2)}×</b><span>${like ? 'On the ' + like.near.length + ' jobs most like this roof (size, pitch, valleys and hips)' : 'On your ' + st.n + ' job' + (st.n === 1 ? '' : 's')}, your work orders count ${st.ratio >= 1 ? Math.round((st.ratio - 1) * 100) + '% more' : Math.round((1 - st.ratio) * 100) + '% less'} squares than RoofVision measures <small>(usually within ±${(st.sp * 100).toFixed(1)}%${like ? ' · all ' + st.n + ' jobs: ×' + st.med.toFixed(2) : ''})</small></span></div>` +
+          (st.pitchN ? `<div class="rm-lrn"><b>${st.pitchOk}/${st.pitchN}</b><span>work orders with the same main pitch as RoofVision measured${st.pitchOk < st.pitchN ? ' <small>(check the pitch on site, or set it with Pitch Finder)</small>' : ''}</span></div>` : '') +
+          (st.n >= 3 && st.ratio >= 1 && st.ratio <= 1.35 ? `<div class="rm-lrnuse"><span>${learnUse() ? 'Used as the waste: <b>' + lw + '%</b> (learned from your jobs)' : 'Not used for the waste (IncAtor’s own guess is used)'}</span><button type="button" class="rm-btn rm-plb" data-rm="learnuse">${learnUse() ? 'Use my own waste' : 'Use the learned waste'}</button></div>` : st.n < 3 ? `<p class="rm-plnote">After 3 jobs, IncAtor uses what it learned as the waste for new roofs.</p>` : st.ratio < 1 ? `<p class="rm-plnote">RoofVision measures more than your jobs count: check overhangs and parts that are left out on your jobs.</p>` : '') +
+          `<div class="rm-lrnl">${(like ? like.near : st.pairs.slice(-8).reverse()).map((o) => `<div><span>${h(window.jnAddr ? window.jnAddr(o.a) : o.a)}</span><em>RoofVision ${n1(o.rv)}${o.p ? ' · ' + o.p + '/12' : ''} · job ${n1(o.real)}${o.how === 'teach' ? ' · taught' : ''}</em><b>×${(o.real / o.rv).toFixed(2)}</b></div>`).join('')}</div>`) +
+        (mine ? `<p class="rm-plnote rm-mine">This address is one of your jobs: it says <b>${n1(+mine.squares)} squares</b>${mine.squaresFrom === 'wo' ? ' (from its work order)' : ''}. RoofVision measures ${n1(T.squares)} (×${(+mine.squares / T.squares).toFixed(2)}).${(+mine.squares / T.squares) > 1.6 || (+mine.squares / T.squares) < 0.7 ? ' That is too far apart to learn from: the job may include another building, or a part was left out here (see Roof plan check).' : ''}` +
+            (mine.roofWo && mine.roofWo.parts && mine.roofWo.parts.length && fNow ? `<br><b>Pitches</b> · work order: ${mine.roofWo.parts.map((p) => n1(p.sq) + ' sq at ' + pTxt(p.lo, p.hi)).join(' + ')} · RoofVision: ${Object.keys(fNow.pp).filter((p) => fNow.pp[p] >= 0.3).sort((a, b) => a - b).map((p) => n1(fNow.pp[p]) + ' sq at ' + p + '/12').join(' + ')}` : '') + `</p>` : '') +
+        `<div class="rm-teach"><span><b>Teaching from your work orders</b><small>${tq.done} measured by itself · ${tq.left} waiting · ${teachOn() ? 'up to ' + TEACH_DAY + ' a day, only inside Google’s free amount' : 'turned off in Settings › RoofVision'}</small></span>${tq.left ? `<button type="button" class="rm-btn rm-plb" data-rm="teach"${teachBusy ? ' disabled' : ''}>${teachBusy ? 'Measuring…' : 'Teach one now'}</button>` : ''}</div>`;
     if (lw != null && wasteSet == null) { const ord = $('rm-order'); if (ord && !ord.querySelector('.rm-lrnw')) { const em = ord.querySelector('em'); if (em) em.insertAdjacentHTML('beforeend', '<span class="rm-lrnw"> · waste learned from your jobs</span>'); } }
 }
+/* teaching: RoofVision measures the address of a job that has real squares, by itself, and keeps only the numbers (the same
+   steps as when you measure it: the faces, the careful second look at each face, builder pitches). At most TEACH_DAY a day,
+   and only while today's and this month's RoofVision lookups are well inside the free amount. */
+const TEACH_DAY = 2;
+let teachBusy = false, teachTimer = 0;
+function teachOn() { try { return appSettings.rvTeach !== false; } catch (e) { return true; } }
+function teachTried() { try { return appSettings.rvTaught && typeof appSettings.rvTaught === 'object' ? appSettings.rvTaught : {}; } catch (e) { return {}; } }
+function teachQueue() {
+    const J = jobsWithSquares(), have = new Set(learnStore().map((o) => o.k)), tried = teachTried();
+    const todo = Object.keys(J).filter((k) => !have.has(k) && !tried[k]).map((k) => J[k]).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    return { todo, left: todo.length, done: learnStore().filter((o) => o.how === 'teach').length };
+}
+async function teachOne(job) {
+    const RS = S(); let j;
+    try { j = await IncMail.api('/roof/lookup', { address: job.address }); } catch (e) { return { err: 'net' }; }
+    if (!j || j.error || !j.layers) return { err: (j && j.error) || 'nolayers' };
+    if (farFrom(j) > 60) return { err: 'far' };
+    try { const k = keyOf(j.address || job.address); const ex = await cacheGet(k); if (!ex) { await cachePut(k, { key: k, at: Date.parse(job.date || '') || (Date.now() - 864e5 * 30), res: j, taught: true }); cacheTrim(); } } catch (e) { /* only a copy */ }
+    const L2 = { dsm: await RS.readTiff(RS.b64bytes(j.layers.dsm)), mask: await RS.readTiff(RS.b64bytes(j.layers.mask)), rgb: j.layers.rgb ? await RS.readTiff(RS.b64bytes(j.layers.rgb)) : null };
+    try { L2.dsm = RS.cleanHeights(L2.dsm); } catch (e) { /* as they came */ }
+    await wait(30); const m = RS.measure(L2, j.insights, {}); if (!m || !m.faces || !m.faces.length) return { err: 'faces' };
+    const o2 = {}; m.faces.forEach((f, k) => { if (f.notRoof) o2[k] = true; });
+    RS.adjustPitch(m, null);
+    try { const e0 = RS.edges(m, o2), ly = RS.layers(m, o2, e0.lines), ord = RS.buildOrder(m, o2, e0.lines, ly); for (const k of ord) { await wait(15); try { RS.refineFace(m, k, L2.rgb, o2); } catch (e) { /* first fit */ } } } catch (e) { /* first fits */ }
+    RS.adjustPitch(m, null); if (snapOn() && RS.snapPitches) { try { RS.snapPitches(m, o2); } catch (e) { /* as measured */ } }
+    let lines = []; try { lines = RS.edges(m, o2).lines; } catch (e) { lines = []; }
+    return { feat: featOf(m, o2, lines), address: j.address || job.address };
+}
+async function teachRun(manual) {
+    if (teachBusy || !window.IncMail || !IncMail.api || !S()) return null;
+    if (!manual && !teachOn()) return null;
+    const q = teachQueue(); if (!q.left) return null;
+    const day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Vancouver' });
+    let log = []; try { log = (appSettings.rvTeachLog || []).filter((d) => d === day); } catch (e) { log = []; }
+    if (!manual && log.length >= TEACH_DAY) return null;
+    let st = null; try { st = await IncMail.api('/roof/status', {}); } catch (e) { st = null; }
+    if (!st || !st.ready) return { err: 'server' };
+    if (st.cap && st.used >= st.cap - 5) return { err: 'today' };
+    const mo = st.month && st.month.use; if (mo != null && mo >= 700) return { err: 'month' };
+    teachBusy = true; paintTeachBtn();
+    const job = q.todo[0], k = akey(job.address); let out = null;
+    try { out = await teachOne(job); } catch (e) { out = { err: 'measure' }; }
+    teachBusy = false;
+    try {
+        const tried = Object.assign({}, teachTried()); tried[k] = out && out.feat ? 'ok' : (out && out.err) || 'x'; appSettings.rvTaught = tried;
+        appSettings.rvTeachLog = log.concat([day]);
+        if (out && out.feat) { const store = learnStore().filter((o) => o.k !== k); store.push(pairFrom(k, job, out.feat, 'teach')); appSettings.rvLearn = store.slice(-80); }
+        appStore.setItem('appSettings', JSON.stringify(appSettings));
+    } catch (e) { /* storage full */ }
+    if (M && res) { recalc(); paintLearn(); } else paintTeachBtn();
+    return out;
+}
+function paintTeachBtn() { const b = document.querySelector('#rm-learn [data-rm="teach"]'); if (b) { b.disabled = teachBusy; b.textContent = teachBusy ? 'Measuring…' : 'Teach one now'; } }
+function teachSoon(ms) { clearTimeout(teachTimer); teachTimer = setTimeout(() => { const go2 = () => teachRun(false).catch(() => null); if (window.requestIdleCallback) requestIdleCallback(go2, { timeout: 8000 }); else go2(); }, ms == null ? 4000 : ms); }
+setTimeout(() => teachSoon(0), 30000);                                    // once the app has settled after opening
 /* the Lines view: the aerial photo with every roof line drawn in white and its length in feet, like a measuring report */
 function drawLinesView(ctx, cv, V, k, dpr, edgeP, labA, w) {
     ctx.fillStyle = 'rgba(0,0,0,.14)'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -41822,8 +42085,8 @@ function reveal(cacheKey) {                                            // a scan
 async function saveThumb(cacheKey) {
     if (!cacheKey) return;
     try { const cv = $('rm-cv'), t = document.createElement('canvas'), w = 120, hh = Math.round(120 * cv.height / cv.width); t.width = w; t.height = hh; t.getContext('2d').drawImage(cv, 0, 0, w, hh);
-        const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; await cachePut(cacheKey, r); paintLearnSoon();
-            const k2 = r.res && r.res.address ? keyOf(r.res.address) : null; if (k2 && k2 !== cacheKey) { const r2 = await cacheGet(k2); if (r2) { r2.thumb = r.thumb; r2.sq = r.sq; await cachePut(k2, r2); } }   // v114: the copy under the full address gets its picture too
+        const r = await cacheGet(cacheKey); if (r) { r.thumb = t.toDataURL('image/jpeg', 0.7); r.sq = Math.round(S().totals(M, off).squares * 10) / 10; r.feat = featNow(); await cachePut(cacheKey, r); paintLearnSoon();
+            const k2 = r.res && r.res.address ? keyOf(r.res.address) : null; if (k2 && k2 !== cacheKey) { const r2 = await cacheGet(k2); if (r2) { r2.thumb = r.thumb; r2.sq = r.sq; r2.feat = r.feat; await cachePut(k2, r2); } }   // v114: the copy under the full address gets its picture too
             paintRecent(); } } catch (e) { /* ignore */ }
 }
 function draw(opt) {
@@ -42824,7 +43087,8 @@ function edgeTotals() {
     if (!M) return t; curLines().forEach((l) => { if (pl[l.k]) t[pl[l.k]] += lineLen(l); });
     const ft = {}; Object.keys(t).forEach((k) => { ft[k] = t[k] * S().M2FT; }); return ft;
 }
-function applyFaces() { const RS = S(); RS.adjustPitch(M, M.pitchSet != null ? M.pitchSet : null); Object.keys(ED.faces || {}).forEach((k) => { const o = ED.faces[k]; if (o && o.pitch != null && M.faces[+k]) RS.adjustFace(M, +k, o.pitch); }); }
+function snapOn() { try { return typeof appSettings === 'undefined' || !appSettings || appSettings.roofSnap !== false; } catch (e) { return true; } }   // v139: Settings > RoofVision > Builder pitches
+function applyFaces() { const RS = S(); RS.adjustPitch(M, M.pitchSet != null ? M.pitchSet : null); M.faces.forEach((f) => { delete f.snap; }); M.snapped = null; if (M.pitchSet == null && snapOn() && RS.snapPitches) { try { RS.snapPitches(M, off); } catch (e) { /* as measured */ } } Object.keys(ED.faces || {}).forEach((k) => { const o = ED.faces[k]; if (o && o.pitch != null && M.faces[+k]) RS.adjustFace(M, +k, o.pitch); }); }
 async function saveEdits(clear) {
     const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];
     for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.faces.length, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
@@ -43448,6 +43712,7 @@ async function onClick(e) {
     if (a === 'nums') { diagNums = !diagNums; paintTabs(); draw(); return; } if (a === 'zl' || a === 'zr') { ZG.a += a === 'zl' ? -15 : 15; if (ZG.s < 1.001) ZG.s = 1.0001; zApply(); return; } if (a === 'z0') { zReset(); return; }
     if (a === 'planon') { (b.getAttribute('data-k') || '').split(',').forEach((k) => { if (k !== '') off[+k] = false; }); revT = 1; recalc(); draw(); if (ED.lines) saveEdits(false); toast('Counted as roof', 'success'); return; }   // v138
     if (a === 'plannear') { const n = M && M.plan && M.plan.near && M.plan.near[+b.getAttribute('data-i')]; if (n && res) { stop3d(); show(res, true, [n.c, n.r], null); } return; }
+    if (a === 'teach') { teachRun(true).then((o) => { if (o && o.err) toast(({ today: 'Today’s RoofVision lookups are nearly used up. Teaching waits until tomorrow.', month: 'This month’s free RoofVision lookups are mostly used. Teaching waits for next month.', server: 'Your IncAtor server is not reachable right now.', far: 'Google’s 3D data for that address is for another building, so it was skipped.', nolayers: 'Google has no 3D heights for that address, so it was skipped.', nocover: 'Google has no 3D heights for that address, so it was skipped.' })[o.err] || 'That house could not be measured, so it was skipped.'); else if (o && o.feat) toast('Measured ' + (o.address || 'one more job') + ' and learned from it', 'success'); }); paintTeachBtn(); return; }
     if (a === 'learnuse') { try { appSettings.rvLearnUse = !learnUse(); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (x) { /* ignore */ } recalc(); paintLearn(); return; }
     if (a === 'asave') { saveAfter(); return; } if (a === 'ause') { wasteSet = +b.getAttribute('data-w'); refresh(); return; }
     if (a === 'hist') { openHist(); return; } if (a === 'histback') { closeHist(); return; } if (a === 'again') { if (curKey) { closeHist(); remeasure(curKey); } return; }
@@ -43669,7 +43934,8 @@ css.textContent = [
 '.rm-plb { flex: none; padding: 6px 12px !important; font-size: .78rem !important; border-radius: 999px !important; align-self: center; }',
 '.rm-lrn { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; } .rm-lrn b { flex: none; min-width: 64px; font-size: 1.2rem; font-variant-numeric: tabular-nums; } .rm-lrn span { font-size: .85rem; line-height: 1.4; } .rm-lrn small { opacity: .7; }',
 '.rm-lrnuse { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: rgba(34,197,94,.1); border: 1px solid rgba(34,197,94,.3); font-size: .84rem; }',
-'.rm-lrnl { margin-top: 8px; } .rm-lrnl > div { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-top: 1px solid rgba(148,163,184,.12); font-size: .8rem; } .rm-lrnl span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rm-lrnl em { font-style: normal; opacity: .7; white-space: nowrap; } .rm-lrnl b { font-variant-numeric: tabular-nums; }',
+'.rm-lrnl { margin-top: 8px; } .rm-lrnl > div { display: grid; grid-template-columns: minmax(0,1fr) auto; column-gap: 8px; row-gap: 1px; align-items: baseline; padding: 6px 0; border-top: 1px solid rgba(148,163,184,.12); font-size: .8rem; } .rm-lrnl span { grid-column: 1 / -1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .rm-lrnl em { font-style: normal; opacity: .7; min-width: 0; } .rm-lrnl b { font-variant-numeric: tabular-nums; }',
+'.rm-teach { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin-top: 10px; padding: 10px 12px; border-radius: 12px; border: 1px dashed rgba(148,163,184,.4); font-size: .84rem; } .rm-teach small { display: block; opacity: .72; font-size: .76rem; margin-top: 2px; }',
 '.rm-lrnw { color: #16a34a; font-weight: 700; } .rm-mine { margin-top: 10px !important; } .rm-lgl { opacity: .75; line-height: 1.4; }',
 'html.lm .rm-plancv { background: #e8edf3; }',
 '.rr-photo img { background: #111; }',
@@ -43847,6 +44113,8 @@ window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: 
     _scr: (c, r) => { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
+window.IncRoofMeasure.learnSoon = () => teachSoon(3000);   // v139: Job Earnings found new squares: teach from them
+window.IncRoofMeasure.teach = (m) => teachRun(!!m);
 })();
 </script>
 
