@@ -34604,7 +34604,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.16 (v136)';
+var VERSION = '2026.12.17 (v137)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -38007,6 +38007,7 @@ window.IncVersion = VERSION;
         else if (f === 'low') { var S0 = smart(); list = list.filter(function (r) { return isLow(r, S0); }); }
         else if (f === 'coming') { var S1 = smart(); list = list.filter(function (r) { return !!S1.est[r.e.id]; }); }
         else if (f === 'nosq') list = list.filter(function (r) { return !(r.sq > 0); });
+        else if (f === 'st-up' || f === 'st-on' || f === 'st-done') list = list.filter(function (r) { return r.st === f.slice(3); });
         var by = {
             new: function (a, b) { return String(b.e.date || '').localeCompare(String(a.e.date || '')) || (num(b.e.id) - num(a.e.id)); },
             old: function (a, b) { return String(a.e.date || '').localeCompare(String(b.e.date || '')) || (num(a.e.id) - num(b.e.id)); },
@@ -38105,6 +38106,7 @@ window.IncVersion = VERSION;
     function cardHtml(r, S) {
         var e = r.e, id = String(e.id), on = openId === id, low = isLow(r, S), est = S.est[e.id];
         var chips = chip('date', ic('cal') + nice(e.date)) +
+            '<span class="js-st" data-ec="st" data-js="' + esc(id) + '" hidden></span>' +   // v137: Upcoming / Ongoing / Completed, the same as in JobNest
             chip('wo', e.woNumber ? ic('wo') + 'WO ' + esc(e.woNumber) : '') +
             chip('cust', e.paid ? ic('ok') + 'Paid' : e.invoiced ? ic('flag') + 'Invoiced' : '', e.paid ? 'ern-c-paid' : 'ern-c-inv') +
             chip('tot', 'Total <b>' + money(r.total) + '</b>') +
@@ -38260,6 +38262,7 @@ window.IncVersion = VERSION;
         document.documentElement.classList.toggle('ern-listv', listOn());
         var vb = pg.querySelector('[data-ern="view"]'); if (vb) vb.innerHTML = listOn() ? ic('cards') + '<span>Cards</span>' : ic('list') + '<span>List</span>';
         box.innerHTML = list.slice(0, shown).map(function (r) { return cardHtml(r, S); }).join('') + (list.length > shown ? '<button type="button" class="ern-more" data-ern="more">Show ' + Math.min(60, list.length - shown) + ' more of ' + (list.length - shown) + '</button>' : '');
+        try { if (window.IncJobStatus) IncJobStatus.paint(); } catch (x) { /* ignore */ }   // v137: Upcoming / Ongoing / Completed
         var n = $('ern-n'); if (n) n.hidden = st.period !== 'last:n';
     }
     function setOpen(id) {
@@ -38284,7 +38287,7 @@ window.IncVersion = VERSION;
         return o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === st.period ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('');
     }
     function opts(list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join(''); }
-    var SHOW = [['all', 'All jobs'], ['low', 'Below your usual hourly'], ['coming', 'Coming up (estimated)'], ['hours', 'With employee hours'], ['nohours', 'No employee hours'], ['topay', 'Employees still to pay'], ['loss', 'Lost money'], ['paid', 'Customer paid'], ['unpaid', 'Customer not paid yet'], ['nosq', 'Squares not known']];
+    var SHOW = [['all', 'All jobs'], ['st-up', 'Upcoming'], ['st-on', 'Ongoing'], ['st-done', 'Completed'], ['low', 'Below your usual hourly'], ['coming', 'Coming up (estimated)'], ['hours', 'With employee hours'], ['nohours', 'No employee hours'], ['topay', 'Employees still to pay'], ['loss', 'Lost money'], ['paid', 'Customer paid'], ['unpaid', 'Customer not paid yet'], ['nosq', 'Squares not known']];
     var SORT = [['new', 'Newest first'], ['old', 'Oldest first'], ['earned', 'Earned: most first'], ['earnedLow', 'Earned: least first'], ['total', 'Total amount: most first'], ['hours', 'Most employee hours'], ['days', 'Most days on site'], ['avg', 'Best average a day'], ['avgH', 'Best average an hour'], ['avgHLow', 'Lowest average an hour'], ['perSq', 'Fastest per square'], ['addr', 'Address A–Z']];
     function inject() {
         var settings = $('settings-page'); if (!settings || $('earnings-page')) return;
@@ -38483,7 +38486,7 @@ window.IncVersion = VERSION;
 (function () {
     'use strict';
     if (window.IncErnAlign) return;
-    var ORDER = ['date', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'sq', 'pay', 'est'];
+    var ORDER = ['date', 'st', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'sq', 'pay', 'est'];
     var P = 'html body #earnings-page.page:not(#ea0):not(#ea1)';
     var dyn = null, last = '';
     function list() { return document.documentElement.classList.contains('ern-listv'); }
@@ -38552,6 +38555,7 @@ window.IncVersion = VERSION;
         'html.ea-two.ern-listv body #earnings-page.page:not(#ea0):not(#ea1) #ern-list .ern-addr{white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere}',
         CL + ' .ern-chips{grid-area:m}',
         CL + ' .ern-chips>.ern-chip{background:transparent!important;padding:0!important;font-size:.76rem!important;border:0!important}',
+        C + ' .ern-chips>.js-st{margin:0!important;font-size:.72rem!important}',
         CL + ' .ern-hr{grid-area:r;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important}',
         CL + ' .ern-hr small{display:none!important}',
         CL + ' .ern-hr b{font-size:.95rem!important}'
