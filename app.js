@@ -1,4 +1,4 @@
-/* IncAtor app.js · v144 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v145 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v144', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v145', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -637,17 +637,48 @@ var Cloud = { ready: false, paused: false, uploading: false, pendingAgain: false
    font, background, navigation bar, bubbles, stars and the rest. The other settings (jobs, prices...) stay shared. */
 var LOOK_KEYS = ['font', 'textSize', 'cardStyle', 'lightKeepBg', 'navStyle', 'navIcon', 'navDown', 'navBend', 'navCopy', 'glassOpacity', 'hdrTop', 'glowColor', 'glowMode', 'glowMatch', 'appBg', 'bgRotate', 'bgRotateList', 'bgRotWhen', 'bgRotFx', 'bgRotEvery', 'starsOn', 'starsAmount', 'starsStill', 'shootOn', 'shootRate', 'bubblesOn', 'bubblesLook', 'bubblesMotion', 'bubblesBurst', 'bubblesMirror', 'motionAlways', 'wallOn', 'wallHas', 'wallTone', 'wallDim', 'wallBlur', 'homeLogo', 'homeLogoName', 'homeLogoFit', 'homeTiles', 'bigNumbers', 'bigCalm', 'emptyAnim', 'celebrate', 'celebrateStyle', 'sounds', 'soundVol', 'haptics', 'batterySaver', 'showSyncScreen', 'jobListView', 'ernListView'];
 var LOOK_KEEP = ['jobListView', 'ernListView'];   // v133: a screen that never chose keeps the shared choice until it does
+/* v145: also per kind of screen: Sleek's shades, round logo and pictures, how many bubbles and how fast, which buttons sit in the
+   navigation bar (and their order), and the space between the header and the page on wider screens. Each kind of screen keeps
+   what it shows now (lookSeed), and from then on its own choices. */
+var LOOK_NEW = ['sleekDark', 'sleekLight', 'sleekOrb', 'sleekPics', 'bubblesBg', 'bubblesCard', 'bubblesSpeed', 'bubblesOrbit', 'navOrder', 'navCount', 'navPinned', 'hdrGap'];
+LOOK_KEYS = LOOK_KEYS.concat(LOOK_NEW); LOOK_KEEP = LOOK_KEEP.concat(LOOK_NEW);
 function lookKind() {   // m = phone, t = tablet (a touch screen bigger than a phone), d = computer
     try { var sw = Math.min(screen.width || innerWidth, screen.height || innerHeight); if (sw <= 520) return 'm';
+        var ua = navigator.userAgent || '';
+        if (/iPad/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1)) return 't';   // v145: an iPad is an iPad, even with a keyboard and trackpad (a Mac has no touch screen)
         var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; return touch ? 't' : 'd'; } catch (e) { return innerWidth <= 700 ? 'm' : 'd'; }
 }
 function lookIn(v) {    // reading: this kind of screen gets its own look
-    try { var o = JSON.parse(v); var b = o && o.lookBy, s = b && b[lookKind()] && b[lookKind()].s; if (!s) return v;
+    try { var o = JSON.parse(v), kk = lookKind(); var b = o && o.lookBy, s = b && b[kk] && b[kk].s;
+        if (!s && kk === 't' && b && b.d && b.d.s) s = b.d.s;                 // v145: an iPad that counted as a computer before keeps that look until it chooses
+        if (!s) return v;
         LOOK_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(s, k)) o[k] = s[k]; else if (LOOK_KEEP.indexOf(k) < 0) delete o[k]; }); return JSON.stringify(o); } catch (e) { return v; }
 }
 function lookOut(v) {   // saving: remember this kind of screen's look
     try { var o = JSON.parse(v); if (!o || typeof o !== 'object') return v; var b = o.lookBy && typeof o.lookBy === 'object' ? o.lookBy : (o.lookBy = {}), kk = lookKind(), s = {};
-        LOOK_KEYS.forEach(function (k) { if (o[k] !== undefined) s[k] = o[k]; }); b[kk] = Object.assign({}, b[kk] || {}, { s: s }); return JSON.stringify(o); } catch (e) { return v; }
+        LOOK_KEYS.forEach(function (k) { if (o[k] !== undefined) s[k] = o[k]; }); b[kk] = Object.assign({}, b[kk] || {}, { s: s });
+        // v145: when this screen's look changed, note when, so a sync keeps each kind of screen's newest look (see lookMerge)
+        var was = null; try { var p0 = pfx(), ov = p0 === null ? null : JSON.parse(LS.getItem(p0 + 'appSettings') || 'null'); was = ov && ov.lookBy && ov.lookBy[kk]; } catch (e2) { was = null; }
+        var bare = function (x) { if (!x) return ''; var c = Object.assign({}, x); delete c.at; return stable(c); };
+        if (!was || bare(was) !== bare(b[kk])) b[kk].at = nowIso(); else if (was.at) b[kk].at = was.at;
+        return JSON.stringify(o); } catch (e) { return v; }
+}
+function lookMerge(base, other) {   // v145: two copies of the settings: each kind of screen (phone, iPad, computer) keeps its newest look
+    if (!other || typeof other !== 'object') return base; if (!base || typeof base !== 'object') return other;
+    var o = {}; Object.keys(Object.assign({}, other, base)).forEach(function (k) {
+        var x = base[k], y = other[k];
+        o[k] = !x ? y : !y ? x : ((y.at || '') > (x.at || '') ? y : x);
+    });
+    return o;
+}
+function lookSeed() {   // v145: once per screen: the looks that just became per screen are kept as this screen shows them now
+    try {
+        if (localStorage.getItem('incator:lookSeed') === '145' || window.__incSyncReload || pfx() === null || typeof appSettings !== 'object' || !appSettings) return;
+        var b = appSettings.lookBy, s = b && b[lookKind()] && b[lookKind()].s;
+        var need = !!s && LOOK_NEW.some(function (k) { return appSettings[k] !== undefined && !Object.prototype.hasOwnProperty.call(s, k); });
+        if (need) appStore.setItem('appSettings', JSON.stringify(appSettings));
+        localStorage.setItem('incator:lookSeed', '145');
+    } catch (e) { /* tried again next time */ }
 }
 var appStore = {
     getItem: function (k) { var p = pfx(); if (p === null) return null; var v = LS.getItem(p + k); return k === 'appSettings' && v ? lookIn(v) : v; },
@@ -655,7 +686,8 @@ var appStore = {
     removeItem: function (k) { var p = pfx(); if (p === null) return; if (window.__incSyncReload && SYNC_KEYS[k]) return; LS.removeItem(p + k); if (SYNC_KEYS[k]) localChanged(k); }
 };
 window.appStore = appStore;
-window.IncLookKeys = { kind: lookKind, read: lookIn, write: lookOut, keys: LOOK_KEYS };
+window.IncLookKeys = { kind: lookKind, read: lookIn, write: lookOut, keys: LOOK_KEYS, merge: lookMerge, seed: lookSeed };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(lookSeed, 2500); }); else setTimeout(lookSeed, 2500);
 /* Every setting remembers when it was last changed, so when two devices both changed settings, each setting keeps the
    newest value (one device's change never wipes out another's). */
 function stampSettings(p, v) {
@@ -1487,10 +1519,9 @@ async function runBackup(o) {
         } else if (is(e, 'ConflictError') && (Cloud.autoMerges = (Cloud.autoMerges || 0) + 1) <= 3) {
             setStatus('syncing', 'Bringing in changes from your other device...');      // merged by itself; nothing to decide
             setTimeout(function () { liveCheck('another device changed Drive', true); }, 200);
-        } else if (is(e, 'ConflictError')) {
-            Cloud.paused = true;
-            setStatus('conflict', 'Backup paused - Drive has other changes');
-            setTimeout(function () { resolveManually(); }, 50);
+        } else if (is(e, 'ConflictError')) {                         // v145: still different: merge both by itself (the newest of everything is kept), never a question
+            setStatus('syncing', 'Merging the changes from your devices...');
+            setTimeout(function () { autoMerge('backup kept finding other changes'); }, 200);
         } else if (is(e, 'GuardError')) {
             setStatus('paused', 'Not backed up: this device has no entries');
             if (o.manual) toast(e.message, 'error');
@@ -1573,6 +1604,7 @@ function mergeData(local, cloudBackup, localChangedAt) {
         at[k] = !b ? a : !a ? b : (a >= b ? a : b);
     });
     if (Object.keys(at).length) settings._setAt = at;
+    if (ls.lookBy || cs.lookBy) settings.lookBy = lookMerge(settings.lookBy === ls.lookBy ? ls.lookBy : cs.lookBy, settings.lookBy === ls.lookBy ? cs.lookBy : ls.lookBy);   // v145
     ['invoiceName', 'myAddress', 'soldTo', 'worksafeNumber', 'gstNumber', 'invoicePrefix', 'invoiceNotesDefault', 'userName', 'defaultAddress'].forEach(function (k) {
         if (at[k]) return;
         var blank = function (v) { return v == null || String(v).trim() === ''; };
@@ -1617,6 +1649,11 @@ async function applyDecision(d, sess, cloud, opts) {
         await applyCloudLocally(c, 'before restoring from Google Drive');
         return { kind: 'restored', reload: true, text: 'Recovered ' + c.backup.data.entries.length + ' jobs from your Google Drive backup' };
     case 'local-newer': {
+        if (!d.first) {                                            // v145: this device's newer changes simply go to Drive (nothing to decide)
+            var ra = await performBackup({}).catch(function (e) { return { error: e }; });
+            if (ra.error && is(ra.error, 'ConflictError')) { setTimeout(function () { autoMerge('Drive changed while backing up'); }, 300); return { kind: 'local-kept', text: '' }; }
+            return ra.error ? { kind: 'offline-local', text: 'Your newer changes will back up when Google Drive is reachable' } : { kind: 'uploaded', text: '' };
+        }
         var pick = await dialog({
             title: d.first ? 'Create your first Google Drive backup?' : 'This device has newer changes',
             html: d.first ? '<p>No backup exists in Google Drive yet. Your ' + local.entries.length + ' jobs on this device are safe and unchanged. Back them up to the "' + esc(CFG.FOLDER_NAME) + '" folder now?</p>'
@@ -1682,6 +1719,31 @@ async function resolveConflict(sess, cloud, local, meta) {
     Cloud.paused = false;
     try { sessionStorage.setItem('incator:restored', JSON.stringify({ at: Date.now(), n: m.entries.length, merged: true })); if (!ask) sessionStorage.setItem('incator:quietBoot', '1'); } catch (e) { /* ignore */ }
     return { kind: 'merged', reload: true, text: 'Merged: ' + m.entries.length + ' jobs from both copies' + (r2.error ? ' (not backed up yet)' : ' and backed up') };
+}
+/* v145: both copies changed: they are merged by themselves, every time - never a question. Every job, quote, project and
+   receipt from both is kept, an edit keeps its newest version, a setting keeps the value changed last, and something deleted
+   on one device stays deleted. A safety copy of this device's data is kept first, and older Drive versions stay in Backup
+   history. (The account menu's "Resolve" still lets you choose by hand.) */
+async function autoMerge(why) {
+    if (Cloud.merging || setupMode || window.__incSyncReload) return;
+    if (userBusy()) { clearTimeout(autoMerge.t); autoMerge.t = setTimeout(function () { autoMerge(why); }, 2500); return; }   // never in the middle of what you are doing
+    Cloud.merging = true;
+    try {
+        var sess = readSession(); if (!sess) return;
+        if (!navigator.onLine) throw NetError('offline');
+        var token = cachedToken() || await getToken({ interactive: false });
+        var cloud = await findLatestValid(token, sess);
+        if (!cloud.latest) { Cloud.paused = false; scheduleBackup(1500); return; }
+        resolveConflict.ask = false;
+        var out = await resolveConflict(sess, cloud, readLocal(), readMeta());
+        Cloud.paused = false; Cloud.autoMerges = 0;
+        afterOutcome(out);
+    } catch (e) {
+        Cloud.paused = false;
+        setStatus('offline', 'Your devices have different changes - IncAtor merges them by itself in a minute');
+        clearTimeout(Cloud.timer); Cloud.timer = setTimeout(function () { runBackup({ auto: true }); }, 60000);
+        if (is(e, 'AuthError')) setTimeout(quietRenew, 300);
+    } finally { Cloud.merging = false; }
 }
 async function resolveManually() {
     if (setupMode) return;
@@ -1927,6 +1989,16 @@ function sbSafeReload() {
 }
 window.sbSafeReload = sbSafeReload;
 function icReload(why, delay) {
+    /* v145: never restart while IncAtor is in the background. A phone pauses a page that is loading out of sight, and coming
+       back to it then showed a half-built, messed-up screen. The restart now waits until you are back, behind the opening screen. */
+    if (document.hidden) {
+        if (!icReload.wait) {
+            icReload.wait = true;
+            var back = function () { if (document.hidden) return; document.removeEventListener('visibilitychange', back); window.removeEventListener('pageshow', back); window.removeEventListener('focus', back); icReload.wait = false; icReload(why + ' (after you came back)', 60); };
+            document.addEventListener('visibilitychange', back); window.addEventListener('pageshow', back); window.addEventListener('focus', back);
+        }
+        return;
+    }
     try { if (window.IncWait && !(window.IncSplash && IncSplash.on())) IncWait.show('boot', 'One moment...'); } catch (e) { /* ignore */ }
     try {
         var pg = document.body.getAttribute('data-pg') || 'home';
@@ -8733,7 +8805,9 @@ function add(it, el) {                                          // other parts o
     var menu = document.getElementById('ap-menu');
     if (menu) { menu.appendChild(itemBox(it, el)); sums(); } else LATER.push([it, el]);
 }
-function sums() { var sec = document.getElementById('theme-settings-section'); if (!sec) return; ITEMS.forEach(function (it) { var s = sec.querySelector('.ap-item[data-ap="' + it[0] + '"] .ap-sum'); if (s) s.textContent = it[3](sec) || ''; }); }
+function sums() { var sec = document.getElementById('theme-settings-section'); if (!sec) return; ITEMS.forEach(function (it) { var s = sec.querySelector('.ap-item[data-ap="' + it[0] + '"] .ap-sum'); if (s) s.textContent = it[3](sec) || '';
+    if (s && typeof it[4] === 'function') { var b = s.parentNode.querySelector('b'), t = ''; try { t = it[4](); } catch (e) { t = ''; } if (b && t && b.textContent !== t) b.textContent = t; } }); }   // v145: a title can follow the screen (phone / wider)
+window.addEventListener('resize', function () { clearTimeout(sums.t); sums.t = setTimeout(sums, 250); });
 function open(k) { var h = document.querySelector('#ap-menu .ap-item[data-ap="' + k + '"]:not(.ap-open) .ap-head'); if (h) h.click(); }
 var st = document.createElement('style'); st.id = 'ap-menu-css';
 st.textContent = '.ap-menu{display:flex;flex-direction:column;gap:10px}' +
@@ -8825,6 +8899,10 @@ function fitHome() {
     function later() { [0, 120, 500, 1000, 1700].forEach(function (t) { setTimeout(fitHome, t); }); }
     window.addEventListener('resize', fitHome);
     window.addEventListener('orientationchange', function () { setTimeout(fitHome, 300); });
+    // v145: coming back after hours away: the screen's size may have changed while IncAtor was out of sight (rotated, the
+    // keyboard, the browser bars), so Home is measured again
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) later(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) later(); });
     document.addEventListener('DOMContentLoaded', later);
     window.addEventListener('load', later);
     var _sp = window.showPage;
@@ -15365,9 +15443,32 @@ function applyHdr() {
     var o = document.getElementById('hdr-top-val'), g = document.getElementById('hdr-top');
     if (o) o.textContent = v === null ? 'Default' : v + ' px';
     if (g && document.activeElement !== g) g.value = v === null ? 14 : v;
-    var n = document.getElementById('hdr-note'); if (n) n.textContent = (window.innerWidth || 0) > 700 ? 'This screen is wider than a phone, so you will see the change on your phone only.' : '';
+    var n = document.getElementById('hdr-note'); if (n) n.textContent = '';
+    applyGap();
     try { if (window.IncApMenu) IncApMenu.refresh(); } catch (e) { /* ignore */ }
 }
+/* v145: wider screens (iPad, computer): the space between the header (the greeting) and the page, on every page but Home.
+   Kept for each kind of screen (hdrGap is one of the looks in LOOK_KEYS). */
+function wideScr() { return (window.innerWidth || 0) > 700; }
+function gap() { var v = S('hdrGap', null); v = v === null || v === '' ? null : parseInt(v, 10); return v === null || !isFinite(v) ? null : Math.max(0, Math.min(120, v)); }
+function gapNow() {                                                   // the space you see now, before you choose one
+    try {
+        var h = document.getElementById('main-header'), pg = document.querySelector('main .page.active') || document.querySelector('.page.active');
+        if (!h || !pg || h.offsetHeight === 0) return 24;
+        var cs = getComputedStyle(h), hb = h.getBoundingClientRect().bottom - parseFloat(cs.paddingBottom || 0);
+        var first = pg.firstElementChild, top = (first && first.offsetHeight ? first : pg).getBoundingClientRect().top;
+        var g = Math.round((top - hb) / 4) * 4; return isFinite(g) ? Math.max(0, Math.min(120, g)) : 24;
+    } catch (e) { return 24; }
+}
+function applyGap() {
+    var v = gap(), r = document.documentElement;
+    r.classList.toggle('gap-set', v !== null);
+    if (v !== null) r.style.setProperty('--hdr-gap', v + 'px'); else r.style.removeProperty('--hdr-gap');
+    var o = document.getElementById('hdr-gap-val'), g = document.getElementById('hdr-gap');
+    if (o) o.textContent = v === null ? 'Default' : v + ' px';
+    if (g && document.activeElement !== g) g.value = v === null ? gapNow() : v;
+}
+document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#ap-menu .ap-item[data-ap="header"] .ap-head')) setTimeout(applyGap, 60); }, true);   // the slider starts at the space you see now
 
 /* ---------- shooting stars ---------- */
 function shootOn() { return S('shootOn', true) !== false; }
@@ -15597,16 +15698,31 @@ function inject() {
         }).join('') + '</div>';
     IncApMenu.add(['background', 'Background', 'image', function () { return rotOn() ? 'A different one each time (' + rotList().length + ')' : isAuto(bgChoice()) ? autoName(bgChoice()) + ' (now ' + bgName(bgMode()) + ')' : bgMode() === 'theme' ? 'Current (theme)' : bgName(bgMode()); }], bx);
     var hb = document.createElement('div'); hb.id = 'hdr-block'; hb.className = 'space-y-6';
-    hb.innerHTML = '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-sliders-h"></i></div><div class="setting-content"><h4 class="setting-title">Space above the header</h4><p class="setting-description">On a phone: how far the greeting at the top sits from the top of the screen (below the clock and battery). Less space shows more of the page. <span id="hdr-note"></span></p></div></div>' +
+    hb.innerHTML = '<div class="setting-item hdr-phone"><div class="setting-header"><div class="setting-icon"><i class="fas fa-sliders-h"></i></div><div class="setting-content"><h4 class="setting-title">Space above the header</h4><p class="setting-description">On a phone: how far the greeting at the top sits from the top of the screen (below the clock and battery). Less space shows more of the page. <span id="hdr-note"></span></p></div></div>' +
         '<div class="setting-control"><div class="bub-ctl"><button type="button" class="bub-step" data-hdr="-2" aria-label="Less space">&minus;</button><input type="range" id="hdr-top" min="-20" max="80" step="2" aria-label="Space above the header"><button type="button" class="bub-step" data-hdr="2" aria-label="More space">+</button><output class="bub-val" id="hdr-top-val"></output></div></div></div>' +
+        '<div class="setting-item hdr-wide"><div class="setting-header"><div class="setting-icon"><i class="fas fa-arrows-alt-v"></i></div><div class="setting-content"><h4 class="setting-title">Space between header and page</h4><p class="setting-description">How far the page sits below the greeting at the top, on every page except Home. Kept for this kind of screen only (your phone keeps its own spacing).</p></div></div>' +
+        '<div class="setting-control"><div class="bub-ctl"><button type="button" class="bub-step" data-gap="-4" aria-label="Less space">&minus;</button><input type="range" id="hdr-gap" min="0" max="120" step="4" aria-label="Space between header and page"><button type="button" class="bub-step" data-gap="4" aria-label="More space">+</button><output class="bub-val" id="hdr-gap-val"></output></div></div></div>' +
         '<button type="button" class="app-btn" id="hdr-reset"><i class="fas fa-undo-alt mr-2"></i> Default spacing</button>';
-    IncApMenu.add(['header', 'Header spacing (phone)', 'sliders-h', function () { var v = hdr(); return v === null ? 'Default' : v + ' px above the header'; }], hb);
-    hb.addEventListener('input', function (e) { if (e.target.id === 'hdr-top') { try { appSettings.hdrTop = parseInt(e.target.value, 10); } catch (er) { /* ignore */ } applyHdr(); } });
-    hb.addEventListener('change', function (e) { if (e.target.id === 'hdr-top') { save('hdrTop', parseInt(e.target.value, 10)); applyHdr(); } });
+    IncApMenu.add(['header', 'Header spacing (phone)', 'sliders-h', function () { if (wideScr()) { var g = gap(); return g === null ? 'Default' : g + ' px between header and page'; } var v = hdr(); return v === null ? 'Default' : v + ' px above the header'; },
+        function () { return wideScr() ? 'Space between header and page' : 'Header spacing (phone)'; }], hb);
+    hb.addEventListener('input', function (e) {
+        if (e.target.id === 'hdr-top') { try { appSettings.hdrTop = parseInt(e.target.value, 10); } catch (er) { /* ignore */ } applyHdr(); }
+        if (e.target.id === 'hdr-gap') { try { appSettings.hdrGap = parseInt(e.target.value, 10); } catch (er) { /* ignore */ } applyGap(); }
+    });
+    hb.addEventListener('change', function (e) {
+        if (e.target.id === 'hdr-top') { save('hdrTop', parseInt(e.target.value, 10)); applyHdr(); }
+        if (e.target.id === 'hdr-gap') { save('hdrGap', parseInt(e.target.value, 10)); applyGap(); try { if (window.IncApMenu) IncApMenu.refresh(); } catch (er) { /* ignore */ } }
+    });
     hb.addEventListener('click', function (e) {
         var b = e.target.closest('[data-hdr]'); if (b) { var v = (hdr() === null ? 14 : hdr()) + (+b.getAttribute('data-hdr')); save('hdrTop', Math.max(-20, Math.min(80, v))); applyHdr(); return; }
-        if (e.target.closest('#hdr-reset')) { save('hdrTop', null); applyHdr(); if (window.showToast) showToast('Header spacing back to the default', 'success'); }
+        var g = e.target.closest('[data-gap]'); if (g) { var w = (gap() === null ? gapNow() : gap()) + (+g.getAttribute('data-gap')); save('hdrGap', Math.max(0, Math.min(120, w))); applyGap(); try { if (window.IncApMenu) IncApMenu.refresh(); } catch (er) { /* ignore */ } return; }
+        if (e.target.closest('#hdr-reset')) {
+            if (wideScr()) { save('hdrGap', null); applyGap(); } else { save('hdrTop', null); applyHdr(); }
+            try { if (window.IncApMenu) IncApMenu.refresh(); } catch (er) { /* ignore */ }
+            if (window.showToast) showToast(wideScr() ? 'The space between header and page is back to the default' : 'Header spacing back to the default', 'success');
+        }
     });
+    window.addEventListener('resize', function () { clearTimeout(applyGap.t); applyGap.t = setTimeout(function () { applyGap(); try { if (window.IncApMenu) IncApMenu.refresh(); } catch (er) { /* ignore */ } }, 200); });
     applyHdr();
     var sb = document.createElement('div'); sb.id = 'shoot-block'; sb.className = 'space-y-6';
     sb.innerHTML = '<div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-star"></i></div><div class="setting-content"><h4 class="setting-title">Shooting stars</h4><p class="setting-description">Now and then a star shoots across the sky, at a random moment and a random place.</p></div></div><div class="setting-control"><div class="magic-toggle" id="shoot-toggle" role="switch" tabindex="0" aria-label="Shooting stars"><div class="toggle-orb"></div></div></div></div>' +
@@ -15782,7 +15898,13 @@ css.textContent = [
     '@keyframes mtGo4 { 0% { opacity: 0; transform: translate3d(0,0,0) scaleX(.4); } 15% { opacity: 1; } 33% { transform: translate3d(264%,0,0) scaleX(1); } 100% { opacity: 0; transform: translate3d(800%,0,0) scaleX(1); } }',
     '#inc-shoot .mt > b.m4 { animation-name: mtGo4; }',
     'body.battery-saver #inc-shoot { display: none !important; }',
-    '@media (max-width: 700px) { html.hdr-set body[data-pg] #main-header { padding-top: max(0px, var(--hdr-top, 14px)) !important; margin-top: min(0px, var(--hdr-top, 14px)) !important; } }'
+    '@media (max-width: 700px) { html.hdr-set body[data-pg] #main-header { padding-top: max(0px, var(--hdr-top, 14px)) !important; margin-top: min(0px, var(--hdr-top, 14px)) !important; } }' +
+    '@media (min-width: 701px) { #hdr-block .hdr-phone { display: none !important; }' +
+    '  html.gap-set body[data-pg]:not([data-pg="home"]) #main-header { padding-bottom: 0 !important; margin-bottom: 0 !important; }' +
+    '  html.gap-set body[data-pg]:not([data-pg="home"]) main { padding-top: 0 !important; margin-top: 0 !important; }' +
+    '  html.gap-set body[data-pg]:not([data-pg="home"]) main .page.active { margin-top: var(--hdr-gap, 24px) !important; padding-top: 0 !important; }' +
+    '  html.gap-set body[data-pg]:not([data-pg="home"]) main .page.active > :first-child { margin-top: 0 !important; } }' +
+    '@media (max-width: 700px) { #hdr-block .hdr-wide { display: none !important; } }'
 ].join('\n');
 document.head.appendChild(css);
 (function rotBoot() {
@@ -22917,7 +23039,7 @@ function reconnect() { api('/gmail/connect', { back: location.href.replace(/#.*$
 /* ---------------------------------------------------------------- drafts from Gmail -> the same review as uploads */
 var pulling = false;
 function localFor(serverId) { return window.IncWO ? IncWO.drafts().filter(function (d) { return d.src && d.src.server === serverId; }) : []; }
-async function pullDrafts(open) {
+async function pullDrafts(open, hash) {
     if (!server() || pulling || !window.IncWO) return 0;
     pulling = true; var added = [];
     try {
@@ -22953,7 +23075,7 @@ async function pullDrafts(open) {
         try { appStore.setItem('woServerTaken', JSON.stringify(taken.slice(-500))); } catch (e2) { /* ignore */ }
     } catch (e) { try { console.warn('IncAtor: work orders from Gmail could not be fetched yet:', e && e.message); } catch (x) { /* ignore */ } }   // tried again next time
     finally { pulling = false; }
-    if (added.length && open) { var h = /#wo-draft=([\w-]+)/.exec(location.hash); openDrafts(h ? h[1] : null); }
+    if (added.length && open) { var h = /#wo-draft=([\w-]+)/.exec(hash || ''); openDrafts(h ? h[1] : null); }
     return added.length;
 }
 /* ---------------------------------------------------------------- Save to JobNest by itself (Settings > Work Orders)
@@ -23347,7 +23469,12 @@ function boot() {
         clean();
         setTimeout(function () { toast(msg[0], msg[1]); try { showPage('settings'); } catch (e) { /* ignore */ } clean(); }, 1500);
     }
-    var later = function () { if (!server()) return; refresh(true).then(function () { pushJobs(); pullDrafts(/#wo-draft=/.test(location.hash) || /#wo-drafts/.test(location.hash)); }); };
+    /* v145: a work order notification you tapped opens its review once. The #wo-draft part of the address is then removed, so
+       coming back to IncAtor later (or a restart after a sync) never opens Work Orders by itself when a new one arrives. */
+    var asked = /#wo-draft=|#wo-drafts/.test(location.hash) ? location.hash : '';
+    var dropHash = function () { try { if (/#wo-draft/.test(location.hash)) history.replaceState(history.state, '', location.href.replace(/#.*$/, '')); } catch (e) { /* ignore */ } };
+    dropHash();
+    var later = function () { if (!server()) return; refresh(true).then(function () { pushJobs(); var h = asked; asked = ''; dropHash(); return pullDrafts(!!h, h); }); };
     setTimeout(later, 2500);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(later, 800); });
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'incator-open') { var m = /#wo-draft=([\w-]+)/.exec(e.data.url || ''); pullDrafts(false).then(function () { openDrafts(m ? m[1] : null); }); } });
@@ -24516,10 +24643,25 @@ function bar() {
     d.innerHTML = '<button type="button" id="so-btn" class="so-btn" aria-pressed="false"><i class="fas fa-list"></i><span>Arrange sections</span></button>' +
         '<button type="button" id="so-reset" class="so-btn ghost" style="display:none"><i class="fas fa-undo-alt"></i><span>Reset order</span></button>';
     f.parentNode.insertBefore(d, f.nextSibling);
+    seat();
     return true;
 }
+/* v145: on a computer (where the full search bar shows) Arrange sections sits at the end of the search bar's row. Phones and
+   iPads keep it in the row under it, where the search is a small magnifier next to it. */
+var WIDE = window.matchMedia ? window.matchMedia('(min-width: 1025px)') : { matches: true };
+function seat() {
+    var f = document.getElementById('set-find'), d = document.getElementById('so-bar'); if (!f || !d) return;
+    if (WIDE.matches) { if (d.parentNode !== f) f.appendChild(d); f.classList.add('so-in'); }
+    else { if (d.parentNode === f) f.parentNode.insertBefore(d, f.nextSibling); f.classList.remove('so-in'); }
+}
+try { if (WIDE.addEventListener) WIDE.addEventListener('change', seat); else if (WIDE.addListener) WIDE.addListener(seat); } catch (e) { /* ignore */ }
 var css = [
 '#so-bar { display: flex; gap: 8px; justify-content: flex-end; margin: -4px 0 10px; }',
+'#set-find.so-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: center; }',
+'#set-find.so-in > * { grid-column: 1 / -1; }',
+'#set-find.so-in > .sf-box { grid-column: 1; grid-row: 1; min-width: 0; }',
+'#set-find.so-in > #so-bar { grid-column: 2; grid-row: 1; margin: 0; gap: 6px; }',
+'#set-find.so-in .so-btn { padding: 0 16px; min-height: 44px; white-space: nowrap; }',
 '.so-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }',
 '.so-btn.ghost { background: transparent; }',
 'html.lm .so-btn { border-color: rgba(29,23,51,.15); background: rgba(29,23,51,.03); }',
@@ -28097,7 +28239,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.18 (v144)';
+var VERSION = '2026.12.19 (v145)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -28726,7 +28868,7 @@ try {
 //@@INC-CHUNK {"n": 57, "attrs": " id=\"incator-hometiles\"", "body": true, "wrap": true}
 try {
 
-/* Home tiles (phones): choose which page tiles Home shows and in what order.
+/* Home tiles (phones and touch iPads) and Home cards (computers, v145): choose which pages Home shows and in what order.
    Settings > Appearance > Home tiles. Two lists: up to 9 tiles for Sleek and Regular (3 rows of 3) and up to 6 for
    the other themes (3 rows of 2). New tiles: Trash (with its count), RoofVision and Settings. Synced to your devices. */
 (function () {
@@ -28746,14 +28888,34 @@ try {
     };
     var ORDER = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts', 'trash', 'roofcalc', 'settings', 'snapora', 'earnings'];
     var DEF = { six: ORDER.slice(0, 6), nine: ORDER.slice(0, 9) };   // the original tiles; Snapora can be added in Settings > Appearance > Home tiles
-    var MAX = { six: 6, nine: 9 };
+    /* v145: Home cards - the big cards Home shows on a computer (and an iPad used with a mouse). Up to 9, 3 in a row. */
+    var CARD = {
+        add: { n: 'Create Job', s: 'Create \u2022 Track \u2022 Prosper', ic: 'edit', g: 'linear-gradient(135deg,rgb(var(--pr)),rgb(var(--acc2)))' },
+        view: { n: 'JobNest', s: 'Treasure \u2022 Vault \u2022 Legacy', ic: 'layer-group', g: 'linear-gradient(135deg,rgb(var(--pr)),rgb(var(--ind2)))' },
+        quotes: { n: 'Quotes', s: 'Propose \u2022 Win \u2022 Convert', ic: 'file-alt', g: 'linear-gradient(135deg,rgb(var(--acc2)),#f43f5e)' },
+        projects: { n: 'Projects', s: 'Plan \u2022 Build \u2022 Earn', ic: 'briefcase', g: 'linear-gradient(135deg,#14b8a6,#0ea5e9)' },
+        summary: { n: 'Analytics', s: 'Insights \u2022 Growth \u2022 Success', ic: 'chart-bar', g: 'linear-gradient(135deg,#06b6d4,#3b82f6)' },
+        receipts: { n: 'SlipVault', s: 'Scan \u2022 Sort \u2022 Claim', ic: 'receipt', g: 'linear-gradient(135deg,#10b981,#059669)' },
+        earnings: { n: 'Job Earnings', s: 'Hours \u2022 Squares \u2022 Pay', ic: 'coins', g: 'linear-gradient(135deg,#facc15,#ca8a04)' },
+        roofcalc: { n: 'RoofVision', s: 'Measure \u2022 Plan \u2022 Quote', ic: 'house-roof', g: 'linear-gradient(135deg,#f59e0b,#b45309)' },
+        snapora: { n: 'Snapora', s: 'Shifts \u2022 Crew \u2022 Hours', ic: 'snapora', g: 'linear-gradient(135deg,#fb923c,#c2410c)' },
+        data: { n: 'Backup & Data', s: 'Save \u2022 Sync \u2022 Restore', ic: 'cloud', g: 'linear-gradient(135deg,#f59e0b,#ef4444)' },
+        trash: { n: 'Trash', s: 'Restore \u2022 Recover \u2022 Empty', ic: 'trash', g: 'linear-gradient(135deg,#f87171,#dc2626)' },
+        settings: { n: 'Settings', s: 'Tune \u2022 Style \u2022 Control', ic: 'cog', g: 'linear-gradient(135deg,#94a3b8,#475569)' }
+    };
+    var CORDER = ['add', 'view', 'quotes', 'projects', 'summary', 'receipts', 'earnings', 'roofcalc', 'snapora', 'data', 'trash', 'settings'];
+    DEF.cards = CORDER.slice(0, 6);
+    function catOf(m) { return m === 'cards' ? CARD : CAT; }
+    function orderOf(m) { return m === 'cards' ? CORDER : ORDER; }
+    function desk() { try { return !matchMedia('(max-width: 640px), (min-width: 641px) and (max-width: 1400px) and (pointer: coarse)').matches; } catch (e) { return (window.innerWidth || 0) > 640; } }   // Home shows cards, not tiles
+    var MAX = { six: 6, nine: 9, cards: 9 };
     function S() { try { return appSettings || {}; } catch (e) { return {}; } }
     function save(v) { try { appSettings.homeTiles = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* ignore */ } }
     function wide() { var t = document.documentElement.getAttribute('data-theme'); return t === 'sleek' || t === 'regular'; }
-    function mode() { return 'nine'; }   // v84: every theme shows 9 tiles on phones (3 rows of 3), like Sleek and Regular
+    function mode() { return desk() ? 'cards' : 'nine'; }   // v84: every theme shows 9 tiles on phones (3 rows of 3), like Sleek and Regular; v145: cards on computers
     function list(m) {
-        var h = S().homeTiles || {}, l = Array.isArray(h[m]) ? h[m] : DEF[m], seen = {};
-        l = l.filter(function (k) { if (!CAT[k] || seen[k]) return false; seen[k] = 1; return true; }).slice(0, MAX[m]);
+        var h = S().homeTiles || {}, l = Array.isArray(h[m]) ? h[m] : DEF[m], seen = {}, C = catOf(m);
+        l = l.filter(function (k) { if (!C[k] || seen[k]) return false; seen[k] = 1; return true; }).slice(0, MAX[m]);
         return l.length ? l : DEF[m].slice();
     }
     function setList(m, l) { var h = Object.assign({}, S().homeTiles || {}); h[m] = l; save(h); apply(); paintBox(); }
@@ -28774,31 +28936,65 @@ try {
     function apply() {
         var box = document.querySelector('.mh-tiles'); if (!box) return false;
         if (!box.querySelector('.mh-tq')) return false;                    // Quotes & Projects are still being added
-        var m = mode(), l = list(m), all = ORDER.map(function (k) { return [k, tile(k)]; });
+        var m = 'nine', l = list(m), all = ORDER.map(function (k) { return [k, tile(k)]; });   // v145: the tiles list (computers have their own Home cards list)
         all.forEach(function (x) { if (x[1]) x[1].classList.toggle('mh-off', l.indexOf(x[0]) < 0); });
         l.forEach(function (k) { var el = tile(k); if (el) box.appendChild(el); });
         var cols = m === 'nine' ? 3 : 2;
         box.style.setProperty('--mh-rows', String(Math.max(1, Math.ceil(l.length / cols))));
         box.setAttribute('data-tiles', m);
         badge();
+        applyCards();
         return true;
+    }
+    function card(k) {                                                // v145: a Home card (computers); the ones Home doesn't have yet are made here
+        var box = document.querySelector('#home-page .home-cards-container'); if (!box) return null;
+        if (!k) return null;
+        var el = box.querySelector('.home-card[data-card="' + k + '"]') || Array.prototype.filter.call(box.querySelectorAll('.home-card'), function (c) { return (c.getAttribute('onclick') || '').indexOf("showPage('" + k + "')") >= 0; })[0];
+        if (!el) {
+            var c = CARD[k]; if (!c) return null; el = document.createElement('div'); el.className = 'home-card animate-item show hc-new'; el.id = 'home-card-' + k;
+            el.setAttribute('onclick', "showPage('" + k + "')"); el.setAttribute('role', 'button'); el.tabIndex = 0;
+            el.innerHTML = '<div class="home-card-icon"><i class="fas fa-' + c.ic + '"></i>' + (k === 'trash' ? '<em class="mh-tbadge"></em>' : '') + '</div><h3 class="home-card-title">' + c.n + '</h3><div class="card-subtitle">' + c.s + '</div>';
+            el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+            box.appendChild(el);
+        }
+        el.setAttribute('data-card', k);
+        return el;
+    }
+    function applyCards() {
+        var box = document.querySelector('#home-page .home-cards-container'); if (!box || !document.getElementById('home-card-receipts')) return false;   // SlipVault's card is still being added
+        var l = list('cards');
+        Array.prototype.forEach.call(box.querySelectorAll('.home-card'), function (el) { card((/showPage\('(\w+)'\)/.exec(el.getAttribute('onclick') || '') || [])[1] || ''); });   // name the cards Home already has
+        Array.prototype.forEach.call(box.querySelectorAll('.home-card'), function (el) { el.classList.toggle('hc-off', l.indexOf(el.getAttribute('data-card')) < 0); });
+        var els = l.map(card).filter(Boolean), now = Array.prototype.filter.call(box.querySelectorAll('.home-card'), function (el) { return !el.classList.contains('hc-off'); });
+        if (els.some(function (el, i) { return now[i] !== el; })) els.forEach(function (el) { box.appendChild(el); });   // only moved when the order changed
+        rows();
+        var tb = box.querySelector('.home-card[data-card="trash"] .mh-tbadge'); if (tb) { var n = trashN(); tb.textContent = n; tb.style.display = n ? '' : 'none'; }
+        return true;
+    }
+    function rows() {
+        var box = document.querySelector('#home-page .home-cards-container'); if (!box) return;
+        var n = list('cards').length, cols = 0;
+        try { var gc = getComputedStyle(box).gridTemplateColumns; if (box.offsetParent !== null && gc && /px/.test(gc) && !/repeat/.test(gc)) cols = gc.split(' ').filter(Boolean).length; } catch (e) { /* ignore */ }
+        if (!cols) { var w = Math.min(1180, (box.parentNode && box.parentNode.clientWidth) || window.innerWidth || 1180) - 40; cols = Math.max(1, Math.floor((w + 18) / (280 + 18))); }   // Home not on screen: the same sum the grid makes (cards at least 280 px)
+        var r = Math.max(1, Math.ceil(n / cols));
+        box.style.setProperty('--hc-rows', String(Math.max(2, r))); box.setAttribute('data-cards', String(n)); box.setAttribute('data-rows', String(r));
     }
     function badge() { var b = document.querySelector('.mh-tt .mh-tbadge'); if (b) { var n = trashN(); b.textContent = n; b.style.display = n ? '' : 'none'; } }
 
     /* ---------------------------------- Settings > Appearance > Home tiles ---------------------------------- */
     var tab = null, box = null;
     function boxHtml() {
-        var m = tab || mode(), l = list(m), off = ORDER.filter(function (k) { return l.indexOf(k) < 0; });
+        var m = tab || mode(), l = list(m), off = orderOf(m).filter(function (k) { return l.indexOf(k) < 0; }), C = catOf(m), what = m === 'cards' ? 'card' : 'tile';
         function row(k, on, i) {
-            var c = CAT[k];
+            var c = C[k];
             return '<div class="ht-row' + (on ? ' on' : '') + '"><button type="button" class="ht-tg" role="checkbox" aria-checked="' + on + '" data-ht="tg" data-k="' + k + '"><span class="ht-ck"><i class="fas fa-check"></i></span>' +
                 '<span class="ht-ic" style="background:' + (c.g || ({ view: 'linear-gradient(135deg,rgb(var(--pr)),rgb(var(--ind2)))', summary: 'linear-gradient(135deg,#06b6d4,#3b82f6)', data: 'linear-gradient(135deg,#f59e0b,#ef4444)', receipts: 'linear-gradient(135deg,#84cc16,#22c55e)' })[k]) + '"><i class="fas fa-' + c.ic + '"></i></span><span class="ht-n">' + c.n + '</span></button>' +
                 (on ? '<button type="button" class="ht-mv" data-ht="up" data-k="' + k + '" aria-label="Move ' + c.n + ' earlier"' + (i === 0 ? ' disabled' : '') + '><i class="fas fa-chevron-up"></i></button><button type="button" class="ht-mv" data-ht="dn" data-k="' + k + '" aria-label="Move ' + c.n + ' later"' + (i === l.length - 1 ? ' disabled' : '') + '><i class="fas fa-chevron-down"></i></button>' : '') + '</div>';
         }
         return '<div class="ht-seg" role="tablist" hidden><button type="button" role="tab" data-ht="tab" data-m="nine" aria-selected="' + (m === 'nine') + '">Sleek &amp; Regular <small>9</small></button><button type="button" role="tab" data-ht="tab" data-m="six" aria-selected="' + (m === 'six') + '">Other themes <small>6</small></button></div>' +
-            '<p class="ht-note">' + l.length + ' of ' + MAX[m] + ' tiles on Home, in every theme. Tap a tile to show or hide it; use the arrows to change the order.</p>' +
+            '<p class="ht-note">' + (m === 'cards' ? l.length + ' of ' + MAX[m] + ' cards on Home on this kind of screen (your phone and iPad keep their own tiles), in every theme. Tap a card to show or hide it; use the arrows to change the order.' : l.length + ' of ' + MAX[m] + ' tiles on Home, in every theme. Tap a tile to show or hide it; use the arrows to change the order.') + '</p>' +
             '<div class="ht-list">' + l.map(function (k, i) { return row(k, true, i); }).join('') + off.map(function (k) { return row(k, false, 0); }).join('') + '</div>' +
-            '<button type="button" class="ht-reset" data-ht="reset">Back to the original tiles</button>';
+            '<button type="button" class="ht-reset" data-ht="reset">Back to the original ' + what + 's</button>';
     }
     function paintBox() { if (box) box.innerHTML = boxHtml(); try { if (window.IncApMenu) IncApMenu.refresh(); } catch (e) { /* ignore */ } }
     function mkBox() {
@@ -28808,15 +29004,16 @@ try {
             var b = e.target.closest('[data-ht]'); if (!b) return;
             var a = b.getAttribute('data-ht'), m = tab || mode(), l = list(m), k = b.getAttribute('data-k'), i = l.indexOf(k);
             if (a === 'tab') { tab = b.getAttribute('data-m'); paintBox(); return; }
-            if (a === 'reset') { setList(m, DEF[m].slice()); toast('Home tiles are back to the original ones.', 'success'); return; }
+            var what = m === 'cards' ? 'card' : 'tile';
+            if (a === 'reset') { setList(m, DEF[m].slice()); toast('Home ' + what + 's are back to the original ones.', 'success'); return; }
             if (a === 'tg') {
-                if (i >= 0) { if (l.length <= 1) { toast('Home needs at least one tile.', 'error'); return; } l.splice(i, 1); }
-                else { if (l.length >= MAX[m]) { toast('Up to ' + MAX[m] + ' tiles here. Turn one off first.', 'error'); return; } l.push(k); }
+                if (i >= 0) { if (l.length <= 1) { toast('Home needs at least one ' + what + '.', 'error'); return; } l.splice(i, 1); }
+                else { if (l.length >= MAX[m]) { toast('Up to ' + MAX[m] + ' ' + what + 's here. Turn one off first.', 'error'); return; } l.push(k); }
                 setList(m, l); return;
             }
             if ((a === 'up' && i > 0) || (a === 'dn' && i >= 0 && i < l.length - 1)) { var j = a === 'up' ? i - 1 : i + 1; l.splice(j, 0, l.splice(i, 1)[0]); setList(m, l); }
         });
-        IncApMenu.add(['hometiles', 'Home tiles', 'th-large', function () { var m = mode(); return list(m).length + ' tiles · every theme'; }], box);
+        IncApMenu.add(['hometiles', 'Home tiles', 'th-large', function () { var m = mode(); return list(m).length + (m === 'cards' ? ' cards' : ' tiles') + ' · every theme'; }, function () { return desk() ? 'Home cards' : 'Home tiles'; }], box);
         place();
         return true;
     }
@@ -28829,6 +29026,9 @@ try {
     function boot() {
         var n = 0, tm = setInterval(function () { var a = apply(), b = mkBox(), c = place(); if ((a && b && c) || ++n > 160) clearInterval(tm); }, 250);
         new MutationObserver(function () { tab = null; apply(); paintBox(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        var wasDesk = desk(), rz = 0;
+        try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'home') { rows(); setTimeout(rows, 400); } }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
+        window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { rows(); if (desk() !== wasDesk) { wasDesk = desk(); tab = null; paintBox(); } }, 200); });
         var last = JSON.stringify(S().homeTiles || null);
         setInterval(function () { badge(); var now = JSON.stringify(S().homeTiles || null); if (now !== last) { last = now; apply(); paintBox(); } }, 1500);   // changed on another device
     }
@@ -28837,6 +29037,12 @@ try {
     var st = document.createElement('style'); st.id = 'incator-hometiles-css';
     st.textContent = [
         '.mh-tiles .mh-tile.mh-off { display: none !important; }',
+        '#home-page .home-card.hc-off { display: none !important; }',
+        '#home-page.active .home-cards-container[data-cards] { grid-template-rows: repeat(var(--hc-rows, 2), minmax(0, 1fr)) !important; }',
+        '#home-page.active .home-cards-container[data-rows="3"] .home-card-icon { width: clamp(36px, 6.4vh, 64px) !important; height: clamp(36px, 6.4vh, 64px) !important; font-size: clamp(16px, 2.9vh, 26px) !important; margin-bottom: clamp(4px, 1vh, 10px) !important; }',
+        '#home-page.active .home-cards-container[data-rows="3"] .home-card-title { font-size: clamp(.95rem, 2.1vh, 1.2rem) !important; }',
+        '@media (max-height: 760px) { #home-page.active .home-cards-container[data-rows="3"] .card-subtitle { display: none; } }',
+        '.home-card .home-card-icon { position: relative; } .home-card .mh-tbadge { top: -8px; right: -10px; }',
         'html:not([data-theme="regular"]) body #home-page.active .mh-tiles[data-tiles] { grid-template-rows: repeat(var(--mh-rows, 3), minmax(0, 1fr)) !important; }',
         'html[data-theme="sleek"] body .mh-tiles[data-tiles="nine"] { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }',
         'html[data-theme="sleek"] body .mh-tiles[data-tiles="nine"] .mh-tile b { font-size: .84rem; white-space: nowrap; }',
@@ -29054,7 +29260,8 @@ try {
         { pg: 'home', t: 'Pull down to refresh', k: 'refresh reload pull down swipe down update sync now newest data' },
         { sel: '#wm-autosave-box', pg: 'settings', t: 'Save work orders to JobNest by itself', k: 'auto save work orders jobnest automatically without approval auto import save by itself review odd' },
         { sel: '#shf-card', pg: 'data', t: 'Shiftora check-ins', k: 'shiftora check in check-ins history job addresses snapora link when did shiftora' },
-        { sel: '#ht-box', pg: 'settings', t: 'Home tiles', k: 'home tiles cards choose which tiles home page shortcuts add trash roofvision settings tile order' },
+        { sel: '#ht-box', pg: 'settings', t: 'Home tiles and Home cards', k: 'home tiles cards choose which tiles cards home page shortcuts add trash roofvision settings earnings snapora tile card order computer desktop' },
+        { sel: '#hdr-block', pg: 'settings', t: 'Header spacing (space between header and page)', k: 'header spacing space gap greeting top page distance between header and body desktop computer ipad phone' },
         { sel: '#rg-tune', pg: 'settings', t: 'IncAtor logo colours (Regular theme)', k: 'logo colour color rings orb incator logo change logo colour regular theme' },
         { sel: '#gd-log', pg: 'data', t: 'Last 30 days of backups', k: 'backup history list when backed up' },
         { sel: '#gd-card', pg: 'data', t: 'Google Drive Backup', k: 'google drive backup sync sign in' },
