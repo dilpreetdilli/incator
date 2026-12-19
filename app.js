@@ -1,4 +1,4 @@
-/* IncAtor app.js · v145 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v146 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v145', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v146', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -28239,7 +28239,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.19 (v145)';
+var VERSION = '2026.12.19 (v146)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -28941,6 +28941,7 @@ try {
         l.forEach(function (k) { var el = tile(k); if (el) box.appendChild(el); });
         var cols = m === 'nine' ? 3 : 2;
         box.style.setProperty('--mh-rows', String(Math.max(1, Math.ceil(l.length / cols))));
+        centerLast(box, l.map(tile).filter(Boolean), cols);   // v146: a short last row of tiles sits in the middle too
         box.setAttribute('data-tiles', m);
         badge();
         applyCards();
@@ -28973,11 +28974,21 @@ try {
     }
     function rows() {
         var box = document.querySelector('#home-page .home-cards-container'); if (!box) return;
-        var n = list('cards').length, cols = 0;
-        try { var gc = getComputedStyle(box).gridTemplateColumns; if (box.offsetParent !== null && gc && /px/.test(gc) && !/repeat/.test(gc)) cols = gc.split(' ').filter(Boolean).length; } catch (e) { /* ignore */ }
-        if (!cols) { var w = Math.min(1180, (box.parentNode && box.parentNode.clientWidth) || window.innerWidth || 1180) - 40; cols = Math.max(1, Math.floor((w + 18) / (280 + 18))); }   // Home not on screen: the same sum the grid makes (cards at least 280 px)
+        var l = list('cards'), n = l.length, cols = 3;
+        try { if (matchMedia('(max-width: 1000px)').matches) cols = 2; } catch (e) { /* ignore */ }   // the same as the cards' own grid: 3 in a row, 2 on narrower windows
         var r = Math.max(1, Math.ceil(n / cols));
         box.style.setProperty('--hc-rows', String(Math.max(2, r))); box.setAttribute('data-cards', String(n)); box.setAttribute('data-rows', String(r));
+        centerLast(box, l.map(function (k) { return box.querySelector('.home-card[data-card="' + k + '"]'); }).filter(Boolean), cols);
+    }
+    /* v146: a last row that isn't full (1 or 2 cards or tiles) sits in the middle. The grid gets twice as many columns and each
+       card takes two of them, so the first card of a short last row can start half a card in. A full last row changes nothing. */
+    function centerLast(box, items, cols) {
+        Array.prototype.forEach.call(box.querySelectorAll(':scope > .hc-lead'), function (x) { x.classList.remove('hc-lead'); x.style.removeProperty('grid-column-start'); });
+        var rest = items.length % cols;
+        if (!rest || cols < 2) { box.classList.remove('hc-center'); box.style.removeProperty('grid-template-columns'); return; }
+        box.classList.add('hc-center');
+        box.style.setProperty('grid-template-columns', 'repeat(' + (cols * 2) + ', minmax(0, 1fr))', 'important');
+        var lead = items[items.length - rest]; lead.classList.add('hc-lead'); lead.style.setProperty('grid-column-start', String(cols - rest + 1), 'important');
     }
     function badge() { var b = document.querySelector('.mh-tt .mh-tbadge'); if (b) { var n = trashN(); b.textContent = n; b.style.display = n ? '' : 'none'; } }
 
@@ -29038,6 +29049,7 @@ try {
     st.textContent = [
         '.mh-tiles .mh-tile.mh-off { display: none !important; }',
         '#home-page .home-card.hc-off { display: none !important; }',
+        '#home-page .hc-center > * { grid-column-end: span 2 !important; }',
         '#home-page.active .home-cards-container[data-cards] { grid-template-rows: repeat(var(--hc-rows, 2), minmax(0, 1fr)) !important; }',
         '#home-page.active .home-cards-container[data-rows="3"] .home-card-icon { width: clamp(36px, 6.4vh, 64px) !important; height: clamp(36px, 6.4vh, 64px) !important; font-size: clamp(16px, 2.9vh, 26px) !important; margin-bottom: clamp(4px, 1vh, 10px) !important; }',
         '#home-page.active .home-cards-container[data-rows="3"] .home-card-title { font-size: clamp(.95rem, 2.1vh, 1.2rem) !important; }',
@@ -29079,7 +29091,121 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-typehints\"", "body": true, "wrap": true}
+try {
+
+/* v146: every search bar shows what you can search for. While a search bar is empty, its grey hint types something you
+   could search (a real address, work order number, customer, store or setting from your own IncAtor), deletes it, types the
+   next one, and so on. It stops as soon as you type, and stays still when the phone asks for less motion (unless Settings >
+   Appearance says to keep the motion) or Battery saver is on. One timer runs it, and only while a search bar can be seen. */
+(function () {
+'use strict';
+if (window.IncTypeHints) return;
+function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } catch (e) { return d; } }
+function still() {
+    var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = false; }
+    return (calm && S('motionAlways', false) !== true) || S('batterySaver', false) === true || S('bigCalm', false) === true && S('bigNumbers', false) === true;
+}
+function read(k) { try { var v = JSON.parse((window.appStore && appStore.getItem(k)) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+var cache = {}, cacheAt = 0;
+function data() {                                                      // read at most every 30 seconds
+    if (Date.now() - cacheAt < 30000) return cache;
+    cacheAt = Date.now();
+    var byNew = function (a, b) { return String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')); };
+    cache = { jobs: read('incomeEntries').filter(Boolean).sort(byNew), quotes: read('incomeQuotes').filter(Boolean).sort(byNew), projects: read('incomeProjects').filter(Boolean).sort(byNew), receipts: read('incomeReceipts').filter(Boolean).sort(byNew) };
+    return cache;
+}
+function street(a) { a = String(a || '').split(/\n|,/)[0].replace(/\s+/g, ' ').trim(); return a.length > 30 ? a.slice(0, 30).replace(/\s+\S*$/, '') : a; }
+function pick(list, f, n) {                                            // the first n different, non-empty values
+    var out = [], seen = {};
+    for (var i = 0; i < list.length && out.length < n; i++) { var v = String(f(list[i]) || '').trim(); if (v && v.length > 1 && !seen[v.toLowerCase()]) { seen[v.toLowerCase()] = 1; out.push(v); } }
+    return out;
+}
+function most(list, f, n) {                                            // the n most used values
+    var c = {}, name = {};
+    list.forEach(function (x) { var v = String(f(x) || '').trim(); if (!v) return; var k = v.toLowerCase(); c[k] = (c[k] || 0) + 1; name[k] = name[k] || v; });
+    return Object.keys(c).sort(function (a, b) { return c[b] - c[a]; }).slice(0, n).map(function (k) { return name[k]; });
+}
+function addrs(n) { return pick(data().jobs, function (e) { return street(e.address); }, n); }
+function wos(n) { return pick(data().jobs, function (e) { return e.woNumber ? 'WO ' + String(e.woNumber).replace(/^\s*(WO|W\/O)[\s#-]*/i, '') : ''; }, n); }
+function or(list, fb) { return list.length ? list : fb; }
+function mix() { var lists = Array.prototype.slice.call(arguments), out = []; for (var i = 0; i < 6; i++) lists.forEach(function (l) { if (l[i]) out.push(l[i]); }); return out; }   // one from each, in turn
+/* each search bar: what it types (its own words first, then things from your own data) */
+var SPOTS = [
+    ['#search-input', function () { return ['Search by address or work order'].concat(or(mix(addrs(3), wos(2)), ['a street name', 'a work order number'])); }],
+    ['#sf-input', function () { return ['Search settings', 'Dark mode', 'Backup', 'Navigation bar', 'Work orders', 'Invoice name', 'Bubbles', 'Auto delete', 'Wallpaper']; }],
+    ['#qz-search', function () { var q = data().quotes; return ['Search quotes'].concat(or(mix(pick(q, function (x) { return x.customerName; }, 2), pick(q, function (x) { return street(x.jobAddress); }, 2), pick(q, function (x) { return x.number; }, 1)), ['a customer name', 'a job address', 'a quote number'])); }],
+    ['#pj-search', function () { var p = data().projects; return ['Search projects'].concat(or(mix(pick(p, function (x) { return x.name; }, 2), pick(p, function (x) { return x.customerName; }, 2), pick(p, function (x) { return street(x.jobAddress); }, 1)), ['a project name', 'a customer name', 'a job address'])); }],
+    ['#rc-q', function () { var r = data().receipts; return ['Search receipts'].concat(or(mix(most(r, function (x) { return x.store; }, 3), most(r, function (x) { return x.category; }, 2)), ['a store name', 'a category'])); }],
+    ['#ac-q', function () { var r = data().receipts; return ['Search receipts'].concat(or(mix(most(r, function (x) { return x.store; }, 3), most(r, function (x) { return x.category; }, 2)), ['a store name', 'a category'])); }],
+    ['#cu-search', function () { var d = data(); return ['Search customers'].concat(or(pick(d.quotes.concat(d.projects), function (x) { return x.customerName; }, 4), ['a name, phone or email'])); }],
+    ['#pick-search', function () { return ['Type an address'].concat(or(addrs(4), ['a street name'])); }],
+    ['#wm-q', function () { return ['from:pinnacleroofing.ca', 'subject:"work order"', 'has:attachment filename:pdf', 'newer_than:30d']; }],
+    ['#ern-q', function () { return ['Search address, work order no., employee'].concat(or(mix(addrs(3), wos(2)), ['a street name', 'a work order number'])); }],
+    ['#rm-addr', function () { return ['Search a job address'].concat(or(addrs(4), ['a street name'])); }],
+    ['#rm-hq', function () { return ['Find an address'].concat(or(addrs(4), ['a street name'])); }]
+];
+var CARET = '\u258f', TYPE = 80, DEL = 38, HOLD = 1500, GAP = 420;
+var els = [], timer = 0;
+function scan() {
+    els = [];
+    SPOTS.forEach(function (sp) {
+        Array.prototype.forEach.call(document.querySelectorAll(sp[0]), function (el) {
+            if (!el._th) {
+                var base = el.getAttribute('placeholder') || '';
+                el._th = { base: base, words: null, f: sp[1], i: 0, pos: 0, mode: 'type', due: 0, last: base };
+                if (!el.getAttribute('aria-label') && base) el.setAttribute('aria-label', base);
+            }
+            els.push(el);
+        });
+    });
+}
+function seen(el) { return el.offsetParent !== null && el.offsetWidth > 40 && !document.hidden; }
+function put(el, t, st) { st.last = t; if (el.getAttribute('placeholder') !== t) el.setAttribute('placeholder', t); }
+function words(st) { var w = []; try { w = st.f() || []; } catch (e) { w = []; } w = w.filter(function (x) { return x && x.length <= 48; }); return w.length ? w : [st.base]; }
+function step(el, now) {
+    var st = el._th;
+    if (el.getAttribute('placeholder') !== st.last) { st.base = el.getAttribute('placeholder') || st.base; st.words = null; st.i = 0; st.pos = 0; st.mode = 'type'; }   // its page changed the hint itself
+    if (still()) { put(el, st.base, st); st.due = now + 1000; return; }
+    if (el.value) { st.due = now + 400; return; }                    // you are searching: the hint isn't shown
+    if (!st.words || (st.i === 0 && st.pos === 0 && st.mode === 'type')) st.words = words(st);
+    var w = st.words[st.i % st.words.length];
+    if (st.mode === 'type') {
+        st.pos++;
+        put(el, w.slice(0, st.pos) + CARET, st);
+        if (st.pos >= w.length) { st.mode = 'hold'; st.blink = 0; st.due = now + 500; return; }
+        st.due = now + TYPE + Math.random() * 45 - (w.charAt(st.pos - 1) === ' ' ? 30 : 0);
+    } else if (st.mode === 'hold') {                                   // the caret blinks while the word is read
+        st.blink++; put(el, w + (st.blink % 2 ? '' : CARET), st);
+        if (st.blink >= Math.round(HOLD / 500)) { st.mode = 'del'; }
+        st.due = now + (st.mode === 'del' ? 160 : 500);
+    } else if (st.mode === 'del') {
+        st.pos--;
+        put(el, st.pos > 0 ? w.slice(0, st.pos) + CARET : CARET, st);
+        if (st.pos <= 0) { st.mode = 'type'; st.i = (st.i + 1) % st.words.length; if (st.i === 0) st.words = null; st.due = now + GAP; return; }
+        st.due = now + DEL;
+    }
+}
+function loop() {
+    clearTimeout(timer);
+    var now = Date.now(), next = 1000;
+    els.forEach(function (el) {
+        if (!el.isConnected || !el._th) return;
+        if (!seen(el)) { if (el._th.last !== el._th.base && !el.value) put(el, el._th.base, el._th); el._th.due = 0; el._th.pos = 0; el._th.mode = 'type'; return; }   // out of sight: back to its own words; the word starts again next time
+        if (el._th.due <= now) step(el, now);
+        next = Math.min(next, Math.max(16, el._th.due - now));
+    });
+    timer = setTimeout(loop, next);
+}
+function boot() { scan(); loop(); setInterval(scan, 1500); }
+document.addEventListener('visibilitychange', function () { if (!document.hidden) loop(); });
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+window.IncTypeHints = { spots: SPOTS.map(function (s) { return s[0]; }), words: function (sel) { var el = document.querySelector(sel); return el && el._th ? words(el._th) : null; }, still: still };
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
 try {
 
 /* =================================================================================================================
@@ -30295,7 +30421,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
 try {
 
 /* v71: Ask IncAtor (your assistant) matches the website. On phones the chat opens over the same background you see
@@ -30325,7 +30451,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
 try {
 
 /* Light appearance with any theme: every text and icon stays easy to read.
@@ -30497,7 +30623,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
 try {
 
 /* JobNest on a phone: the year and the number of entries sit on the left of a smaller "Select all", on their own row
@@ -30548,7 +30674,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
 try {
 
 /* Regular theme: colour icons by what they mean (money green, delete red, invoices blue...), the phone's top bar in the
@@ -30626,7 +30752,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
 try {
 
 /* Data Management > Shiftora check-ins: every time Shiftora asked IncAtor's server for the addresses of your latest work
@@ -30752,7 +30878,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
 try {
 
 /* Pull down to refresh, on every page (phones, tablets and computers; v81: with a mouse or trackpad too): at the top of a page, pull down and let go.
@@ -30943,7 +31069,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Snapora: your job photos from Shiftora, shown over IncAtor's own background.
@@ -31437,7 +31563,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Job Earnings: every job with what it brought in and what it cost in wages.
@@ -32317,7 +32443,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
 try {
 
 /* v136: Job Earnings lines up like JobNest, in Cards and in List, on phones, tablets and computers. Each kind of chip under an
@@ -32439,7 +32565,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
 try {
 
 /* v131: JobNest - every job shows Active or Completed.
@@ -32634,7 +32760,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
 try {
 
 /* v132: Settings > Reminders.
@@ -32805,7 +32931,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -32899,7 +33025,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -33129,7 +33255,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -33278,7 +33404,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -33340,7 +33466,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -33452,7 +33578,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -33613,7 +33739,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -33692,7 +33818,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -35331,7 +35457,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -38162,7 +38288,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87
