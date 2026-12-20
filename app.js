@@ -1,4 +1,4 @@
-/* IncAtor app.js · v150 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v151 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v150', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v151', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -28247,7 +28247,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.19 (v150)';
+var VERSION = '2026.12.20 (v151)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29124,7 +29124,9 @@ try {
    or another email) - whether the job is Completed or not, and even with auto invoice off. Kept on the job (autoInvAt: { at, to }),
    handed to the server with the kit (server v93 sends it, IncAtor open or not).
    v150: an older server is asked again every few minutes (it was 6 hours), so an updated server takes over at once. Settings says
-   who sends (your server, or IncAtor while it is open) and, with server v94, when the server's 5-minute check last ran. */
+   who sends (your server, or IncAtor while it is open) and, with server v94, when the server's 5-minute check last ran.
+   v151: the email settings are at the top of Invoice Settings. Send Time holds Recent checks (the last 24 hours in one line, tap to
+   open every check - from server v95, like Auto Import's), Waiting To Be Sent and Sent By Auto Invoice. */
 (function () {
 'use strict';
 if (window.IncAutoInv) return;
@@ -29283,7 +29285,7 @@ function kitSend(why, force) {                                        // hands t
             if (r && r.needLogo) { var L = await logoKit(); if (L) r = await IncMail.api('/autoinv/kit', { kit: k, logo: L, quiet: why === 'now' }); }
             if (r && r.ok && r.v >= 92) {
                 kitSig = sig;
-                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null });
+                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null });
                 try { localStorage.setItem('ai.kitOn', k.on ? '1' : '0'); } catch (e) { /* ignore */ }
                 apply(r.sent || []);
             }
@@ -29299,7 +29301,7 @@ function poll() {                                                     // what th
     if (!srvOn() || document.hidden) return Promise.resolve(0);
     return IncMail.api('/autoinv/state', {}).then(function (r) {
         if (!r || !r.ok) return 0;
-        srvSet(Object.assign({}, SRV, { v: r.v || SRV.v, shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, polled: Date.now() }));
+        srvSet(Object.assign({}, SRV, { v: r.v || SRV.v, shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null, polled: Date.now() }));
         var n = apply(r.sent || []); paint(); return n;
     }, function () { return 0; });
 }
@@ -29585,7 +29587,10 @@ function mount() {
             '<div class="ai-add"><input type="text" id="ai-cname" class="magic-input" placeholder="Name (e.g. Pinnacle office)" autocomplete="off"><input type="email" id="ai-cmail" class="magic-input" placeholder="email@example.com" inputmode="email" autocomplete="off" spellcheck="false"><button type="button" class="app-btn" id="ai-cadd"><i class="fas fa-plus mr-2"></i>Add</button></div>') +
         item('ai-time', 'clock', 'Send Time',
             'Jobs waiting for their invoice are emailed at this time every day.',
-            '<div class="ai-row"><span class="magic-field ai-tf"><input type="time" id="ai-tm" class="magic-input" step="300" aria-label="Send time"></span></div><p class="ai-dev" id="ai-dev"></p>') +
+            '<div class="ai-row" id="ai-trow"><span class="magic-field ai-tf"><input type="time" id="ai-tm" class="magic-input" step="300" aria-label="Send time"></span></div><p class="ai-dev" id="ai-dev"></p>' +
+            '<div id="ai-hist" class="wm-hist ai-hist"></div>' +
+            '<div class="ai-sub" id="ai-wait"><div class="ai-subh"><i class="fas fa-inbox"></i><span><b>Waiting To Be Sent</b><small>Completed jobs without an invoice yet, and when each one goes. Tap one to see the email it is going to send.</small></span></div><div class="ai-list" id="ai-wlist"></div></div>' +
+            '<div class="ai-sub" id="ai-sent"><div class="ai-subh"><i class="fas fa-check-circle"></i><span><b>Sent By Auto Invoice</b><small>What goes out next (when, and to whom), and the invoice emails already sent. Tap one to see the email.</small></span></div><div class="ai-list" id="ai-slist"></div></div>') +
         item('ai-sched', 'calendar-alt', 'Schedule One Invoice',
             'Pick a job, a date and time, and who gets it. Only that job’s invoice is emailed then, only to them - Completed or not, and even when auto invoice is off.',
             '<label class="ai-lb">Job<select id="ai-sjob" class="magic-input"></select></label>' +
@@ -29600,9 +29605,8 @@ function mount() {
             '<label class="ai-lb">Message<textarea id="ai-body" class="magic-textarea" rows="7"></textarea></label>' +
             '<div class="ai-chips">' + WORDS.map(function (w) { return '<button type="button" class="ai-chip" data-word="{' + w[0] + '}" title="' + esc(w[1]) + '">{' + w[0] + '}</button>'; }).join('') + '</div>' +
             '<div class="ai-btns"><button type="button" class="app-btn" id="ai-sample"><i class="fas fa-eye mr-2"></i>See a sample email</button><button type="button" class="app-btn ai-ghost" id="ai-reset">Default wording</button></div>') +
-        item('ai-wait', 'inbox', 'Waiting To Be Sent', 'Completed jobs without an invoice yet, and when each one goes. Tap one to see the email it is going to send.', '<div class="ai-list" id="ai-wlist"></div>') +
-        item('ai-sent', 'check-circle', 'Sent By Auto Invoice', 'What goes out next (when, and to whom), and the invoice emails already sent. Tap one to see the email.', '<div class="ai-list" id="ai-slist"></div>');
-    host.appendChild(w);
+        '';
+    host.insertBefore(w, host.firstChild);                              // the email settings come first in Invoice Settings
     w.addEventListener('click', onClick);
     w.addEventListener('change', onChange);
     w.addEventListener('input', onInput);
@@ -29610,7 +29614,7 @@ function mount() {
         if (e.target.id === 'ai-tg' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.click(); }
         if ((e.target.id === 'ai-cmail' || e.target.id === 'ai-cname') && e.key === 'Enter') { e.preventDefault(); addContact(); }
     });
-    paint(); gsRefresh();
+    paint(); gsRefresh(); poll();
     return true;
 }
 var tplT = 0;
@@ -29741,6 +29745,7 @@ function onClick(e) {
     }
     if (t.closest('#ai-cadd')) { addContact(); return; }
     if (t.closest('#ai-sgo')) { sGo(); return; }
+    if (t.closest('#ai-hist .wm-hh')) { hToggle(); return; }
     var b = t.closest('[data-ai]'); if (!b) { var ch = t.closest('[data-word]'); if (ch) insertWord(ch.getAttribute('data-word')); return; }
     var a = b.getAttribute('data-ai'), id = b.getAttribute('data-id');
     if (a === 'cdel') {
@@ -29791,6 +29796,47 @@ function srvTxt() {                                                   // one lin
     if (tickStale()) return '<span class="ai-warn"><i class="fas fa-exclamation-triangle"></i> Your server’s 5-minute check last ran ' + esc(agoT(t)) + ', so emails wait until IncAtor is opened. In Supabase &gt; Integrations &gt; Cron, the incator job has to run every 5 minutes, all day (*/5 * * * *).</span> <button type="button" class="ai-link" data-ai="recheck">Check again</button>';
     return t ? 'Your server checks every 5 minutes (last check ' + esc(agoT(t)) + ').' : '';
 }
+/* Send Time > Recent checks: the last 24 hours in one line; tap it to see every check (what the server did each time) */
+var hOpen = false, hLog = null, hAt = 0, hBusy = false, hOld = false;
+function stampT(t) { var d = new Date(t); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+function hRow(x, first) {
+    var many = x.n > 1 && x.at2, t = many ? stampT(x.at) + ' – ' + new Date(x.at2).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : stampT(x.at);
+    var items = x.items || [], good = items.filter(function (i) { return i.ok; }).length, r;
+    if (x.c === 'sent') r = '<span class="ok">' + good + ' invoice' + (good === 1 ? '' : 's') + ' emailed</span>' + (items.length > good ? '<span class="bad"> · ' + (items.length - good) + ' could not be emailed</span>' : '');
+    else if (x.c === 'fail') r = '<span class="bad">Could not email ' + (items.length === 1 ? 'the invoice' : items.length + ' invoices') + ' - tries again in 30 minutes</span>';
+    else if (x.c === 'noto') r = '<span class="bad">Waiting: nobody is ticked under Send Invoices To</span>';
+    else if (x.c === 'off') r = '<span>Auto invoice is off - nothing to send</span>';
+    else if (x.c === 'before') r = '<span>Before your send time' + (x.time ? ' (' + t12(x.time) + ')' : '') + ' - nothing goes yet</span>';
+    else r = '<span>Nothing to send' + (x.w ? ' · ' + x.w + ' waiting for a later time' : '') + '</span>';
+    if (many) r += '<span class="ai-hn"> · ' + x.n + ' checks</span>';
+    var who = items.map(function (i) {
+        var pill = i.ok ? '<span class="wm-fst ok">' + (i.how === 'sched' ? 'Scheduled - emailed' : i.how === 'now' ? 'Sent now' : 'Emailed') + '</span>' : '<span class="wm-fst bad">Not sent</span>';
+        return '<span class="wm-fe' + (i.ok ? '' : ' wm-ffail') + '"><i class="fas fa-envelope"></i><span class="wm-fet"><b>' + esc((i.no ? i.no + ' · ' : '') + (i.a || 'Job')) + '</b><small>' + esc(money(i.total) + ' · to ' + whoTxt(i.to || [])) + '</small>' + pill +
+            (!i.ok && i.err ? '<small class="wm-fwhy">' + esc(i.err) + '</small>' : '') + '</span></span>';
+    });
+    var nx = first && !items.length && x.next ? '<span class="wm-from"><i class="fas fa-clock"></i> Next: ' + esc(whenTxt(Date.parse(x.next))) + '</span>' : '';
+    return '<div class="wm-hr"><time>' + esc(t) + '</time><em>' + (x.via === 'now' ? 'Send it now' : x.via === 'change' ? 'after a change' : 'auto') + '</em><span class="ai-hres">' + r + '</span>' + nx + (who.length ? '<span class="wm-from wm-froms">' + who.join('') + '</span>' : '') + '</div>';
+}
+function hPaint() {
+    var h = $('ai-hist'); if (!h) return;
+    h.hidden = !srvOn();
+    if (h.hidden) return;
+    var d = SRV.day, bits = d ? [d.n + ' check' + (d.n === 1 ? '' : 's'), d.sent ? d.sent + ' invoice' + (d.sent === 1 ? '' : 's') + ' emailed' : 'no invoices emailed'].concat(d.failed ? [d.failed + ' could not be emailed'] : []) : ['Tap to see what your server did'];
+    var rows = hOpen && hLog ? hLog : [];
+    h.innerHTML = '<button type="button" class="wm-hh" aria-expanded="' + hOpen + '" aria-controls="ai-hlist"><span><b>Recent checks</b> · last 24 hours<small>' + esc(bits.join(' · ')) + '</small></span><i class="fas fa-chevron-down wm-hchev"></i></button>' +
+        (hOpen ? '<div class="wm-hlist" id="ai-hlist">' + (hBusy && !hLog ? '<p class="ai-note">Getting the last 24 hours…</p>' : '') +
+            (hOld ? '<p class="ai-note">Your IncAtor server needs its update (v95) to keep its checks here (Supabase &gt; Edge Functions &gt; incator).</p>' : '') +
+            rows.map(function (x, k) { return hRow(x, k === 0); }).join('') + (hLog && !rows.length && !hOld ? '<p class="ai-note">No checks in the last 24 hours.</p>' : '') + '</div>' : '');
+    h.classList.toggle('open', hOpen);
+}
+async function hToggle() {
+    hOpen = !hOpen; hPaint();
+    if (!hOpen || hBusy || (hLog && Date.now() - hAt < 60000)) return;
+    hBusy = true; hPaint();
+    try { var r = await IncMail.api('/autoinv/log', {}); hLog = (r && r.log) || []; hOld = false; hAt = Date.now(); }
+    catch (e) { if (e && e.status === 404) { hOld = true; hLog = []; } else toast((e && e.message) || 'Your IncAtor server didn’t answer', 'error'); }
+    hBusy = false; hPaint();
+}
 function failTxt(x) { var f = SRV && SRV.fails && SRV.fails[String(x.j.id)]; return f && f.m ? 'Not sent yet: ' + f.m + ' Tries again in 30 minutes.' : ''; }
 function stateTxt(x) {
     if (x.sched) return x.st === 'noamt' ? 'Scheduled, but it has no amount yet - add it' : x.st === 'later' ? 'Scheduled: goes ' + whenTxt(x.at) + ' to ' + whoTxt(x.to)
@@ -29807,7 +29853,8 @@ function paint() {
     var tg = $('ai-tg'); if (!tg) return;
     tg.classList.toggle('active', on()); tg.setAttribute('aria-checked', on() ? 'true' : 'false');
     var dim = function (id, v) { var x = $(id); if (x) x.classList.toggle('ai-dim', !!v); };
-    ['ai-from', 'ai-to', 'ai-time', 'ai-wait'].forEach(function (id) { dim(id, !on()); });
+    ['ai-from', 'ai-to', 'ai-trow', 'ai-wait'].forEach(function (id) { dim(id, !on()); });
+    hPaint();
     var fb = $('ai-from-box');
     if (fb) fb.innerHTML = !server() ? '<p class="ai-note">Connect your IncAtor server first (Settings &gt; Work Orders &gt; Work Order Email Integration).</p>'
         : gs && gs.connected ? '<div class="ai-from"><i class="fas fa-check-circle"></i><b>' + esc(gs.email || 'Gmail connected') + '</b></div><div class="ai-btns"><button type="button" class="app-btn" data-ai="connect"><i class="fas fa-sync-alt mr-2"></i>Change email</button></div><p class="ai-note">Google shows your accounts: pick the one to send from (or Use another account).</p>'
@@ -29888,7 +29935,7 @@ function boot() {
         '.ai-headrow { display: flex; align-items: center; gap: 12px; } .ai-headrow b { display: block; font-size: 1.02rem; } .ai-headrow small { display: block; font-size: .8rem; opacity: .7; }',
         '.ai-hic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff; flex: 0 0 auto; }',
         '#ai-wrap .ai-dim { opacity: .55; }',
-        '#ai-wrap #ai-to .setting-control, #ai-wrap #ai-words .setting-control, #ai-wrap #ai-wait .setting-control, #ai-wrap #ai-sent .setting-control, #ai-wrap #ai-from .setting-control, #ai-wrap #ai-time .setting-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 560px; }',
+        '#ai-wrap #ai-to .setting-control, #ai-wrap #ai-words .setting-control, #ai-wrap #ai-from .setting-control, #ai-wrap #ai-time .setting-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 560px; }',
         '.ai-list { display: grid; gap: 6px; } .ai-note { margin: 0; font-size: .8rem; opacity: .78; } .ai-bad { color: #f87171; font-weight: 700; } html.lm .ai-bad { color: #b91c1c; }',
         '.ai-c { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); } .ai-c.ed { border-color: rgba(56,189,248,.7); }',
         '.ai-c label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; } .ai-c input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #38bdf8; }',
@@ -29912,6 +29959,21 @@ function boot() {
         '.ai-s.ai-up small.ai-to { white-space: normal; overflow: visible; margin-top: 2px; }',
         'html.lm .ai-s.ai-up { border-color: rgba(2,132,199,.35); background: rgba(2,132,199,.06); } html.lm .ai-s.ai-up > i, html.lm .ai-uph i { color: #0284c7; } html.lm .ai-uph .fa-check-circle { color: #059669; }',
         '.ai-dev .ai-warn i, .ai-snote i { margin-right: 4px; } #ai-snote { margin: 0 0 6px; line-height: 1.45; }',
+        '.ai-sub { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; } .ai-subh { display: flex; align-items: flex-start; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }',
+        '.ai-subh > i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; font-size: .8rem; background: rgba(56,189,248,.14); color: #38bdf8; }',
+        '.ai-subh b { display: block; font-size: .92rem; } .ai-subh small { display: block; font-size: .76rem; opacity: .72; line-height: 1.35; margin-top: 2px; }',
+        'html.lm .ai-subh { border-color: rgba(29,23,51,.1); } html.lm .ai-subh > i { background: rgba(2,132,199,.1); color: #0284c7; }',
+        '#ai-hist { margin-top: 4px; } #ai-hist[hidden] { display: none; } .ai-hist .wm-hh { padding: 8px 2px; } .ai-hn { opacity: .65; }',
+        /* the same look as Auto Import's Recent checks (kept here too, so it never depends on that part of Settings) */
+        '.ai-hist { text-align: left; border-top: 1px solid rgba(255,255,255,.1); padding-top: 6px; } .ai-hist .wm-hh { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: .8rem; text-align: left; cursor: pointer; }',
+        '.ai-hist .wm-hh > span { flex: 1 1 auto; min-width: 0; } .ai-hist .wm-hh b { font-weight: 700; } .ai-hist .wm-hh small { display: block; font-size: .74rem; opacity: .7; margin-top: 2px; } .ai-hist .wm-hchev { flex: 0 0 auto; transition: transform .2s ease; opacity: .7; } .ai-hist.open .wm-hchev { transform: rotate(180deg); }',
+        '.ai-hist .wm-hlist { max-height: 340px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 2px; }',
+        '.ai-hist .wm-hr { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; align-items: baseline; font-size: .78rem; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,.06); } .ai-hist .wm-hr time { white-space: nowrap; opacity: .85; } .ai-hist .wm-hr em { font-style: normal; font-size: .68rem; opacity: .55; white-space: nowrap; } .ai-hist .wm-hr .ok { font-weight: 600; } .ai-hist .wm-hr .bad { color: #f87171; } .ai-hist .ai-hres { min-width: 0; }',
+        '.ai-hist .wm-hr .wm-from { grid-column: 1 / -1; font-size: .74rem; opacity: .85; overflow-wrap: anywhere; } .ai-hist .wm-hr .wm-from i { opacity: .6; margin-right: 3px; } .ai-hist .wm-hr .wm-froms { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; opacity: 1; }',
+        '.ai-hist .wm-hr .wm-fe { display: flex; align-items: flex-start; gap: 6px; padding: 5px 8px; border-radius: 9px; background: rgba(148,148,170,.1); } .ai-hist .wm-hr .wm-fe > i { margin-top: 2px; } .ai-hist .wm-hr .wm-fet { min-width: 0; } .ai-hist .wm-hr .wm-fet b { display: block; font-weight: 600; } .ai-hist .wm-hr .wm-fet small { display: block; opacity: .8; }',
+        '.ai-hist .wm-hr .wm-fst { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: .68rem; font-weight: 600; background: rgba(148,148,170,.18); } .ai-hist .wm-hr .wm-fst.ok { background: rgba(34,197,94,.2); color: #4ade80; } .ai-hist .wm-hr .wm-fst.bad { background: rgba(239,68,68,.2); color: #f87171; }',
+        '.ai-hist .wm-hr .wm-ffail { background: rgba(239,68,68,.1); } .ai-hist .wm-hr .wm-fwhy { opacity: .75; font-style: italic; }',
+        'html.lm .ai-hist, html.lm .ai-hist .wm-hr { border-color: rgba(29,23,51,.08); } html.lm .ai-hist .wm-hr .bad { color: #b91c1c; } html.lm .ai-hist .wm-hr .wm-fst.ok { color: #15803d; } html.lm .ai-hist .wm-hr .wm-fst.bad { color: #b91c1c; }',
         '.ai-srow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #ai-sjob { width: 100%; } .ai-sc input { flex: 0 0 auto; } #ai-sclist:empty { display: none; }',
         '.ai-w.ai-sw2 { align-items: center; } .ai-w.ai-sw2 small { white-space: normal; overflow: visible; } .ai-w.ai-sw2 small.ai-to { margin-top: 2px; }',
         '#ai-wrap .ai-list > * { min-width: 0; max-width: 100%; box-sizing: border-box; } .ai-w .ai-ib { flex: 0 0 auto; }',
