@@ -1,4 +1,4 @@
-/* IncAtor app.js · v149 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v150 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v149', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v150', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -28247,7 +28247,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.19 (v149)';
+var VERSION = '2026.12.19 (v150)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29122,7 +29122,9 @@ try {
    as before.
    v149: Schedule One Invoice. One job's invoice goes at the date and time you pick, only to the contacts you pick (any saved contact,
    or another email) - whether the job is Completed or not, and even with auto invoice off. Kept on the job (autoInvAt: { at, to }),
-   handed to the server with the kit (server v93 sends it, IncAtor open or not). */
+   handed to the server with the kit (server v93 sends it, IncAtor open or not).
+   v150: an older server is asked again every few minutes (it was 6 hours), so an updated server takes over at once. Settings says
+   who sends (your server, or IncAtor while it is open) and, with server v94, when the server's 5-minute check last ran. */
 (function () {
 'use strict';
 if (window.IncAutoInv) return;
@@ -29271,7 +29273,7 @@ function kitWasOn() { try { return localStorage.getItem('ai.kitOn') === '1'; } c
 function kitSend(why, force) {                                        // hands the server the kit (only when something changed, or every 10 minutes)
     if (!server() || window.__incSyncReload) return Promise.resolve(null);
     if (!on() && !kitWasOn() && !hasSched()) return Promise.resolve(null);   // never used: nothing to tell the server
-    if (srvOld() && !force && Date.now() - (SRV.at || 0) < 6 * 3600000) return Promise.resolve(null);   // an older server: asked again in 6 hours
+    if (srvOld() && !force && Date.now() - (SRV.at || 0) < 3 * 60000) return Promise.resolve(null);   // an older server: asked again every few minutes (it may have just been updated)
     if (kitBusy) return kitBusy;
     var k = kitOf(), sig = JSON.stringify(k);
     if (!force && sig === kitSig && srvOn() && Date.now() - (SRV.at || 0) < 10 * 60000) return Promise.resolve(null);
@@ -29281,7 +29283,7 @@ function kitSend(why, force) {                                        // hands t
             if (r && r.needLogo) { var L = await logoKit(); if (L) r = await IncMail.api('/autoinv/kit', { kit: k, logo: L, quiet: why === 'now' }); }
             if (r && r.ok && r.v >= 92) {
                 kitSig = sig;
-                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {} });
+                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null });
                 try { localStorage.setItem('ai.kitOn', k.on ? '1' : '0'); } catch (e) { /* ignore */ }
                 apply(r.sent || []);
             }
@@ -29297,7 +29299,7 @@ function poll() {                                                     // what th
     if (!srvOn() || document.hidden) return Promise.resolve(0);
     return IncMail.api('/autoinv/state', {}).then(function (r) {
         if (!r || !r.ok) return 0;
-        srvSet(Object.assign({}, SRV, { shf: r.shf || '', look: r.look || null, fails: r.fails || {}, polled: Date.now() }));
+        srvSet(Object.assign({}, SRV, { v: r.v || SRV.v, shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, polled: Date.now() }));
         var n = apply(r.sent || []); paint(); return n;
     }, function () { return 0; });
 }
@@ -29406,8 +29408,8 @@ function warnOnce(k, title, body) {
 var polledAt = 0;
 async function run(why) {
     if (document.hidden || window.__incSyncReload) return 0;
-    if (server() && (on() || kitWasOn() || hasSched()) && !srvOld()) {
-        if (!SRV) await kitSend(why, true);
+    if (server() && (on() || kitWasOn() || hasSched())) {
+        if (!SRV || (srvOld() && Date.now() - (SRV.at || 0) > 3 * 60000)) await kitSend(why, true);   // an older server may have just been updated
         if (srvOn()) {
             await kitSend(why);
             var dueNow = plan().some(function (x) { return x.st === 'due' && (on() || x.sched); });
@@ -29657,9 +29659,14 @@ function sPaint() {
         return '<label class="ai-c ai-sc"><input type="checkbox" data-aisc="' + esc(k) + '"' + (sF.to && sF.to[k] ? ' checked' : '') + '><span><b>' + esc(c.name || c.email) + '</b>' + (c.name ? '<small>' + esc(c.email) + '</small>' : '') + '</span></label>';
     }).join('') + extra.map(function (k) { return '<label class="ai-c ai-sc"><input type="checkbox" data-aisc="' + esc(k) + '" checked><span><b>' + esc(sF.to[k]) + '</b><small>not a saved contact</small></span></label>'; }).join('')
         : '<p class="ai-note">No contacts saved yet: type the email below (or add contacts under Send Invoices To).</p>';
-    var nb = $('ai-snote'), need = SRV && SRV.v === 92;
+    var nb = $('ai-snote'), v92 = SRV && SRV.v === 92, old = srvOld() && server(), late = tickStale(), need = v92 || old || late;
     if (!nb && need && box) { nb = document.createElement('p'); nb.id = 'ai-snote'; nb.className = 'ai-note ai-warn'; box.parentNode.insertBefore(nb, box.parentNode.firstChild); }
-    if (nb) { nb.textContent = need ? 'Your IncAtor server needs its v93 update for scheduled invoices to go out (Supabase > Edge Functions > incator).' : ''; nb.style.display = need ? '' : 'none'; }
+    if (nb) {
+        nb.innerHTML = v92 ? 'Your IncAtor server needs its update (v94) for scheduled invoices to go out (Supabase &gt; Edge Functions &gt; incator).'
+            : old ? 'Your IncAtor server is an older version, so a scheduled invoice only goes when IncAtor is open at (or after) its time. Update the server (Supabase &gt; Edge Functions &gt; incator) and it goes while IncAtor is closed. <button type="button" class="ai-link" data-ai="recheck">Check again</button>'
+            : late ? 'Your server’s 5-minute check last ran ' + esc(agoT(tickAt())) + ', so a scheduled invoice waits until IncAtor is opened (Supabase &gt; Integrations &gt; Cron: the incator job, every 5 minutes). <button type="button" class="ai-link" data-ai="recheck">Check again</button>' : '';
+        nb.style.display = need ? '' : 'none';
+    }
     var go = $('ai-sgo'), cur = sF.id ? find(sF.id) : null;
     if (go) go.innerHTML = '<i class="fas fa-clock mr-2"></i>' + (cur && schedOf(cur) ? 'Change schedule' : 'Schedule');
     var sl = $('ai-sclist');
@@ -29684,11 +29691,14 @@ function sGo() {
     var to = sTo(); if (!to.length) { toast('Tick who gets it (or type an email)', 'error'); return; }
     var was = !!schedOf(j);
     j.autoInvAt = { at: new Date(at).toISOString(), to: to, set: new Date().toISOString() }; delete j.autoInvStop; delete j.autoInvBack;
-    saveJobs(); kitSend('sched', true);
+    saveJobs();
     var mm2 = $('ai-smail'); if (mm2) mm2.value = '';
     sF.to = {}; to.forEach(function (e) { sF.to[e.toLowerCase()] = e; });
-    toast((was ? 'Schedule changed: ' : 'Scheduled: ') + 'the invoice for ' + (j.address || 'the job') + ' is emailed ' + whenTxt(at) + ' to ' + whoTxt(to), 'success');
     paint();
+    kitSend('sched', true).then(function () {                          // the server's answer first: the toast says who sends it
+        toast((was ? 'Schedule changed: ' : 'Scheduled: ') + 'the invoice for ' + (j.address || 'the job') + ' is emailed ' + whenTxt(at) + ' to ' + whoTxt(to) + (srvOld() || !server() ? ' (IncAtor has to be open then, until your server is updated)' : ''), 'success');
+        paint();
+    });
 }
 function sCancel(id) {
     var j = find(id); if (!j || !j.autoInvAt) return;
@@ -29745,6 +29755,14 @@ function onClick(e) {
     if (a === 'see') { preview(b.getAttribute('data-k'), id); return; }
     if (a === 'now') { sendNow(id, b); return; }
     if (a === 'sedit') { sEdit(id); return; }
+    if (a === 'recheck') {
+        b.disabled = true; b.textContent = 'Checking…';
+        kitSend('check', true).then(function () { return poll(); }).then(function () {
+            paint();
+            toast(srvOn() ? (tickStale() ? 'Your server is up to date, but its 5-minute check isn’t running (see Invoice Settings)' : 'Your IncAtor server sends them - even when IncAtor is closed') : srvOld() ? 'Your IncAtor server is still the older version' : 'Your IncAtor server didn’t answer', srvOn() && !tickStale() ? 'success' : 'info');
+        });
+        return;
+    }
     if (a === 'scancel') { sCancel(id); return; }
     if (a === 'ssee') {
         if (!sF.id) { toast('Choose the job first', 'error'); return; }
@@ -29762,6 +29780,17 @@ function insertWord(w) {
 var lastField = null;
 document.addEventListener('focusin', function (e) { if (e.target && (e.target.id === 'ai-subj' || e.target.id === 'ai-body')) lastField = e.target; });
 document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('[data-word]')) e.preventDefault(); }, true);   // a chip keeps the cursor where it was
+function agoT(t) { var mn = Math.round((Date.now() - t) / 60000); return mn < 1 ? 'just now' : mn < 60 ? mn + ' minute' + (mn === 1 ? '' : 's') + ' ago' : mn < 48 * 60 ? Math.round(mn / 60) + ' hour' + (Math.round(mn / 60) === 1 ? '' : 's') + ' ago' : whenTxt(t); }
+function tickAt() { var t = SRV && SRV.tick ? Date.parse(SRV.tick) : 0; return t || 0; }
+function tickStale() { var t = tickAt(); return !!(srvOn() && t && Date.now() - t > 15 * 60000); }
+function srvTxt() {                                                   // one line: who sends, and whether the server's clock is running
+    if (!server()) return '';
+    if (srvOld()) return '<span class="ai-warn"><i class="fas fa-exclamation-triangle"></i> Your IncAtor server is an older version, so these emails only go while IncAtor is open on one of your devices (or when you open it). Update the server - Supabase &gt; Edge Functions &gt; incator - and they go even when IncAtor is closed.</span> <button type="button" class="ai-link" data-ai="recheck">Check again</button>';
+    if (!srvOn()) return '';
+    var t = tickAt();
+    if (tickStale()) return '<span class="ai-warn"><i class="fas fa-exclamation-triangle"></i> Your server’s 5-minute check last ran ' + esc(agoT(t)) + ', so emails wait until IncAtor is opened. In Supabase &gt; Integrations &gt; Cron, the incator job has to run every 5 minutes, all day (*/5 * * * *).</span> <button type="button" class="ai-link" data-ai="recheck">Check again</button>';
+    return t ? 'Your server checks every 5 minutes (last check ' + esc(agoT(t)) + ').' : '';
+}
 function failTxt(x) { var f = SRV && SRV.fails && SRV.fails[String(x.j.id)]; return f && f.m ? 'Not sent yet: ' + f.m + ' Tries again in 30 minutes.' : ''; }
 function stateTxt(x) {
     if (x.sched) return x.st === 'noamt' ? 'Scheduled, but it has no amount yet - add it' : x.st === 'later' ? 'Scheduled: goes ' + whenTxt(x.at) + ' to ' + whoTxt(x.to)
@@ -29803,10 +29832,11 @@ function paint() {
         : 'Jobs waiting for their invoice are emailed at this time every day. IncAtor has to be open on one of your devices then; if it isn’t, they go the next time you open IncAtor.';
     if (dv && srvOn()) {
         var sh = SRV.shf;
-        dv.innerHTML = '<i class="fas fa-check-circle ai-ok"></i> Sent by your IncAtor server - IncAtor can be closed.' +
+        dv.innerHTML = '<i class="fas fa-check-circle ai-ok"></i> Sent by your IncAtor server - IncAtor can be closed.' + (srvTxt() ? ' ' + srvTxt() : '') +
             (sh === 'step' ? '<br><span class="ai-warn">Jobs Shiftora completes go once IncAtor has seen them Completed (when you open IncAtor). To have those go while IncAtor is closed too, run the Shiftora step “IncAtor auto invoice”.</span>'
                 : sh === 'link' || sh === 'off' ? '<br><span class="ai-warn">Shiftora isn’t linked to IncAtor’s server, so jobs Shiftora completes go once IncAtor has seen them (link Shiftora in Data Management).</span>' : '');
-    } else if (dv) { var d = C().dev; dv.innerHTML = !d || d === me() ? 'Sent by this ' + esc(devName()) + '.' : 'Sent by your ' + esc(C().devName || 'other device') + '. If it isn’t opened for 3 hours after the send time, another open device sends them. <button type="button" class="ai-link" data-ai="dev">Use this ' + esc(devName()) + '</button>'; }
+    } else if (dv) { var d = C().dev, devL = !d || d === me() ? 'Sent by this ' + esc(devName()) + '.' : 'Sent by your ' + esc(C().devName || 'other device') + '. If it isn’t opened for 3 hours after the send time, another open device sends them. <button type="button" class="ai-link" data-ai="dev">Use this ' + esc(devName()) + '</button>';
+        dv.innerHTML = srvOld() && server() ? srvTxt() + '<br>' + devL : devL; }
     sPaint();
     var s = $('ai-subj'), b = $('ai-body');
     if (s && document.activeElement !== s) s.value = tplS();
@@ -29881,8 +29911,10 @@ function boot() {
         '.ai-uph i { color: #38bdf8; } .ai-uph .fa-check-circle { color: #34d399; } .ai-s.ai-up { border-color: rgba(56,189,248,.35); background: rgba(56,189,248,.07); } .ai-s.ai-up > i { color: #38bdf8; align-self: flex-start; margin-top: 3px; }',
         '.ai-s.ai-up small.ai-to { white-space: normal; overflow: visible; margin-top: 2px; }',
         'html.lm .ai-s.ai-up { border-color: rgba(2,132,199,.35); background: rgba(2,132,199,.06); } html.lm .ai-s.ai-up > i, html.lm .ai-uph i { color: #0284c7; } html.lm .ai-uph .fa-check-circle { color: #059669; }',
+        '.ai-dev .ai-warn i, .ai-snote i { margin-right: 4px; } #ai-snote { margin: 0 0 6px; line-height: 1.45; }',
         '.ai-srow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #ai-sjob { width: 100%; } .ai-sc input { flex: 0 0 auto; } #ai-sclist:empty { display: none; }',
-        '.ai-w.ai-sw2 { align-items: center; } .ai-w.ai-sw2 small.ai-to { white-space: normal; overflow: visible; margin-top: 2px; }',
+        '.ai-w.ai-sw2 { align-items: center; } .ai-w.ai-sw2 small { white-space: normal; overflow: visible; } .ai-w.ai-sw2 small.ai-to { margin-top: 2px; }',
+        '#ai-wrap .ai-list > * { min-width: 0; max-width: 100%; box-sizing: border-box; } .ai-w .ai-ib { flex: 0 0 auto; }',
         '.ai-schb { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: .7rem; font-weight: 800; white-space: nowrap; line-height: 1.4; color: #c4b5fd; background: rgba(139,92,246,.16); border: 1px solid rgba(167,139,250,.55); } .ai-schb i { font-size: .62rem; }',
         'html.lm .ai-schb { color: #6d28d9; background: rgba(139,92,246,.1); border-color: rgba(109,40,217,.4); }',
         'html.lm .ai-c, html.lm .ai-w, html.lm .ai-s { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.12); } html.lm .ai-ib { background: rgba(40,20,90,.06); } html.lm #ai-wrap { border-top-color: rgba(40,20,90,.12); }',
