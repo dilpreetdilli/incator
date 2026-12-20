@@ -1,4 +1,4 @@
-/* IncAtor app.js · v151 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v152 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v151', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v152', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -28247,7 +28247,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.20 (v151)';
+var VERSION = '2026.12.20 (v152)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29126,7 +29126,8 @@ try {
    v150: an older server is asked again every few minutes (it was 6 hours), so an updated server takes over at once. Settings says
    who sends (your server, or IncAtor while it is open) and, with server v94, when the server's 5-minute check last ran.
    v151: the email settings are at the top of Invoice Settings. Send Time holds Recent checks (the last 24 hours in one line, tap to
-   open every check - from server v95, like Auto Import's), Waiting To Be Sent and Sent By Auto Invoice. */
+   open every check - from server v95, like Auto Import's), Waiting To Be Sent and Sent By Auto Invoice.
+   v152: on every screen these settings read top to bottom - the title and what it does, then the setting under it (not side by side). */
 (function () {
 'use strict';
 if (window.IncAutoInv) return;
@@ -29935,7 +29936,7 @@ function boot() {
         '.ai-headrow { display: flex; align-items: center; gap: 12px; } .ai-headrow b { display: block; font-size: 1.02rem; } .ai-headrow small { display: block; font-size: .8rem; opacity: .7; }',
         '.ai-hic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #38bdf8, #6366f1); color: #fff; flex: 0 0 auto; }',
         '#ai-wrap .ai-dim { opacity: .55; }',
-        '#ai-wrap #ai-to .setting-control, #ai-wrap #ai-words .setting-control, #ai-wrap #ai-from .setting-control, #ai-wrap #ai-time .setting-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; max-width: 560px; }',
+        '#ai-wrap #ai-to .setting-control, #ai-wrap #ai-words .setting-control, #ai-wrap #ai-from .setting-control, #ai-wrap #ai-time .setting-control, #ai-wrap #ai-sched .setting-control { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }',
         '.ai-list { display: grid; gap: 6px; } .ai-note { margin: 0; font-size: .8rem; opacity: .78; } .ai-bad { color: #f87171; font-weight: 700; } html.lm .ai-bad { color: #b91c1c; }',
         '.ai-c { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); } .ai-c.ed { border-color: rgba(56,189,248,.7); }',
         '.ai-c label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; cursor: pointer; } .ai-c input[type=checkbox] { width: 20px; height: 20px; flex: 0 0 auto; accent-color: #38bdf8; }',
@@ -29959,6 +29960,11 @@ function boot() {
         '.ai-s.ai-up small.ai-to { white-space: normal; overflow: visible; margin-top: 2px; }',
         'html.lm .ai-s.ai-up { border-color: rgba(2,132,199,.35); background: rgba(2,132,199,.06); } html.lm .ai-s.ai-up > i, html.lm .ai-uph i { color: #0284c7; } html.lm .ai-uph .fa-check-circle { color: #059669; }',
         '.ai-dev .ai-warn i, .ai-snote i { margin-right: 4px; } #ai-snote { margin: 0 0 6px; line-height: 1.45; }',
+        /* top to bottom on every screen: the title and what it does, then the setting under it (the on/off switch stays beside its title) */
+        'html body #ai-wrap > .setting-item:not(#ai-on) { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 14px !important; grid-template-columns: none !important; }',
+        'html body #ai-wrap > .setting-item:not(#ai-on) > .setting-header { width: 100% !important; max-width: none !important; flex: none !important; margin: 0 !important; align-self: stretch !important; }',
+        'html body #ai-wrap > .setting-item:not(#ai-on) > .setting-header .setting-content { max-width: 760px; }',
+        'html body #ai-wrap > .setting-item:not(#ai-on) > .setting-control { margin: 0 !important; width: 100% !important; max-width: none !important; flex: none !important; align-self: stretch !important; justify-self: stretch !important; position: static !important; transform: none !important; }',
         '.ai-sub { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; } .ai-subh { display: flex; align-items: flex-start; gap: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); }',
         '.ai-subh > i { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; font-size: .8rem; background: rgba(56,189,248,.14); color: #38bdf8; }',
         '.ai-subh b { display: block; font-size: .92rem; } .ai-subh small { display: block; font-size: .76rem; opacity: .72; line-height: 1.35; margin-top: 2px; }',
