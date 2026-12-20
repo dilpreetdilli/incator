@@ -1,4 +1,4 @@
-/* IncAtor app.js · v147 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v148 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v147', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v148', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -27314,7 +27314,7 @@ function file(group, o) {
     });
 }
 
-window.IncInvPdf = { coSize: coSize, mmw: mmw, blob: blob, file: file, name: name, text: text, width: width, wrap: wrap, art: ART, logoSrc: logoSrc, logoGeom: logoGeom, titleGeom: titleGeom, shownLogo: shownLogo, logoColour: logoColour };
+window.IncInvPdf = { coSize: coSize, mmw: mmw, blob: blob, file: file, name: name, text: text, width: width, wrap: wrap, art: ART, logoSrc: logoSrc, logoGeom: logoGeom, titleGeom: titleGeom, shownLogo: shownLogo, logoColour: logoColour, logoJpeg: logoJpeg };
 })();
 
 
@@ -28245,7 +28245,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.19 (v147)';
+var VERSION = '2026.12.19 (v148)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29112,7 +29112,12 @@ try {
      from Google Drive, so a job another device already invoiced is never sent twice.
    - The subject and message are your own (Settings > Invoice Settings), for these emails and for Email the invoice.
      Nothing in them says the email was sent by itself.
-   IncAtor has to be open on one of your devices at the send time; if none is, the invoices go the next time IncAtor opens. */
+   IncAtor has to be open on one of your devices at the send time; if none is, the invoices go the next time IncAtor opens.
+   v148: your IncAtor server sends them (server v92), IncAtor open or not. IncAtor hands it what it needs (the kit: send time, time
+   zone, contacts, invoice settings and wording, your logo as it goes on the invoice, and the jobs that are not invoiced yet) every
+   time something changes. The server emails each Completed job at your send time, with the next invoice number, and keeps what it
+   sent; IncAtor marks those jobs Invoiced and Auto invoiced as soon as it is open. With an older server, IncAtor sends them itself
+   as before. */
 (function () {
 'use strict';
 if (window.IncAutoInv) return;
@@ -29140,7 +29145,7 @@ function server() { return !!(window.IncMail && IncMail.api && IncMail.hasPass &
 function todayS() { try { if (typeof todayStr === 'function') return todayStr(); } catch (e) { /* below */ } var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function money(v) { try { if (typeof formatCurrency === 'function') return formatCurrency(v); } catch (e) { /* below */ } return (A().currency || '$') + (Math.round((+v || 0) * 100) / 100).toFixed(2); }
 function company() { return String(A().invoiceName || A().userName || '').trim(); }
-function niceDay(s) { var t = new Date(String(s || '').slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); }
+function niceDay(s) { var t = new Date(String(s || '').slice(0, 10) + 'T12:00:00'); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }   // the same as the server writes
 
 /* ---------------------------------------------------------------- the wording of every invoice email */
 var DEF_SUBJ = 'Invoice for {address}', DEF_BODY = 'Hello,\n\nPlease find attached invoice {invoice} - for {address}.\n\nThank you for your business.\n\n{company}';
@@ -29205,6 +29210,102 @@ function plan() {                                                    // every jo
 }
 function mine(x) { var d = C().dev; return !d || d === me() || Date.now() - x.at > FAILOVER; }
 
+/* ---------------------------------------------------------------- v148: your IncAtor server sends them, IncAtor open or not */
+var SRV = null;
+try { SRV = JSON.parse(localStorage.getItem('ai.srv') || 'null'); } catch (e) { SRV = null; }
+function srvSet(o) { SRV = o; try { localStorage.setItem('ai.srv', JSON.stringify(o)); } catch (e) { /* ignore */ } }
+function srvOn() { return !!(SRV && SRV.v >= 92 && server()); }
+function srvOld() { return !!(SRV && SRV.v === 0); }
+var KIT_SET = ['currency', 'gstRate', 'invoiceName', 'userName', 'myAddress', 'gstNumber', 'worksafeNumber', 'soldTo', 'invoiceNotesDefault', 'invoiceShowLogo', 'invoiceShowNotes',
+    'invoiceShowServiceDate', 'invoiceShowDue', 'invoiceDueDays', 'invoiceLogoSize', 'invoiceLogoX', 'invoiceLogoY', 'invoiceLogoColor', 'dateFormat', 'invoicePrefix', 'invoicePrefixAuto',
+    'nextInvoiceNumber', 'invMailSubject', 'invMailBody'];
+function byDate(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }
+function logoKey() {                                                  // which logo (and colour): the server is sent a new picture only when it changes
+    var P = window.IncInvPdf; if (!P || !P.logoSrc) return '';
+    var src = P.logoSrc(); if (!src) return '';
+    var h = 2166136261; for (var i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return 'L' + src.length.toString(36) + '-' + h.toString(36) + '-' + ((P.logoColour && P.logoColour()) || 'n').replace('#', '');
+}
+function u8b64(u8) { var s = ''; for (var i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); }
+function logoKit() {                                                  // the logo exactly as it goes on the invoice (drawn here, where there is a canvas)
+    var P = window.IncInvPdf; if (!P || !P.logoJpeg) return Promise.resolve(null);
+    var key = logoKey(); if (!key) return Promise.resolve(null);
+    return P.logoJpeg().then(function (L) { return L && L.bytes ? { key: key, w: L.w, h: L.h, b: u8b64(L.bytes), a: L.alpha ? u8b64(L.alpha) : '', z: !!L.alphaZ } : null; }, function () { return null; });
+}
+function kitOf() {
+    var a = A(), s = {}, map = {};
+    KIT_SET.forEach(function (k) { var v = a[k]; if (v !== undefined && v !== null && typeof v !== 'object') s[k] = v; });
+    try { map = window.IncJobStatus ? IncJobStatus.map() || {} : {}; } catch (e) { map = {}; }
+    var open = jobs().filter(function (j) { return j && j.id != null && !j.invoiced && !j.paid; }).sort(byDate).slice(0, 450).map(function (j) {
+        var r = map[j.id], c = 0;
+        if (r && r.s === 'done' && r.due) c = Date.parse(r.when || '') || (r.cd ? new Date(r.cd + 'T00:00:00').getTime() : 0);
+        return { id: String(j.id), address: j.address || '', date: j.date || '', amount: +j.amount || 0, baseAmount: +j.baseAmount || 0, extras: +j.extras || 0, extrasList: Array.isArray(j.extrasList) ? j.extrasList : [],
+            gst: +j.gst || 0, total: +j.total || 0, woNumber: j.woNumber || '', stop: !!j.autoInvStop, back: j.autoInvBack || null, js: j.jobState && j.jobState.s ? j.jobState : null, c: c };
+    });
+    var inv = jobs().filter(function (j) { return j && j.id != null && (j.invoiced || j.paid); }).sort(byDate).slice(0, 1500).map(function (j) { return String(j.id); });
+    var tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { tz = ''; }
+    return { on: on(), time: time(), tz: tz, off: -new Date().getTimezoneOffset(), since: C().since || null, to: recipients(), fromName: company(), s: s, jobs: open, inv: inv,
+        logoKey: a.invoiceShowLogo === false ? '' : logoKey(), by: devName() };
+}
+var kitT = 0, kitSig = '', kitBusy = null;
+function kitSoon(ms) { clearTimeout(kitT); kitT = setTimeout(function () { kitSend('change'); }, ms == null ? 4000 : ms); }
+function kitWasOn() { try { return localStorage.getItem('ai.kitOn') === '1'; } catch (e) { return false; } }
+function kitSend(why, force) {                                        // hands the server the kit (only when something changed, or every 10 minutes)
+    if (!server() || window.__incSyncReload) return Promise.resolve(null);
+    if (!on() && !kitWasOn()) return Promise.resolve(null);           // never used: nothing to tell the server
+    if (srvOld() && !force && Date.now() - (SRV.at || 0) < 6 * 3600000) return Promise.resolve(null);   // an older server: asked again in 6 hours
+    if (kitBusy) return kitBusy;
+    var k = kitOf(), sig = JSON.stringify(k);
+    if (!force && sig === kitSig && srvOn() && Date.now() - (SRV.at || 0) < 10 * 60000) return Promise.resolve(null);
+    kitBusy = (async function () {
+        try {
+            var r = await IncMail.api('/autoinv/kit', { kit: k, quiet: why === 'now' });
+            if (r && r.needLogo) { var L = await logoKit(); if (L) r = await IncMail.api('/autoinv/kit', { kit: k, logo: L, quiet: why === 'now' }); }
+            if (r && r.ok && r.v >= 92) {
+                kitSig = sig;
+                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {} });
+                try { localStorage.setItem('ai.kitOn', k.on ? '1' : '0'); } catch (e) { /* ignore */ }
+                apply(r.sent || []);
+            }
+            return r;
+        } catch (e) {
+            if (e && e.status === 404) srvSet({ v: 0, at: Date.now() });   // this server has no auto invoice yet: IncAtor sends them itself
+            return null;
+        } finally { kitBusy = null; paint(); }
+    })();
+    return kitBusy;
+}
+function poll() {                                                     // what the server sent (while IncAtor is open, around the send time)
+    if (!srvOn() || document.hidden) return Promise.resolve(0);
+    return IncMail.api('/autoinv/state', {}).then(function (r) {
+        if (!r || !r.ok) return 0;
+        srvSet(Object.assign({}, SRV, { shf: r.shf || '', look: r.look || null, fails: r.fails || {}, polled: Date.now() }));
+        var n = apply(r.sent || []); paint(); return n;
+    }, function () { return 0; });
+}
+function apply(list, quiet) {                                         // the invoices the server emailed: the jobs are Invoiced and Auto invoiced here too
+    if (!Array.isArray(list) || !list.length) return 0;
+    var n = 0, fresh = [], next = parseInt(A().nextInvoiceNumber, 10) || 1, top = next;
+    list.forEach(function (rec) {
+        if (!rec || rec.id == null) return;
+        var j = find(rec.id); if (!j || (j.autoInv && j.autoInv.at === rec.at)) return;
+        var info = { at: rec.at, to: rec.to || [], from: rec.from || '', subject: rec.subject || '', body: rec.body || '', by: 'IncAtor server', how: rec.how || 'auto', no: rec.no || '' };
+        if (j.invoiced || j.paid) { if (!j.autoInv) { j.autoInv = info; n++; } return; }    // invoiced here meanwhile: the email still shows under Sent
+        try { if (typeof setInvoiced === 'function') setInvoiced(j, true); else j.invoiced = true; } catch (e) { j.invoiced = true; }
+        if (rec.date) j.invoicedDate = rec.date;
+        j.invoiceNo = rec.no; j.invoiceDate = rec.date || todayS(); j.invoiceNotes = rec.notes != null ? rec.notes : ''; j.invoiceIncludeJobNotes = false; j.invoiceBillTo = rec.billTo != null ? rec.billTo : ''; delete j.invoiceIds;
+        j.autoInv = info; delete j.autoInvBack;
+        if ((+rec.n || 0) + 1 > top) top = (+rec.n || 0) + 1;
+        n++; fresh.push(j);
+    });
+    if (top > next) { try { appSettings.nextInvoiceNumber = top; saveS(); var ns = $('invoice-next-setting'); if (ns) ns.value = top; } catch (e) { /* ignore */ } }
+    if (!n) return 0;
+    saveJobs();
+    var recent = fresh.filter(function (j) { return Date.now() - Date.parse(j.autoInv.at) < 3 * 864e5; });
+    if (recent.length && !quiet) toast(recent.length === 1 ? 'Invoice emailed: ' + (recent[0].invoiceNo ? recent[0].invoiceNo + ' for ' : '') + (recent[0].address || 'a job') + ' - marked Invoiced' : recent.length + ' invoices were emailed - marked Invoiced in JobNest', 'success');
+    return n;
+}
+
 /* ---------------------------------------------------------------- one invoice, emailed */
 function nextNo(k) {
     var n = (parseInt(A().nextInvoiceNumber, 10) || 1) + (k || 0);
@@ -29229,6 +29330,8 @@ async function sendJob(j, how) {
     var to = recipients();
     if (!to.length) throw new Error('Choose who gets the invoices first (Settings > Invoice Settings > Send invoices to).');
     if (!server()) throw new Error('Connect your IncAtor server first (Settings > Work Orders).');
+    if (!SRV) await kitSend('check', true);
+    if (srvOn()) return sendBySrv(j);
     if (!pdfOk()) throw new Error('The invoice PDF maker did not load. Open IncAtor again.');
     var o = optsNew(nextNo(0)), f = await IncInvPdf.file([j], o), data = await b64(f);
     var subj = subjectOf([j], o), body = bodyOf([j], o);
@@ -29242,6 +29345,19 @@ async function sendJob(j, how) {
     saveJobs();
     told(j, to);
     return j;
+}
+async function sendBySrv(j) {                                        // Send it now: the server emails it (the same numbers as everything it sends)
+    await kitSend('now', true);
+    var res = null;
+    for (var i = 0; i < 4; i++) {
+        try { res = await IncMail.api('/autoinv/now', { id: String(j.id) }); break; }
+        catch (e) { if (e && e.status === 423 && i < 3) { await wait(4000); continue; } throw e; }
+    }
+    if (!res || !res.rec) throw new Error('No answer from your IncAtor server');
+    apply([res.rec], true);
+    var f = find(j.id) || j;
+    toast('Invoice emailed: ' + (res.rec.no ? res.rec.no + ' for ' : '') + (f.address || 'a job') + ' (' + money(f.total) + ') to ' + (res.rec.to || []).join(', '), 'success');
+    return f;
 }
 function saveJobs() {
     try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (e) { /* storage full */ }
@@ -29269,8 +29385,20 @@ function warnOnce(k, title, body) {
     toast(title + ': ' + body, 'error');
     try { if (window.IncNotes && IncNotes.add) IncNotes.add({ title: title, body: body, icon: 'exclamation-triangle', go: 'settings' }); } catch (e) { /* ignore */ }
 }
+var polledAt = 0;
 async function run(why) {
-    if (busy || !on() || document.hidden || window.__incSyncReload) return 0;
+    if (document.hidden || window.__incSyncReload) return 0;
+    if (server() && (on() || kitWasOn()) && !srvOld()) {
+        if (!SRV) await kitSend(why, true);
+        if (srvOn()) {
+            await kitSend(why);
+            var dueNow = on() && plan().some(function (x) { return x.st === 'due'; });
+            if (dueNow && Date.now() - polledAt > 25000) { polledAt = Date.now(); await poll(); }   // the server is sending them: they show here as soon as they went
+            return 0;
+        }
+        if (!srvOld()) return 0;                                       // the server can't be reached: nothing is sent from here either (it sends through the server)
+    }
+    if (busy || !on()) return 0;
     try { if (window.IncSplash && IncSplash.on()) return 0; } catch (e) { /* ignore */ }
     var pg = document.body && document.body.getAttribute('data-pg'); if (pg === 'add') return 0;   // not while you are making or changing a job
     var L = plan().filter(function (x) { return x.st === 'due' && mine(x) && !(failAt[x.j.id] && Date.now() - failAt[x.j.id] < 30 * 60000); });
@@ -29304,15 +29432,15 @@ async function run(why) {
 function stop(id) {
     var j = find(id); if (!j) return;
     if (j.autoInvStop) {
-        delete j.autoInvStop; j.autoInvBack = new Date().toISOString(); saveJobs();
+        delete j.autoInvStop; j.autoInvBack = new Date().toISOString(); saveJobs(); if (srvOn()) kitSoon(300);
         var x = plan().filter(function (p) { return p.j === j; })[0];
         toast(!on() ? 'Auto invoice is on again for this job (turn auto invoice on in Settings > Invoice Settings).'
             : x && (x.st === 'due' || x.st === 'later') ? 'Auto invoice is on again for this job: it is emailed ' + (x.st === 'due' ? 'now' : whenTxt(x.at)) + '.'
             : x && x.st === 'noamt' ? 'Auto invoice is on again for this job. Add its amount, then it is emailed at ' + t12(time()) + '.'
             : 'Auto invoice is on again for this job: it is emailed at ' + t12(time()) + ' after it is completed.', 'success');
-        if (x && x.st === 'due') setTimeout(function () { run('back on'); }, 800);
+        if (x && x.st === 'due' && !srvOn()) setTimeout(function () { run('back on'); }, 800);
     } else {
-        j.autoInvStop = true; delete j.autoInvBack; saveJobs();
+        j.autoInvStop = true; delete j.autoInvBack; saveJobs(); if (srvOn()) kitSoon(300);
         toast('Auto invoice is stopped for this job. It is not emailed by itself, even when it is completed.', 'success');
     }
 }
@@ -29434,7 +29562,7 @@ function mount() {
             '<div class="ai-list" id="ai-clist"></div>' +
             '<div class="ai-add"><input type="text" id="ai-cname" class="magic-input" placeholder="Name (e.g. Pinnacle office)" autocomplete="off"><input type="email" id="ai-cmail" class="magic-input" placeholder="email@example.com" inputmode="email" autocomplete="off" spellcheck="false"><button type="button" class="app-btn" id="ai-cadd"><i class="fas fa-plus mr-2"></i>Add</button></div>') +
         item('ai-time', 'clock', 'Send Time',
-            'Jobs waiting for their invoice are emailed at this time every day. IncAtor has to be open on one of your devices then; if it isn’t, they go the next time you open IncAtor.',
+            'Jobs waiting for their invoice are emailed at this time every day.',
             '<div class="ai-row"><span class="magic-field ai-tf"><input type="time" id="ai-tm" class="magic-input" step="300" aria-label="Send time"></span></div><p class="ai-dev" id="ai-dev"></p>') +
         item('ai-words', 'pen', 'Invoice Email',
             'The subject and message of every invoice email: the automatic ones and Email the invoice. Words in {braces} are filled in for each invoice.',
@@ -29522,7 +29650,9 @@ function insertWord(w) {
 var lastField = null;
 document.addEventListener('focusin', function (e) { if (e.target && (e.target.id === 'ai-subj' || e.target.id === 'ai-body')) lastField = e.target; });
 document.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('[data-word]')) e.preventDefault(); }, true);   // a chip keeps the cursor where it was
+function failTxt(x) { var f = SRV && SRV.fails && SRV.fails[String(x.j.id)]; return f && f.m ? 'Not sent yet: ' + f.m + ' Tries again in 30 minutes.' : ''; }
 function stateTxt(x) {
+    if (srvOn() && x.st === 'due') return failTxt(x) || 'Goes out in a moment (from your IncAtor server)';
     return x.st === 'due' ? (mine(x) ? 'Goes out now' : 'Goes out from your ' + (C().devName || 'other device') + ' (or from here after ' + whenTxt(x.at + FAILOVER) + ')')
         : x.st === 'later' ? 'Goes out ' + whenTxt(x.at)
         : x.st === 'stop' ? 'Auto invoice stopped (••• on the job)'
@@ -29554,7 +29684,15 @@ function paint() {
     }
     var tm = $('ai-tm'); if (tm && document.activeElement !== tm) tm.value = time();
     var dv = $('ai-dev');
-    if (dv) { var d = C().dev; dv.innerHTML = !d || d === me() ? 'Sent by this ' + esc(devName()) + '.' : 'Sent by your ' + esc(C().devName || 'other device') + '. If it isn’t opened for 3 hours after the send time, another open device sends them. <button type="button" class="ai-link" data-ai="dev">Use this ' + esc(devName()) + '</button>'; }
+    var tdesc = document.querySelector('#ai-time .setting-description');
+    if (tdesc) tdesc.textContent = srvOn() ? 'Jobs waiting for their invoice are emailed at this time every day by your IncAtor server, even when IncAtor is closed.'
+        : 'Jobs waiting for their invoice are emailed at this time every day. IncAtor has to be open on one of your devices then; if it isn’t, they go the next time you open IncAtor.';
+    if (dv && srvOn()) {
+        var sh = SRV.shf;
+        dv.innerHTML = '<i class="fas fa-check-circle ai-ok"></i> Sent by your IncAtor server - IncAtor can be closed.' +
+            (sh === 'step' ? '<br><span class="ai-warn">Jobs Shiftora completes go once IncAtor has seen them Completed (when you open IncAtor). To have those go while IncAtor is closed too, run the Shiftora step “IncAtor auto invoice”.</span>'
+                : sh === 'link' || sh === 'off' ? '<br><span class="ai-warn">Shiftora isn’t linked to IncAtor’s server, so jobs Shiftora completes go once IncAtor has seen them (link Shiftora in Data Management).</span>' : '');
+    } else if (dv) { var d = C().dev; dv.innerHTML = !d || d === me() ? 'Sent by this ' + esc(devName()) + '.' : 'Sent by your ' + esc(C().devName || 'other device') + '. If it isn’t opened for 3 hours after the send time, another open device sends them. <button type="button" class="ai-link" data-ai="dev">Use this ' + esc(devName()) + '</button>'; }
     var s = $('ai-subj'), b = $('ai-body');
     if (s && document.activeElement !== s) s.value = tplS();
     if (b && document.activeElement !== b) b.value = tplB();
@@ -29603,7 +29741,8 @@ function boot() {
         '.ai-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ai-chip { border: 1px dashed rgba(56,189,248,.6); background: rgba(56,189,248,.1); color: inherit; border-radius: 999px; padding: 4px 10px; font-size: .76rem; font-weight: 700; cursor: pointer; }',
         '.ai-btns { display: flex; flex-wrap: wrap; gap: 8px; } .ai-ghost { background: transparent !important; } .ai-link { border: 0; background: none; color: #38bdf8; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; } html.lm .ai-link { color: #0369a1; }',
         '.ai-from { display: flex; align-items: center; gap: 8px; font-size: .95rem; } .ai-from i { color: #34d399; } html.lm .ai-from i { color: #059669; }',
-        '.ai-row { display: flex; gap: 10px; align-items: center; } .ai-tf { display: inline-block; } #ai-tm { width: 160px; } .ai-dev { margin: 0; font-size: .8rem; opacity: .8; }',
+        '.ai-row { display: flex; gap: 10px; align-items: center; } .ai-tf { display: inline-block; } #ai-tm { width: 160px; } .ai-dev { margin: 0; font-size: .8rem; opacity: .85; line-height: 1.45; }',
+        '.ai-dev .ai-ok { color: #34d399; margin-right: 4px; } html.lm .ai-dev .ai-ok { color: #059669; } .ai-warn { display: inline-block; margin-top: 4px; color: #fbbf24; } html.lm .ai-warn { color: #92400e; }',
         '.ai-w { display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }',
         '.ai-wb, .ai-s { flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: inherit; cursor: pointer; padding: 4px 6px; font: inherit; }',
         '.ai-wb b, .ai-s b { display: block; font-size: .88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ai-wb small, .ai-s small { display: block; font-size: .75rem; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }',
@@ -29643,18 +29782,23 @@ function boot() {
     } catch (e) { /* ignore */ }
     var n = 0, tm = setInterval(function () { if (mount() || ++n > 120) clearInterval(tm); }, 500);
     try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'settings') { mount(); paint(); gsRefresh(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
+    setTimeout(async function () {                                     // your newest data from Google Drive first: a device that is behind never hands over old jobs
+        try { if (window.IncLive && IncLive.check) await Promise.race([IncLive.check('auto invoice', true), wait(15000)]); } catch (e) { /* offline */ }
+        if (!window.__incSyncReload) kitSend('opened');
+    }, 6000);
     setTimeout(function () { run('opened'); }, 20000);
     setInterval(function () { run('clock'); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(function () { run('back'); }, 8000); });
     (function hook() {                                                 // a job changed (completed, invoiced, its amount): the lists follow
         if (!window.appStore || appStore._aiHook) { if (!window.appStore) setTimeout(hook, 500); return; }
         var orig = appStore.setItem, T = 0; appStore._aiHook = true;
-        appStore.setItem = function (k) { var r = orig.apply(this, arguments); if (k === 'incomeEntries') { clearTimeout(T); T = setTimeout(paint, 1500); } return r; };
+        appStore.setItem = function (k) { var r = orig.apply(this, arguments); if (k === 'incomeEntries') { clearTimeout(T); T = setTimeout(paint, 1500); } if (k === 'incomeEntries' || k === 'appSettings') kitSoon(); return r; };
     })();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 window.IncInvMail = { subject: subjectOf, body: bodyOf, fill: fill, fields: fields, custom: custom, defaults: { subject: DEF_SUBJ, body: DEF_BODY } };
-window.IncAutoInv = { run: run, plan: plan, stop: stop, send: sendJob, sendNow: sendNow, preview: preview, back: back, status: gsRefresh, recipients: recipients, paint: paint, mount: mount, on: on, dueAt: dueAt };
+window.IncAutoInv = { run: run, plan: plan, stop: stop, send: sendJob, sendNow: sendNow, preview: preview, back: back, status: gsRefresh, recipients: recipients, paint: paint, mount: mount, on: on, dueAt: dueAt,
+    kit: kitOf, kitSend: kitSend, poll: poll, apply: apply, srv: function () { return SRV; }, srvOn: srvOn };
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
