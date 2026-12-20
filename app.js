@@ -1,4 +1,4 @@
-/* IncAtor app.js · v153 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v154 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v153', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v154', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -3769,7 +3769,7 @@ bootstrap();
                             ${entry.autoInv && entry.autoInv.at ? `<span class="ai-badge" title="Auto invoiced: emailed by itself${entry.invoiceNo ? ' (' + escapeHtml(entry.invoiceNo) + ')' : ''}"><i class="fas fa-envelope"></i>Auto invoiced</span>` : (entry.autoInvStop && !entry.invoiced && !entry.paid ? `<span class="ai-stopb" title="Auto invoice is stopped for this job (••• to turn it back on)"><i class="fas fa-pause-circle"></i>Auto invoice off</span>` : '')}
                             ${entry.autoInvAt && entry.autoInvAt.at && !entry.invoiced && !entry.paid ? `<span class="ai-schb" title="Invoice scheduled: emailed ${escapeHtml(new Date(entry.autoInvAt.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}"><i class="fas fa-clock"></i>Invoice scheduled</span>` : ''}
                             ${entry.woNumber || (entry.woFiles && entry.woFiles.length) ? `<button type="button" class="wo-badge" onclick="event.stopPropagation(); if (window.IncWO) IncWO.openJob(${entry.id})" aria-label="${entry.woFiles && entry.woFiles.length ? 'Open the work order' : 'Work order number'}"><i class="fas fa-clipboard-list"></i><span>${entry.woNumber ? 'WO #' + escapeHtml(entry.woNumber) : 'Work order'}</span></button>` : ''}
-                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? '<div class="invoiced-badge"><i class="fas fa-flag"></i><span>Invoiced</span></div>' : ''}${entry.paid ? '<div class="invoiced-badge paid-badge"><i class="fas fa-check-circle"></i><span>Paid</span></div>' : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
+                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? `<div class="invoiced-badge inv-open" role="button" tabindex="0" title="Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" aria-label="Invoiced. Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-flag"></i><span>Invoiced</span></div>` : `<span class="js-duec" data-jd="${entry.id}" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"></span>`}${entry.paid ? '<div class="invoiced-badge paid-badge"><i class="fas fa-check-circle"></i><span>Paid</span></div>' : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
                             </div>
                             <div class="entry-right">
                             <div class="entry-compact-total">${formatCurrency(entry.total)}</div>
@@ -7710,7 +7710,7 @@ var DB = (function () {
     };
 })();
 function idx() { var v = null; try { v = JSON.parse(appStore.getItem('jobPhotos') || 'null'); } catch (e) { v = null; } if (!v || typeof v !== 'object' || !v.jobs) v = { v: 1, jobs: {} }; return v; }
-function saveIdx(v) { try { appStore.setItem('jobPhotos', JSON.stringify(v)); } catch (e) { toast('Could not save the photo list (storage full)', 'error'); } }
+function saveIdx(v) { try { appStore.setItem('jobPhotos', JSON.stringify(v)); } catch (e) { toast('Could not save the photo list (storage full)', 'error'); } try { window.dispatchEvent(new Event('incjobphotos')); } catch (e) { /* ignore */ } }   // v154: Snapora gets new photos
 function list(job) { return (idx().jobs[job] || []).slice(); }
 function count(job) { return (idx().jobs[job] || []).length; }
 function allMeta() { var o = idx(), out = []; Object.keys(o.jobs).forEach(function (j) { o.jobs[j].forEach(function (m) { out.push(Object.assign({ job: j }, m)); }); }); return out; }
@@ -8113,10 +8113,16 @@ function closeView() { if (vw && vw.el.parentNode) vw.el.parentNode.removeChild(
 /* ---------- counts on JobNest and project cards ---------- */
 function paintBadges() {
     var o = idx();
+    var snc = window.__snCount || {};                                    // v154: Snapora's photos of the job are counted too
     Array.prototype.forEach.call(document.querySelectorAll('.jp-count[data-job]'), function (el) {
-        var n = (o.jobs[el.getAttribute('data-job')] || []).length, txt = n ? String(n) : '';
+        var job = el.getAttribute('data-job'), own = (o.jobs[job] || []).length, sn = +snc[job] || 0, n = own + sn, txt = n ? String(n) : '';
         if (el.textContent !== txt) el.textContent = txt;
-        var holder = el.closest('.jp-badge'); if (holder) holder.style.display = n ? '' : 'none';
+        var holder = el.closest('.jp-badge');
+        if (holder) {
+            holder.style.display = n ? '' : 'none';
+            var lb = (own ? own + ' job photo' + (own === 1 ? '' : 's') : '') + (own && sn ? ' + ' : '') + (sn ? sn + ' from Snapora' : '');
+            if (lb && holder.getAttribute('aria-label') !== lb) { holder.setAttribute('aria-label', lb); holder.title = lb; }
+        }
     });
 }
 var mo = null;
@@ -9775,6 +9781,7 @@ function projectCard(p) {
     if (p.status !== 'completed') actions.push(ab('paid-btn', 'Mark as Completed', 'check-circle', `BIZ.completeProject(${p.id})`));
     else if (ls === 'missing') actions.push(ab('paid-btn', 'Re-create income entry', 'refresh', `BIZ.completeProject(${p.id},'rerecord')`));
     else if (ls !== 'paid') actions.push(ab('edit-btn', 'Edit income details', 'dollar-sign', `BIZ.completeProject(${p.id},'edit')`));
+    actions.push(ab('delete-btn pj-del', 'Delete project', 'trash', `BIZ.deleteProject(${p.id})`));   // v154
     const okStyle = 'background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.5);color:#bbf7d0;';
     const link = p.status === 'completed' ? (ls === 'ok'
         ? `<div class="bz-alert" style="${okStyle}"><i class="fas fa-check-circle"></i> In JobNest: ${h(le.address)} \u00b7 ${h(formatDate(le.date))} \u00b7 <b>${h(money(le.total))}</b> <button type="button" class="bz-link" onclick="BIZ.openEntry(${le.id})">Open income entry</button></div>`
@@ -9801,6 +9808,28 @@ BIZ.setStatus = function (id, status) {
     } catch (e) { projects = JSON.parse(snap); showToast('Could not update the project', 'error'); }
     BIZ.renderProjects();
 };
+/* v154: delete a project. It goes to the Trash (restore it from there); its quote, income entries and receipts stay. */
+BIZ.deleteProject = async function (id) {
+    const p = projectById(id);
+    if (!p) return;
+    const le = linkedEntry(p), q = quoteById(p.quoteUid);
+    const keep = [q ? 'quote ' + p.quoteNumber : '', le ? 'income entry in JobNest' : ''].filter(Boolean);
+    const msg = `Delete project ${p.projectId}${p.name ? ' - ' + p.name : ''}?` +
+        (window.IncTrash ? ` It goes to the Trash for ${IncTrash.days()} days, so you can restore it.` : ' This can\'t be undone.') +
+        (keep.length ? ` Its ${keep.join(' and its ')} stay${keep.length === 1 ? 's' : ''} as ${keep.length === 1 ? 'it is' : 'they are'}.` : '');
+    let ok = true;
+    try { if (typeof showConfirmation === 'function') ok = await showConfirmation({ title: 'Delete project', message: msg, type: 'danger', confirmText: 'Delete', cancelText: 'Cancel' }); } catch (e) { ok = false; }
+    if (!ok || !projectById(id)) return;
+    const snap = JSON.stringify(projects);
+    try {
+        projects = projects.filter(x => String(x.id) !== String(p.id));
+        BIZ.saveProjects();
+        showToast(window.IncTrash ? `${p.projectId} moved to the Trash` : `${p.projectId} deleted`, 'success');
+    } catch (e) { projects = JSON.parse(snap); showToast('Could not delete the project', 'error'); }
+    BIZ.renderProjects();
+    try { if (BIZ.renderHomeStatus) BIZ.renderHomeStatus(); } catch (e) { /* ignore */ }
+};
+(function () { const st = document.createElement('style'); st.id = 'pj-del-css'; st.textContent = '.pj-actions .pj-del i{color:#f87171}html.lm .pj-actions .pj-del i{color:#dc2626}html[data-theme="sleek"] .pj-actions .pj-del i,html[data-theme="regular"] .pj-actions .pj-del i{color:#ef4444!important;-webkit-text-fill-color:#ef4444!important}'; document.head.appendChild(st); })();
 BIZ.openProjectByUid = function (uid) { if (projectById(uid)) { showPage('projects'); setTimeout(() => BIZ.openProject(uid), 450); } else showToast('That project no longer exists', 'error'); };
 BIZ.openEntry = function (entryId) {
     const e = entryById(entryId);
@@ -20219,7 +20248,8 @@ if (window.IncInk) return;
 var BRIGHT = { alpine: 1, canyon: 1, seaset: 1, hills: 1, partly: 1, overcast: 1, rooftops: 1, snowpines: 1, waves: 1, pines: 1 };
 var SKIP = '#nav-tip, #ptr, #bk-warn, #rg-tune, #rg-menu, #rg-side, #rg-nav, .bgx, #inc-sky, #inc-stars, .floating-bubbles, .rc-cam, .jp-view, .pn-ed, .bgpv, .sky-pv, .cel-layer, svg, canvas, .lgx-lens, .ie-scene';
 function bgKey() { try { return window.IncSky ? IncSky.mode() : 'theme'; } catch (e) { return 'theme'; } }
-function active() { var k = bgKey(); return !!k && k !== 'theme' && !document.documentElement.classList.contains('lm'); }
+function flatTheme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'sleek' || t === 'regular'; }   // v154: Sleek and Regular hide the scene and keep their own plain titles
+function active() { var k = bgKey(); return !!k && k !== 'theme' && !document.documentElement.classList.contains('lm') && !flatTheme(); }
 function bright() { return active() && !!BRIGHT[bgKey()]; }
 function parse(c) { var m = String(c || '').match(/rgba?\(([^)]+)\)/); if (!m) return null; var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1]; }
 function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), h = 0, s = 0, l = (mx + mn) / 2, d = mx - mn; if (d) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
@@ -20241,7 +20271,7 @@ function behind(el) {                                   // is the text on its ow
     }
     return null;
 }
-function keep(el, prop) { touched.push([el, prop, el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)]); }
+function keep(el, kind) { touched.push(el); el.setAttribute('data-ink', kind); }   // v154: a mark, not an inline style
 function fix(el) {
     if (done.has(el)) return; done.add(el);
     if (el.closest(SKIP)) return;
@@ -20250,7 +20280,7 @@ function fix(el) {
     var clip = cs.webkitBackgroundClip || cs.backgroundClip || '';
     if (/text/.test(clip) && cs.backgroundImage && cs.backgroundImage !== 'none') {      // gradient headings (Good Morning, page titles)
         var cols = cs.backgroundImage.match(/rgba?\([^)]+\)/g) || [], low = cols.some(function (x) { var p = parse(x); if (!p) return false; var q = hsl(p[0], p[1], p[2]); return q[2] < 0.74 && q[1] > 0.2; });
-        if (low) { keep(el, 'background-image'); el.style.setProperty('background-image', 'linear-gradient(90deg, #ffffff 0%, rgb(var(--lav2, 237, 233, 254)) 45%, rgb(var(--lav, 196, 181, 253)) 100%)', 'important'); }
+        if (low) keep(el, 'g');
         return;
     }
     var c = parse(cs.color); if (!c || c[3] < 0.05) return;
@@ -20258,7 +20288,7 @@ function fix(el) {
     if (x[1] < 0.2 || x[2] >= 0.74) return;             // whites and greys are fine; light colours too
     if (behind(el)) return;                             // text on a button or chip keeps its colours
     var n = rgb(x[0], Math.min(0.9, Math.max(0.55, x[1])), 0.8);
-    keep(el, 'color'); el.style.setProperty('color', 'rgba(' + n[0] + ', ' + n[1] + ', ' + n[2] + ', ' + c[3] + ')', 'important');
+    el.style.setProperty('--ink-c', 'rgba(' + n[0] + ', ' + n[1] + ', ' + n[2] + ', ' + c[3] + ')'); keep(el, 'c');
 }
 function hasText(el) {
     if (el.tagName === 'I' && /\bfa-/.test(el.className)) return true;                   // icons are drawn in the text colour
@@ -20271,8 +20301,11 @@ function scan(root) {
     for (var i = 0; i < all.length; i++) { var el = all[i]; if (!done.has(el) && hasText(el)) fix(el); }
 }
 function restore() {
-    for (var i = touched.length - 1; i >= 0; i--) { var t = touched[i]; if (t[2]) t[0].style.setProperty(t[1], t[2], t[3]); else t[0].style.removeProperty(t[1]); }
+    var had = touched.length;
+    touched.forEach(function (el) { el.removeAttribute('data-ink'); el.style.removeProperty('--ink-c'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ink]'), function (el) { el.removeAttribute('data-ink'); });   // drawn again since
     touched = []; done = new WeakSet();
+    if (had) setTimeout(function () { try { if (window.IncContrast) IncContrast.redo(); } catch (e) { /* ignore */ } }, 80);   // v154: text colours measured again
 }
 function run() {
     var on = active(), s = on ? bgKey() + '|' + getComputedStyle(document.documentElement).getPropertyValue('--pr').trim() : '';
@@ -20297,7 +20330,10 @@ var css = document.createElement('style'); css.id = 'incator-ink-css';
 css.textContent = [
     /* bright backgrounds: a soft dark halo behind the text that sits right on the picture */
     'html.ink-bright #greeting, html.ink-bright .mh-brand, html.ink-bright .mh-tag, html.ink-bright #wx-greet, html.ink-bright .magic-header .magic-title, html.ink-bright .magic-header .magic-subtitle, html.ink-bright .back-btn, html.ink-bright .mh-tile b, html.ink-bright .home-card-title, html.ink-bright .card-subtitle { text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 14px rgba(0,0,0,.45) !important; }',
-    'html.ink-bright #greeting { filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(0,0,0,.35)); }'
+    'html.ink-bright #greeting { filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(0,0,0,.35)); }',
+    /* v154: gradient headings get a light gradient, coloured text a light shade - only while this is on (never in Sleek or Regular) */
+    'html.ink:not([data-theme="sleek"]):not([data-theme="regular"]) body [data-ink="g"]:not(#ink0):not(#ink1):not(#ink2):not(#ink3) { background-image: linear-gradient(90deg, #ffffff 0%, rgb(var(--lav2, 237, 233, 254)) 45%, rgb(var(--lav, 196, 181, 253)) 100%) !important; }',
+    'html.ink:not([data-theme="sleek"]):not([data-theme="regular"]) body [data-ink="c"]:not(#ink0):not(#ink1):not(#ink2):not(#ink3) { color: var(--ink-c) !important; }'
 ].join('\n');
 document.head.appendChild(css);
 function boot() {
@@ -20305,7 +20341,7 @@ function boot() {
     window.addEventListener('incglow', function () { soon(60); });
     try {
         new MutationObserver(function () { soon(120); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] });
-        new MutationObserver(function () { soon(60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        new MutationObserver(function () { soon(60); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
         new MutationObserver(function (ms) { if (active() && ms.some(function (m) { return m.addedNodes.length; })) soon(250); }).observe(document.body, { childList: true, subtree: true });
     } catch (e) { /* ignore */ }
     setTimeout(run, 1500);
@@ -28359,7 +28395,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.20 (v153)';
+var VERSION = '2026.12.20 (v154)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -32407,7 +32443,7 @@ try {
         if (d.snapReady) {
             skin();
             info = d; var w = waiters; waiters = []; w.forEach(function (f) { f(d); });
-            if (d.signedIn) { setTimeout(shareJobs, 1500); setTimeout(linkServer, 2500); refreshMatches(true); }
+            if (d.signedIn) { setTimeout(shareJobs, 1500); setTimeout(linkServer, 2500); refreshMatches(true); jpSoon(8000); }
             return;
         }
         if (d.snapReply && asks[d.snapReply]) { var f = asks[d.snapReply]; delete asks[d.snapReply]; f(d); }
@@ -32417,12 +32453,12 @@ try {
         if (info) return Promise.resolve(info);
         return new Promise(function (res) { waiters.push(res); setTimeout(function () { res(info || { signedIn: false, timeout: true }); }, ms || 20000); });
     }
-    async function ask(what, extra) {
+    async function ask(what, extra, ms) {
         var r = await whenReady();
         if (!r.signedIn) throw Object.assign(new Error('Sign in to Snapora first.'), { signin: true });
         return new Promise(function (res, rej) {
             var id = 'q' + (nextId++);
-            var t = setTimeout(function () { delete asks[id]; rej(new Error('Snapora didn’t answer.')); }, 30000);
+            var t = setTimeout(function () { delete asks[id]; rej(new Error('Snapora didn’t answer.')); }, ms || 30000);
             asks[id] = function (d) { clearTimeout(t); if (d.ok) res(d.data); else rej(Object.assign(new Error(d.error || 'Snapora couldn’t answer.'), { signin: !!d.signin })); };
             frame.contentWindow.postMessage(Object.assign({ snapAsk: what, id: id }, extra || {}), location.origin);
         });
@@ -32464,6 +32500,77 @@ try {
         } catch (e) { /* no IncAtor server yet, or an older one: IncAtor still sends its jobs while it's open */ }
     }
 
+    /* ---------- v154: photos taken in Job Photos go to Snapora too, into the job's folder there ----------
+       Snapora answers the new question "addPhotos". A Snapora page that doesn't know it yet is asked again 6 hours later. */
+    var JPK = 'sn.jpSent', jpBusy = false, jpT = 0;
+    function jpState() { try { var v = JSON.parse(localStorage.getItem(JPK) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+    function jpSave(v) { try { localStorage.setItem(JPK, JSON.stringify(v)); } catch (e) { /* storage full */ } }
+    function jpJob(key) {
+        var id = key.slice(2);
+        try {
+            if (key.indexOf('e:') === 0) { var e = (entries || []).filter(function (x) { return String(x.id) === id; })[0]; if (e && e.address && String(e.address).trim()) return { key: key, kind: 'job', address: String(e.address), date: day(e.date), wo: e.woNumber ? String(e.woNumber) : '' }; }
+            if (key.indexOf('p:') === 0 && typeof projects !== 'undefined') { var p = (projects || []).filter(function (x) { return String(x.id) === id; })[0]; if (p && p.jobAddress && String(p.jobAddress).trim()) return { key: key, kind: 'project', address: String(p.jobAddress).replace(/\s*\n\s*/g, ', '), date: day(p.startDate || p.createdAt), name: p.name || '' }; }
+        } catch (x) { /* data not loaded yet */ }
+        return null;
+    }
+    function jpWaiting(st) {
+        var o = null; try { o = JSON.parse(appStore.getItem('jobPhotos') || 'null'); } catch (e) { o = null; }
+        var out = [], sent = st.ids || {};
+        if (!o || !o.jobs) return out;
+        Object.keys(o.jobs).forEach(function (k) {
+            if (k.indexOf('e:') !== 0 && k.indexOf('p:') !== 0) return;
+            var list = (o.jobs[k] || []).filter(function (p) { return p && p.id && !sent[p.id]; });
+            if (!list.length) return;
+            var j = jpJob(k); if (j) list.forEach(function (p) { out.push({ job: j, p: p }); });
+        });
+        return out;
+    }
+    function jpSoon(ms) { clearTimeout(jpT); jpT = setTimeout(sendJobPhotos, ms == null ? 5000 : ms); }
+    async function sendJobPhotos() {
+        if (jpBusy || !signedInBefore() || !window.IncJobPhotos || !IncJobPhotos._db) return;
+        var st = jpState();
+        if (st.no && Date.now() - st.no < 6 * 3600000) return;
+        var todo = jpWaiting(st); if (!todo.length) return;
+        jpBusy = true;
+        var more = false, sentAny = false;
+        try {
+            // only photos kept on this device (newest first): a photo that is only in Google Drive here goes from the device that took it
+            todo.sort(function (a, b) { return String(b.p.at || '').localeCompare(String(a.p.at || '')); });
+            var local = [], looked = 0;
+            for (var q = 0; q < todo.length && local.length < 25 && looked < 300; q++, looked++) {
+                var rec0 = null; try { rec0 = IncJobPhotos._db ? await IncJobPhotos._db.get(todo[q].p.id) : null; } catch (e) { rec0 = null; }
+                if (rec0 && rec0.blob) local.push({ job: todo[q].job, p: todo[q].p, blob: rec0.blob });
+            }
+            if (!local.length) return;
+            more = local.length > 24; local = local.slice(0, 24);
+            var r = await whenReady(); if (!r || !r.signedIn) { more = false; return; }
+            var byJob = {}, order = [];
+            local.forEach(function (t) { if (!byJob[t.job.key]) { byJob[t.job.key] = { job: t.job, list: [] }; order.push(t.job.key); } byJob[t.job.key].list.push(t); });
+            for (var a = 0; a < order.length; a++) {
+                var g = byJob[order[a]];
+                for (var i = 0; i < g.list.length; i += 3) {
+                    var photos = g.list.slice(i, i + 3).map(function (t) { var p = t.p; return { src: 'incator:' + p.id, blob: t.blob, type: t.blob.type || 'image/jpeg', tag: p.tag || '', note: p.note || '', at: p.at || '', w: p.w || 0, h: p.h || 0 }; });
+                    var d;
+                    try { d = await ask('addPhotos', { job: g.job, photos: photos }, 180000); }
+                    catch (e) {
+                        if (/unknown question/i.test((e && e.message) || '')) { st = jpState(); st.no = Date.now(); jpSave(st); }
+                        more = false; return;                               // tried again later
+                    }
+                    st = jpState(); st.ids = st.ids || {}; delete st.no;
+                    var got = d && (Array.isArray(d.added) || Array.isArray(d.skipped)) ? [].concat(d.added || [], d.skipped || []) : null;
+                    photos.forEach(function (ph) { if (!got || got.indexOf(ph.src) >= 0) st.ids[ph.src.slice(8)] = Date.now(); });
+                    jpSave(st); sentAny = true;
+                }
+            }
+        } finally {
+            jpBusy = false;
+            if (sentAny) setTimeout(function () { refreshMatches(true); }, 1500);
+            if (more) jpSoon(20000);
+        }
+    }
+    window.addEventListener('incjobphotos', function () { jpSoon(6000); });
+    setInterval(function () { if (!document.hidden) sendJobPhotos(); }, 300000);
+
     /* ---------- JobNest: Snapora photos of the latest 10 jobs ---------- */
     function refreshMatches(force) {
         if (!signedInBefore()) return Promise.resolve(null);
@@ -32473,19 +32580,15 @@ try {
             function () { return matches; }).then(function (m) { matching = null; return m; });
         return matching;
     }
-    function paintBadges() {
-        Array.prototype.forEach.call(document.querySelectorAll('.iconic-entry-card[data-entry-id]'), function (card) {
-            var key = 'e:' + card.getAttribute('data-entry-id'), m = matches && matches[key], b = card.querySelector('.sn-badge');
-            if (!m) { if (b) b.remove(); return; }
-            var n = m.photos.length, label = n + ' Snapora photo' + (n === 1 ? '' : 's');
-            if (!b) {
-                var meta = card.querySelector('.entry-meta'); if (!meta) return;
-                b = document.createElement('button'); b.type = 'button'; b.className = 'invoiced-badge sn-badge';
-                b.addEventListener('click', function (e) { e.stopPropagation(); try { IncJobPhotos.open(key); } catch (x) { /* ignore */ } });
-                meta.appendChild(b);
-            }
-            if (b.getAttribute('aria-label') !== label) { b.setAttribute('aria-label', label); b.title = label; b.innerHTML = '<i class="fas fa-snapora"></i><span>' + n + '</span>'; }
-        });
+    // v154: photos IncAtor sent to Snapora come back marked "incator:" - they are already in Job Photos, so not counted twice
+    function fromUs(p) { return !!p && (String(p.src || '').indexOf('incator:') === 0 || p.from === 'incator'); }
+    function theirs(m) { return m && Array.isArray(m.photos) ? m.photos.filter(function (p) { return !fromUs(p); }) : []; }
+    function paintBadges() {                                            // v154: one photo count on each job (Job Photos + Snapora)
+        var c = {};
+        if (matches) Object.keys(matches).forEach(function (k) { var n = theirs(matches[k]).length; if (n) c[k] = n; });
+        window.__snCount = c;
+        Array.prototype.forEach.call(document.querySelectorAll('.sn-badge'), function (b) { b.remove(); });
+        try { if (window.IncJobPhotos) IncJobPhotos.paintBadges(); } catch (e) { /* ignore */ }
     }
     var galJob = null;
     function sectionHtml(job) {
@@ -32493,8 +32596,9 @@ try {
         if (!latest) return '';
         if (!signedInBefore()) return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> From Snapora</h4><p class="sn-sec-note">Sign in to Snapora once to also see Shiftora’s photos of this job here.</p><button type="button" class="app-btn sn-sec-open"><i class="fas fa-snapora mr-2"></i>Open Snapora</button></div>';
         if (!matches) return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> From Snapora</h4><p class="sn-sec-note">Looking in Snapora…</p></div>';
-        var m = matches[job];
-        if (!m) return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> From Snapora</h4><p class="sn-sec-note">No Snapora photos at this address around the job’s date.</p></div>';
+        var m0 = matches[job], ph = theirs(m0), m = m0 ? Object.assign({}, m0, { photos: ph }) : null;
+        if (m0 && !ph.length && (m0.groups || []).length) return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> In Snapora too</h4><p class="sn-sec-note">These job photos are also in Snapora (' + esc(m0.groups.map(function (g) { return g.label; }).join(', ')) + ').</p><button type="button" class="app-btn sn-sec-open" data-sn-group="' + esc(m0.groups[0].id) + '"><i class="fas fa-snapora mr-2"></i>Open in Snapora</button></div>';
+        if (!m || !ph.length) return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> From Snapora</h4><p class="sn-sec-note">No Snapora photos at this address around the job’s date.</p></div>';
         return '<div class="sn-sec"><h4><i class="fas fa-snapora"></i> From Snapora · ' + m.photos.length + ' photo' + (m.photos.length === 1 ? '' : 's') + '</h4>' +
             '<p class="sn-sec-note">' + esc(m.groups.map(function (g) { return g.label; }).join(', ')) + ' · taken with Shiftora. Tap a photo to open it in Snapora.</p>' +
             '<div class="jp-grid">' + m.photos.map(function (p) {
@@ -33127,7 +33231,7 @@ try {
         var e = r.e, id = String(e.id), on = openId === id, low = isLow(r, S), est = S.est[e.id];
         var chips = chip('date', ic('cal') + nice(e.date)) +
             '<span class="js-st" data-ec="st" data-js="' + esc(id) + '" hidden></span>' +   // v137: Upcoming / Ongoing / Completed, the same as in JobNest
-            chip('cust', e.paid ? ic('ok') + 'Paid' : e.invoiced ? ic('flag') + 'Invoiced' : '', e.paid ? 'ern-c-paid' : 'ern-c-inv') +
+            (e.paid || e.invoiced ? chip('cust', e.paid ? ic('ok') + 'Paid' : ic('flag') + 'Invoiced', e.paid ? 'ern-c-paid' : 'ern-c-inv') : '<span class="js-duec" data-ec="cust" data-jd="' + esc(id) + '" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(' + JSON.stringify(e.id).replace(/"/g, '&quot;') + ')"></span>') +
             chip('tot', 'Total <b>' + money(r.total) + '</b>') +
             (r.have ? (r.min > 0 ? chip('hrs', ic('clock') + '<b>' + hrs(r.min) + '</b>') : chip('hrs', 'No hours', 'ern-dim', 'No Shiftora hours for this job')) : '') +
             chip('days', r.min > 0 ? ic('cal') + '<b>' + days(r.nd) + '</b>' : '') +
@@ -33737,8 +33841,14 @@ try {
         return head + '. Completed when Shiftora completes it or when it is invoiced.' + why;
     }
     function paint() {
-        var els = document.querySelectorAll('.js-st[data-js]'); if (!els.length) return;
+        var els = document.querySelectorAll('.js-st[data-js]'), dues = document.querySelectorAll('.js-duec[data-jd]'); if (!els.length && !dues.length) return;
         var map = compute();
+        dues.forEach(function (el) {                                    // v154: the yellow Invoice chip, in the Invoiced column
+            var r = map[el.getAttribute('data-jd')], on = !!(r && r.due), k = on ? '1' : '0';
+            if (el.getAttribute('data-k') === k) return;
+            el.setAttribute('data-k', k); el.hidden = !on;
+            if (on) { el.innerHTML = '<b class="js-dueb">' + IC.inv + 'Invoice</b>'; el.title = 'Completed, not invoiced yet. Click to make its invoice.'; el.setAttribute('aria-label', el.title); }
+        });
         els.forEach(function (el) {
             var r = map[el.getAttribute('data-js')]; if (!r) { el.hidden = true; return; }
             var k = r.s + '|' + r.via + '|' + (r.when || '') + '|' + (r.site || '') + '|' + (r.older ? 1 : 0) + '|' + (r.due ? 1 : 0) + '|' + (r.paid ? 1 : 0) + '|' + (r.date || '') + '|' + (r.siteOn ? 1 : 0) + '|' + (st.err || '');
@@ -33746,7 +33856,7 @@ try {
             el.setAttribute('data-k', k); el.hidden = false;
             el.className = 'js-st ' + (r.s === 'on' ? 'js-act' : r.s === 'up' ? 'js-up' : 'js-done') + (r.via === 'shiftora' ? ' js-shf' : r.via === 'inv' ? ' js-inv' : r.via === 'you' ? ' js-you' : ' js-date') + (r.due ? ' js-due' : '');
             el.title = tip(r); el.setAttribute('aria-label', tip(r));
-            el.innerHTML = IC[r.s] + '<span>' + NAME[r.s] + '</span>' + (r.via === 'you' ? IC.you : '') + (r.due ? '<b class="js-dueb">' + IC.inv + 'Invoice</b>' : '');
+            el.innerHTML = IC[r.s] + '<span>' + NAME[r.s] + '</span>' + (r.via === 'you' ? IC.you : '');   // v154: the Invoice chip has its own column
         });
     }
     /* ••• > Job status: Upcoming, Ongoing, Completed, or Automatic */
@@ -33806,6 +33916,14 @@ try {
             '.js-dueb { display: inline-flex; align-items: center; gap: 3px; margin-left: 4px; padding: 0 6px 0 4px; border-radius: 999px; font-size: .66rem; font-weight: 800; color: #1f1300; background: #fbbf24; }',
             '.js-dueb svg { width: 11px; height: 11px; stroke-width: 2.4; }',
             'html.lm .js-dueb { color: #fff; background: #d97706; }',
+            /* v154: the yellow Invoice chip in the Invoiced column (click: make the invoice). The pill is inside, so List view (plain badges) keeps it yellow */
+            'html body .js-duec { display: inline-flex; align-items: center; cursor: pointer; background: none; border: 0; padding: 0; }',
+            'html body .js-duec[hidden] { display: none !important; }',
+            'html body .js-duec .js-dueb { margin: 0 !important; padding: 2px 8px 2px 5px !important; gap: 4px !important; font-size: .7rem !important; line-height: 1.35 !important; color: #1f1300 !important; -webkit-text-fill-color: #1f1300 !important; background: #fbbf24 !important; border: 1px solid #f59e0b !important; opacity: 1 !important; white-space: nowrap !important; }',
+            'html body .js-duec .js-dueb svg { width: 12px; height: 12px; flex: 0 0 auto; fill: none; stroke: currentColor !important; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }',
+            'html.lm body .js-duec .js-dueb { color: #fff !important; -webkit-text-fill-color: #fff !important; background: #d97706 !important; border-color: #b45309 !important; }',
+            'html body .js-duec { opacity: 1 !important; } html body .js-duec:hover .js-dueb { filter: brightness(1.08); } html body .js-duec:focus-visible, html body .inv-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 999px; }',
+            'html body .invoiced-badge.inv-open { cursor: pointer; } html body .invoiced-badge.inv-open:hover span { text-decoration: underline; text-underline-offset: 2px; }',
             'html.lm .js-act { color: #047857; background: rgba(16,185,129,.12); border-color: rgba(5,150,105,.4); } html.lm .js-done { color: #be185d; background: rgba(236,72,153,.1); border-color: rgba(190,24,93,.38); }',
             'html[data-theme="sleek"] .js-st { background: var(--sk-soft, rgba(255,255,255,.06)) !important; border-color: var(--sk-line, rgba(255,255,255,.14)) !important; } html[data-theme="sleek"] .js-act { color: #34d399 !important; } html[data-theme="sleek"] .js-done { color: #f472b6 !important; } html.lm[data-theme="sleek"] .js-done { color: #be185d !important; }',
             '@media (prefers-reduced-motion: reduce) { .js-act::after { animation: none; } } body.battery-saver .js-act::after { animation: none; }'
@@ -34655,7 +34773,7 @@ try {
 (function () {
     'use strict';
     if (window.IncJnAlign) return;
-    var ORDER = ['date', 'st', 'wo', 'proj', 'inv', 'paid', 'ph'];
+    var ORDER = ['date', 'wo', 'st', 'inv', 'paid', 'ph', 'ai', 'proj'];   // v154: address, date, work order, status, invoice, paid, photos
     var P = 'html body #view-page.page:not(#jm0):not(#jm1)';
     function list() { return document.documentElement.classList.contains('jn-list'); }
     function typeOf(el) {
@@ -34665,6 +34783,9 @@ try {
         if (c.contains('wo-badge')) return 'wo';
         if (c.contains('jp-badge')) return 'ph';
         if (c.contains('paid-badge')) return 'paid';
+        if (c.contains('js-duec')) return 'inv';                       // v154: the yellow Invoice chip and the green Invoiced share a column
+        if (c.contains('ai-badge') || c.contains('ai-stopb') || c.contains('ai-schb')) return 'ai';
+        if (c.contains('sn-badge')) return '';
         if (c.contains('invoiced-badge')) return /openProjectByUid/.test(el.getAttribute('onclick') || '') ? 'proj' : 'inv';
         return '';
     }
@@ -34679,10 +34800,12 @@ try {
         // which kind each badge is (anything new gets its own column at the end)
         cards.forEach(function (c) {
             var m = c.querySelector('.entry-meta'); if (!m) return;
-            var n = 0;
+            var n = 0, used = {};
             Array.prototype.forEach.call(m.children, function (el) {
                 var t = typeOf(el);
+                if (t && used[t] && !el.hidden) t = '';                     // v154: never two badges in one place
                 if (!t) { t = 'x' + (n++); if (extra.indexOf(t) < 0) extra.push(t); }
+                if (!el.hidden) used[t] = 1;
                 if (el.getAttribute('data-jm') !== t) el.setAttribute('data-jm', t);
             });
         });
@@ -34753,6 +34876,7 @@ try {
         'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta{display:grid!important;justify-content:start!important;align-items:center!important;row-gap:6px!important;flex-wrap:nowrap!important;overflow:visible!important;width:auto!important;max-width:100%!important}',
         'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta>*{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important;justify-content:flex-start!important;justify-self:stretch!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:ellipsis!important}',
         'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta>[hidden]{display:none!important}',
+        'html.jm-on:not(.jm-measure) ' + C.replace('html body ', 'body ') + ' .entry-meta>.js-duec{width:auto!important;justify-self:start!important}',   // v154: the yellow chip keeps its own size
         C + ' .entry-compact-total{text-align:right!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important}',
         /* the address: in full, no postal code (done when the job is drawn) */
         C + ' .entry-title{max-width:none!important;width:auto!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;-webkit-box-orient:unset!important;display:block!important;min-width:0!important}',
