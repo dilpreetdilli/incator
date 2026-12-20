@@ -1,4 +1,4 @@
-/* IncAtor app.js · v152 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v153 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v152', CSS_FP = '5d0e5cde0d68';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v153', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -8764,7 +8764,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 if (window.IncApMenu) return;
 var ITEMS = [
     ['themes', 'Themes', 'palette', function (s) { var b = s.querySelector('.theme-card[aria-pressed="true"] .theme-name'); return b ? b.textContent : ''; }],
-    ['fonts', 'Fonts', 'font', function (s) { var b = s.querySelector('.font-card[aria-pressed="true"] .font-name'); if (!b) return ''; var t = ''; b.childNodes.forEach(function (n) { if (n.nodeType === 3) t += n.textContent; }); var ts = window.IncTextSize ? IncTextSize.get() : 30; return t.trim() + (ts !== 30 ? ' · Text ' + ts + '%' : ''); }],
+    ['fonts', 'Fonts', 'font', function (s) { var b = s.querySelector('.font-card[aria-pressed="true"] .font-name'); if (!b) { var gn = window.IncTheme && IncTheme.googleFont && IncTheme.googleFont(); return gn ? gn + ' (Google Fonts)' : ''; } var t = ''; b.childNodes.forEach(function (n) { if (n.nodeType === 3) t += n.textContent; }); var ts = window.IncTextSize ? IncTextSize.get() : 30; return t.trim() + (ts !== 30 ? ' · Text ' + ts + '%' : ''); }],
     ['nav', 'Navigation bar', 'sliders-h', function () { var v = document.getElementById('navglass-val'), n = window.IncNavMore ? IncNavMore.pinned().length : 0, all = n && IncNavMore.isAll && IncNavMore.isAll(); return (n ? (all ? 'All ' + n + ' buttons · ' : n + ' button' + (n === 1 ? '' : 's') + ' + More · ') : '') + (v ? 'glass ' + v.textContent : ''); }],
     ['bubbles', 'Bubbles', 'bubbles', function () { var a = document.getElementById('bub-bg-val'), c = document.getElementById('bub-card-val'); if (window.IncBubbles && IncBubbles.shown && !IncBubbles.shown()) return 'Off'; return a && c ? a.textContent + ' background · ' + c.textContent + ' per card' : ''; }],
     ['opening', 'Opening & sync', 'magic', function () { var v = document.getElementById('burst-delay-val'), t = document.getElementById('sync-screen-toggle'); if (!v || !t) return ''; return t.classList.contains('active') ? 'Classic opening · logo delay ' + (v.textContent === 'None' ? 'none' : v.textContent) : 'Logo and loading bar, syncs with Google Drive'; }]
@@ -17353,10 +17353,42 @@ try {
     var FONTS = Object.freeze([{"id": "poppins", "name": "Poppins", "stack": "'Poppins', sans-serif", "q": null, "desc": "Default - rounded and friendly", "locked": true}, {"id": "inter", "name": "Inter", "stack": "'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif", "q": "Inter:wght@400;500;600;700", "desc": "Clean and neutral", "locked": false}, {"id": "roboto", "name": "Roboto", "stack": "'Roboto', system-ui, 'Segoe UI', Arial, sans-serif", "q": "Roboto:wght@400;500;700", "desc": "Familiar Android look", "locked": false}, {"id": "montserrat", "name": "Montserrat", "stack": "'Montserrat', 'Segoe UI', Arial, sans-serif", "q": "Montserrat:wght@400;500;600;700", "desc": "Wide and modern", "locked": false}, {"id": "nunito", "name": "Nunito", "stack": "'Nunito', 'Segoe UI', Arial, sans-serif", "q": "Nunito:wght@400;500;600;700", "desc": "Soft rounded", "locked": false}, {"id": "lato", "name": "Lato", "stack": "'Lato', 'Segoe UI', Arial, sans-serif", "q": "Lato:wght@400;700", "desc": "Warm and professional", "locked": false}, {"id": "opensans", "name": "Open Sans", "stack": "'Open Sans', 'Segoe UI', Arial, sans-serif", "q": "Open+Sans:wght@400;500;600;700", "desc": "Easy to read", "locked": false}, {"id": "raleway", "name": "Raleway", "stack": "'Raleway', 'Segoe UI', Arial, sans-serif", "q": "Raleway:wght@400;500;600;700", "desc": "Elegant and light", "locked": false}, {"id": "spacegrotesk", "name": "Space Grotesk", "stack": "'Space Grotesk', 'Segoe UI', Arial, sans-serif", "q": "Space+Grotesk:wght@400;500;600;700", "desc": "Techy", "locked": false}, {"id": "playfair", "name": "Playfair Display", "stack": "'Playfair Display', Georgia, 'Times New Roman', serif", "q": "Playfair+Display:wght@400;500;600;700", "desc": "Classic serif", "locked": false}, {"id": "merriweather", "name": "Merriweather", "stack": "'Merriweather', Georgia, 'Times New Roman', serif", "q": "Merriweather:wght@400;700", "desc": "Sturdy serif", "locked": false}, {"id": "jetbrains", "name": "JetBrains Mono", "stack": "'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace", "q": "JetBrains+Mono:wght@400;500;600;700", "desc": "Monospace", "locked": false}, {"id": "system", "name": "System", "stack": "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", "q": "", "desc": "Your device's own font, fastest", "locked": false}]);
     var TIDS = THEMES.map(function (t) { return t.id; }), FIDS = FONTS.map(function (f) { return f.id; });
     var root = document.documentElement;
+    /* v153 Google Fonts: the popular ones by kind; any other Google font can be typed by its name. Stored like the others
+       (incator_font / appSettings.font, per kind of screen), as 'g:' + the family name; on screen as data-font="g-<name>" and --font. */
+    var GF = Object.freeze([["Roboto","sans"],["Open Sans","sans"],["Lato","sans"],["Montserrat","sans"],["Poppins","sans"],["Inter","sans"],["Raleway","sans"],["Nunito","sans"],["Nunito Sans","sans"],["Ubuntu","sans"],["Rubik","sans"],["Work Sans","sans"],["Noto Sans","sans"],["Fira Sans","sans"],["Quicksand","sans"],["Barlow","sans"],["Heebo","sans"],["IBM Plex Sans","sans"],["Karla","sans"],["Manrope","sans"],["DM Sans","sans"],["Mulish","sans"],["Josefin Sans","sans"],["PT Sans","sans"],["Source Sans 3","sans"],["Oswald","sans"],["Titillium Web","sans"],["Cabin","sans"],["Arimo","sans"],["Hind","sans"],["Outfit","sans"],["Figtree","sans"],["Plus Jakarta Sans","sans"],["Lexend","sans"],["Urbanist","sans"],["Sora","sans"],["Red Hat Display","sans"],["Exo 2","sans"],["Archivo","sans"],["Public Sans","sans"],["Assistant","sans"],["Overpass","sans"],["Varela Round","sans"],["Comfortaa","sans"],["Asap","sans"],["Dosis","sans"],["Signika","sans"],["Maven Pro","sans"],["Be Vietnam Pro","sans"],["Albert Sans","sans"],["Onest","sans"],["Space Grotesk","sans"],["Chakra Petch","sans"],["Saira","sans"],["Rajdhani","sans"],["Barlow Condensed","sans"],["Kanit","sans"],["Prompt","sans"],["Mukta","sans"],["Jost","sans"],["Libre Franklin","sans"],["Encode Sans","sans"],["Catamaran","sans"],["Exo","sans"],["Questrial","sans"],["Hanken Grotesk","sans"],["Schibsted Grotesk","sans"],["Instrument Sans","sans"],["Merriweather","serif"],["Playfair Display","serif"],["Lora","serif"],["PT Serif","serif"],["Noto Serif","serif"],["Libre Baskerville","serif"],["Crimson Text","serif"],["EB Garamond","serif"],["Cormorant Garamond","serif"],["Bitter","serif"],["Roboto Slab","serif"],["Zilla Slab","serif"],["Source Serif 4","serif"],["Spectral","serif"],["DM Serif Display","serif"],["Abril Fatface","serif"],["Alegreya","serif"],["Cardo","serif"],["Domine","serif"],["Arvo","serif"],["Frank Ruhl Libre","serif"],["Vollkorn","serif"],["Literata","serif"],["Newsreader","serif"],["Fraunces","serif"],["Crimson Pro","serif"],["Josefin Slab","serif"],["Bodoni Moda","serif"],["Cormorant","serif"],["Prata","serif"],["Old Standard TT","serif"],["Rokkitt","serif"],["Noticia Text","serif"],["Instrument Serif","serif"],["Bebas Neue","display"],["Anton","display"],["Lobster","display"],["Pacifico","display"],["Righteous","display"],["Fredoka","display"],["Alfa Slab One","display"],["Bungee","display"],["Russo One","display"],["Black Ops One","display"],["Press Start 2P","display"],["Orbitron","display"],["Audiowide","display"],["Bangers","display"],["Staatliches","display"],["Passion One","display"],["Lilita One","display"],["Luckiest Guy","display"],["Monoton","display"],["Fjalla One","display"],["Paytone One","display"],["Baloo 2","display"],["Chewy","display"],["Archivo Black","display"],["Teko","display"],["Bowlby One SC","display"],["Titan One","display"],["Comic Neue","display"],["Sigmar One","display"],["Concert One","display"],["Dancing Script","hand"],["Caveat","hand"],["Satisfy","hand"],["Great Vibes","hand"],["Shadows Into Light","hand"],["Indie Flower","hand"],["Amatic SC","hand"],["Kalam","hand"],["Patrick Hand","hand"],["Sacramento","hand"],["Kaushan Script","hand"],["Courgette","hand"],["Gloria Hallelujah","hand"],["Architects Daughter","hand"],["Handlee","hand"],["Yellowtail","hand"],["Cookie","hand"],["Allura","hand"],["Parisienne","hand"],["Homemade Apple","hand"],["Rock Salt","hand"],["Permanent Marker","hand"],["Covered By Your Grace","hand"],["Nothing You Could Do","hand"],["Reenie Beanie","hand"],["JetBrains Mono","mono"],["Roboto Mono","mono"],["Source Code Pro","mono"],["Fira Code","mono"],["IBM Plex Mono","mono"],["Space Mono","mono"],["Inconsolata","mono"],["Ubuntu Mono","mono"],["DM Mono","mono"],["Courier Prime","mono"],["Red Hat Mono","mono"],["Fira Mono","mono"]]);
+    var GF_KIND = { sans: 'Sans serif', serif: 'Serif', display: 'Display', hand: 'Handwriting', mono: 'Monospace' };
+    var GF_STACK = { sans: "system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif", serif: "Georgia, 'Times New Roman', serif", display: "system-ui, -apple-system, 'Segoe UI', Arial, sans-serif",
+        hand: "'Segoe Print', 'Bradley Hand', cursive, system-ui, sans-serif", mono: "ui-monospace, Menlo, Consolas, monospace" };
+    var GFU = 'https://fonts.googleapis.com/css2?family=', GFW = [':wght@400;500;600;700', ':wght@400;700', ''];
+    var gCur = null;
+    function gOk(n) { return /^[A-Za-z0-9][A-Za-z0-9 ]{1,59}$/.test(String(n || '')); }
+    function isG(id) { return typeof id === 'string' && id.indexOf('g:') === 0 && gOk(id.slice(2)); }
+    function gFind(n) { n = String(n || '').trim().toLowerCase(); for (var i = 0; i < GF.length; i++) if (GF[i][0].toLowerCase() === n) return GF[i]; return null; }
+    function gKind(n) { var f = gFind(n); return f ? f[1] : 'sans'; }
+    function gSlug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+    function gStack(n) { return "'" + n + "', " + GF_STACK[gKind(n)]; }
+    function gLink(id, n, done) {                                     // a Google font, with the weights it has (some only have Regular)
+        var old = document.getElementById(id); if (old && old.getAttribute('data-gf') === n) { if (done) done(true); return old; }
+        if (old) old.parentNode.removeChild(old);
+        var q = n.replace(/ /g, '+'), i = 0, l = document.createElement('link');
+        l.rel = 'stylesheet'; l.id = id; l.setAttribute('data-gf', n);
+        l.onload = function () { if (done) done(true); };
+        l.onerror = function () { if (++i < GFW.length) l.href = GFU + q + GFW[i] + '&display=swap'; else if (done) done(false); };
+        l.href = GFU + q + GFW[0] + '&display=swap';
+        document.head.appendChild(l);
+        return l;
+    }
+    function gPreview(n) {                                            // just the letters of its name: tiny
+        var id = 'gfp-' + gSlug(n); if (document.getElementById(id)) return;
+        var chars = {}; (n + 'Aa').split('').forEach(function (c) { chars[c] = 1; });
+        var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = id;
+        l.href = GFU + n.replace(/ /g, '+') + '&text=' + encodeURIComponent(Object.keys(chars).join('')) + '&display=swap';
+        document.head.appendChild(l);
+    }
     function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
     function lsSet(k, v, def) { try { if (v === def) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
     function curTheme() { var t = root.getAttribute('data-theme'); return TIDS.indexOf(t) > 0 ? t : 'default'; }
-    function curFont() { var t = root.getAttribute('data-font'); return FIDS.indexOf(t) > 0 ? t : 'poppins'; }
+    function curFont() { var t = root.getAttribute('data-font'); if (t && t.indexOf('g-') === 0 && gCur) return 'g:' + gCur; return FIDS.indexOf(t) > 0 ? t : 'poppins'; }
     function loadFont(f) {
         if (!f || !f.q || document.getElementById('gf-' + f.id)) return;
         var l = document.createElement('link'); l.id = 'gf-' + f.id; l.rel = 'stylesheet';
@@ -17382,9 +17414,17 @@ try {
         mark('.theme-card', 'data-theme-id', TIDS.indexOf(id) < 1 ? 'default' : id);
     }
     function paintFont(id) {
+        if (isG(id)) {                                                // a Google font
+            gCur = id.slice(2);
+            root.setAttribute('data-font', 'g-' + gSlug(gCur)); root.style.setProperty('--font', gStack(gCur)); gLink('gf-google', gCur);
+            mark('.font-card', 'data-font-id', '-'); gMark();
+            if (typeof fitHome === 'function') { setTimeout(fitHome, 60); setTimeout(fitHome, 700); }
+            return;
+        }
+        gCur = null; root.style.removeProperty('--font');
         if (FIDS.indexOf(id) < 1) root.removeAttribute('data-font');
         else { root.setAttribute('data-font', id); loadFont(FONTS[FIDS.indexOf(id)]); }
-        mark('.font-card', 'data-font-id', FIDS.indexOf(id) < 1 ? 'poppins' : id);
+        mark('.font-card', 'data-font-id', FIDS.indexOf(id) < 1 ? 'poppins' : id); gMark();
         if (typeof fitHome === 'function') { setTimeout(fitHome, 60); setTimeout(fitHome, 700); }
     }
     function setTheme(id, quiet) {
@@ -17393,11 +17433,72 @@ try {
         if (!quiet && typeof showToast === 'function') showToast(id === 'default' ? 'Default theme restored' : (THEMES[TIDS.indexOf(id)].name + ' theme applied'), 'success');
     }
     function setFont(id, quiet) {
+        if (isG(id)) {
+            var n = id.slice(2), f = gFind(n); if (f) { n = f[0]; id = 'g:' + n; }
+            paintFont(id); lsSet(FK, id, 'poppins'); try { localStorage.setItem('incator_gfb', GF_STACK[gKind(n)]); } catch (e) { /* ignore */ }
+            saveSetting('font', id, 'poppins');
+            if (!quiet && typeof showToast === 'function') showToast(n + ' font applied (Google Fonts)', 'success');
+            return;
+        }
         if (FIDS.indexOf(id) < 0) id = 'poppins';
         paintFont(id); lsSet(FK, id, 'poppins'); saveSetting('font', id, 'poppins');
         if (!quiet && typeof showToast === 'function') showToast(id === 'poppins' ? 'Default font restored' : (FONTS[FIDS.indexOf(id)].name + ' font applied'), 'success');
     }
-    window.IncTheme = { set: setTheme, get: curTheme, list: function () { return TIDS.slice(); }, setFont: setFont, getFont: curFont, fonts: function () { return FIDS.slice(); } };
+    function tryG(n) {                                                // a name typed in: only used once Google says it has that font
+        n = String(n || '').trim().replace(/\s+/g, ' ');
+        var f = gFind(n); if (f) { setFont('g:' + f[0]); return; }
+        if (!gOk(n)) { if (typeof showToast === 'function') showToast('Type the font’s name as it is on fonts.google.com (letters, numbers and spaces)', 'error'); return; }
+        var tc = n.replace(/\b([a-z])/g, function (m, c) { return c.toUpperCase(); }), names = tc === n ? [n] : [n, tc], k = 0;
+        var btn = document.getElementById('gf-use'); if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Looking on Google Fonts…'; }
+        (function next() {
+            var nm = names[k];
+            gLink('gf-try', nm, function (ok) {
+                var t = document.getElementById('gf-try'); if (t) t.parentNode.removeChild(t);
+                if (ok) { setFont('g:' + nm); gRender(); return; }
+                if (++k < names.length) { next(); return; }
+                gRender();
+                if (typeof showToast === 'function') showToast(navigator.onLine === false ? 'You’re offline - Google Fonts can’t be reached' : 'Google Fonts has no font called “' + n + '”. Check the spelling on fonts.google.com', 'error');
+            });
+        })();
+    }
+    window.IncTheme = { set: setTheme, get: curTheme, list: function () { return TIDS.slice(); }, setFont: setFont, getFont: curFont, fonts: function () { return FIDS.slice(); },
+        googleFonts: function () { return GF.map(function (f) { return f[0]; }); }, googleFont: function () { return gCur; }, tryGoogle: tryG };
+
+    /* Fonts > Google Fonts: search, kinds, and any font by its name */
+    var gKindSel = 'all', gIO = null;
+    function gMark() {
+        var on = gCur || '';
+        document.querySelectorAll('.gf-item').forEach(function (b) { var y = b.getAttribute('data-gf') === on; b.classList.toggle('sel', y); b.setAttribute('aria-pressed', y ? 'true' : 'false'); });
+        var nw = document.getElementById('gf-now'); if (nw) { nw.hidden = !on; nw.innerHTML = on ? '<i class="fas fa-check-circle"></i> Now using <b>' + on + '</b> from Google Fonts. Tap Poppins (or another font above) to go back.' : ''; }
+    }
+    function gRender() {
+        var box = document.getElementById('gf-list'), qi = document.getElementById('gf-q'); if (!box) return;
+        var q = qi ? qi.value.trim().toLowerCase() : '', L = GF.filter(function (f) { return (gKindSel === 'all' || f[1] === gKindSel) && (!q || f[0].toLowerCase().indexOf(q) >= 0); });
+        var exact = q && GF.some(function (f) { return f[0].toLowerCase() === q; });
+        var use = document.getElementById('gf-use');
+        if (use) { use.hidden = !q || exact; use.disabled = false; use.innerHTML = '<i class="fas fa-search mr-2"></i>Use “' + (qi ? qi.value.trim().replace(/</g, '&lt;') : '') + '” from Google Fonts'; }
+        box.innerHTML = L.length ? L.slice(0, 80).map(function (f) {
+            return '<button type="button" class="gf-item" data-gf="' + f[0] + '" aria-pressed="false"><span class="theme-tick">&#10003;</span><span class="gf-nm" style="font-family:\'' + f[0] + '\', ' + GF_STACK[f[1]].replace(/"/g, "'") + '">' + f[0] + '</span><small>' + GF_KIND[f[1]] + '</small></button>';
+        }).join('') : '<p class="gf-none">' + (q ? 'Not in this list - tap “Use” above to get it from Google Fonts by its name.' : 'No fonts of this kind.') + '</p>';
+        gMark();
+        var items = box.querySelectorAll('.gf-item');
+        if ('IntersectionObserver' in window) {                         // each font's letters load when its row comes into view
+            if (gIO) gIO.disconnect();
+            gIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { gPreview(e.target.getAttribute('data-gf')); gIO.unobserve(e.target); } }); }, { root: box, rootMargin: '120px' });
+            items.forEach(function (b) { gIO.observe(b); });
+        } else items.forEach(function (b, i) { if (i < 24) gPreview(b.getAttribute('data-gf')); });
+    }
+    function gBlock() {
+        return '<div class="gf-wrap"><div class="ap-sub gf-h">Google Fonts</div><div class="gf-box" id="gf-box">' +
+            '<p class="gf-note">Any font from fonts.google.com for the whole app. Search the popular ones, or type the name of any other Google font.</p>' +
+            '<p class="gf-now" id="gf-now" hidden></p>' +
+            '<label class="gf-search"><i class="fas fa-search"></i><input type="search" id="gf-q" placeholder="Search Google Fonts (e.g. Lora, Caveat, Oswald)" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" aria-label="Search Google Fonts"></label>' +
+            '<button type="button" class="app-btn gf-use" id="gf-use" hidden></button>' +
+            '<div class="gf-cats" role="group" aria-label="Kind of font">' + [['all', 'All']].concat(Object.keys(GF_KIND).map(function (k) { return [k, GF_KIND[k]]; })).map(function (c) {
+                return '<button type="button" class="gf-cat' + (c[0] === gKindSel ? ' sel' : '') + '" data-gfk="' + c[0] + '" aria-pressed="' + (c[0] === gKindSel) + '">' + c[1] + '</button>';
+            }).join('') + '</div>' +
+            '<div class="gf-list" id="gf-list"></div></div></div>';
+    }
 
     function prev(c) {
         return '<div class="theme-prev" style="background:linear-gradient(135deg,' + c[0] + ',#000 160%)"><i style="left:8px;top:8px;width:46%;height:10px;border-radius:5px;background:' + c[1] + '"></i><i style="left:8px;top:24px;width:30%;height:8px;border-radius:4px;background:rgba(255,255,255,.25)"></i><i style="right:8px;bottom:8px;width:26px;height:26px;border-radius:50%;background:' + c[2] + '"></i></div>';
@@ -17418,21 +17519,32 @@ try {
             }).join('') + '</div>' +
             '<div class="ap-sub">Fonts</div><div class="font-grid">' + FONTS.map(function (f) {
                 return '<button type="button" class="font-card" data-font-id="' + f.id + '" aria-pressed="false"><span class="theme-tick">&#10003;</span><span class="font-aa" style="font-family:' + f.stack.replace(/"/g, "'") + '">Aa 123</span><span class="font-name">' + f.name + (f.locked ? '<span class="theme-lock">locked</span>' : '') + '</span><span class="font-note">' + f.desc + '</span></button>';
-            }).join('') + '</div>';
+            }).join('') + gBlock() + '</div>';                         // inside the font grid: Settings > Appearance > Fonts opens both
         if (anchor) anchor.insertAdjacentElement('afterend', sec); else page.querySelector('.form-grid, .stunning-form-container').appendChild(sec);
         sec.addEventListener('click', function (e) {
             if (e.target.closest('.acc-head')) loadAllPreviews();
             var b = e.target.closest('.theme-card'); if (b) { setTheme(b.getAttribute('data-theme-id')); return; }
-            var c = e.target.closest('.font-card'); if (c) setFont(c.getAttribute('data-font-id'));
+            var c = e.target.closest('.font-card'); if (c) { setFont(c.getAttribute('data-font-id')); return; }
+            var g = e.target.closest('.gf-item'); if (g) { setFont('g:' + g.getAttribute('data-gf')); return; }
+            var k = e.target.closest('.gf-cat'); if (k) { gKindSel = k.getAttribute('data-gfk'); sec.querySelectorAll('.gf-cat').forEach(function (x) { var y = x === k; x.classList.toggle('sel', y); x.setAttribute('aria-pressed', String(y)); }); gRender(); return; }
+            if (e.target.closest('#gf-use')) { var qi = document.getElementById('gf-q'); if (qi && qi.value.trim()) tryG(qi.value); }
         });
-        mark('.theme-card', 'data-theme-id', curTheme()); mark('.font-card', 'data-font-id', curFont());
+        var gT = 0;
+        sec.addEventListener('input', function (e) { if (e.target.id === 'gf-q') { clearTimeout(gT); gT = setTimeout(gRender, 120); } });
+        sec.addEventListener('keydown', function (e) {
+            if (e.target.id !== 'gf-q' || e.key !== 'Enter') return;
+            e.preventDefault(); var v = e.target.value.trim(); if (!v) return;
+            var f = gFind(v); if (f) setFont('g:' + f[0]); else tryG(v);
+        });
+        gRender();
+        mark('.theme-card', 'data-theme-id', curTheme()); mark('.font-card', 'data-font-id', isG(curFont()) ? '-' : curFont());
     }
     // Remembered choices: this device first, then the synced settings (e.g. after restoring on a new phone)
     function init() {
         var t = lsGet(TK), f = lsGet(FK);
         try { if (typeof appSettings !== 'undefined') { if (!t && appSettings.theme) t = appSettings.theme; if (!f && appSettings.font) f = appSettings.font; } } catch (e) {}
         if (t && TIDS.indexOf(t) > 0) { paintTheme(t); lsSet(TK, t, 'default'); } else paintTheme('default');
-        if (f && FIDS.indexOf(f) > 0) { paintFont(f); lsSet(FK, f, 'poppins'); } else paintFont('poppins');
+        if (f && (FIDS.indexOf(f) > 0 || isG(f))) { paintFont(f); lsSet(FK, f, 'poppins'); } else paintFont('poppins');
     }
     build(); init();
     document.addEventListener('DOMContentLoaded', function () { build(); init(); });
@@ -28247,7 +28359,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.20 (v152)';
+var VERSION = '2026.12.20 (v153)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
