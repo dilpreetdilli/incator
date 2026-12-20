@@ -1,5 +1,5 @@
-/* IncAtor styles.css · v141 · made by build.py from the one tested IncAtor file. Change the designs there, not here. */
-:root{--inc-css:"5d0e5cde0d68"}
+/* IncAtor styles.css · v153 · made by build.py from the one tested IncAtor file. Change the designs there, not here. */
+:root{--inc-css:"bc67c048f978"}
 /*@@INC-STYLE {"n": 0, "attrs": ""}*/
 
         /* v132: Poppins loads without holding up the opening (see the link above) */
@@ -4759,6 +4759,32 @@
         .font-card .theme-tick{top:8px;right:8px}
         .font-card.sel .theme-tick{display:flex}
         .ap-sub{margin:16px 0 8px;font-size:.78rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+        /* v153 Fonts > Google Fonts */
+        .font-grid>.gf-wrap{grid-column:1/-1;min-width:0}
+        .gf-h{margin-top:12px}
+        .gf-box{display:flex;flex-direction:column;gap:10px}
+        .gf-note{margin:0;font-size:.8rem;line-height:1.4;color:rgba(255,255,255,.7)}
+        .gf-now{margin:0;font-size:.82rem;line-height:1.4;padding:8px 12px;border-radius:12px;background:rgba(var(--acc),.12);border:1px solid rgba(var(--acc),.45);color:#fff}
+        .gf-now i{color:rgb(var(--acc));margin-right:4px}
+        .gf-search{display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.16);color:#fff;cursor:text}
+        .gf-search i{opacity:.6;font-size:.85rem}
+        .gf-search input{flex:1 1 auto;min-width:0;background:transparent!important;border:0!important;outline:0;box-shadow:none!important;color:inherit;font:inherit;font-size:16px;padding:11px 0;margin:0}
+        .gf-search:focus-within{border-color:rgb(var(--acc));box-shadow:0 0 0 3px rgba(var(--acc),.2)}
+        .gf-use{align-self:flex-start}
+        .gf-use[hidden],.gf-now[hidden]{display:none}
+        .gf-cats{display:flex;flex-wrap:wrap;gap:6px}
+        .gf-cat{padding:5px 12px;border-radius:999px;font-size:.78rem;font-weight:600;border:1.5px solid rgba(255,255,255,.18);background:transparent;color:#fff;cursor:pointer}
+        .gf-cat.sel{background:rgba(var(--acc),.2);border-color:rgb(var(--acc))}
+        .gf-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;max-height:360px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:2px}
+        .gf-item{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;padding:10px 34px 10px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;text-align:left;transition:border-color .2s,background .2s}
+        .gf-item:hover{background:rgba(255,255,255,.08)}
+        .gf-item.sel{border-color:rgb(var(--acc));background:rgba(var(--acc),.1)}
+        .gf-item.sel .theme-tick{display:flex}
+        .gf-nm{font-size:1.15rem;line-height:1.25;font-weight:400;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .gf-item small{font-size:.68rem;color:rgba(255,255,255,.55)}
+        .gf-none{grid-column:1/-1;margin:4px 2px;font-size:.82rem;color:rgba(255,255,255,.7)}
+        html.lm .gf-note,html.lm .gf-none{color:rgba(29,23,51,.72)} html.lm .gf-now{color:#1d1733} html.lm .gf-search{background:rgba(29,23,51,.04);border-color:rgba(29,23,51,.16);color:#1d1733}
+        html.lm .gf-cat{border-color:rgba(29,23,51,.2);color:#1d1733} html.lm .gf-item{border-color:rgba(29,23,51,.12);background:rgba(29,23,51,.03);color:#1d1733} html.lm .gf-item:hover{background:rgba(29,23,51,.06)} html.lm .gf-item small{color:rgba(29,23,51,.55)}
 
         /* ===== More themes ===== */
         html[data-theme="gold"]{--pr:242, 201, 96;--pr2:249, 217, 135;--pr3:233, 184, 62;--pr4:243, 199, 89;--pr5:213, 165, 44;--deep:132, 104, 31;--deep2:146, 114, 32;--ind:198, 159, 60;--ind2:237, 199, 103;--ind3:225, 182, 74;--lav:251, 232, 183;--lav2:254, 243, 214;--lav3:253, 242, 215;--lav4:252, 232, 182;--panel:30, 22, 8;--bg1:22, 16, 6;--bg2:12, 9, 3;--bg3:6, 4, 1;--bg4:16, 12, 4;--bgd:24, 18, 6;--bgdd:12, 9, 3;--acc:250, 204, 21;--acc2:251, 146, 60;--primary:#f2c960;--primary-dark:#e9b83e;--secondary:#f9d987;--accent:#facc15;--dark:#181206;--darker:#0c0903;}
