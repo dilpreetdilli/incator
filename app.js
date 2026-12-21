@@ -1,4 +1,4 @@
-/* IncAtor app.js · v154 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v155 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -464,7 +464,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v154', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v155', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -3769,7 +3769,7 @@ bootstrap();
                             ${entry.autoInv && entry.autoInv.at ? `<span class="ai-badge" title="Auto invoiced: emailed by itself${entry.invoiceNo ? ' (' + escapeHtml(entry.invoiceNo) + ')' : ''}"><i class="fas fa-envelope"></i>Auto invoiced</span>` : (entry.autoInvStop && !entry.invoiced && !entry.paid ? `<span class="ai-stopb" title="Auto invoice is stopped for this job (••• to turn it back on)"><i class="fas fa-pause-circle"></i>Auto invoice off</span>` : '')}
                             ${entry.autoInvAt && entry.autoInvAt.at && !entry.invoiced && !entry.paid ? `<span class="ai-schb" title="Invoice scheduled: emailed ${escapeHtml(new Date(entry.autoInvAt.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}"><i class="fas fa-clock"></i>Invoice scheduled</span>` : ''}
                             ${entry.woNumber || (entry.woFiles && entry.woFiles.length) ? `<button type="button" class="wo-badge" onclick="event.stopPropagation(); if (window.IncWO) IncWO.openJob(${entry.id})" aria-label="${entry.woFiles && entry.woFiles.length ? 'Open the work order' : 'Work order number'}"><i class="fas fa-clipboard-list"></i><span>${entry.woNumber ? 'WO #' + escapeHtml(entry.woNumber) : 'Work order'}</span></button>` : ''}
-                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? `<div class="invoiced-badge inv-open" role="button" tabindex="0" title="Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" aria-label="Invoiced. Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-flag"></i><span>Invoiced</span></div>` : `<span class="js-duec" data-jd="${entry.id}" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"></span>`}${entry.paid ? '<div class="invoiced-badge paid-badge"><i class="fas fa-check-circle"></i><span>Paid</span></div>' : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
+                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? `<div class="invoiced-badge inv-open" role="button" tabindex="0" title="Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" aria-label="Invoiced. Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-flag"></i><span>Invoiced</span></div>` : `<span class="js-duec" data-jd="${entry.id}" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"></span>`}${entry.paid ? `<div class="invoiced-badge paid-badge"${entry.payInfo && entry.payInfo.via ? ` title="Paid by ${escapeHtml(entry.payInfo.via)}${entry.payInfo.from ? ' from ' + escapeHtml(entry.payInfo.from) : ''}${entry.paidDate ? ' on ' + escapeHtml(entry.paidDate) : ''}"` : ''}><i class="fas fa-check-circle"></i><span>Paid</span></div>` : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
                             </div>
                             <div class="entry-right">
                             <div class="entry-compact-total">${formatCurrency(entry.total)}</div>
@@ -27888,6 +27888,7 @@ function body() {
     return t;
 }
 function mailSubject() {                                              // "Invoice for 12 Maple St, Surrey" (the job address)
+    if (remindTxt) return remindTxt.s;
     try { if (window.IncInvMail && IncInvMail.custom()) return IncInvMail.subject(ctx && ctx.group || [], ctx && ctx.o || {}); } catch (e) { /* the wording below */ }   // v147: your own wording (Settings > Invoice Settings)
     var seen = {}, list = [];
     (ctx && ctx.group || []).forEach(function (e) { var a = String(e && e.address || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; list.push(a); } });
@@ -27895,6 +27896,7 @@ function mailSubject() {                                              // "Invoic
     return 'Invoice for ' + (list.length === 1 ? list[0] : list.length === 2 ? list[0] + ' and ' + list[1] : list[0] + ' + ' + (list.length - 1) + ' more');
 }
 function mailBody() {
+    if (remindTxt) return remindTxt.b;
     try { if (window.IncInvMail && IncInvMail.custom()) return IncInvMail.body(ctx && ctx.group || [], ctx && ctx.o || {}); } catch (e) { /* the wording below */ }
     var no = (ctx && ctx.o && ctx.o.invoiceNo) ? String(ctx.o.invoiceNo) : '', co = '';
     try { co = appSettings.invoiceName || appSettings.userName || ''; } catch (e) { /* ignore */ }
@@ -27948,7 +27950,7 @@ function mailIt() {                                                    // Email 
    A small sheet with To, Subject and Message filled in, and the PDF attached. Send goes out from your own Gmail through
    your IncAtor server (connect it once: Google asks "Send email on your behalf"). "Use the Mail app instead" is the old
    way. The address you send to is remembered for the next invoice to the same customer (on this device and synced). */
-var gm = null, gmState = null;
+var gm = null, gmState = null, remindTxt = null;   // v155: remindTxt = { s, b, done } while emailing an overdue reminder
 function gmKey() { var b = String(ctx && ctx.o && ctx.o.billTo || '').split('\n')[0].trim(), a = String(ctx && ctx.group && ctx.group[0] && ctx.group[0].address || '').trim(); return (b || a).toLowerCase().slice(0, 80); }
 function gmGuess() {
     var bt = String(ctx && ctx.o && ctx.o.billTo || ''), m = bt.match(/[^\s@<>(),;:]+@[^\s@<>(),;:]+\.[A-Za-z]{2,}/);
@@ -27995,10 +27997,11 @@ function gmPaint() {
 function escA(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 function gmOpen() {
     gmBuild(); gmState = null; gmPaint(); gm.classList.add('on');
+    try { var hb = gm.querySelector('.gm-head b'); if (hb) hb.textContent = remindTxt ? 'Email a reminder' : 'Email the invoice'; } catch (e) { /* ignore */ }
     if (pdfReady() && !pdfCache) { try { pdfSoon().catch(function () { /* later */ }); } catch (e) { /* ignore */ } }   // the PDF gets ready while you check the email
     gmApi('/gsend/status').then(function (j) { gmState = j || { connected: false }; }, function (e) { gmState = e && e.noserver ? { noserver: true } : { connected: false, err: e && e.message }; }).then(gmPaint);
 }
-function gmClose() { if (gm) gm.classList.remove('on'); }
+function gmClose() { if (gm) gm.classList.remove('on'); remindTxt = null; }
 function blobB64(b) { return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { var s = String(r.result); ok(s.slice(s.indexOf(',') + 1)); }; r.onerror = bad; r.readAsDataURL(b); }); }
 function gmSend(btn) {
     var to = (gm.querySelector('#gm-to').value || '').trim(), subj = gm.querySelector('#gm-subj').value || '', text = gm.querySelector('#gm-text').value || '';
@@ -28012,7 +28015,8 @@ function gmSend(btn) {
             return gmApi('/mail/send', { to: to, subject: subj, body: text, fromName: co, files: [{ name: nm, type: 'application/pdf', data: data }] });
         });
     }).then(function (j) {
-        gmRemember(to); finalized(); gmClose();
+        var rem = remindTxt; gmRemember(to); if (rem) { try { if (rem.done) rem.done(to); } catch (e) { /* ignore */ } } else finalized(); gmClose();
+        if (rem) { try { showToast('Reminder emailed to ' + to + (j && j.from ? ' from ' + j.from : ''), 'success'); } catch (e) { /* ignore */ } return; }
         try { showToast('Invoice emailed to ' + to + (j && j.from ? ' from ' + j.from : ''), 'success'); } catch (e) { /* ignore */ }
     }, function (er) {
         btn.disabled = false; btn.innerHTML = '<i class="fas fa-envelope mr-2"></i>Send';
@@ -28309,7 +28313,7 @@ CSS += '\n' + [
 try { var cs0 = document.getElementById('inv-css'); if (cs0) cs0.textContent = CSS; } catch (e) { /* ignore */ }
 
 function update(group, o) { if (!ctx) return; ctx.group = group || ctx.group; ctx.o = o || ctx.o; paint(); }
-window.IncInvoice = { readLogo: readLogo, setLogo: setLogo, open: open, close: close, paint: paint, update: update, html: sheetHtml, showing: function () { return !!(el && el.classList.contains('on')); }, fit: fit, share: openShare, closeShare: closeShare, sharing: shareOpen, mailUrl: mailUrl,
+window.IncInvoice = { remind: function (o) { remindTxt = o && o.s ? o : null; gmOpen(); }, readLogo: readLogo, setLogo: setLogo, open: open, close: close, paint: paint, update: update, html: sheetHtml, showing: function () { return !!(el && el.classList.contains('on')); }, fit: fit, share: openShare, closeShare: closeShare, sharing: shareOpen, mailUrl: mailUrl,
     pdf: function () { return IncInvPdf.blob(ctx ? (ctx.group || []) : [], ctx ? (ctx.o || {}) : {}); } };
 })();
 
@@ -28395,7 +28399,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.20 (v154)';
+var VERSION = '2026.12.20 (v155)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -30487,6 +30491,10 @@ try {
         { sel: '#ai-to', pg: 'settings', t: 'Send invoices to (contacts)', k: 'contacts recipients send invoices to email addresses auto invoice' },
         { sel: '#ai-words', pg: 'settings', t: 'Invoice email subject and message', k: 'invoice email subject message body wording default template sample' },
         { sel: '#ai-from', pg: 'settings', t: 'Send invoices from (your Gmail)', k: 'gmail send from email address change auto invoice' },
+        { sel: '#pay-find', pg: 'settings', t: 'Find e-Transfer payments (marked paid by themselves)', k: 'e-transfer etransfer interac payment payments paid automatically mark paid gmail forward cheque eft' },
+        { sel: '#pay-od', pg: 'settings', t: 'Overdue invoice reminders', k: 'overdue unpaid invoice reminder remind customer late payment days 30' },
+        { sel: '#wxa-item', pg: 'settings', t: 'Weather alerts for jobs', k: 'weather alert alerts rain snow wind frost forecast tomorrow jobs ongoing upcoming notification time' },
+        { sel: '#td-set', pg: 'settings', t: 'Today card on Home', k: 'today card home what needs me attention dashboard' },
         { sel: '#ht-box', pg: 'settings', t: 'Home tiles and Home cards', k: 'home tiles cards choose which tiles cards home page shortcuts add trash roofvision settings earnings snapora tile card order computer desktop' },
         { sel: '#hdr-block', pg: 'settings', t: 'Header spacing (space between header and page)', k: 'header spacing space gap greeting top page distance between header and body desktop computer ipad phone' },
         { sel: '#rg-tune', pg: 'settings', t: 'IncAtor logo colours (Regular theme)', k: 'logo colour color rings orb incator logo change logo colour regular theme' },
@@ -34114,7 +34122,736 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+try {
+
+/* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
+   - Payments (Settings > Invoice Settings > Payments): your server reads the Interac e-Transfer emails that reach your
+     work-orders Gmail and matches each one to an open invoice. A sure match is marked paid here (by e-Transfer, from who,
+     on which day) and can be undone; anything unsure waits for your OK. Cheques and EFT: Mark as paid as before.
+   - Overdue invoices: after the days you choose (30), a notification; you tap Send for a polite reminder email with the
+     invoice attached (from your Gmail, through the server, like Email the invoice).
+   - Weather alerts (Settings > Notifications): once a day at your time, tomorrow's weather for Ongoing jobs and jobs that
+     start tomorrow - rain, snow, strong wind, hard frost, heat.
+   - GST Return (Analytics): the numbers for your GST return (lines 101, 103, 106, 109), by quarter or for the year, the
+     due dates for a yearly filer, instalments when last year's net tax was $3,000 or more, and reminders before each.
+   - Today (Home; Settings > Appearance > Home tiles): one card with what needs you now.
+   Estimates from IncAtor's records - not tax advice. */
+(function () {
+'use strict';
+if (window.IncSmart) return;
+var $ = function (id) { return document.getElementById(id); };
+function A() { try { return appSettings || {}; } catch (e) { return {}; } }
+function saveS() { try { appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+function setS(k, v) { try { appSettings[k] = v; } catch (e) { return; } saveS(); }
+function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function N(v) { var n = parseFloat(v); return isFinite(n) ? n : 0; }
+function r2(n) { return Math.round((n + (n < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+function money(n) { return (n < 0 ? '-' : '') + '$' + Math.abs(r2(n)).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function localDay(d) { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function dn(s) { var t = Date.parse(String(s).slice(0, 10) + 'T12:00:00Z'); return isNaN(t) ? 0 : Math.floor(t / 864e5); }   // whole days since 1970 (dayOf gives the date back)
+function dayOf(n) { return new Date(n * 864e5).toISOString().slice(0, 10); }
+function fdate(d) { try { return formatDate(String(d).slice(0, 10)); } catch (e) { return String(d).slice(0, 10); } }
+function tz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Vancouver'; } catch (e) { return 'America/Vancouver'; } }
+function t12(v) { var h = +String(v).slice(0, 2), m = String(v).slice(3, 5); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
+function E() { try { return entries || []; } catch (e) { return []; } }
+function P() { try { return projects || []; } catch (e) { return []; } }
+function saveE() { try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (e) { /* storage full */ } try { rerenderEntriesKeepSelection(); } catch (e) { /* not on JobNest */ } }
+function canServer() { return !!(window.IncMail && IncMail.api && IncMail.hasPass && IncMail.hasPass()); }
+function api(path, body) { return IncMail.api(path, body); }
+function oldServer(e) { return !!(e && e.status === 404 && /unknown/i.test(e.message || '')); }
+var OLD = 'Your IncAtor server needs the v96 update for this. Until then it works only while IncAtor is open.';
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } return null; }
+function icon(n) { return '<i class="fas fa-' + n + '"></i>'; }
+function toggleHtml(id, on, label) { return '<div class="magic-toggle' + (on ? ' active' : '') + '" id="' + id + '" role="switch" tabindex="0" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(label) + '"><div class="toggle-orb"></div></div>'; }
+function item(id, ic, title, desc, control) {
+    return '<div class="setting-item" id="' + id + '"><div class="setting-header"><div class="setting-icon">' + icon(ic) + '</div><div class="setting-content"><h4 class="setting-title">' + title +
+        '</h4><p class="setting-description">' + desc + '</p></div></div><div class="setting-control">' + control + '</div></div>';
+}
+function modal(o) { try { return BIZ.modal(o); } catch (e) { return null; } }
+function clamp(v, a, b, d) { v = parseInt(v, 10); return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; }
+function hm(v, d) { return /^\d{2}:\d{2}$/.test(String(v || '')) ? String(v) : d; }
+
+/* ================================================================ open invoices ================================================================ */
+function billOf(e) { return String(e.invoiceBillTo != null ? e.invoiceBillTo : (A().soldTo || '')).split('\n')[0].trim(); }
+function groups() {                                                   // invoiced, not paid: one entry per invoice (one invoice can hold several jobs)
+    var by = {}, order = [];
+    E().forEach(function (e) {
+        if (!e || !e.invoiced || e.paid) return;
+        var k = e.invoiceNo ? 'n:' + e.invoiceNo : 'e:' + e.id;
+        if (!by[k]) { by[k] = []; order.push(k); }
+        by[k].push(e);
+    });
+    return order.map(function (k) {
+        var g = by[k], f = g[0], total = r2(g.reduce(function (s, e) { return s + N(e.total); }, 0)), bill = billOf(f), seen = {}, addr = [];
+        g.forEach(function (e) { var a = String(e.address || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; addr.push(a); } });
+        var rem = g.map(function (e) { return e.remindedAt || ''; }).sort().pop() || '';
+        var mem = A().invMailTo || {}, to = mem[(bill || String(f.address || '').trim()).toLowerCase().slice(0, 80)] || '';
+        return { no: f.invoiceNo || '', ids: g.map(function (e) { return String(e.id); }), total: total, name: bill, a: addr.slice(0, 2).join('; ') + (addr.length > 2 ? ' +' + (addr.length - 2) : ''),
+            date: String(f.invoiceDate || f.invoicedDate || f.date || '').slice(0, 10), to: to, rem: rem, list: g };
+    }).filter(function (o) { return o.total > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+}
+function slim(o) { return { no: o.no, ids: o.ids, total: o.total, name: o.name, a: o.a, date: o.date, to: o.to, rem: o.rem }; }
+function byIds(ids) { var S = {}; ids.forEach(function (i) { S[String(i)] = 1; }); return E().filter(function (e) { return S[String(e.id)]; }); }
+
+/* ================================================================ 1. payments ================================================================ */
+var PAY = { list: [], gmail: null, gmailExpired: false, last: null, old: false, err: '', at: 0 };
+function payOn() { return A().payFindOn !== false; }
+function odOn() { return A().payOdOn !== false; }
+function odDays() { return clamp(A().payOdDays, 1, 365, 30); }
+function odEvery() { return clamp(A().payOdEvery, 1, 60, 7); }
+function odTime() { return hm(A().payOdTime, '09:00'); }
+function payKit() { return { on: payOn(), open: groups().slice(-400).map(slim), tz: tz(), overdue: { on: odOn(), days: odDays(), every: odEvery(), time: odTime() } }; }
+var kitSent = ls('incator:payKit') || '';
+function paySync(force, extra) {
+    if (!canServer()) return Promise.reject(new Error('Connect your IncAtor server first (Settings > Work Orders)'));
+    var k = payKit(), h = JSON.stringify(k);
+    if (!force && !extra && h === kitSent) return Promise.resolve(null);
+    return api('/pay/kit', Object.assign(k, extra || {})).then(function (j) { kitSent = h; ls('incator:payKit', h); take(j); return j; },
+        function (e) { if (oldServer(e)) { PAY.old = true; paintAll(); } throw e; });
+}
+function payPull() {
+    if (!canServer() || !payOn()) return Promise.resolve(null);
+    return api('/pay/state').then(take, function (e) { if (oldServer(e)) { PAY.old = true; paintAll(); } return null; });
+}
+function take(j) {
+    if (!j) return j;
+    if (Array.isArray(j.list)) PAY.list = j.list;
+    if ('gmail' in j) { PAY.gmail = j.gmail; PAY.gmailExpired = !!j.gmailExpired; }
+    if ('last' in j) PAY.last = j.last;
+    PAY.old = false; PAY.at = Date.now();
+    applySure();
+    paintAll();
+    return j;
+}
+function payEntry(e, p) {
+    try { setPaid(e, true); } catch (x) { e.paid = true; e.invoiced = true; }
+    e.paidDate = localDay(new Date(p.at));
+    e.payInfo = { via: 'e-Transfer', from: String(p.from || ''), ref: String(p.ref || ''), at: p.at, id: p.id, amount: p.amount };
+}
+function mark(p, st, nos, ids, by) {
+    p.st = st; if (st === 'done') p.done = { nos: nos, ids: ids, by: by, at: new Date().toISOString() }; else delete p.done;
+    if (!canServer()) return Promise.resolve();
+    return api('/pay/done', { id: p.id, st: st, nos: nos, ids: ids, by: by }).catch(function () { /* the server asks again; IncAtor checks it is still open */ });
+}
+function applySure() {
+    var did = [];
+    PAY.list.forEach(function (p) {
+        if (p.st !== 'new' || !p.m || !p.m.sure || !p.m.ids || !p.m.ids.length) return;
+        var es = byIds(p.m.ids);
+        if (es.length !== p.m.ids.length) return;                       // not on this device yet: it waits
+        if (!es.some(function (e) { return e.invoiced && !e.paid; })) { mark(p, 'done', p.m.nos, p.m.ids, 'auto'); return; }   // already marked paid (by hand)
+        var total = r2(es.reduce(function (s, e) { return s + N(e.total); }, 0));
+        if (Math.abs(total - p.amount) > 0.01) return;                  // the invoice changed since: it waits for your OK
+        es.forEach(function (e) { payEntry(e, p); });
+        mark(p, 'done', p.m.nos, p.m.ids, 'auto');
+        did.push(p);
+    });
+    if (did.length) {
+        saveE(); later();
+        toast(did.length === 1 ? (did[0].m.nos.filter(Boolean).join(', ') || 'An invoice') + ' marked paid - e-Transfer from ' + (did[0].from || 'your customer') : did.length + ' invoices marked paid from e-Transfers', 'success');
+    }
+}
+function needOk() { return PAY.list.filter(function (p) { return p.st === 'new'; }); }
+function undo(p) {
+    var ids = (p.done && p.done.ids) || (p.m && p.m.ids) || [], es = byIds(ids).filter(function (e) { return e.payInfo && e.payInfo.id === p.id; });
+    es.forEach(function (e) { try { setPaid(e, false); } catch (x) { e.paid = false; } delete e.payInfo; });
+    saveE(); mark(p, 'ignored'); later(); paintAll();
+    toast('Marked unpaid again. The payment is put aside - choose its invoice any time.', 'info');
+}
+function applyTo(p, ids) {
+    var es = byIds(ids).filter(function (e) { return e.invoiced; });
+    if (!es.length) { toast('That invoice is not in IncAtor any more', 'error'); return; }
+    es.forEach(function (e) { payEntry(e, p); });
+    var nos = []; es.forEach(function (e) { if (e.invoiceNo && nos.indexOf(e.invoiceNo) < 0) nos.push(e.invoiceNo); });
+    saveE(); mark(p, 'done', nos, ids.map(String), 'you'); later(); paintAll();
+    toast((nos.join(', ') || 'Invoice') + ' marked paid', 'success');
+}
+// the invoices a payment could be for: the server's ideas first, then open invoices by how close the amount is
+function choices(p) {
+    var G = groups(), out = [], seen = {};
+    function add(g) { var k = g.ids.join(','); if (!seen[k]) { seen[k] = 1; out.push(g); } }
+    (p.m && p.m.cands || []).forEach(function (nos) { var L = G.filter(function (g) { return nos.indexOf(g.no) >= 0 || nos.indexOf(g.a) >= 0; }); if (L.length === 1) add(L[0]); else if (L.length > 1) add({ no: L.map(function (g) { return g.no; }).join(' + '), ids: [].concat.apply([], L.map(function (g) { return g.ids; })), total: r2(L.reduce(function (s, g) { return s + g.total; }, 0)), a: L.map(function (g) { return g.a; }).join('; '), name: L[0].name }); });
+    if (p.m && p.m.nos && p.m.nos.length && p.m.ids && p.m.ids.length) { var L2 = G.filter(function (g) { return g.ids.some(function (i) { return p.m.ids.indexOf(i) >= 0; }); }); if (L2.length) add({ no: L2.map(function (g) { return g.no; }).join(' + '), ids: [].concat.apply([], L2.map(function (g) { return g.ids; })), total: r2(L2.reduce(function (s, g) { return s + g.total; }, 0)), a: L2.map(function (g) { return g.a; }).join('; '), name: L2[0].name }); }
+    G.slice().sort(function (a, b) { return Math.abs(a.total - p.amount) - Math.abs(b.total - p.amount); }).forEach(add);
+    return out.slice(0, 40);
+}
+function payLine(p) {
+    return '<div class="sm-pl"><b>' + money(p.amount) + '</b><span>' + esc(p.from || 'Someone') + ' · ' + esc(fdate(localDay(new Date(p.at)))) + (p.dep === false ? ' · <em>not deposited yet</em>' : '') + '</span>' +
+        (p.memo ? '<small>“' + esc(p.memo) + '”</small>' : '') + '</div>';
+}
+function payStatusHtml() {
+    if (!canServer()) return 'Connect your IncAtor server first (Settings &gt; Work Orders &gt; Work Order Email Integration).';
+    if (PAY.old) return esc(OLD);
+    if (PAY.gmail === false) return 'Your work-orders Gmail is not connected to the server (Settings &gt; Work Orders).';
+    if (PAY.gmailExpired) return 'Gmail needs connecting again (Settings &gt; Work Orders).';
+    var L = PAY.last;
+    if (L && L.err) return 'Last check: ' + esc(L.err);
+    return L && L.at ? 'Last checked ' + esc(ago(L.at)) + '. The server looks about every 10 minutes, even while IncAtor is closed.' : 'The server looks about every 10 minutes, even while IncAtor is closed.';
+}
+function ago(t) { var m = Math.round((Date.now() - Date.parse(t)) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fdate(localDay(new Date(t))); }
+var payModal = null;
+function openPay() {
+    if (payModal) { try { payModal.close(); } catch (e) { /* ignore */ } }
+    payModal = modal({ title: 'Payments', wide: true, html: '<div id="sm-pay"></div>', onClose: function () { payModal = null; } });
+    paintPay();
+    payPull().then(paintPay);
+}
+function paintPay() {
+    var box = $('sm-pay'); if (!box) return;
+    var ok = needOk(), done = PAY.list.filter(function (p) { return p.st === 'done'; }).slice(0, 15), aside = PAY.list.filter(function (p) { return p.st === 'ignored'; }).slice(0, 10);
+    var h = '<p class="sm-note">' + payStatusHtml() + '</p><div class="sm-btns"><button type="button" class="app-btn" data-sm="scan">' + icon('sync-alt') + ' Check now</button><button type="button" class="app-btn" data-sm="fwd">' + icon('share') + ' Forward e-Transfer emails</button></div>';
+    function chooser(p) {
+        var C = choices(p);
+        if (!C.length) return '<p class="sm-note">No open invoices to choose from.</p>';
+        return '<div class="sm-choose"><select class="app-input" data-sm-sel="' + esc(p.id) + '" aria-label="Which invoice this payment is for">' + C.map(function (g, i) {
+            return '<option value="' + esc(g.ids.join(',')) + '"' + (i === 0 ? ' selected' : '') + '>' + esc((g.no || 'Invoice') + ' · ' + money(g.total) + (g.a ? ' · ' + g.a : '') + (g.name ? ' · ' + g.name : '')) + '</option>';
+        }).join('') + '</select><button type="button" class="app-btn sm-go" data-sm="apply" data-id="' + esc(p.id) + '">' + icon('check') + ' Mark paid</button>' +
+            (p.st === 'new' ? '<button type="button" class="app-btn" data-sm="aside" data-id="' + esc(p.id) + '">Put aside</button>' : '') + '</div>';
+    }
+    h += '<h4 class="sm-h">' + icon('hand-holding-usd') + ' Needs your OK' + (ok.length ? ' <span class="sm-n">' + ok.length + '</span>' : '') + '</h4>';
+    h += ok.length ? ok.map(function (p) {
+        var why = p.m && p.m.why === 'no match' ? 'No open invoice has this amount.' : p.m && p.m.why === 'same amount' ? 'More than one invoice has this amount.' : p.m && p.m.why === 'several ways' ? 'Different invoices add up to this amount.' : p.m && p.m.why === 'memo' ? 'The message names an invoice, but the amount is different.' : 'Choose the invoice it pays.';
+        return '<div class="sm-pay need">' + payLine(p) + '<p class="sm-why">' + esc(why) + '</p>' + chooser(p) + '</div>';
+    }).join('') : '<p class="sm-note">Nothing waiting.</p>';
+    h += '<h4 class="sm-h">' + icon('check-circle') + ' Marked paid</h4>';
+    h += done.length ? done.map(function (p) {
+        var d = p.done || {}, nos = (d.nos || []).filter(Boolean).join(', ') || 'Invoice';
+        return '<div class="sm-pay done">' + payLine(p) + '<p class="sm-why">' + esc(nos) + (d.by === 'you' ? ' (you chose it)' : ' (by itself)') + '</p>' +
+            '<div class="sm-btns"><button type="button" class="app-btn" data-sm="undo" data-id="' + esc(p.id) + '">' + icon('undo') + ' Undo</button></div></div>';
+    }).join('') : '<p class="sm-note">None yet. Cheques and EFT: use Mark as paid in JobNest (••• menu).</p>';
+    if (aside.length) h += '<h4 class="sm-h">' + icon('inbox') + ' Put aside</h4>' + aside.map(function (p) { return '<div class="sm-pay aside">' + payLine(p) + chooser(p) + '</div>'; }).join('');
+    box.innerHTML = h;
+}
+document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sm]'); if (!b || !b.closest('#sm-pay, #sm-od, #pay-wrap, #today-card, #wxa-wrap, #gr-card')) return;
+    var a = b.getAttribute('data-sm'), id = b.getAttribute('data-id'), p = id && PAY.list.find(function (x) { return x.id === id; });
+    if (a === 'scan') { b.disabled = true; (canServer() ? api('/pay/scan', {}) : Promise.reject(new Error('Connect your IncAtor server first'))).then(take, function (er) { toast(oldServer(er) ? OLD : er.message, 'error'); }).then(function () { b.disabled = false; paintPay(); toast('Checked', 'success'); }); return; }
+    if (a === 'fwd') { forwardHelp(); return; }
+    if (a === 'pay') { openPay(); return; }
+    if (a === 'od') { openOverdue(); return; }
+    if (a === 'undo' && p) { undo(p); paintPay(); return; }
+    if (a === 'aside' && p) { mark(p, 'ignored'); paintPay(); paintAll(); return; }
+    if (a === 'apply' && p) {
+        var sel = document.querySelector('[data-sm-sel="' + CSS.escape(p.id) + '"]'), ids = sel ? sel.value.split(',').filter(Boolean) : [];
+        if (!ids.length) return;
+        var total = r2(byIds(ids).reduce(function (s, x) { return s + N(x.total); }, 0));
+        var go = function () { applyTo(p, ids); paintPay(); };
+        if (Math.abs(total - p.amount) > 0.01) {
+            var m2 = modal({ title: 'The amounts are different', html: '<p class="sm-note">The payment is <b>' + money(p.amount) + '</b>, the invoice is <b>' + money(total) + '</b>. Mark the invoice paid anyway?</p>',
+                actions: [{ label: 'Cancel', run: function (m) { m.close(); } }, { label: 'Mark paid', run: function (m) { m.close(); go(); } }] });
+            if (!m2) go();
+            return;
+        }
+        go(); return;
+    }
+    if (a === 'od-send') { var g = odFind(id); if (g) remind(g); return; }
+    if (a === 'od-paid') { var g2 = odFind(id); if (g2) { g2.list.forEach(function (x) { try { setPaid(x, true); } catch (er) { x.paid = true; } }); saveE(); later(); toast((g2.no || 'Invoice') + ' marked paid', 'success'); paintOd(); paintAll(); } return; }
+});
+document.addEventListener('change', function (e) { if (e.target.matches && e.target.matches('[data-sm-sel]')) e.target.setAttribute('data-touched', '1'); });
+function forwardHelp() {
+    modal({ title: 'Send e-Transfer emails to IncAtor', wide: true, html: '<div class="sm-steps"><p class="sm-note">Your e-Transfer emails arrive in a different Gmail than the one IncAtor reads. A Gmail filter there copies them across. Do this once, on a computer:</p><ol>' +
+        '<li>Open <b>Gmail</b> signed in to the Gmail that <b>gets your e-Transfer emails</b>.</li>' +
+        '<li>Click the <b>gear</b> (top right) &gt; <b>See all settings</b> &gt; the <b>Forwarding and POP/IMAP</b> tab &gt; <b>Add a forwarding address</b>. Type your <b>work-orders Gmail</b> address &gt; <b>Next</b> &gt; <b>Proceed</b> &gt; <b>OK</b>.</li>' +
+        '<li>Open your <b>work-orders Gmail</b>, find the email from Gmail Team (“Forwarding Confirmation”) and click the <b>link</b> in it to confirm.</li>' +
+        '<li>Back in the e-Transfer Gmail: click the <b>search options</b> button (the sliders at the right of the search box). In <b>From</b> type <b>payments.interac.ca</b> &gt; <b>Create filter</b>.</li>' +
+        '<li>Tick <b>Forward it to</b>, choose your work-orders Gmail &gt; <b>Create filter</b>. (Leave “Forwarding” in the settings tab on <b>Disable forwarding</b> - the filter does the work.)</li>' +
+        '<li>Back here, tap <b>Check now</b> after your next e-Transfer.</li></ol>' +
+        '<p class="sm-note">Only Interac emails are copied. IncAtor never sees your password, and the server only reads emails - it can’t move money.</p></div>' });
+}
+function later() { clearTimeout(later.t); later.t = setTimeout(function () { paySync(false).catch(function () { /* next time */ }); }, 2500); }
+
+/* ---------------------------------------------------------------- overdue */
+function odList() {
+    var t = dn(localDay()), n = odDays();
+    return groups().filter(function (g) { return g.date && t - dn(g.date) >= n; }).map(function (g) { g.days = t - dn(g.date); return g; }).sort(function (a, b) { return b.days - a.days; });
+}
+function odFind(key) { return groups().filter(function (g) { return g.ids.join(',') === key; })[0] || null; }
+var odModal = null;
+function openOverdue() {
+    if (odModal) { try { odModal.close(); } catch (e) { /* ignore */ } }
+    odModal = modal({ title: 'Overdue invoices', wide: true, html: '<div id="sm-od"></div>', onClose: function () { odModal = null; } });
+    paintOd();
+}
+function paintOd() {
+    var box = $('sm-od'); if (!box) return;
+    var L = odList();
+    box.innerHTML = '<p class="sm-note">Invoices unpaid for ' + odDays() + ' days or more. <b>Send reminder</b> opens a polite email to the customer with the invoice attached - you can change the words before it goes.</p>' +
+        (L.length ? L.map(function (g) {
+            return '<div class="sm-pay od"><div class="sm-pl"><b>' + esc(g.no || 'Invoice') + ' · ' + money(g.total) + '</b><span>' + esc(g.a) + (g.name ? ' · ' + esc(g.name) : '') + '</span><small>Invoiced ' + esc(fdate(g.date)) + ' · <b>' + g.days + ' days</b> unpaid' +
+                (g.rem ? ' · reminder sent ' + esc(fdate(g.rem)) : '') + '</small></div><div class="sm-btns"><button type="button" class="app-btn sm-go" data-sm="od-send" data-id="' + esc(g.ids.join(',')) + '">' + icon('envelope') + ' Send reminder</button>' +
+                '<button type="button" class="app-btn" data-sm="od-paid" data-id="' + esc(g.ids.join(',')) + '">' + icon('check') + ' Mark paid</button></div></div>';
+        }).join('') : '<p class="sm-note">No overdue invoices.</p>');
+}
+function remindWords(g) {
+    var co = A().invoiceName || A().userName || '', d = fdate(g.date);
+    return { s: 'Friendly reminder: Invoice ' + (g.no || '') + (g.a ? ' - ' + g.a.split(';')[0] : ''),
+        b: 'Hello,\n\nThis is a friendly reminder that invoice ' + (g.no || '') + (g.a ? ' for ' + g.a.split(';')[0] : '') + ', dated ' + d + ', for ' + money(g.total) + ' is still unpaid. A copy is attached.\n\n' +
+            'If you have already sent the payment, thank you - please ignore this note.\n\nThank you,' + (co ? '\n' + co : '') };
+}
+function remind(g) {
+    if (odModal) { try { odModal.close(); } catch (e) { /* ignore */ } }
+    try { openInvoice(g.list[0].id); } catch (e) { toast('Could not open the invoice', 'error'); return; }
+    var w = remindWords(g), n = 0;
+    (function go() {
+        if (!(window.IncInvoice && IncInvoice.showing && IncInvoice.showing() && IncInvoice.remind)) { if (++n < 40) setTimeout(go, 100); return; }
+        setTimeout(function () {
+            IncInvoice.remind({ s: w.s, b: w.b, done: function () {
+                var t = localDay(); byIds(g.ids).forEach(function (e) { e.remindedAt = t; e.remindN = (e.remindN || 0) + 1; });
+                saveE(); later(); paintAll();
+                setTimeout(function () { try { IncInvoice.close(); } catch (e) { /* ignore */ } }, 400);
+            } });
+        }, 250);
+    })();
+}
+
+/* ---------------------------------------------------------------- Settings > Invoice Settings > Payments */
+function invSection() {
+    var p = $('settings-page'); if (!p) return null;
+    return Array.prototype.filter.call(p.querySelectorAll('.magic-calc-display'), function (s) { var t = s.querySelector('.live-calc-title'); return t && /^Invoice (Details|Settings)$/.test(t.textContent.trim()); })[0] || null;
+}
+function mountPay() {
+    if ($('pay-wrap')) return true;
+    var sec = invSection(); if (!sec) return false;
+    var ai = $('ai-wrap'), host = ai ? ai.parentNode : (sec.querySelector('.acc-body') || sec);
+    var w = document.createElement('div'); w.id = 'pay-wrap'; w.className = 'space-y-6';
+    w.innerHTML = '<div class="ai-headrow"><span class="ai-hic sm-hic">' + icon('hand-holding-usd') + '</span><div><b>Payments</b><small>e-Transfers found by themselves, and reminders for unpaid invoices</small></div></div>' +
+        item('pay-find', 'search', 'Find e-Transfer Payments',
+            'Your IncAtor server reads the Interac e-Transfer emails in your work-orders Gmail and matches each one to an open invoice. A sure match is marked paid (and you can undo it); anything unsure waits for your OK. Cheques and EFT: keep using <b>Mark as paid</b> in JobNest. <span id="pay-status"></span>',
+            toggleHtml('pay-find-tg', payOn(), 'Find e-Transfer payments') + '<div class="sm-btns"><button type="button" class="app-btn" data-sm="pay">' + icon('list') + ' Payments<span id="pay-n"></span></button><button type="button" class="app-btn" data-sm="fwd">' + icon('share') + ' Forward e-Transfer emails</button></div>') +
+        item('pay-od', 'clock', 'Overdue Invoice Reminders',
+            'When an invoice is still unpaid, your phone gets a notification - tap it, check the email, tap <b>Send</b>. Nothing goes to a customer without you.',
+            toggleHtml('pay-od-tg', odOn(), 'Overdue invoice reminders') +
+            '<div class="ir-row"><label class="ir-l">After<span class="magic-field ir-f"><input type="number" id="pay-od-days" class="magic-input" min="1" max="365" inputmode="numeric" aria-label="Days unpaid"></span>days unpaid</label>' +
+            '<label class="ir-l">Again every<span class="magic-field ir-f"><input type="number" id="pay-od-every" class="magic-input" min="1" max="60" inputmode="numeric" aria-label="Days between reminders"></span>days</label>' +
+            '<label class="ir-l">At<span class="magic-field ir-f"><input type="time" id="pay-od-time" class="magic-input" step="300" aria-label="Time of day"></span></label></div>' +
+            '<div class="sm-btns"><button type="button" class="app-btn" data-sm="od">' + icon('list') + ' Overdue invoices<span id="pay-odn"></span></button><button type="button" class="app-btn" id="pay-od-test">' + icon('bell') + ' Send me one now</button></div>');
+    host.insertBefore(w, ai ? ai.nextSibling : host.firstChild);
+    w.addEventListener('click', function (e) {
+        if (e.target.closest('#pay-find-tg')) { setS('payFindOn', !payOn()); paySync(true).catch(function () { /* later */ }); paintAll(); toast(payOn() ? 'IncAtor looks for e-Transfer payments' : 'e-Transfer payments: off', payOn() ? 'success' : 'info'); return; }
+        if (e.target.closest('#pay-od-tg')) { setS('payOdOn', !odOn()); paySync(true).catch(function () { /* later */ }); paintAll(); toast(odOn() ? 'Overdue reminders on' : 'Overdue reminders off', odOn() ? 'success' : 'info'); return; }
+        if (e.target.closest('#pay-od-test')) { var b = e.target.closest('#pay-od-test'); b.disabled = true; paySync(true, { test: true }).then(function () { toast('Sent - check your notifications', 'success'); }, function (er) { toast(oldServer(er) ? OLD : er.message, 'error'); }).then(function () { b.disabled = false; }); }
+    });
+    w.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('magic-toggle')) { e.preventDefault(); e.target.click(); } });
+    w.addEventListener('change', function (e) {
+        if (e.target.id === 'pay-od-days') { setS('payOdDays', clamp(e.target.value, 1, 365, 30)); e.target.value = odDays(); }
+        else if (e.target.id === 'pay-od-every') { setS('payOdEvery', clamp(e.target.value, 1, 60, 7)); e.target.value = odEvery(); }
+        else if (e.target.id === 'pay-od-time') { if (!/^\d{2}:\d{2}$/.test(e.target.value)) { e.target.value = odTime(); return; } setS('payOdTime', e.target.value); }
+        else return;
+        paySync(true).catch(function () { /* later */ }); paintAll();
+        toast('Overdue reminder: after ' + odDays() + ' days, again every ' + odEvery() + ' days, at ' + t12(odTime()), 'success');
+    });
+    paintSettings();
+    return true;
+}
+function setTg(id, on) { var t = $(id); if (t) { t.classList.toggle('active', !!on); t.setAttribute('aria-checked', on ? 'true' : 'false'); } }
+function paintSettings() {
+    setTg('pay-find-tg', payOn()); setTg('pay-od-tg', odOn());
+    var d = $('pay-od-days'), ev = $('pay-od-every'), tm = $('pay-od-time');
+    if (d && document.activeElement !== d) d.value = odDays();
+    if (ev && document.activeElement !== ev) ev.value = odEvery();
+    if (tm && document.activeElement !== tm) tm.value = odTime();
+    var st = $('pay-status'); if (st) st.innerHTML = payOn() ? '<br><i>' + payStatusHtml() + '</i>' : '';
+    var n = needOk().length, pn = $('pay-n'); if (pn) pn.innerHTML = n ? ' <span class="sm-n">' + n + '</span>' : '';
+    var on = odList().length, po = $('pay-odn'); if (po) po.innerHTML = on ? ' <span class="sm-n">' + on + '</span>' : '';
+    var od = $('pay-od'); if (od) od.classList.toggle('ai-dim', !odOn());
+    paintWxSettings();
+}
+
+/* ================================================================ 2. weather alerts ================================================================ */
+var WX = { last: null, old: false, at: 0 };
+try { WX.last = JSON.parse(ls('incator:wxLast') || 'null'); } catch (e) { WX.last = null; }
+function wxOn() { return A().wxAlertOn !== false; }
+function wxTime() { return hm(A().wxAlertTime, '18:00'); }
+function wxAllOn() { return !!A().wxAlertAll; }
+function wxJobs() {
+    var JS = window.IncJobStatus, map = {};
+    if (!JS) return [];
+    try { map = JS.map() || {}; } catch (e) { map = {}; }
+    var tm = localDay(new Date(Date.now() + 864e5)), out = [];
+    E().forEach(function (e) {
+        var r = map[String(e.id)]; if (!r || !e.address) return;
+        var fresh = r.siteOn || dn(localDay()) - dn(e.date) <= 14;      // an old job never marked done is not "on site" any more
+        if ((r.s === 'on' && fresh) || (r.s === 'up' && String(e.date).slice(0, 10) === tm)) out.push({ id: String(e.id), a: String(e.address), s: r.s === 'on' ? 'active' : 'upcoming', d: String(e.date || '').slice(0, 10) });
+    });
+    return out.slice(0, 60);
+}
+var wxSent = ls('incator:wxKit') || '';
+function wxSync(force, extra) {
+    if (!canServer()) return Promise.reject(new Error('Connect your IncAtor server first (Settings > Work Orders)'));
+    var k = { on: wxOn(), all: wxAllOn(), time: wxTime(), tz: tz(), jobs: wxJobs() }, h = JSON.stringify(k);
+    if (!force && !extra && h === wxSent) return Promise.resolve(null);
+    return api('/wx/kit', Object.assign(k, extra || {})).then(function (j) {
+        wxSent = h; ls('incator:wxKit', h); WX.old = false;
+        if (j && j.last) { WX.last = j.last; WX.at = Date.now(); ls('incator:wxLast', JSON.stringify(j.last)); }
+        paintAll(); return j;
+    }, function (e) { if (oldServer(e)) { WX.old = true; paintAll(); } throw e; });
+}
+function wxLook() {                                                    // tomorrow's weather for the Today card, at most every 3 hours
+    if (!canServer() || !wxOn()) return;
+    var L = WX.last, fresh = L && L.at && Date.now() - Date.parse(L.at) < 3 * 36e5 && L.day === localDay(new Date(Date.now() + 864e5));
+    if (fresh) return;
+    wxSync(true, { look: true }).catch(function () { /* next time */ });
+}
+function wxBad() { var L = WX.last; if (!L || L.day !== localDay(new Date(Date.now() + 864e5))) return null; return { all: L.jobs || [], bad: (L.jobs || []).filter(function (j) { return j.w && j.w.length; }) }; }
+function mountWx() {
+    if ($('wxa-wrap')) return true;
+    var nt = $('nt-body'); if (!nt) return false;
+    var w = document.createElement('div'); w.id = 'wxa-wrap';
+    w.innerHTML = item('wxa-item', 'cloud-sun-rain', 'Weather Alerts for Jobs',
+        'Once a day at your time: tomorrow’s weather for your <b>Ongoing</b> jobs and the jobs that <b>start tomorrow</b> - rain, snow, wind gusts of 50 km/h or more, frost of -10°C or colder, and heat of 32°C or more. It comes even when IncAtor is closed. <span id="wxa-status"></span>',
+        toggleHtml('wxa-tg', wxOn(), 'Weather alerts for jobs') +
+        '<div class="ir-row"><label class="ir-l">Every day at<span class="magic-field ir-f"><input type="time" id="wxa-time" class="magic-input" step="300" aria-label="Time of the weather alert"></span></label></div>' +
+        '<div class="ir-row"><label class="ir-l sm-chk"><input type="checkbox" id="wxa-all"> Also tell me when tomorrow looks fine</label></div>' +
+        '<div class="sm-btns"><button type="button" class="app-btn" id="wxa-test">' + icon('bell') + ' Send me one now</button></div>');
+    nt.parentNode.insertBefore(w, nt.nextSibling);
+    w.addEventListener('click', function (e) {
+        if (e.target.closest('#wxa-tg')) { setS('wxAlertOn', !wxOn()); wxSync(true).catch(function () { /* later */ }); paintAll(); toast(wxOn() ? 'Weather alerts on - daily at ' + t12(wxTime()) : 'Weather alerts off', wxOn() ? 'success' : 'info'); return; }
+        if (e.target.closest('#wxa-test')) { var b = e.target.closest('#wxa-test'); b.disabled = true; wxSync(true, { test: true }).then(function () { toast('Sent - check your notifications', 'success'); }, function (er) { toast(oldServer(er) ? OLD : er.message, 'error'); }).then(function () { b.disabled = false; }); }
+    });
+    w.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('magic-toggle')) { e.preventDefault(); e.target.click(); } });
+    w.addEventListener('change', function (e) {
+        if (e.target.id === 'wxa-time') { if (!/^\d{2}:\d{2}$/.test(e.target.value)) { e.target.value = wxTime(); return; } setS('wxAlertTime', e.target.value); toast('Weather alert: every day at ' + t12(wxTime()), 'success'); }
+        else if (e.target.id === 'wxa-all') setS('wxAlertAll', !!e.target.checked);
+        else return;
+        wxSync(true).catch(function () { /* later */ }); paintAll();
+    });
+    paintWxSettings();
+    return true;
+}
+function paintWxSettings() {
+    setTg('wxa-tg', wxOn());
+    var tm = $('wxa-time'), al = $('wxa-all'), st = $('wxa-status'), it = $('wxa-item');
+    if (tm && document.activeElement !== tm) tm.value = wxTime();
+    if (al) al.checked = wxAllOn();
+    if (it) it.classList.toggle('ai-dim', !wxOn());
+    if (st) {
+        var n = wxJobs().length;
+        st.innerHTML = '<br><i>' + (WX.old ? esc(OLD) : !canServer() ? 'Connect your IncAtor server first (Settings &gt; Work Orders).' : n ? 'Watching ' + n + ' job' + (n === 1 ? '' : 's') + ' now.' : 'No Ongoing jobs or jobs starting tomorrow right now.') + ' Turn the phone notification on or off with “Weather alert for your jobs” above.</i>';
+    }
+}
+
+/* ================================================================ 3. GST return ================================================================ */
+function gFile() { var v = A().gstFile; return v === 'quarterly' || v === 'monthly' ? v : 'annual'; }
+function gBiz() { return A().gstBiz === 'sole' ? 'sole' : 'corp'; }
+function gFye() { var v = String(A().gstFye || '12-31'); return /^\d{2}-\d{2}$/.test(v) ? v : '12-31'; }
+function gRemOn() { return A().gstRemOn !== false; }
+function gView() { return A().gstView === 'q' ? 'q' : 'y'; }
+function lastDay(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }      // m: 1-12
+function addMonths(day, n) {                                            // the same day n months later (end of month stays end of month)
+    var y = +day.slice(0, 4), m = +day.slice(5, 7), d = +day.slice(8, 10), end = d === lastDay(y, m);
+    m += n; while (m > 12) { m -= 12; y++; } while (m < 1) { m += 12; y--; }
+    d = end ? lastDay(y, m) : Math.min(d, lastDay(y, m));
+    return y + '-' + pad(m) + '-' + pad(d);
+}
+function biz(day) { var w = new Date(day + 'T12:00:00Z').getUTCDay(); return w === 6 ? dayOf(dn(day) + 2) : w === 0 ? dayOf(dn(day) + 1) : day; }   // a weekend due date moves to Monday
+function fyOf(day) { var f = gFye(), y = +day.slice(0, 4); var end = y + '-' + f; if (f === '02-29' || +f.slice(3) > lastDay(y, +f.slice(0, 2))) end = y + '-' + f.slice(0, 2) + '-' + pad(lastDay(y, +f.slice(0, 2))); return day <= end ? y : y + 1; }
+function fyRange(Y) { var f = gFye(), m = +f.slice(0, 2), d = Math.min(+f.slice(3), lastDay(Y, m)), to = Y + '-' + pad(m) + '-' + pad(d), from = dayOf(dn(addMonths(to, -12)) + 1); return { from: from, to: to }; }
+function fyName(Y) { return gFye() === '12-31' ? String(Y) : 'year ending ' + fdate(fyRange(Y).to); }
+function quarters(Y) { var R = fyRange(Y), out = [], s = R.from; for (var i = 0; i < 4; i++) { var e = dayOf(dn(addMonths(s, 3)) - 1); out.push({ q: i + 1, from: s, to: e }); s = dayOf(dn(e) + 1); } return out; }
+function numbers(from, to) {
+    var inR = function (d) { d = String(d || '').slice(0, 10); return d && d >= from && d <= to; };
+    var sales = 0, gst = 0, n = 0;
+    E().forEach(function (e) { if (!inR(e.date)) return; sales += N(e.total) - N(e.gst); gst += N(e.gst); n++; });
+    var itcR = 0, itcP = 0;
+    try { if (window.RcptStore && RcptStore.itcInRange) itcR = N(RcptStore.itcInRange(from, to).itc); } catch (e) { itcR = 0; }
+    P().forEach(function (p) { (p.expenses || []).forEach(function (x) { if (inR(x.date)) itcP += N(x.gst); }); });
+    var itc = r2(itcR + itcP);
+    return { from: from, to: to, n: n, l101: r2(sales), l103: r2(gst), l106: itc, l109: r2(gst - itc) };
+}
+function instPaid() { var v = A().gstInstPaid; return v && typeof v === 'object' ? v : {}; }
+function plan(Y) {                                                    // due dates for the fiscal year Y
+    var R = fyRange(Y), file = gFile(), out = { Y: Y, R: R, year: numbers(R.from, R.to), qs: quarters(Y).map(function (q) { return Object.assign(q, numbers(q.from, q.to)); }), due: [], inst: [] };
+    if (file === 'annual') {
+        var ret = gBiz() === 'sole' && gFye() === '12-31' ? { file: (Y + 1) + '-06-15', pay: (Y + 1) + '-04-30' } : { file: addMonths(R.to, 3), pay: addMonths(R.to, 3) };
+        out.due.push({ kind: 'ret', at: biz(ret.pay), what: 'GST ' + (ret.file === ret.pay ? 'return and payment' : 'payment') + ' for ' + fyName(Y), amount: Math.max(0, out.year.l109) });
+        if (ret.file !== ret.pay) out.due.push({ kind: 'ret', at: biz(ret.file), what: 'GST return for ' + fyName(Y), amount: 0 });
+        var prev = numbers(fyRange(Y - 1).from, fyRange(Y - 1).to).l109;
+        out.prevNet = prev;
+        if (prev >= 3000 && out.year.l109 >= 3000) {
+            var each = r2(prev / 4), paid = instPaid();
+            out.qs.forEach(function (q) { var k = Y + '-q' + q.q; out.inst.push({ k: k, q: q.q, at: biz(addMonths(q.to, 1)), amount: each, paid: N(paid[k]) > 0 }); });
+            out.inst.forEach(function (i) { out.due.push({ kind: 'inst', at: i.at, what: 'GST instalment ' + i.q + ' of 4 for ' + fyName(Y), amount: i.paid ? 0 : i.amount }); });
+        }
+        out.l110 = r2(out.inst.reduce(function (s, i) { return s + (i.paid ? i.amount : 0); }, 0));
+    } else {
+        var parts = file === 'quarterly' ? out.qs : (function () { var L = [], s = R.from; for (var i = 0; i < 12; i++) { var e = dayOf(dn(addMonths(s, 1)) - 1); L.push(Object.assign({ m: i + 1, from: s, to: e }, numbers(s, e))); s = dayOf(dn(e) + 1); } return L; })();
+        parts.forEach(function (p) { out.due.push({ kind: 'ret', at: biz(addMonths(p.to, 1)), what: 'GST return for ' + fdate(p.from) + ' - ' + fdate(p.to), amount: Math.max(0, p.l109) }); });
+        out.l110 = 0;
+    }
+    out.due.sort(function (a, b) { return a.at < b.at ? -1 : a.at > b.at ? 1 : 0; });
+    return out;
+}
+function nextDue() {                                                   // the next GST date from today (last year's return can still be ahead)
+    var t = localDay(), Y = fyOf(t), L = [].concat(plan(Y - 1).due, plan(Y).due).filter(function (d) { return d.at >= t; }).sort(function (a, b) { return a.at < b.at ? -1 : 1; });
+    return L;
+}
+var grSent = ls('incator:gstKit') || '';
+function gstSync(force, extra) {
+    if (!canServer()) return Promise.reject(new Error('Connect your IncAtor server first (Settings > Work Orders)'));
+    var k = { on: gRemOn(), time: '09:00', tz: tz(), before: [14, 3, 0], dates: nextDue().slice(0, 12).map(function (d) { return { at: d.at, kind: d.kind, what: d.what, amount: r2(d.amount) }; }) }, h = JSON.stringify(k);
+    if (!force && !extra && h === grSent) return Promise.resolve(null);
+    return api('/gst/kit', Object.assign(k, extra || {})).then(function (j) { grSent = h; ls('incator:gstKit', h); return j; });
+}
+var grYear = null;
+function mountGst() {
+    if ($('gr-card')) return true;
+    var anchor = $('gst-report-card'); if (!anchor) return false;
+    var c = document.createElement('div'); c.className = 'magic-calc-display animate-item'; c.id = 'gr-card'; c.style.cssText = 'margin: 20px 0; padding: 20px;';
+    anchor.parentNode.insertBefore(c, anchor.nextSibling);
+    c.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-gr]'); if (!b) return;
+        var a = b.getAttribute('data-gr');
+        if (a === 'q' || a === 'y') { setS('gstView', a); paintGst(); return; }
+        if (a === 'set') { gstSettings(); return; }
+        if (a === 'inst') { var p = instPaid(), k = b.getAttribute('data-k'); if (p[k]) delete p[k]; else p[k] = N(b.getAttribute('data-a')) || 1; setS('gstInstPaid', p); paintGst(); gstSync(false).catch(function () { /* later */ }); return; }
+        if (a === 'test') { b.disabled = true; gstSync(true, { test: true }).then(function () { toast('Sent - check your notifications', 'success'); }, function (er) { toast(oldServer(er) ? OLD : er.message, 'error'); }).then(function () { b.disabled = false; }); }
+    });
+    c.addEventListener('change', function (e) { if (e.target.id === 'gr-year') { grYear = +e.target.value; paintGst(); } });
+    paintGst();
+    return true;
+}
+function gLine(no, label, v, strong) { return '<div class="gr-line' + (strong ? ' strong' : '') + '"><span class="gr-no">' + no + '</span><span class="gr-lb">' + label + '</span><b>' + money(v) + '</b></div>'; }
+function left(at) { var n = dn(at) - dn(localDay()); return n < 0 ? 'past' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'in ' + n + ' days'; }
+function paintGst() {
+    var c = $('gr-card'); if (!c) return;
+    var t = localDay(), cur = fyOf(t), Y = grYear || (dn(t) - dn(fyRange(cur - 1).to) <= 120 ? cur - 1 : cur);   // early in the year: last year's return is the one to do
+    var yrs = []; for (var y = cur; y >= cur - 4; y--) yrs.push(y);
+    var pl = plan(Y), v = gView(), file = gFile(), nd = nextDue()[0];
+    var head = '<div class="live-calc-header" style="margin-bottom: 14px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, rgba(16,185,129,.2), rgba(16,185,129,.3)); color: #10b981;">' + icon('percentage') + '</div>' +
+        '<div style="flex:1;min-width:0;"><h3 class="live-calc-title" style="color: #10b981;">GST Return</h3><p class="text-gray-400 text-sm">Your GST return worked out from jobs and receipts - ' + (file === 'annual' ? 'filed once a year' : file === 'quarterly' ? 'filed every quarter' : 'filed every month') + '</p></div></div>';
+    var bar = '<div class="gr-bar"><div class="gr-seg" role="tablist"><button type="button" role="tab" data-gr="q" aria-selected="' + (v === 'q') + '">Quarterly</button><button type="button" role="tab" data-gr="y" aria-selected="' + (v === 'y') + '">Annually</button></div>' +
+        '<select id="gr-year" class="year-filter-select" aria-label="Fiscal year">' + yrs.map(function (y) { return '<option value="' + y + '"' + (y === Y ? ' selected' : '') + '>' + esc(fyName(y)) + '</option>'; }).join('') + '</select>' +
+        '<button type="button" class="app-btn gr-set" data-gr="set">' + icon('cog') + ' Settings</button></div>';
+    var next = nd ? '<div class="gr-next">' + icon('calendar-alt') + '<span><b>Next: ' + esc(nd.what) + '</b> · ' + esc(fdate(nd.at)) + ' (' + left(nd.at) + ')' + (nd.amount > 0 ? ' · about ' + money(nd.amount) : '') + '</span></div>' : '';
+    var body;
+    if (v === 'q') {
+        body = '<div class="gr-qs">' + pl.qs.map(function (q) {
+            var inst = pl.inst.filter(function (i) { return i.q === q.q; })[0];
+            return '<div class="gr-q"><div class="gr-qh"><b>Q' + q.q + '</b><small>' + esc(fdate(q.from)) + ' - ' + esc(fdate(q.to)) + '</small></div>' +
+                gLine('101', 'Sales (before GST)', q.l101) + gLine('103', 'GST collected', q.l103) + gLine('106', 'GST you paid (ITCs)', q.l106) + gLine('109', q.l109 < 0 ? 'Net tax (refund)' : 'Net tax', q.l109, true) +
+                (file === 'quarterly' ? '<p class="gr-due">Due ' + esc(fdate(biz(addMonths(q.to, 1)))) + '</p>' : inst ? '<p class="gr-due">Instalment ' + money(inst.amount) + ' due ' + esc(fdate(inst.at)) + (inst.paid ? ' · paid' : '') + '</p>' : '') + '</div>';
+        }).join('') + '</div>';
+    } else {
+        var Yn = pl.year, bal = r2(Yn.l109 - (pl.l110 || 0));
+        body = '<div class="gr-year">' + gLine('101', 'Sales and other revenue (before GST)', Yn.l101) + gLine('103', 'GST collected', Yn.l103) + gLine('106', 'Input tax credits (GST you paid)', Yn.l106) +
+            gLine('109', Yn.l109 < 0 ? 'Net tax (a refund)' : 'Net tax', Yn.l109, true) + (file === 'annual' && pl.inst.length ? gLine('110', 'Instalments paid', pl.l110 || 0) + gLine('', bal < 0 ? 'Refund' : 'Balance to pay', Math.abs(bal), true) : '') +
+            '<p class="gr-due">' + pl.due.filter(function (d) { return d.kind === 'ret'; }).map(function (d) { return esc(d.what) + ': <b>' + esc(fdate(d.at)) + '</b> (' + left(d.at) + ')'; }).join('<br>') + '</p></div>';
+    }
+    var inst = '';
+    if (file === 'annual') {
+        inst = pl.inst.length ? '<div class="gr-inst"><h4>' + icon('coins') + ' Instalments for ' + esc(fyName(Y)) + '</h4><p class="sm-note">Last year’s net tax was ' + money(pl.prevNet) + ' ($3,000 or more), so CRA expects 4 instalments of ' + money(pl.inst[0].amount) + '. Tick each one once it is paid.</p>' +
+            pl.inst.map(function (i) { return '<label class="gr-ichk"><input type="checkbox" data-gr="inst" data-k="' + i.k + '" data-a="' + i.amount + '"' + (i.paid ? ' checked' : '') + '> Q' + i.q + ': ' + money(i.amount) + ' due ' + esc(fdate(i.at)) + ' (' + left(i.at) + ')</label>'; }).join('') + '</div>'
+            : '<p class="sm-note">No instalments: last year’s net tax was ' + money(pl.prevNet || 0) + ' (instalments start when both last year and this year are $3,000 or more).</p>';
+    }
+    var rem = '<p class="sm-note">' + (gRemOn() ? 'Your phone is reminded 14 days and 3 days before each date, and on the day (Settings &gt; Notifications: “GST due date”).' : 'Reminders are off (Settings).') + ' Due dates on a weekend move to Monday. Estimates from IncAtor’s jobs (by job date), receipts and project expenses - check them with your accountant before filing.</p>';
+    c.innerHTML = head + bar + next + body + inst + rem;
+}
+function gstSettings() {
+    var f = gFye(), m = modal({ title: 'GST Return settings', html: '<div class="gr-sets">' +
+        '<label class="gr-f"><span>How often you file</span><select id="gr-file" class="app-input"><option value="annual"' + (gFile() === 'annual' ? ' selected' : '') + '>Once a year (annual)</option><option value="quarterly"' + (gFile() === 'quarterly' ? ' selected' : '') + '>Every quarter</option><option value="monthly"' + (gFile() === 'monthly' ? ' selected' : '') + '>Every month</option></select></label>' +
+        '<label class="gr-f"><span>Fiscal year ends</span><span class="gr-two"><select id="gr-fm" class="app-input">' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map(function (n, i) { return '<option value="' + pad(i + 1) + '"' + (pad(i + 1) === f.slice(0, 2) ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select>' +
+        '<input type="number" id="gr-fd" class="app-input" min="1" max="31" value="' + (+f.slice(3)) + '" aria-label="Day"></span></label>' +
+        '<label class="gr-f"><span>Business</span><select id="gr-biz" class="app-input"><option value="corp"' + (gBiz() === 'corp' ? ' selected' : '') + '>Corporation (Ltd.)</option><option value="sole"' + (gBiz() === 'sole' ? ' selected' : '') + '>Sole proprietor</option></select></label>' +
+        '<label class="gr-f sm-chk"><input type="checkbox" id="gr-rem"' + (gRemOn() ? ' checked' : '') + '> Remind me before GST due dates</label>' +
+        '<button type="button" class="app-btn" data-gr="test" id="gr-test">' + icon('bell') + ' Send me one now</button>' +
+        '<p class="sm-note">A corporation files and pays its yearly return 3 months after its fiscal year ends. A sole proprietor with a December 31 year end pays by April 30 and files by June 15.</p></div>',
+        actions: [{ label: 'Cancel', run: function (x) { x.close(); } }, { label: 'Save', run: function (x) {
+            var fm = x.$('#gr-fm').value, fd = Math.max(1, Math.min(lastDay(2025, +fm), parseInt(x.$('#gr-fd').value, 10) || 31));
+            setS('gstFile', x.$('#gr-file').value); setS('gstFye', fm + '-' + pad(fd)); setS('gstBiz', x.$('#gr-biz').value); setS('gstRemOn', !!x.$('#gr-rem').checked);
+            x.close(); grYear = null; paintGst(); gstSync(true).catch(function () { /* later */ }); paintAll(); toast('GST Return settings saved', 'success');
+        } }] });
+    if (m) m.el.addEventListener('click', function (e) { var b = e.target.closest('#gr-test'); if (!b) return; b.disabled = true; gstSync(true, { test: true }).then(function () { toast('Sent - check your notifications', 'success'); }, function (er) { toast(oldServer(er) ? OLD : er.message, 'error'); }).then(function () { b.disabled = false; }); });
+}
+
+/* ================================================================ 4. Today (Home) ================================================================ */
+function todayOn() { return A().todayCard !== false; }
+function todayRows() {
+    var R = [], t = localDay();
+    var ok = needOk();
+    if (ok.length) R.push({ ic: 'hand-holding-usd', tone: 'amber', txt: ok.length === 1 ? 'A payment of ' + money(ok[0].amount) + ' needs your OK' : ok.length + ' payments need your OK', go: 'pay' });
+    var paid = PAY.list.filter(function (p) { return p.st === 'done' && p.done && p.done.by === 'auto' && Date.now() - Date.parse(p.done.at || p.at) < 2 * 864e5; });
+    if (paid.length) R.push({ ic: 'check-circle', tone: 'green', txt: paid.length === 1 ? ((paid[0].done.nos || []).filter(Boolean).join(', ') || 'An invoice') + ' paid by e-Transfer (' + (paid[0].from || '') + ')' : paid.length + ' invoices paid by e-Transfer', go: 'pay' });
+    var ti = []; try { ti = window.IncJobStatus ? IncJobStatus.toInvoice() : []; } catch (e) { ti = []; }
+    if (ti.length) R.push({ ic: 'file-alt', tone: 'amber', txt: ti.length === 1 ? (ti[0].a || 'A job') + ' is completed - make its invoice' : ti.length + ' completed jobs to invoice', go: 'view' });
+    var od = odList();
+    if (od.length) R.push({ ic: 'exclamation-circle', tone: 'red', txt: od.length === 1 ? (od[0].no || 'An invoice') + ' unpaid for ' + od[0].days + ' days (' + money(od[0].total) + ')' : od.length + ' invoices overdue (' + money(od.reduce(function (s, g) { return s + g.total; }, 0)) + ')', go: 'od' });
+    var dr = 0; try { dr = window.IncWO && IncWO.drafts ? IncWO.drafts().length : 0; } catch (e) { dr = 0; }
+    if (dr) R.push({ ic: 'inbox', tone: 'blue', txt: dr === 1 ? 'A work order is waiting for your approval' : dr + ' work orders are waiting for your approval', go: 'wo' });
+    var map = {}; try { map = window.IncJobStatus ? IncJobStatus.map() || {} : {}; } catch (e) { map = {}; }
+    var tm = localDay(new Date(Date.now() + 864e5)), starts = E().filter(function (e) { var r = map[String(e.id)]; return r && r.s === 'up' && String(e.date).slice(0, 10) === tm; });
+    var wb = wxBad();
+    if (wb && wb.bad.length) R.push({ ic: 'cloud-rain', tone: 'blue', txt: 'Tomorrow: ' + wb.bad.slice(0, 2).map(function (j) { return String(j.a).split(',')[0] + ' - ' + j.w.map(function (x) { return x.t; }).join(', '); }).join('; ') + (wb.bad.length > 2 ? ' +' + (wb.bad.length - 2) : ''), go: 'view' });
+    else if (starts.length) R.push({ ic: 'hard-hat', tone: 'blue', txt: starts.length === 1 ? String(starts[0].address || 'A job').split(',')[0] + ' starts tomorrow' + (wb && wb.all.length ? ' - the weather looks fine' : '') : starts.length + ' jobs start tomorrow' + (wb && wb.all.length ? ' - the weather looks fine' : ''), go: 'view' });
+    var nd = nextDue()[0];
+    if (nd && dn(nd.at) - dn(t) <= 30) R.push({ ic: 'percentage', tone: dn(nd.at) - dn(t) <= 7 ? 'red' : 'green', txt: nd.what + ' ' + left(nd.at) + (nd.amount > 0 ? ' (about ' + money(nd.amount) + ')' : ''), go: 'gst' });
+    return R;
+}
+function mountToday() {
+    var home = $('home-page'); if (!home) return false;
+    var c = $('today-card');
+    if (!todayOn()) { if (c) c.remove(); return true; }
+    if (!c) { c = document.createElement('section'); c.id = 'today-card'; c.setAttribute('aria-label', 'Today'); c.addEventListener('click', onToday); }
+    var mh = $('mobile-home'), mobile = mh && getComputedStyle(mh).display !== 'none', tiles = mh && mh.querySelector('.mh-tiles'), cards = home.querySelector('.home-cards-container');
+    var anchor = mobile && tiles ? tiles : cards;
+    if (anchor && anchor.nextSibling !== c) anchor.parentNode.insertBefore(c, anchor.nextSibling);
+    if (c.classList.contains('td-m') !== !!mobile) c.classList.toggle('td-m', !!mobile);
+    paintToday();
+    return !!anchor;
+}
+function rowsHtml(R) { return '<ul class="td-list">' + R.map(function (r) { return '<li><button type="button" class="td-row td-' + r.tone + '" data-td="' + r.go + '"><span class="td-dot">' + icon(r.ic) + '</span><span class="td-t">' + esc(r.txt) + '</span>' + icon('chevron-right') + '</button></li>'; }).join('') + '</ul>'; }
+function paintToday() {
+    var c = $('today-card'); if (!c) return;
+    var R = todayRows(), d = new Date(), h;
+    if (c.classList.contains('td-m')) {                                // phone: one line under the tiles (Home fits one screen); tap for the whole list
+        h = R.length ? '<button type="button" class="td-bar td-' + R[0].tone + '" data-td="all" aria-label="Today: ' + R.length + ' thing' + (R.length === 1 ? '' : 's') + ' need you"><span class="td-ic">' + icon('sun') + '</span><span class="td-bt"><b>Today</b><span>' + esc(R[0].txt) + '</span></span>' +
+                (R.length > 1 ? '<span class="td-cnt">+' + (R.length - 1) + '</span>' : '') + icon('chevron-right') + '</button>'
+            : '<div class="td-bar td-none"><span class="td-ic">' + icon('sun') + '</span><span class="td-bt"><b>Today</b><span>' + icon('check-circle') + ' You’re all caught up</span></span></div>';
+    } else {
+        h = '<div class="td-h"><span class="td-ic">' + icon('sun') + '</span><div><b>Today</b><small>' + esc(d.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric' })) + '</small></div></div>' +
+            (R.length ? rowsHtml(R) : '<p class="td-ok">' + icon('check-circle') + ' You’re all caught up.</p>');
+    }
+    if (c._h !== h) { c._h = h; c.innerHTML = h; }                     // only when something changed (Home's own layout watches this page)
+    if (todayModal && $('td-all')) { var L = rowsHtml(R); if ($('td-all')._h !== L) { $('td-all')._h = L; $('td-all').innerHTML = R.length ? L : '<p class="td-ok">' + icon('check-circle') + ' You’re all caught up.</p>'; } }
+}
+var todayModal = null;
+function openToday() {
+    if (todayModal) { try { todayModal.close(); } catch (e) { /* ignore */ } }
+    todayModal = modal({ title: 'Today', html: '<div id="td-all" class="td-all"></div>', onClose: function () { todayModal = null; } });
+    if (!todayModal) return;
+    todayModal.el.addEventListener('click', function (e) { var b = e.target.closest('[data-td]'); if (!b) return; try { todayModal.close(); } catch (x) { /* ignore */ } onToday(e); });
+    paintToday();
+}
+function onToday(e) {
+    var b = e.target.closest('[data-td]'); if (!b) return;
+    var g = b.getAttribute('data-td');
+    if (g === 'all') { openToday(); return; }
+    if (g === 'pay') openPay();
+    else if (g === 'od') openOverdue();
+    else if (g === 'wo') { try { IncMail.openDrafts(); } catch (x) { try { showPage('add'); } catch (y) { /* ignore */ } } }
+    else if (g === 'gst') goGst();
+    else { try { showPage('view'); } catch (x) { location.hash = '#view'; } }
+}
+function goGst() { try { showPage('summary'); } catch (e) { return; } setTimeout(function () { mountGst(); var c = $('gr-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); }
+function mountTodaySetting() {
+    var box = $('ht-box'); if (!box) return false;
+    if ($('td-set')) { setTg('td-set-tg', todayOn()); return true; }
+    var w = document.createElement('div'); w.id = 'td-set'; w.className = 'td-set';
+    w.innerHTML = '<div><b>Today card</b><small>What needs you now (payments, invoices, weather, GST), on Home under the ' + (window.matchMedia && matchMedia('(min-width: 1024px)').matches ? 'cards' : 'tiles') + '.</small></div>' + toggleHtml('td-set-tg', todayOn(), 'Today card on Home');
+    box.parentNode.insertBefore(w, box);
+    w.addEventListener('click', function (e) { if (!e.target.closest('#td-set-tg')) return; setS('todayCard', !todayOn()); setTg('td-set-tg', todayOn()); mountToday(); toast(todayOn() ? 'Today card on Home' : 'Today card hidden', 'success'); });
+    w.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('magic-toggle')) { e.preventDefault(); e.target.click(); } });
+    return true;
+}
+
+/* ================================================================ everything together ================================================================ */
+function paintAll() {
+    try { paintSettings(); } catch (e) { /* ignore */ }
+    try { paintPay(); } catch (e) { /* ignore */ }
+    try { paintOd(); } catch (e) { /* ignore */ }
+    try { if (document.body.getAttribute('data-pg') === 'home') mountToday(); else paintToday(); } catch (e) { /* ignore */ }
+}
+function goHash(u) {
+    var m = /#(pay|overdue|gstret)\b/.exec(u || ''); if (!m) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+    setTimeout(function () { if (m[1] === 'pay') { payPull(); openPay(); } else if (m[1] === 'overdue') openOverdue(); else goGst(); }, 900);
+    return true;
+}
+function css() {
+    var s = document.createElement('style'); s.id = 'smart-css';
+    s.textContent = [
+        '#pay-wrap { margin-top: 26px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.1); } html.lm #pay-wrap { border-top-color: rgba(40,20,90,.12); }',
+        '#pay-wrap .sm-hic { background: linear-gradient(135deg,#10b981,#059669) !important; }',
+        '#pay-wrap .setting-control, #wxa-wrap .setting-control { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }',
+        '#pay-wrap .ai-dim .setting-description, #wxa-wrap .ai-dim .setting-description { opacity: .6; }',
+        '.sm-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; } .sm-btns .app-btn { display: inline-flex; align-items: center; gap: 6px; }',
+        '.sm-n { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: #f59e0b; color: #1f1300; font-size: .72rem; font-weight: 800; }',
+        '.sm-chk { display: inline-flex; align-items: center; gap: 8px; font-size: .84rem; font-weight: 600; cursor: pointer; } .sm-chk input { width: 18px; height: 18px; accent-color: #10b981; }',
+        '@media (max-width: 640px) { #pay-wrap .setting-control, #wxa-wrap .setting-control { align-items: stretch; } .sm-btns { justify-content: flex-start; } }',
+        '#pay-od-days, #pay-od-every { width: 70px !important; min-width: 0 !important; text-align: center; } #pay-od-time, #wxa-time { width: 150px !important; min-width: 0 !important; } #pay-wrap .ir-l, #wxa-wrap .ir-l { white-space: nowrap; } #pay-od .ir-row { display: grid; grid-template-columns: max-content; justify-content: end; justify-items: end; gap: 8px; } #pay-wrap .ir-l .ir-f, #wxa-wrap .ir-l .ir-f { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; display: inline-flex !important; } #pay-wrap .ir-l, #wxa-wrap .ir-l { display: inline-flex !important; width: auto !important; }',
+        '@media (max-width: 640px) { #pay-od .ir-row { justify-content: start; justify-items: start; } }',
+        '#sm-pay, #sm-od { display: grid; gap: 10px; } .sm-note { margin: 0; font-size: .82rem; opacity: .8; line-height: 1.45; } .sm-h { margin: 8px 0 0; font-size: .9rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }',
+        '.sm-pay { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); display: grid; gap: 8px; } .sm-pay.need { border-color: rgba(245,158,11,.55); } .sm-pay.done { border-color: rgba(16,185,129,.4); } .sm-pay.od { border-color: rgba(239,68,68,.45); }',
+        'html.lm .sm-pay { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.12); }',
+        '.sm-pl { display: grid; gap: 2px; } .sm-pl b { font-size: 1rem; } .sm-pl span, .sm-pl small { font-size: .8rem; opacity: .82; } .sm-pl em { color: #f59e0b; font-style: normal; font-weight: 700; } .sm-why { margin: 0; font-size: .8rem; font-weight: 700; }',
+        '.sm-choose { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .sm-choose select { flex: 1 1 240px; min-width: 0; } .sm-go { background: #10b981 !important; border-color: #10b981 !important; color: #fff !important; }',
+        '.sm-steps ol { margin: 10px 0; padding-left: 20px; display: grid; gap: 8px; font-size: .88rem; line-height: 1.5; } .sm-steps li::marker { font-weight: 800; }',
+        /* GST Return */
+        '.gr-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; } .gr-set { margin-left: auto; }',
+        '.gr-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); } html.lm .gr-seg { background: rgba(40,20,90,.06); border-color: rgba(40,20,90,.12); }',
+        '.gr-seg button { border: 0; background: none; color: inherit; font: inherit; font-size: .84rem; font-weight: 700; padding: 6px 14px; border-radius: 9px; cursor: pointer; opacity: .75; } .gr-seg button[aria-selected="true"] { background: #10b981; color: #fff; opacity: 1; }',
+        '.gr-next { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(16,185,129,.12); border: 1px solid rgba(16,185,129,.35); font-size: .86rem; margin-bottom: 12px; } .gr-next i { color: #10b981; margin-top: 3px; }',
+        '.gr-year, .gr-q { display: grid; gap: 2px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); } html.lm .gr-year, html.lm .gr-q { background: rgba(40,20,90,.03); border-color: rgba(40,20,90,.1); }',
+        '.gr-qs { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; } .gr-qh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; } .gr-qh small { font-size: .74rem; opacity: .7; }',
+        '.gr-line { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.1); font-size: .86rem; } html.lm .gr-line { border-bottom-color: rgba(40,20,90,.1); }',
+        '.gr-line:last-of-type { border-bottom: 0; } .gr-no { font-size: .72rem; font-weight: 800; opacity: .6; } .gr-lb { min-width: 0; } .gr-line b { font-variant-numeric: tabular-nums; white-space: nowrap; } .gr-line.strong { font-size: .95rem; } .gr-line.strong b { color: #10b981; }',
+        '.gr-due { margin: 6px 0 0; font-size: .8rem; opacity: .85; line-height: 1.5; } .gr-inst { margin-top: 12px; display: grid; gap: 6px; } .gr-inst h4 { margin: 0; font-size: .9rem; font-weight: 800; display: flex; gap: 8px; align-items: center; }',
+        '.gr-ichk { display: flex; gap: 8px; align-items: center; font-size: .85rem; cursor: pointer; } .gr-ichk input { width: 18px; height: 18px; accent-color: #10b981; } #gr-card > .sm-note { margin-top: 12px; }',
+        '.gr-sets { display: grid; gap: 12px; } .gr-f { display: grid; gap: 4px; } .gr-f > span:first-child { font-size: .78rem; font-weight: 700; opacity: .8; } .gr-two { display: grid; grid-template-columns: 1fr 90px; gap: 8px; }',
+        /* Today */
+        '#today-card { position: relative; z-index: 2; margin: 22px auto 8px; width: min(100%, 980px); padding: 16px; border-radius: 22px; background: rgba(15,12,35,.55); border: 1px solid rgba(255,255,255,.12); -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); box-shadow: 0 14px 40px rgba(0,0,0,.25); color: #f4f2ff; text-align: left; }',
+        '#today-card.td-m { width: 100%; margin: clamp(8px, 1.4vh, 14px) 0 0; padding: 0; border-radius: 18px; flex: 0 0 auto; overflow: hidden; }',
+        '#home-page.active #today-card:not(.td-m) { flex: 0 1 auto; min-height: 0; max-height: 40%; display: flex; flex-direction: column; margin: clamp(8px, 1.6vh, 18px) auto 0; padding: 12px 14px; } #home-page.active #today-card:not(.td-m) .td-list { overflow-y: auto; min-height: 0; padding-right: 2px; } #home-page.active #today-card:not(.td-m) .td-h { margin-bottom: 8px; }',
+        '#today-card .td-bar { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } #today-card .td-bar .td-ic { width: 32px; height: 32px; border-radius: 10px; }',
+        '#today-card .td-bt { flex: 1; min-width: 0; display: grid; } #today-card .td-bt b { font-size: .8rem; opacity: .75; } #today-card .td-bt > span { font-size: .88rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #today-card .td-none .td-bt > span i { color: #10b981; margin-right: 4px; }',
+        '#today-card .td-cnt { flex: 0 0 auto; min-width: 28px; height: 24px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; font-size: .76rem; font-weight: 800; background: rgba(255,255,255,.14); } html.lm #today-card .td-cnt { background: rgba(40,20,90,.08); }',
+        '#today-card .td-bar > .fa-chevron-right { opacity: .5; font-size: .75rem; } #today-card .td-bar.td-red .td-bt > span { color: #f87171; } html.lm #today-card .td-bar.td-red .td-bt > span { color: #dc2626; }',
+        '.td-all .td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .td-all .td-row { width: 100%; display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }',
+        'html.lm .td-all .td-row { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.1); } .td-all .td-t { flex: 1; min-width: 0; } .td-all .td-dot { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex: 0 0 auto; } .td-all .fa-chevron-right { opacity: .45; font-size: .75rem; }',
+        '.td-all .td-amber .td-dot { background: #f59e0b; } .td-all .td-green .td-dot { background: #10b981; } .td-all .td-red .td-dot { background: #ef4444; } .td-all .td-blue .td-dot { background: #3b82f6; } .td-all .td-ok { margin: 0; display: flex; gap: 8px; align-items: center; } .td-all .td-ok i { color: #10b981; }',
+        'html.lm #today-card { background: rgba(255,255,255,.78); border-color: rgba(40,20,90,.12); color: #1d1433; box-shadow: 0 12px 34px rgba(40,20,90,.14); }',
+        '#today-card .td-h { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; } #today-card .td-h b { display: block; font-size: 1rem; } #today-card .td-h small { display: block; font-size: .76rem; opacity: .72; }',
+        '#today-card .td-ic { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg,#f59e0b,#f97316); color: #fff; flex: 0 0 auto; }',
+        '#today-card .td-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } #today-card.td-wide .td-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }',
+        '#today-card .td-row { width: 100%; display: flex; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.06); color: inherit; font: inherit; font-size: .86rem; text-align: left; cursor: pointer; }',
+        'html.lm #today-card .td-row { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.08); } #today-card .td-row:hover { background: rgba(255,255,255,.12); } html.lm #today-card .td-row:hover { background: rgba(40,20,90,.08); }',
+        '#today-card .td-t { flex: 1; min-width: 0; line-height: 1.35; } #today-card .td-row > .fa-chevron-right { opacity: .45; font-size: .75rem; }',
+        '#today-card .td-dot { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; font-size: .8rem; color: #fff; }',
+        '#today-card .td-amber .td-dot { background: #f59e0b; } #today-card .td-green .td-dot { background: #10b981; } #today-card .td-red .td-dot { background: #ef4444; } #today-card .td-blue .td-dot { background: #3b82f6; }',
+        '#today-card .td-ok { margin: 0; font-size: .88rem; opacity: .85; display: flex; gap: 8px; align-items: center; } #today-card .td-ok i { color: #10b981; }',
+        '@media (min-width: 1024px) { #today-card:not(.td-m) .td-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }',
+        '.td-set { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; margin-bottom: 10px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }',
+        'html.lm .td-set { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.1); } .td-set b { display: block; font-size: .92rem; } .td-set small { display: block; font-size: .78rem; opacity: .75; }',
+        /* Sleek and Regular: plain text, their own surfaces */
+        'html[data-theme="sleek"] #today-card, html[data-theme="regular"] #today-card { background: var(--sk-card, rgba(20,20,24,.72)); border-color: var(--sk-line, rgba(255,255,255,.1)); color: var(--sk-fg, inherit); }',
+        'html[data-theme="sleek"] #today-card *, html[data-theme="regular"] #today-card * { -webkit-text-fill-color: currentColor; }',
+        'html[data-theme="sleek"] #today-card .td-row, html[data-theme="regular"] #today-card .td-row, html[data-theme="sleek"] #today-card .td-bar, html[data-theme="regular"] #today-card .td-bar, html[data-theme="sleek"] #today-card .td-h b, html[data-theme="regular"] #today-card .td-h b { color: var(--sk-fg, inherit) !important; -webkit-text-fill-color: var(--sk-fg, currentColor) !important; }',
+        'html[data-theme="sleek"] #today-card .td-h small, html[data-theme="regular"] #today-card .td-h small { color: var(--sk-mut, inherit) !important; -webkit-text-fill-color: var(--sk-mut, currentColor) !important; opacity: 1; }',
+        'html[data-theme="sleek"] #today-card .td-dot, html[data-theme="regular"] #today-card .td-dot, html[data-theme="sleek"] #today-card .td-ic, html[data-theme="regular"] #today-card .td-ic { color: #fff; -webkit-text-fill-color: #fff; }'
+    ].join('\n');
+    document.head.appendChild(s);
+}
+function boot() {
+    css();
+    var n = 0, tm = setInterval(function () { var a = mountPay(), b = mountWx(), c = mountGst(), d = mountTodaySetting(); if ((a && b && c && d) || ++n > 120) clearInterval(tm); }, 500);
+    var n2 = 0, tm2 = setInterval(function () { if (mountToday() || ++n2 > 40) clearInterval(tm2); }, 500);
+    try { new MutationObserver(function () { var pg = document.body.getAttribute('data-pg'); if (pg === 'settings') { mountPay(); mountWx(); mountTodaySetting(); paintSettings(); } if (pg === 'summary') { mountGst(); paintGst(); } if (pg === 'home') { mountToday(); payPull(); wxLook(); } }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
+    try { new MutationObserver(function () { if ($('nt-body') && !$('wxa-wrap')) mountWx(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) { /* ignore */ }
+    window.addEventListener('resize', function () { clearTimeout(boot.r); boot.r = setTimeout(mountToday, 250); });
+    function quiet() { paySync(false).catch(function () { /* next time */ }); wxSync(false).catch(function () { /* next time */ }); gstSync(false).catch(function () { /* next time */ }); }
+    setTimeout(function () { quiet(); payPull(); wxLook(); }, 12000);
+    setInterval(function () { if (!document.hidden) { quiet(); payPull(); } }, 4 * 60000);
+    setInterval(function () { if (!document.hidden) { wxLook(); paintAll(); } }, 30 * 60000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') quiet(); else setTimeout(function () { payPull(); paintAll(); }, 2000); });
+    (function hook() {                                                  // a job invoiced, paid or changed: what the server knows follows
+        if (!window.appStore || appStore._smHook) { if (!window.appStore) setTimeout(hook, 500); return; }
+        var orig = appStore.setItem, T = 0; appStore._smHook = true;
+        appStore.setItem = function (k) { var r = orig.apply(this, arguments); if (k === 'incomeEntries' || k === 'incomeProjects') { clearTimeout(T); T = setTimeout(function () { quiet(); paintAll(); try { paintGst(); } catch (e) { /* ignore */ } }, 3000); } return r; };
+    })();
+    goHash(location.hash);
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'incator-open') goHash(e.data.url); }); } catch (e) { /* ignore */ }
+    window.addEventListener('hashchange', function () { goHash(location.hash); });
+}
+window.IncSmart = { pay: PAY, wx: WX, openPay: openPay, openOverdue: openOverdue, groups: groups, overdue: odList, applySure: applySure, take: take, plan: plan, nextDue: nextDue, fyRange: fyRange, numbers: numbers,
+    today: todayRows, paintToday: paintToday, mountToday: mountToday, paintGst: paintGst, wxJobs: wxJobs, paySync: paySync, wxSync: wxSync, gstSync: gstSync, remindWords: remindWords, payPull: payPull };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -34208,7 +34945,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -34438,7 +35175,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -34587,7 +35324,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -34649,7 +35386,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -34761,7 +35498,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -34928,7 +35665,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -35007,7 +35744,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -36646,7 +37383,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -39477,7 +40214,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87
