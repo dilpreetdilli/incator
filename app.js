@@ -1,4 +1,4 @@
-/* IncAtor app.js · v155 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v156 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -6,6 +6,23 @@ try {
 window.jnAddr = function (a) { var s = String(a == null ? '' : a).replace(/\s*\n+\s*/g, ', ');
     s = s.replace(/,?\s*\b[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z][ -]?\d[ABCEGHJ-NPRSTV-Z]\d\b/gi, '').replace(/,?\s*\bCanada\b\.?/gi, '');
     return s.replace(/\s{2,}/g, ' ').replace(/\s+,/g, ',').replace(/,{2,}/g, ',').replace(/^[\s,]+|[\s,]+$/g, ''); };
+/* v156: part payments, the year a job's income counts in, and JobNest's short phone rows */
+window.jobPaid = function (e) { var s = 0; ((e && e.payments) || []).forEach(function (p) { s += +p.amount || 0; }); return Math.round(s * 100) / 100; };
+window.jobLeft = function (e) { return !e || e.paid ? 0 : Math.max(0, Math.round(((+e.total || 0) - jobPaid(e)) * 100) / 100); };
+window.jobPart = function (e) { return !!e && !e.paid && jobPaid(e) > 0; };
+window.incomeDay = function (e) { return (e && (e.incomeOn || e.date)) || ''; };
+window.incomeYear = function (e) { return String(incomeDay(e)).slice(0, 4); };
+window.JN_PHONE = '(max-width: 640px), (max-height: 480px) and (pointer: coarse)';
+window.jnPhone = function () { try { return matchMedia(JN_PHONE).matches; } catch (e) { return false; } };
+window.jnStreet = function (a) {                                      // "597 Benmore Rd, Kelowna, BC V1X 1T6" -> "597 Benmore Rd"
+    var s = jnAddr(a), p = s.split(',').map(function (x) { return x.trim(); }).filter(Boolean); if (!p.length) return s;
+    var t = p[0], i = 1;
+    while (i < p.length && /^(#\s*\w+|(unit|suite|ste|apt|lot|site|bldg|building)\.?\s*#?\s*\w+|\d+[a-z]?)$/i.test(p[i - 1])) { t += ', ' + p[i]; i++; }   // "Unit 4, 1820 Ethel St"
+    if (p.length === 1) { var u = t.replace(/\s+(B\.?C\.?|British Columbia|AB|Alberta)\.?$/i, '').replace(/\s+(West Kelowna|Kelowna|Lake Country|Peachland|Summerland|Penticton|Vernon|Armstrong|Coldstream|Winfield|Oyama|Westbank|Big White|Naramata|Oliver|Osoyoos|Kamloops|Salmon Arm|Merritt|Surrey|Langley|Abbotsford|Vancouver)$/i, ''); if (/\d/.test(u) && /[a-z]/i.test(u.replace(/^\S+\s*/, ''))) t = u; }
+    return t; };
+window.jnTitle = function (a) { return jnPhone() ? jnStreet(a) : jnAddr(a); };
+window.jnDay = function (d) { if (jnPhone()) { var t = new Date(String(d).slice(0, 10) + 'T12:00:00'); if (!isNaN(t)) return t.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } return formatDate(d); };
+window.woKey = function (w) { return String(w == null ? '' : w).toLowerCase().replace(/[^a-z0-9]+/g, '').replace(/^(workorder|wo)(no|number)?(?=\d)/, '').replace(/^0+(?=\d)/, ''); };
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
 //@@INC-CHUNK {"n": 1, "attrs": " id=\"incator-ux\"", "body": false, "wrap": false}
@@ -464,7 +481,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v155', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v156', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -3509,10 +3526,11 @@ bootstrap();
                     <h3 style="color: rgb(var(--pr2)); margin-bottom: 10px; font-size: 1.1rem;">Entry Details</h3>
                     <p style="margin-bottom: 5px;"><strong>Address:</strong> ${data.address}</p>
                     <p style="margin-bottom: 5px;"><strong>Date:</strong> ${formatDate(data.date)}</p>
+                    ${data.woNumber ? `<p style="margin-bottom: 5px;"><strong>Work order #:</strong> ${escapeHtml(data.woNumber)}</p>` : ''}
                     ${data.notes ? `<p style="margin-bottom: 5px;"><strong>Notes:</strong> ${data.notes}</p>` : ''}
-                    ${data.invoiced ? `<p style="margin-bottom: 5px; color: ${data.paid ? '#38bdf8' : '#4ade80'};"><strong>Status:</strong> ${data.paid ? 'Paid' : 'Invoiced, awaiting payment'}</p>` : (data.isNewEntry ? '' : `<p style="margin-bottom: 5px;"><strong>Status:</strong> Not invoiced yet</p>`)}
+                    ${data.invoiced ? `<p style="margin-bottom: 5px; color: ${data.paid ? '#38bdf8' : '#4ade80'};"><strong>Status:</strong> ${data.paid ? 'Paid' : data.part ? 'Partially paid' : 'Invoiced, awaiting payment'}</p>` : (data.isNewEntry ? '' : `<p style="margin-bottom: 5px;"><strong>Status:</strong> ${data.part ? 'Partially paid, not invoiced yet' : 'Not invoiced yet'}</p>`)}
                     ${data.invoiced ? `<p style="margin-bottom: 5px;"><strong>Invoiced on:</strong> ${data.invoicedDate ? formatDate(data.invoicedDate) : '<span style="opacity:.7">date not recorded</span>'}</p>` : ''}
-                    ${data.paid ? `<p style="margin-bottom: 5px;"><strong>Paid on:</strong> ${data.paidDate ? formatDate(data.paidDate) : '<span style="opacity:.7">date not recorded</span>'}</p>` : ''}
+                    ${data.payHtml !== undefined ? data.payHtml : data.paid ? `<p style="margin-bottom: 5px;"><strong>Paid on:</strong> ${data.paidDate ? formatDate(data.paidDate) : '<span style="opacity:.7">date not recorded</span>'}</p>` : ''}
                     ${data.invoiceNo ? `<p style="margin-bottom: 5px;"><strong>Invoice #:</strong> ${data.invoiceNo}</p>` : ''}
                 </div>
                 
@@ -3724,7 +3742,7 @@ bootstrap();
                 const searchBox = document.getElementById('search-input');
                 const hasSearch = searchBox && searchBox.value.trim() !== '';
                 const yearText = (viewYear === 'all' ? '' : ` in ${viewYear}`) + ((viewFrom || viewTo) ? ' for the selected dates' : '');
-                const statusText = ({ invoiced: 'invoiced ', pending: 'not-yet-invoiced ', unpaid: 'unpaid invoiced ', paid: 'paid ' })[viewInvoiceFilter] || '';
+                const statusText = ({ invoiced: 'invoiced ', pending: 'not-yet-invoiced ', unpaid: 'unpaid invoiced ', part: 'partially paid ', paid: 'paid ' })[viewInvoiceFilter] || '';
                 const noResultsHTML = `
                     <div class="text-center py-8">
                         <i class="fas fa-${hasSearch ? 'search' : 'calendar-alt'} text-4xl text-gray-500 mb-4"></i>
@@ -3759,22 +3777,22 @@ bootstrap();
                         </div>
                         
                         <div class="entry-header-content">
-                            <h3 class="entry-title" title="${String(entry.address || '').replace(/"/g, '&quot;')}">${window.jnAddr ? jnAddr(entry.address) : entry.address}</h3>
+                            <h3 class="entry-title" title="${String(entry.address || '').replace(/"/g, '&quot;')}">${jnTitle(entry.address)}</h3>
                             <div class="entry-meta">
                             <div class="entry-date-badge">
                                 <i class="fas fa-calendar-alt"></i>
-                                <span>${formatDate(entry.date)}</span>
+                                <span>${jnDay(entry.date)}</span>
                             </div>
                             <span class="js-st" data-js="${entry.id}" hidden></span>
-                            ${entry.autoInv && entry.autoInv.at ? `<span class="ai-badge" title="Auto invoiced: emailed by itself${entry.invoiceNo ? ' (' + escapeHtml(entry.invoiceNo) + ')' : ''}"><i class="fas fa-envelope"></i>Auto invoiced</span>` : (entry.autoInvStop && !entry.invoiced && !entry.paid ? `<span class="ai-stopb" title="Auto invoice is stopped for this job (••• to turn it back on)"><i class="fas fa-pause-circle"></i>Auto invoice off</span>` : '')}
+                            ${entry.autoInvStop && !entry.invoiced && !entry.paid ? `<span class="ai-stopb" title="Its invoice is on hold: it is not emailed by itself (••• > Release Invoice)"><i class="fas fa-pause-circle"></i>On hold</span>` : ''}
                             ${entry.autoInvAt && entry.autoInvAt.at && !entry.invoiced && !entry.paid ? `<span class="ai-schb" title="Invoice scheduled: emailed ${escapeHtml(new Date(entry.autoInvAt.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}"><i class="fas fa-clock"></i>Invoice scheduled</span>` : ''}
                             ${entry.woNumber || (entry.woFiles && entry.woFiles.length) ? `<button type="button" class="wo-badge" onclick="event.stopPropagation(); if (window.IncWO) IncWO.openJob(${entry.id})" aria-label="${entry.woFiles && entry.woFiles.length ? 'Open the work order' : 'Work order number'}"><i class="fas fa-clipboard-list"></i><span>${entry.woNumber ? 'WO #' + escapeHtml(entry.woNumber) : 'Work order'}</span></button>` : ''}
-                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? `<div class="invoiced-badge inv-open" role="button" tabindex="0" title="Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" aria-label="Invoiced. Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-flag"></i><span>Invoiced</span></div>` : `<span class="js-duec" data-jd="${entry.id}" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"></span>`}${entry.paid ? `<div class="invoiced-badge paid-badge"${entry.payInfo && entry.payInfo.via ? ` title="Paid by ${escapeHtml(entry.payInfo.via)}${entry.payInfo.from ? ' from ' + escapeHtml(entry.payInfo.from) : ''}${entry.paidDate ? ' on ' + escapeHtml(entry.paidDate) : ''}"` : ''}><i class="fas fa-check-circle"></i><span>Paid</span></div>` : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
+                            ${entry.projectId ? `<div class="invoiced-badge" style="color:rgb(var(--lav));border-color:rgba(196,181,253,.5);background:rgba(var(--pr), .15);cursor:pointer;" onclick="event.stopPropagation(); BIZ.openProjectByUid(${entry.projectUid || entry.paymentOf})"><i class="fas fa-briefcase"></i><span>${escapeHtml(entry.projectId)}</span></div>` : ''}${entry.invoiced ? `<div class="invoiced-badge inv-open${entry.autoInv && entry.autoInv.at ? ' sys-inv' : ''}" role="button" tabindex="0" title="${entry.autoInv && entry.autoInv.at ? 'Emailed by IncAtor by itself. ' : ''}Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" aria-label="${entry.autoInv && entry.autoInv.at ? 'System invoiced' : 'Invoiced'}. Open invoice${entry.invoiceNo ? ' ' + escapeHtml(entry.invoiceNo) : ''}" onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-${entry.autoInv && entry.autoInv.at ? 'envelope' : 'flag'}"></i><span>${entry.autoInv && entry.autoInv.at ? 'System invoiced' : 'Invoiced'}</span></div>` : `<span class="js-duec" data-jd="${entry.id}" role="button" tabindex="0" hidden onclick="event.stopPropagation(); openInvoice(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"></span>`}${entry.paid ? `<div class="invoiced-badge paid-badge"${entry.payInfo && entry.payInfo.via ? ` title="Paid by ${escapeHtml(entry.payInfo.via)}${entry.payInfo.from ? ' from ' + escapeHtml(entry.payInfo.from) : ''}${entry.paidDate ? ' on ' + escapeHtml(entry.paidDate) : ''}"` : ''}><i class="fas fa-check-circle"></i><span>Paid</span></div>` : (jobPart(entry) ? `<div class="invoiced-badge paid-badge part-badge" role="button" tabindex="0" title="Paid ${formatCurrency(jobPaid(entry))} of ${formatCurrency(entry.total)} in ${entry.payments.length} payment${entry.payments.length === 1 ? '' : 's'}" aria-label="Partially paid. ${formatCurrency(jobLeft(entry))} left. Open payments" onclick="event.stopPropagation(); IncPay.open(${entry.id})" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.stopPropagation(); this.click(); }"><i class="fas fa-coins"></i><span>${formatCurrency(jobLeft(entry))} left</span></div>` : '')}${entry.incomeOn && incomeYear(entry) !== getEntryYear(entry) ? `<button type="button" class="iy-badge" onclick="event.stopPropagation(); IncPay.open(${entry.id})" title="Job from ${getEntryYear(entry)}, paid in ${incomeYear(entry)}: its income is counted only in ${incomeYear(entry)}">${viewYear === incomeYear(entry) ? getEntryYear(entry) + ' job' : 'Income in ' + incomeYear(entry)}</button>` : ''}<div class="invoiced-badge jp-badge" style="display:none" role="button" tabindex="0" aria-label="Job photos" onclick="event.stopPropagation(); IncJobPhotos.open('e:${entry.id}')"><i class="fas fa-camera"></i><span class="jp-count" data-job="e:${entry.id}"></span></div>
                             </div>
                             <div class="entry-right">
                             <div class="entry-compact-total">${formatCurrency(entry.total)}</div>
                             <div class="entry-actions">
-                                <button onclick="togglePaid(${entry.id})" class="entry-action-btn paid-btn${entry.paid ? ' active' : ''}" data-tip="${entry.paid ? 'Paid - click to mark unpaid' : 'Mark as paid'}" aria-label="${entry.paid ? 'Paid - click to mark unpaid' : 'Mark as paid'}">
+                                <button onclick="togglePaid(${entry.id})" class="entry-action-btn paid-btn${entry.paid ? ' active' : ''}" data-tip="${entry.paid ? 'Paid - click to mark unpaid' : jobPart(entry) ? 'Mark remaining ' + formatCurrency(jobLeft(entry)) + ' paid' : 'Mark as paid'}" aria-label="${entry.paid ? 'Paid - click to mark unpaid' : jobPart(entry) ? 'Mark the remaining ' + formatCurrency(jobLeft(entry)) + ' paid' : 'Mark as paid'}">
                                     <i class="fas fa-${entry.paid ? 'check-circle' : 'dollar-sign'}"></i>
                                 </button>
                                 <button onclick="editEntry(${entry.id})" class="entry-action-btn edit-btn" data-tip="Edit Entry" aria-label="Edit Entry">
@@ -3792,8 +3810,9 @@ bootstrap();
                                     <hr>
                                     <button role="menuitem" onclick="openInvoice(${entry.id})" class="entry-action-btn print-btn" aria-label="${entry.invoiceNo ? 'Open invoice ' + entry.invoiceNo : 'Create invoice'}"><i class="fas fa-print"></i><span>${entry.invoiceNo ? 'Open invoice ' + escapeHtml(entry.invoiceNo) : 'Create invoice'}</span></button>
                                     <button role="menuitem" onclick="toggleInvoiced(${entry.id})" class="entry-action-btn invoice-btn${entry.invoiced ? ' active' : ''}" aria-label="${entry.invoiced ? 'Invoiced - click to unmark' : 'Mark as invoiced'}"><i class="fas fa-flag"></i><span>${entry.invoiced ? 'Invoiced (tap to unmark)' : 'Mark as invoiced'}</span></button>
-                                    <button role="menuitem" onclick="togglePaid(${entry.id})" class="entry-action-btn paid-btn em-paid${entry.paid ? ' active' : ''}" aria-label="${entry.paid ? 'Paid - tap to mark unpaid' : 'Mark as paid'}"><i class="fas fa-${entry.paid ? 'check-circle' : 'dollar-sign'}"></i><span>${entry.paid ? 'Paid (tap to mark unpaid)' : 'Mark as paid'}</span></button>
-                                    ${!entry.invoiced && !entry.paid ? `<button role="menuitemcheckbox" aria-checked="${entry.autoInvStop ? 'true' : 'false'}" onclick="window.IncAutoInv && IncAutoInv.stop(${entry.id})" class="entry-action-btn ai-btn${entry.autoInvStop ? ' active' : ''}" aria-label="Stop auto invoice for this job"><i class="fas fa-pause-circle"></i><span>Stop auto invoice</span><em class="ai-sw" aria-hidden="true"></em></button>` : ''}
+                                    <button role="menuitem" onclick="togglePaid(${entry.id})" class="entry-action-btn paid-btn em-paid${entry.paid ? ' active' : ''}" aria-label="${entry.paid ? 'Paid - tap to mark unpaid' : 'Mark as paid'}"><i class="fas fa-${entry.paid ? 'check-circle' : 'dollar-sign'}"></i><span>${entry.paid ? 'Paid (tap to mark unpaid)' : jobPart(entry) ? 'Mark remaining ' + formatCurrency(jobLeft(entry)) + ' paid' : 'Mark as paid'}</span></button>
+                                    <button role="menuitem" onclick="IncPay.open(${entry.id})" class="entry-action-btn part-btn" aria-label="${entry.paid ? 'Payments and paid dates' : jobPart(entry) ? 'Partially paid: add, change or delete payments' : 'Partially paid'}"><i class="fas fa-coins"></i><span>${entry.paid ? 'Payments and paid dates' : jobPart(entry) ? 'Partially paid (' + formatCurrency(jobPaid(entry)) + ' so far)' : 'Partially paid'}</span></button>
+                                    ${!entry.invoiced && !entry.paid ? `<button role="menuitem" onclick="window.IncAutoInv && IncAutoInv.stop(${entry.id})" class="entry-action-btn ai-btn${entry.autoInvStop ? ' active' : ''}" aria-label="${entry.autoInvStop ? 'Release invoice: IncAtor may email it by itself again' : 'Hold invoice: IncAtor does not email it by itself'}"><i class="fas fa-${entry.autoInvStop ? 'play' : 'pause-circle'}"></i><span>${entry.autoInvStop ? 'Release Invoice' : 'Hold Invoice'}</span></button>` : ''}
                                     <button role="menuitem" onclick="IncJobPhotos.open('e:${entry.id}')" class="entry-action-btn photos-btn" aria-label="Job photos"><i class="fas fa-camera"></i><span>Job photos <span class="jp-count" data-job="e:${entry.id}"></span></span></button>
                                     ${entry.woFiles && entry.woFiles.length ? `<button role="menuitem" onclick="IncWO.openJob(${entry.id})" class="entry-action-btn wo-btn" aria-label="Work order file"><i class="fas fa-clipboard-list"></i><span>Work order file${entry.woFiles.length > 1 ? 's (' + entry.woFiles.length + ')' : ''}</span></button>` : ''}
                                     <button role="menuitem" onclick="viewEntryDetails(${entry.id})" class="entry-action-btn view-btn" aria-label="View Details"><i class="fas fa-eye"></i><span>View details</span></button>
@@ -3957,25 +3976,33 @@ bootstrap();
         }
 
         function applyAnalyticsFilter() {
-            filteredEntries = selectedYear === 'all' ? entries : entries.filter(e => getEntryYear(e) === selectedYear);
+            filteredEntries = selectedYear === 'all' ? entries : entries.filter(e => incomeYear(e) === selectedYear);   // v156: the year its income counts in
         }
 
-        // JobNest = year filter + address search
+        // v156: a job is listed in its own year, and also in the year its income was moved to
+        function inViewYear(e, y) { return y === 'all' || getEntryYear(e) === y || (!!e.incomeOn && incomeYear(e) === y); }
+        // ...but its income is only ever counted once: in the year it belongs to
+        function countsInView(e) { return viewYear !== 'all' ? incomeYear(e) === viewYear : (viewFrom || viewTo) ? (!viewFrom || incomeDay(e) >= viewFrom) && (!viewTo || incomeDay(e) <= viewTo) : true; }
+        // "507", "#00507", "WO 00507" and "00507" all find work order 00507; also its invoice number
+        function woHit(e, term) {
+            const k = woKey(term); if (k.length < 2 || !/\d/.test(k)) return false;
+            const w = woKey(e.woNumber); if (w && w.includes(k)) return true;
+            return /inv|-/.test(term) && String(e.invoiceNo || '').toLowerCase().includes(term);
+        }
+        // JobNest = year filter + search by address, work order number or invoice number
         function applyViewFilter() {
             const searchInput = document.getElementById('search-input');
             const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
-            displayedEntries = entries.filter(e =>
-                (viewYear === 'all' || getEntryYear(e) === viewYear) &&
-                matchesStatus(e, viewInvoiceFilter) &&
-                (!viewFrom || e.date >= viewFrom) &&
-                (!viewTo || e.date <= viewTo) &&
-                (term === '' || (e.address || '').toLowerCase().includes(term) || String(e.woNumber || '').toLowerCase().includes(term))
-            );
+            const base = e => matchesStatus(e, viewInvoiceFilter) && (!viewFrom || e.date >= viewFrom) && (!viewTo || e.date <= viewTo);
+            const addr = e => (e.address || '').toLowerCase().includes(term) || String(e.woNumber || '').toLowerCase().includes(term);
+            displayedEntries = entries.filter(e => inViewYear(e, viewYear) && base(e) && (term === '' || addr(e) || woHit(e, term)));
+            // a work order number is looked for in every year (a job from last year is found too)
+            if (term !== '' && viewYear !== 'all' && !displayedEntries.length) displayedEntries = entries.filter(e => base(e) && woHit(e, term));
         }
 
         function populateYearSelect(select, selected) {
             if (!select) return;
-            const years = new Set(entries.map(getEntryYear));
+            const years = new Set(entries.map(getEntryYear)); entries.forEach(e => { if (e.incomeOn) years.add(incomeYear(e)); });
             years.add(currentYearStr());
             if (selected !== 'all') years.add(selected);
             const sorted = [...years].sort((a, b) => b - a);
@@ -4028,6 +4055,7 @@ bootstrap();
                 case 'invoiced': return !!e.invoiced;
                 case 'unpaid': return !!e.invoiced && !e.paid;
                 case 'paid': return !!e.paid;
+                case 'part': return jobPart(e);
                 default: return true;
             }
         }
@@ -4089,9 +4117,10 @@ bootstrap();
             const r2 = v => Math.round(v * 100) / 100;
             const sum = (arr, k) => r2(arr.reduce((a, e) => a + (e[k] || 0), 0));
             const n = displayedEntries.length;
-            const outstanding = sum(displayedEntries.filter(e => e.invoiced && !e.paid), 'total');
+            const outstanding = r2(displayedEntries.filter(e => e.invoiced && !e.paid || jobPart(e)).reduce((a, e) => a + jobLeft(e), 0));
+            const counted = displayedEntries.filter(countsInView), moved = n - counted.length;
             el.classList.add('es-chips');
-            el.innerHTML = `<span class="es-chip"><b>${n}</b> ${n === 1 ? 'Job' : 'Jobs'} ${jobsPeriod()}</span><span class="es-chip">Subtotal <b>${formatCurrency(sum(displayedEntries, 'baseAmount'))}</b></span><span class="es-chip">GST <b>${formatCurrency(sum(displayedEntries, 'gst'))}</b></span><span class="es-chip total">Total <b>${formatCurrency(sum(displayedEntries, 'total'))}</b></span>` + (outstanding > 0 ? `<span class="es-chip owing">Owing <b>${formatCurrency(outstanding)}</b></span>` : '');
+            el.innerHTML = `<span class="es-chip"><b>${n}</b> ${n === 1 ? 'Job' : 'Jobs'} ${jobsPeriod()}</span><span class="es-chip">Subtotal <b>${formatCurrency(sum(counted, 'baseAmount'))}</b></span><span class="es-chip">GST <b>${formatCurrency(sum(counted, 'gst'))}</b></span><span class="es-chip total">Total <b>${formatCurrency(sum(counted, 'total'))}</b></span>` + (outstanding > 0 ? `<span class="es-chip owing">Owing <b>${formatCurrency(outstanding)}</b></span>` : '') + (moved > 0 ? `<span class="es-chip es-moved" title="Their income is counted in the year they were paid"><b>${moved}</b> counted in another year</span>` : '');
             el.style.display = 'flex';
         }
 
@@ -4159,8 +4188,8 @@ bootstrap();
         function updateInvoiceFilterOptions() {
             const sel = document.getElementById('view-invoice-filter');
             if (!sel) return;
-            const scoped = entries.filter(e => viewYear === 'all' || getEntryYear(e) === viewYear);
-            const labels = { all: 'All', pending: 'Not invoiced', invoiced: 'Invoiced', unpaid: 'Invoiced, unpaid', paid: 'Paid' };
+            const scoped = entries.filter(e => inViewYear(e, viewYear));
+            const labels = { all: 'All', pending: 'Not invoiced', invoiced: 'Invoiced', unpaid: 'Invoiced, unpaid', part: 'Partially paid', paid: 'Paid' };
             Array.from(sel.options).forEach(o => {
                 o.text = `${labels[o.value]} (${scoped.filter(e => matchesStatus(e, o.value)).length})`;
             });
@@ -4214,6 +4243,7 @@ bootstrap();
             entry.paid = flag;
             if (flag) { entry.invoiced = true; entry.paidDate = todayStr(); if (!entry.invoicedDate) entry.invoicedDate = entry.invoiceDate || todayStr(); }
             else delete entry.paidDate;
+            if (window.IncPay) IncPay.onPaid(entry, flag);                       // v156: the last payment, and which year its income counts in
         }
 
         function todayStr() {
@@ -4225,6 +4255,7 @@ bootstrap();
             const entry = entries.find(e => e.id === id);
             if (!entry) return;
             const wasInvoiced = !!entry.invoiced;
+            if (entry.paid && (entry.payments || []).length && !entry.payments.some(p => p.rest)) { IncPay.open(id); showToast('Paid in ' + entry.payments.length + ' payments: change or delete the one that is wrong', 'info'); return; }
             setPaid(entry, !entry.paid);
             appStore.setItem('incomeEntries', JSON.stringify(entries));
             rerenderEntriesKeepSelection();
@@ -4306,7 +4337,7 @@ bootstrap();
             const monthlyData = {};
             
             filteredEntries.forEach(entry => {
-                const date = parseLocalDate(entry.date);
+                const date = parseLocalDate(incomeDay(entry));
                 const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
                 
                 if (!monthlyData[monthKey]) {
@@ -4397,7 +4428,7 @@ bootstrap();
             // Group entries by month
             const monthlyData = {};
             filteredEntries.forEach(entry => {
-                const date = parseLocalDate(entry.date);
+                const date = parseLocalDate(incomeDay(entry));
                 const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
                 const monthLabel = selectedYear === 'all' ? 
                     date.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }) :
@@ -5351,9 +5382,10 @@ bootstrap();
             const unpaid = filteredEntries.filter(e => e.invoiced && !e.paid);
             const paid = filteredEntries.filter(e => e.paid);
             const unbilled = filteredEntries.filter(e => !e.invoiced);
-            out.textContent = formatCurrency(sum(unpaid));
+            const left = unpaid.reduce((a, e) => a + jobLeft(e), 0);
+            out.textContent = formatCurrency(left);
             document.getElementById('pay-outstanding-count').textContent = unpaid.length;
-            document.getElementById('pay-paid').textContent = formatCurrency(sum(paid));
+            document.getElementById('pay-paid').textContent = formatCurrency(sum(paid) + filteredEntries.reduce((a, e) => a + (e.paid ? 0 : jobPaid(e)), 0));
             document.getElementById('pay-paid-count').textContent = paid.length;
             document.getElementById('pay-unbilled').textContent = formatCurrency(sum(unbilled));
             document.getElementById('pay-unbilled-count').textContent = unbilled.length;
@@ -5389,12 +5421,12 @@ bootstrap();
             const include = document.getElementById('gst-include').value;
             const includeLabel = { all: 'All entries', invoiced: 'Invoiced entries only', paid: 'Paid entries only' }[include];
             const list = entries
-                .filter(e => (!range.from || e.date >= range.from) && (!range.to || e.date <= range.to) &&
+                .filter(e => (!range.from || incomeDay(e) >= range.from) && (!range.to || incomeDay(e) <= range.to) &&
                     (include === 'all' || (include === 'invoiced' ? e.invoiced : e.paid)))
                 .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
             const sum = (arr, k) => round2(arr.reduce((a, e) => a + (e[k] || 0), 0));
             const byMonth = {};
-            list.forEach(e => { const k = e.date.slice(0, 7); (byMonth[k] = byMonth[k] || []).push(e); });
+            list.forEach(e => { const k = incomeDay(e).slice(0, 7); (byMonth[k] = byMonth[k] || []).push(e); });
             const months = Object.keys(byMonth).sort().map(k => {
                 const arr = byMonth[k];
                 const [yy, mm] = k.split('-').map(Number);
@@ -5690,7 +5722,7 @@ bootstrap();
                 // Show search info
                 searchInfo.style.display = 'block';
                 const resultCount = displayedEntries.length;
-                const totalCount = viewYear === 'all' ? entries.length : entries.filter(e => getEntryYear(e) === viewYear).length;
+                const totalCount = viewYear === 'all' ? entries.length : entries.filter(e => inViewYear(e, viewYear)).length;
                 
                 if (resultCount === 0) {
                     searchResultsText.textContent = `No entries found for "${searchTerm}"`;
@@ -5742,6 +5774,9 @@ bootstrap();
                 invoiced: !!entry.invoiced,
                 paid: !!entry.paid,
                 paidDate: entry.paidDate,
+                part: jobPart(entry),
+                payHtml: window.IncPay ? IncPay.detailsHtml(entry) : undefined,
+                woNumber: entry.woNumber || '',
                 invoicedDate: entry.invoiceDate || entry.invoicedDate || '',
                 invoiceNo: entry.invoiceNo,
                 baseAmount: entry.baseAmount,
@@ -6740,6 +6775,7 @@ bootstrap();
                         invoiced: !!entry.invoiced,
                         paid: !!entry.paid,
                         ...(entry.paidDate ? { paidDate: entry.paidDate } : {}),
+                        ...['woNumber', 'payments', 'incomeOn', 'incomeAsked', 'payInfo', 'invoicedDate', 'autoInv', 'jobState', 'squares', 'squaresFrom', 'roofWo', 'matCheck', 'mats'].reduce((o, k) => { if (entry[k] !== undefined && entry[k] !== null && entry[k] !== '') o[k] = entry[k]; return o; }, {}),
                         ...(entry.invoiceNo ? {
                             invoiceNo: entry.invoiceNo, invoiceDate: entry.invoiceDate,
                             ...(entry.invoiceNotes !== undefined ? { invoiceNotes: entry.invoiceNotes } : {}),
@@ -7173,14 +7209,18 @@ function fit() {                                              // fewer buttons =
     if (!nav) return;
     var n = Math.max(1, visibleCount()), vw = window.innerWidth || 390, phone = vw < 641;
     var maxW = Math.min(vw - (phone ? 24 : 48), phone ? 440 : 560);
+    var bk = 1; try { bk = window.IncNavLook && IncNavLook.big ? IncNavLook.big() : 1; } catch (e) { bk = 1; }   // v156: Bar size
+    if (phone && bk > 1) maxW = Math.min(vw - 12, 560);
     var ideal = phone ? (n <= 3 ? 60 : n === 4 ? 58 : n === 5 ? 54 : n === 6 ? 50 : n === 7 ? 46 : n === 8 ? 42 : 38) : (n <= 4 ? 60 : n === 5 ? 56 : n === 6 ? 54 : n === 7 ? 52 : 48);
     var gap = phone ? (n <= 4 ? 10 : n <= 6 ? 6 : 4) : (n <= 7 ? 8 : 6), pad = phone ? (n <= 6 ? 6 : 5) : 7;
+    var tall = Math.round(ideal * bk); ideal = tall; if (bk > 1) { gap = Math.round(phone ? Math.max(1, gap - 3) : gap * bk); pad = Math.round(pad * Math.min(1.4, bk)); }
     if (!phone) maxW = Math.min(vw - 48, Math.max(560, n * (ideal + gap) + pad * 2));
     var fitW = Math.floor((maxW - pad * 2 - gap * (n - 1)) / n);
     var sz = Math.max(24, Math.min(ideal, fitW));
     var prev = parseFloat(nav.style.getPropertyValue('--nav-sz')) || 0;
     if (prev && sz < prev) { nav.classList.add('nm-snap'); void nav.offsetWidth; }   // shrinking happens at once, so the bar never spills off the screen
     nav.style.setProperty('--nav-sz', sz + 'px');
+    if (bk > 1) { nav.style.setProperty('--nav-ht', Math.max(sz, tall) + 'px'); nav.style.setProperty('--nav-fs', Math.round(Math.min(tall * .4, sz * .62)) + 'px'); } else { nav.style.removeProperty('--nav-ht'); nav.style.removeProperty('--nav-fs'); }
     if (prev && sz < prev) { void nav.offsetWidth; nav.classList.remove('nm-snap'); } nav.style.setProperty('--nav-gap', gap + 'px'); nav.style.setProperty('--nav-pad', pad + 'px');
     clearTimeout(fit.t); fit.t = setTimeout(function () { try { if (window.IncLiquid) IncLiquid.refract(); } catch (e) { /* ignore */ } }, 520);
 }
@@ -10224,8 +10264,8 @@ BIZ.statusData = function () {
     const toInvoice = entries.filter(e => !e.invoiced && !e.paid);
     const follow = quotes.filter(q => BIZ.needsFollowUp(q));
     return {
-        owed: sumBy(unpaid, e => e.total), unpaidCount: unpaid.length,
-        overdue: overdue.length, overdueAmt: sumBy(overdue, e => e.total),
+        owed: sumBy(unpaid, e => jobLeft(e)), unpaidCount: unpaid.length,
+        overdue: overdue.length, overdueAmt: sumBy(overdue, e => jobLeft(e)),
         toInvoice: sumBy(toInvoice, e => e.total), toInvoiceCount: toInvoice.length,
         follow: follow.length, overdueDays: overdueDays
     };
@@ -13747,13 +13787,7 @@ function paintTaxSetting() {
     paintRules();
 }
 const SHARE_TXT = v => v === 1 ? 'Claimable' : v === 0.5 ? '50%' : v === 0 ? 'Not claimable' : 'Ask me';
-function paintRules() {
-    const el = document.getElementById('rcs-rulelist'); if (!el) return;
-    syncCats();
-    el.innerHTML = AI.CATS.filter(c => !c.custom).map(c => { const lk = catLook(c.id), v = c.claim === 1 || c.claim === 0.5 || c.claim === 0 ? String(c.claim) : '', changed = c.claim !== c.base;
-        return `<div class="rc-catrow"><span class="rc-cic sm" style="--c1:${lk[1]};--c2:${lk[2]}"><i class="fas fa-${lk[0]}"></i></span><span class="rc-catn"><b>${h(c.id)}</b><small>${changed ? 'Your rule (suggested: ' + SHARE_TXT(c.base) + ')' : 'Suggested'}</small></span>
-            <select class="inv-input" data-rcs-rule="${h(c.id)}" aria-label="Tax claim for ${h(c.id)}"><option value="1"${v === '1' ? ' selected' : ''}>Claimable</option><option value="0.5"${v === '0.5' ? ' selected' : ''}>50%</option><option value="0"${v === '0' ? ' selected' : ''}>Not claimable</option><option value=""${v === '' ? ' selected' : ''}>Ask me</option></select></div>`; }).join('');
-}
+function paintRules() { paintCatManager(); }                             // v156: the rules live in the category list itself
 function setRule(id, v) {
     const share = v === '' || v == null ? null : +v;
     if (id === 'Meals') { sset('rcMealShare', share === 0.5 ? 0.5 : 1); if (share !== 1 && share !== 0.5) { const o = Object.assign({}, sget('rcCatClaim', {}) || {}); o.Meals = share; sset('rcCatClaim', o); } else { const o = Object.assign({}, sget('rcCatClaim', {}) || {}); delete o.Meals; sset('rcCatClaim', o); } }
@@ -13766,16 +13800,19 @@ function paintCatManager() {
     syncCats();
     const list = sget('rcCats', []) || [], hid = hiddenCats(), built = AI.CATS.filter(c => !c.custom && c.id !== 'Other');
     const count = id => receipts.filter(r => r.category === id).length;
+    // v156: Claimable / Not claimable / Ask me on every category (50% too where it is used: restaurants, or a rule you set to 50%)
+    const seg = (c, attr) => { const v = c.claim === 1 || c.claim === 0.5 || c.claim === 0 ? String(c.claim) : '', o = [['1', 'Claimable'], ['0', 'Not claimable'], ['', 'Ask me']]; if (c.id === 'Meals' || v === '0.5') o.splice(1, 0, ['0.5', '50%']);
+        return `<div class="cc-seg" role="group" aria-label="Tax claim for ${h(c.id)}">${o.map(x => `<button type="button" ${attr} data-v="${x[0]}" aria-pressed="${v === x[0]}">${x[1]}</button>`).join('')}</div>`; };
+    const ruleTxt = c => c.claim === c.base ? 'Suggested rule' : 'Your rule (suggested: ' + SHARE_TXT(c.base) + ')';
     const rowB = c => { const lk = catLook(c.id);
-        return `<div class="rc-catrow"><span class="rc-cic sm" style="--c1:${lk[1]};--c2:${lk[2]}"><i class="fas fa-${lk[0]}"></i></span><span class="rc-catn"><b>${h(c.id)}</b><small>Built in · ${plural(count(c.id), 'receipt')}</small></span>
-            <button type="button" class="rc-sm" data-rcs-bdel="${h(c.id)}" title="Delete ${h(c.id)}" aria-label="Delete ${h(c.id)}"><i class="fas fa-trash"></i></button></div>`; };
-    const rowC = (c, i) => { const lk = catLook(c.id), v = c.claim === 1 || c.claim === 0.5 || c.claim === 0 ? String(c.claim) : '';
-        return `<div class="rc-catrow"><span class="rc-cic sm" style="--c1:${lk[1]};--c2:${lk[2]}"><i class="fas fa-${lk[0]}"></i></span><span class="rc-catn"><b>${h(c.id)}</b><small>Yours · ${plural(count(c.id), 'receipt')}</small></span>
-            <select class="inv-input" data-rcs-cc="${i}" aria-label="Tax claim for ${h(c.id)}"><option value="1"${v === '1' ? ' selected' : ''}>Claimable</option><option value="0.5"${v === '0.5' ? ' selected' : ''}>50%</option><option value="0"${v === '0' ? ' selected' : ''}>Not claimable</option><option value=""${v === '' ? ' selected' : ''}>Ask me</option></select>
-            <button type="button" class="rc-sm" data-rcs-cdel="${i}" title="Delete ${h(c.id)}" aria-label="Delete ${h(c.id)}"><i class="fas fa-trash"></i></button></div>`; };
+        return `<div class="rc-catrow cc"><span class="rc-cic sm" style="--c1:${lk[1]};--c2:${lk[2]}"><i class="fas fa-${lk[0]}"></i></span><span class="rc-catn"><b>${h(c.id)}</b><small>${plural(count(c.id), 'receipt')} · ${ruleTxt(c)}</small></span>
+            <button type="button" class="rc-sm" data-rcs-bdel="${h(c.id)}" title="Delete ${h(c.id)}" aria-label="Delete ${h(c.id)}"><i class="fas fa-trash"></i></button>${seg(c, `data-rcs-rb="${h(c.id)}"`)}</div>`; };
+    const rowC = (c, i) => { const lk = catLook(c.id), live = AI.CATS.find(x => x.custom && x.id === c.id) || c;
+        return `<div class="rc-catrow cc"><span class="rc-cic sm" style="--c1:${lk[1]};--c2:${lk[2]}"><i class="fas fa-${lk[0]}"></i></span><span class="rc-catn"><b>${h(c.id)}</b><small>Yours · ${plural(count(c.id), 'receipt')}</small></span>
+            <button type="button" class="rc-sm" data-rcs-cdel="${i}" title="Delete ${h(c.id)}" aria-label="Delete ${h(c.id)}"><i class="fas fa-trash"></i></button>${seg({ id: c.id, claim: c.claim === undefined ? live.claim : c.claim }, `data-rcs-cb="${i}"`)}</div>`; };
     const lkO = catLook('Other');
     el.innerHTML = list.map(rowC).join('') + built.map(rowB).join('') +
-        `<div class="rc-catrow"><span class="rc-cic sm" style="--c1:${lkO[1]};--c2:${lkO[2]}"><i class="fas fa-${lkO[0]}"></i></span><span class="rc-catn"><b>Other</b><small>Always there · receipts from deleted categories go here</small></span></div>` +
+        `<div class="rc-catrow cc"><span class="rc-cic sm" style="--c1:${lkO[1]};--c2:${lkO[2]}"><i class="fas fa-${lkO[0]}"></i></span><span class="rc-catn"><b>Other</b><small>Always there · receipts from deleted categories go here</small></span><span class="cc-gap"></span>${seg(AI.CATS.find(c => c.id === 'Other' && !c.custom) || { id: 'Other', claim: null }, 'data-rcs-rb="Other"')}</div>` +
         (hid.length ? `<div class="rc-hidcats"><span>Deleted:</span>${hid.map(id => `<button type="button" class="rc-chip" data-rcs-brestore="${h(id)}" title="Bring ${h(id)} back"><i class="fas fa-undo-alt"></i> ${h(id)}</button>`).join('')}</div>` : '');
 }
 function injectSettings() {
@@ -13807,11 +13844,10 @@ function injectSettings() {
                 <label class="rc-tmo"><input type="radio" name="rcs-meal" value="1"><span><b>Claim 100% (default)</b><small>The whole order, with its taxes.</small></span></label>
                 <label class="rc-tmo"><input type="radio" name="rcs-meal" value="0.5"><span><b>Claim 50%</b><small>Half of it. The CRA usually limits meals and entertainment to 50%; some cases (for example meals provided at a remote work site) can be 100%.</small></span></label>
             </div><p class="setting-description" style="margin-top:6px;">Not tax advice. Ask your accountant which applies to you.</p></div>
-        <div class="setting-item" id="rcs-catrules" style="flex-direction:column;align-items:stretch;"><div class="setting-header"><div class="setting-icon"><i class="fas fa-check-circle"></i></div><div class="setting-content"><h4 class="setting-title">Which categories are claimable</h4><p class="setting-description">Move any category into claimable (or out of it). Every receipt and item in that category follows, unless you set the receipt yourself.</p></div></div>
-            <div id="rcs-rulelist" class="rc-catlist"></div><div style="margin-top:8px;"><button type="button" class="app-btn" id="rcs-rules-reset"><i class="fas fa-undo-alt mr-2"></i>Back to the suggested rules</button></div></div>
-        <div class="setting-item" id="rcs-cats" style="flex-direction:column;align-items:stretch;"><div class="setting-header"><div class="setting-icon"><i class="fas fa-tag"></i></div><div class="setting-content"><h4 class="setting-title">Receipt categories</h4><p class="setting-description">Add your own categories, or delete any you don't use (built-in ones too). Receipts in a deleted category move to Other, and you can bring a deleted built-in category back at any time.</p></div></div>
+        <div class="setting-item" id="rcs-cats" style="flex-direction:column;align-items:stretch;"><div class="setting-header"><div class="setting-icon"><i class="fas fa-tag"></i></div><div class="setting-content"><h4 class="setting-title">Receipt categories</h4><p class="setting-description">Choose for each category if it is claimable. Every receipt and item in it follows, unless you set the receipt yourself. You can add your own categories or delete any you don't use; receipts in a deleted category move to Other.</p></div></div>
             <div id="rcs-catlist" class="rc-catlist"></div>
-            <div class="rc-catadd"><input id="rcs-catname" class="inv-input" maxlength="40" placeholder="New category, e.g. Training" autocomplete="off"><select id="rcs-catclaim" class="inv-input" aria-label="Tax claim"><option value="1">Claimable</option><option value="0.5">50% claimable</option><option value="0">Not claimable</option><option value="">Ask me</option></select><button type="button" class="app-btn" id="rcs-catadd"><i class="fas fa-plus mr-2"></i>Add</button></div></div>
+            <div class="rc-catadd"><input id="rcs-catname" class="inv-input" maxlength="40" placeholder="New category, e.g. Training" autocomplete="off"><select id="rcs-catclaim" class="inv-input" aria-label="Tax claim"><option value="1">Claimable</option><option value="0.5">50% claimable</option><option value="0">Not claimable</option><option value="">Ask me</option></select><button type="button" class="app-btn" id="rcs-catadd"><i class="fas fa-plus mr-2"></i>Add</button></div>
+            <div style="margin-top:4px;"><button type="button" class="app-btn" id="rcs-rules-reset"><i class="fas fa-undo-alt mr-2"></i>Back to the suggested rules</button></div></div>
         <div class="setting-item"><div class="setting-header"><div class="setting-icon"><i class="fas fa-camera"></i></div><div class="setting-content"><h4 class="setting-title">Save receipt photos by default</h4><p class="setting-description">When this is on, every receipt you scan or upload keeps its photo inside IncAtor (never in your phone's gallery). You can still switch it off for a single scan on the Receipts page.</p></div></div><div class="setting-control"><div class="magic-toggle" id="rcs-toggle"><div class="toggle-orb"></div></div></div></div>
         <div class="setting-item" id="rcs-light-item" style="flex-direction:column;align-items:stretch;"><div class="setting-header"><div class="setting-icon"><i class="fas fa-bolt"></i></div><div class="setting-content"><h4 class="setting-title">Auto flashlight timing</h4><p class="setting-description">With Auto Light on in the camera, the flashlight comes on to help when no receipt photo has been taken after this many seconds. (When it is too dark, it still comes on straight away.)</p></div></div>
             <div class="rcs-la"><span class="rcs-la-a">1 s</span><input type="range" id="rcs-lightafter" min="1" max="15" step="1" value="3" aria-label="Seconds before the flashlight comes on"><span class="rcs-la-a">15 s</span><b id="rcs-lightafter-v">3 seconds</b><button type="button" class="app-btn rcs-la-reset" id="rcs-lightafter-reset">Reset to 3</button></div></div>
@@ -13843,6 +13879,13 @@ function injectSettings() {
     });
     sec.addEventListener('keydown', ev => { if (ev.target.id === 'rcs-catname' && ev.key === 'Enter') { ev.preventDefault(); document.getElementById('rcs-catadd').click(); } });
     sec.addEventListener('click', async ev => {
+        const rb = ev.target.closest('[data-rcs-rb], [data-rcs-cb]');           // v156
+        if (rb) {
+            const v = rb.getAttribute('data-v'), id = rb.getAttribute('data-rcs-rb');
+            if (id) { setRule(id, v); showToast(id + ': ' + SHARE_TXT(v === '' ? null : +v), 'success'); }
+            else { const list = (sget('rcCats', []) || []).slice(), i = +rb.getAttribute('data-rcs-cb'); if (list[i]) { list[i] = Object.assign({}, list[i], { claim: v === '' ? null : +v }); sset('rcCats', list); syncCats(); renderAll(); showToast(list[i].id + ': ' + SHARE_TXT(v === '' ? null : +v), 'success'); } }
+            paintCatManager(); return;
+        }
         if (ev.target.closest('#rcs-rules-reset')) { sset('rcCatClaim', {}); sset('rcMealShare', 1); syncCats(); renderAll(); paintTaxSetting(); recalcProjects(); showToast('Suggested claim rules restored', 'success'); return; }
         if (ev.target.closest('#rcs-catadd')) { const n = document.getElementById('rcs-catname'); if (addCategory(n.value, document.getElementById('rcs-catclaim').value)) { n.value = ''; renderAll(); } return; }
         const bd = ev.target.closest('[data-rcs-bdel]');
@@ -16363,13 +16406,13 @@ function marginal(profit, year) { const a = estimate(profit, year).total, b = es
 /* ================================================================ the numbers for a year ================================================================ */
 function yearsAvailable() {
     const ys = new Set([new Date().getFullYear()]);
-    (typeof entries !== 'undefined' ? entries : []).forEach(e => { if (e.date) ys.add(+String(e.date).slice(0, 4)); });
+    (typeof entries !== 'undefined' ? entries : []).forEach(e => { if (e.date) ys.add(+incomeYear(e)); });
     if (window.RcptStore) RcptStore.all().forEach(r => { if (r.date) ys.add(+String(r.date).slice(0, 4)); });
     return Array.from(ys).filter(y => y > 2000).sort((a, b) => b - a);
 }
 function yearData(year) {
     const from = year + '-01-01', to = year + '-12-31', inY = d => d && d >= from && d <= to;
-    const inc = entries.filter(e => inY(e.date)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const inc = entries.filter(e => inY(incomeDay(e))).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const sales = r2(inc.reduce((s, e) => s + N(e.baseAmount), 0)), gstOut = r2(inc.reduce((s, e) => s + N(e.gst), 0)), billed = r2(inc.reduce((s, e) => s + N(e.total), 0));
     // expenses: project expenses + receipts that are not on a project (receipts on a project are counted through it, once)
     const pexp = []; (typeof projects !== 'undefined' ? projects : []).forEach(p => (p.expenses || []).forEach(x => { if (inY(x.date)) pexp.push(Object.assign({ project: (p.projectId ? p.projectId + ' ' : '') + (p.name || '') }, x)); }));
@@ -16381,10 +16424,10 @@ function yearData(year) {
     const notClaimed = r2(rclaim.reduce((s, x) => s + Math.max(0, N(x.r.total) - x.a.claimable - x.a.claimGst), 0));
     const profit = r2(sales - expCost), gstNet = r2(gstOut - itc);
     // by month / quarter
-    const months = []; for (let m = 1; m <= 12; m++) { const k = year + '-' + String(m).padStart(2, '0'); const L = inc.filter(e => String(e.date).slice(0, 7) === k); if (L.length) months.push({ k: k, n: L.length, sales: r2(L.reduce((s, e) => s + N(e.baseAmount), 0)), gst: r2(L.reduce((s, e) => s + N(e.gst), 0)), total: r2(L.reduce((s, e) => s + N(e.total), 0)) }); }
+    const months = []; for (let m = 1; m <= 12; m++) { const k = year + '-' + String(m).padStart(2, '0'); const L = inc.filter(e => incomeDay(e).slice(0, 7) === k); if (L.length) months.push({ k: k, n: L.length, sales: r2(L.reduce((s, e) => s + N(e.baseAmount), 0)), gst: r2(L.reduce((s, e) => s + N(e.gst), 0)), total: r2(L.reduce((s, e) => s + N(e.total), 0)) }); }
     const qOf = d => Math.floor((+String(d).slice(5, 7) - 1) / 3);
     const quarters = [0, 1, 2, 3].map(i => ({ q: i + 1, gstOut: 0, itc: 0, sales: 0, cost: 0 }));
-    inc.forEach(e => { const Q = quarters[qOf(e.date)]; Q.gstOut += N(e.gst); Q.sales += N(e.baseAmount); });
+    inc.forEach(e => { const Q = quarters[qOf(incomeDay(e))]; Q.gstOut += N(e.gst); Q.sales += N(e.baseAmount); });
     pexp.forEach(x => { const Q = quarters[qOf(x.date)]; Q.itc += N(x.gst); Q.cost += N(x.amount); });
     rclaim.forEach(x => { const Q = quarters[qOf(x.r.date)]; Q.itc += x.a.claimGst; Q.cost += x.a.claimable; });
     quarters.forEach(Q => { ['gstOut', 'itc', 'sales', 'cost'].forEach(k => { Q[k] = r2(Q[k]); }); Q.net = r2(Q.gstOut - Q.itc); });
@@ -17695,7 +17738,7 @@ var lastTouch = 0;
 function entriesFrom(v) { try { var a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function monthKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
 function monthIncome(list, mk) {                                       // this month's income before GST
-    var t = 0; list.forEach(function (e) { if (e && String(e.date || '').slice(0, 7) === mk) t += (parseFloat(e.total) || 0) - (parseFloat(e.gst) || 0); }); return t;
+    var t = 0; list.forEach(function (e) { if (e && incomeDay(e).slice(0, 7) === mk) t += (parseFloat(e.total) || 0) - (parseFloat(e.gst) || 0); }); return t;
 }
 function done(k) { try { var d = JSON.parse(appStore.getItem('celebrated') || '{}'); return d[k] === true; } catch (e) { return false; } }
 function mark(k) { try { var d = JSON.parse(appStore.getItem('celebrated') || '{}'); d[k] = true; appStore.setItem('celebrated', JSON.stringify(d)); } catch (e) { /* ignore */ } }
@@ -19026,7 +19069,7 @@ function months(y, upto) {
     var m = []; for (var i = 0; i < 12; i++) m.push({ inc: 0, out: 0 });
     var limit = upto == null ? 12 : upto;                              // last year: only up to the same date, for a fair comparison
     function at(d) { var p = ym(d); return p[0] === y && p[1] >= 0 && p[1] < limit ? m[p[1]] : null; }
-    entries().forEach(function (e) { var b = at(e.date); if (b) b.inc += N(e.total); });
+    entries().forEach(function (e) { var b = at(incomeDay(e)); if (b) b.inc += N(e.total); });
     var pj = []; try { pj = typeof projects !== 'undefined' && Array.isArray(projects) ? projects : JSON.parse(appStore.getItem('incomeProjects') || '[]'); } catch (e) { pj = []; }
     pj.forEach(function (p) { (p.expenses || []).forEach(function (x) { var b = at(x.date); if (b) b.out += N(x.amount) + N(x.gst); }); });
     receipts().forEach(function (r) { if (r.projectUid) return; var b = at(r.date); if (!b) return; var c = claim(r); b.out += N(c.claimable) + (c.gstIn ? 0 : N(c.itc)); });   // receipts on a project are counted through it, once
@@ -19540,6 +19583,7 @@ function injectPage() {
     // v142: Measure from satellite first, then Pitch Finder with Reset beside it, all inside the card
     const tools = `<div class="rf-tools" id="rf-tools"><div class="rf-row2"><span id="rf-pfslot" class="rf-pfslot"></span><button type="button" class="rf-reset2" data-rf="reset" aria-label="Reset RoofVision"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.64-6.36"/><path d="M3 3v5.5h5.5"/></svg><b>Reset</b></button></div></div>`;
     const inner = tabs + tools + `<div id="rf-banner"></div>` +
+        card('rf-wocheck', 'clipboard-list', '#22d3ee', 'Work Order Check', 'The squares on your work orders next to the roof RoofVision measures', `<div id="woc-list"></div>`) +
         card('rf-job', 'clipboard-list', '#a78bfa', 'Job', 'Optional: shows on the saved estimate and the quote',
             `<div class="rf-g3"><label class="rf-f"><span>Job name</span><input class="inv-input" data-j="name" maxlength="80" placeholder="e.g. Main house re-roof"></label><label class="rf-f"><span>Customer</span><input class="inv-input" data-j="customer" maxlength="80" placeholder="Name"></label><label class="rf-f"><span>Job address</span><input class="inv-input" data-j="address" maxlength="120" placeholder="Street, city"></label></div><div id="rf-from"></div>`) +
         card('rf-secs', 'home', '#38bdf8', 'Roof sections', 'Add every roof plane or area. Lengths in feet and inches: type 32.6 for 32 ft 6 in.',
@@ -22471,6 +22515,8 @@ function dueFiles() {
 function sweepFiles(force) {
     if (!force && !fileAutoOn()) return 0;
     var due = dueFiles(); if (!due.length) return 0;
+    var noNo = due.filter(function (x) { return !x.entry.woNumber && !x.entry.woNoRead; });   // v156: first read the work order number out of the PDF, so the job keeps it
+    if (noNo.length && window.IncPay && IncPay.keepNumbers) { setTimeout(function () { IncPay.keepNumbers(noNo.map(function (x) { return x.entry; }), function () { sweepFiles(force); }); }, 300); var wait = new Set(noNo.map(function (x) { return x.meta.id; })); due = due.filter(function (x) { return !wait.has(x.meta.id); }); if (!due.length) return 0; }
     var byFile = new Map();
     due.forEach(function (x) { if (!byFile.has(x.meta.id)) byFile.set(x.meta.id, { meta: x.meta, jobs: [] }); byFile.get(x.meta.id).jobs.push(x.entry.id); });
     entries.forEach(function (e) { if (!e.woFiles) return; var keep = e.woFiles.filter(function (f) { return !byFile.has(f.id); }); if (keep.length !== e.woFiles.length) e.woFiles = keep; });
@@ -22615,14 +22661,23 @@ async function roofOf(entry, opts) {
         } catch (e) { continue; }
         if (!pages.length) continue;
         var list = []; try { list = C.extract(pages, {}); } catch (e) { list = []; }
+        if (opts.numbers) { var nb = list.filter(function (w) { return w.woNumber; }), ak = nb.length > 1 && entry.address ? nb.filter(function (w) { return C.addrKey(w.address) === C.addrKey(entry.address); }) : nb; if (ak.length === 1) return { number: String(ak[0].woNumber) }; continue; }
         var want = entry.woNumber ? C.normWo(entry.woNumber) : '', hit = list.filter(function (w) { return want && C.normWo(w.woNumber) === want; })[0] || (list.length === 1 ? list[0] : null);
         var roof = hit && hit.info && hit.info.roof; if (!roof && list.length <= 1) { try { roof = C.findRoof([].concat.apply([], pages)); } catch (e) { roof = null; } }
         if (roof && roof.squares > 0) return { roof: roof, file: files[fi].name || 'work order' };
     }
     return null;
 }
+/* v156: the work order number from the saved PDF (or its file name), for a job that has the file but no number */
+async function numberOf(entry) {
+    var r = null; try { r = await roofOf(entry, { numbers: true }); } catch (e) { r = null; }
+    if (r && r.number) return r.number;
+    var f = ((entry && entry.woFiles) || []).map(function (x) { return String(x.name || ''); }), m = null;
+    f.some(function (n) { return (m = /(?:work[\s_-]*order|\bw\.?o\.?)[\s_#:.-]*(?:no|number)?[\s_#:.-]*(\d{3,10})/i.exec(n)); });
+    return m ? m[1] : '';
+}
 window.IncWO = {
-    roofOf: roofOf, roofSlim: roofSlim, importFiles: importFiles, readFiles: readFiles, openSheet: openSheet, drafts: drafts, saveDrafts: saveDrafts, openJob: openJob, openFile: openFile,
+    numberOf: numberOf, roofOf: roofOf, roofSlim: roofSlim, importFiles: importFiles, readFiles: readFiles, openSheet: openSheet, drafts: drafts, saveDrafts: saveDrafts, openJob: openJob, openFile: openFile,
     takePending: takePending, formCleared: formCleared, onResolved: function (fn) { resolveHooks.push(fn); }, strip: strip, setView: setView, view: function () { return view; },
     autoOn: fileAutoOn, days: fileDays, due: function () { return dueFiles().length; }, sweep: sweepFiles, purgeFile: purgeFile, restoreFile: restoreFile, gc: gc,
     vault: Vault, record: record, refs: refs, sync: Sync, pdfjs: pdfjs, createJob: createJob, linkJob: linkJob, updateJob: updateJob
@@ -27050,6 +27105,7 @@ function read(group, o) {
         services: sum('amount'), extras: sum('extras'), sub: sum('baseAmount'), gst: sum('gst'), total: sum('total'),
         rate: rates.length === 1 ? rates[0] : null,
         allPaid: allPaid, paidOn: allPaid ? group.map(function (e) { return e.paidDate || ''; }).sort().pop() : '',
+        part: allPaid ? 0 : Math.round(group.reduce(function (a, e) { return a + (e.paid ? +e.total || 0 : (e.payments || []).reduce(function (b, p) { return b + (+p.amount || 0); }, 0)); }, 0) * 100) / 100,   // v156: paid so far
         co: S('invoiceName', '') || S('userName', '') || '', coAddr: S('myAddress', ''),
         billTo: o.billTo || '', no: o.invoiceNo || '', date: dt(o.invoiceDate), due: o.dueDate ? dt(o.dueDate) : '',
         wantLogo: o.showLogo !== false, gstNo: S('gstNumber', ''), wsNo: S('worksafeNumber', '')
@@ -27077,6 +27133,7 @@ function text(group, o) {
     out.push('Subtotal: ' + money(d.sub));
     out.push('GST' + (d.rate != null ? ' (' + d.rate + '%)' : '') + ': ' + money(d.gst));
     out.push((d.allPaid ? 'TOTAL PAID: ' : 'TOTAL: ') + money(d.total));
+    if (d.part > 0) { out.push('Paid so far: ' + money(d.part)); out.push('BALANCE DUE: ' + money(d.total - d.part)); }
     if (d.notes.length) {
         out.push(''); out.push('Notes:');
         d.notes.forEach(function (n) { out.push((n.who ? n.who + ': ' : '') + n.body); });
@@ -27380,6 +27437,10 @@ function draw(d, logo) {
     p.t(money(d.total), 191, ay + 3.6, 13, { bold: true, colour: '#ffffff', align: 'right' });
     ay += 12;
     if (d.allPaid) { p.rrect(122, ay - 2, 74, 7, 1.8, A.blue); p.t('PAID' + (d.paidOn ? '  -  ' + dt(d.paidOn) : ''), 159, ay + 2.8, 8.6, { bold: true, colour: '#ffffff', align: 'center' }); ay += 9; }
+    else if (d.part > 0) {                                               // v156: part payments and what is left
+        ay += 1; add('Paid so far:', '-' + money(d.part));
+        p.rrect(122, ay - 3.2, 74, 8.4, 2, A.blue); p.t('BALANCE DUE', 127, ay + 2.4, 9, { bold: true, colour: '#ffffff' }); p.t(money(d.total - d.part), 191, ay + 2.6, 11, { bold: true, colour: '#ffffff', align: 'right' }); ay += 9;
+    }
 
     /* notes and your numbers, left */
     var ly = ry + 8;
@@ -27516,6 +27577,7 @@ function sheetHtml(group, o) {
     var oneRate = rates.length === 1 ? rates[0] : null;
     var allPaid = group.length > 0 && group.every(function (e) { return e.paid; });
     var paidOn = allPaid ? group.map(function (e) { return e.paidDate || ''; }).sort().pop() : '';
+    var partPaid = allPaid ? 0 : Math.round(group.reduce(function (a, e) { return a + (e.paid ? +e.total || 0 : (e.payments || []).reduce(function (b, p) { return b + (+p.amount || 0); }, 0)); }, 0) * 100) / 100;   // v156
     var showSvc = !!o.showServiceDate;
     var A = art() || {};
 
@@ -27575,6 +27637,7 @@ function sheetHtml(group, o) {
           '<div class="iv-ar"><span>GST' + (oneRate != null ? ' (' + oneRate + '%)' : '') + ':</span><span>' + money(gst) + '</span></div>' +
           '<div class="iv-total"><span>' + (allPaid ? 'TOTAL PAID' : 'TOTAL') + '</span><b>' + money(total) + '</b></div>' +
           (allPaid ? '<div class="iv-paid">PAID' + (paidOn ? ' &middot; ' + esc(dt(paidOn)) : '') + '</div>' : '') +
+          (partPaid > 0 ? '<div class="iv-ar" style="margin-top:2mm"><span>Paid so far:</span><span>-' + money(partPaid) + '</span></div><div class="iv-paid iv-bal" style="justify-content:space-between;padding:0 5mm"><span>BALANCE DUE</span><b>' + money(total - partPaid) + '</b></div>' : '') +
         '</div>' +
       '</div>' +
     '</div>' +
@@ -28399,7 +28462,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.20 (v155)';
+var VERSION = '2026.12.24 (v156)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29128,7 +29191,7 @@ try {
         Array.prototype.forEach.call(box.querySelectorAll('.home-card'), function (el) { el.classList.toggle('hc-off', l.indexOf(el.getAttribute('data-card')) < 0); });
         var els = l.map(card).filter(Boolean), now = Array.prototype.filter.call(box.querySelectorAll('.home-card'), function (el) { return !el.classList.contains('hc-off'); });
         if (els.some(function (el, i) { return now[i] !== el; })) els.forEach(function (el) { box.appendChild(el); });   // only moved when the order changed
-        rows();
+        rows(); if (window.IncHomeDesign) { try { IncHomeDesign.squares(); IncHomeDesign.sync(); } catch (e) { /* ignore */ } }
         var tb = box.querySelector('.home-card[data-card="trash"] .mh-tbadge'); if (tb) { var n = trashN(); tb.textContent = n; tb.style.display = n ? '' : 'none'; }
         return true;
     }
@@ -29414,7 +29477,7 @@ function kitOf() {
         var r = map[j.id], c = 0;
         if (r && r.s === 'done' && r.due) c = Date.parse(r.when || '') || (r.cd ? new Date(r.cd + 'T00:00:00').getTime() : 0);
         return { id: String(j.id), address: j.address || '', date: j.date || '', amount: +j.amount || 0, baseAmount: +j.baseAmount || 0, extras: +j.extras || 0, extrasList: Array.isArray(j.extrasList) ? j.extrasList : [],
-            gst: +j.gst || 0, total: +j.total || 0, woNumber: j.woNumber || '', stop: !!j.autoInvStop || !!(schedOf(j) && SRV && SRV.v === 92), back: j.autoInvBack || null, js: j.jobState && j.jobState.s ? j.jobState : null, c: c,   // a v92 server can't keep a scheduled time: it must not send that job at the daily time
+            gst: +j.gst || 0, total: +j.total || 0, payments: jobPart(j) ? j.payments.map(function (p) { return { amount: +p.amount || 0 }; }) : undefined, woNumber: j.woNumber || '', stop: !!j.autoInvStop || !!(schedOf(j) && SRV && SRV.v === 92), back: j.autoInvBack || null, js: j.jobState && j.jobState.s ? j.jobState : null, c: c,   // a v92 server can't keep a scheduled time: it must not send that job at the daily time
             sched: (function (sc) { return sc ? { at: new Date(sc.at).toISOString(), to: sc.to } : null; })(schedOf(j)) };
     });
     var inv = jobs().filter(function (j) { return j && j.id != null && (j.invoiced || j.paid); }).sort(byDate).slice(0, 1500).map(function (j) { return String(j.id); });
@@ -29610,15 +29673,15 @@ function stop(id) {
     if (j.autoInvStop) {
         delete j.autoInvStop; j.autoInvBack = new Date().toISOString(); saveJobs(); if (srvOn()) kitSoon(300);
         var x = plan().filter(function (p) { return p.j === j; })[0];
-        toast(!on() ? 'Auto invoice is on again for this job (turn auto invoice on in Settings > Invoice Settings).'
-            : x && (x.st === 'due' || x.st === 'later') ? 'Auto invoice is on again for this job: it is emailed ' + (x.st === 'due' ? 'now' : whenTxt(x.at)) + '.'
-            : x && x.st === 'noamt' ? 'Auto invoice is on again for this job. Add its amount, then it is emailed at ' + t12(time()) + '.'
-            : 'Auto invoice is on again for this job: it is emailed at ' + t12(time()) + ' after it is completed.', 'success');
+        toast(!on() ? 'Invoice released (turn Email Invoices Automatically on in Settings > Invoice Settings).'
+            : x && (x.st === 'due' || x.st === 'later') ? 'Invoice released: it is emailed ' + (x.st === 'due' ? 'now' : whenTxt(x.at)) + '.'
+            : x && x.st === 'noamt' ? 'Invoice released. Add the amount, then it is emailed at ' + t12(time()) + '.'
+            : 'Invoice released: it is emailed at ' + t12(time()) + ' after the job is completed.', 'success');
         if (x && x.st === 'due' && !srvOn()) setTimeout(function () { run('back on'); }, 800);
     } else {
         var had = !!schedOf(j);
         j.autoInvStop = true; delete j.autoInvBack; delete j.autoInvAt; saveJobs(); if (srvOn() || had) kitSoon(300);
-        toast('Auto invoice is stopped for this job' + (had ? ' and its scheduled email is cancelled' : '') + '. It is not emailed by itself, even when it is completed.', 'success');
+        toast('Invoice on hold' + (had ? ' and its scheduled email is cancelled' : '') + '. IncAtor does not email it by itself until you release it (••• > Release Invoice).', 'success');
     }
 }
 
@@ -29732,7 +29795,7 @@ function mount() {
     var w = document.createElement('div'); w.id = 'ai-wrap'; w.className = 'space-y-6';
     w.innerHTML = '<div class="ai-headrow"><span class="ai-hic"><i class="fas fa-envelope"></i></span><div><b>Email invoices</b><small>From your Gmail, by themselves or when you tap Email the invoice</small></div></div>' +
         item('ai-on', 'magic', 'Email Invoices Automatically',
-            'When a job is Completed (by Shiftora, or by you in JobNest) and not invoiced yet, IncAtor makes its invoice and emails it from your Gmail to the contacts you tick below, at your send time. The job is then marked Invoiced and Auto invoiced in JobNest, and you get a notification. To keep one job out: ••• on the job > Stop auto invoice.',
+            'When a job is Completed (by Shiftora, or by you in JobNest) and not invoiced yet, IncAtor makes its invoice and emails it from your Gmail to the contacts you tick below, at your send time. The job then shows System invoiced in JobNest, and you get a notification. To keep one job out: ••• on the job > Hold Invoice.',
             '<div class="magic-toggle" id="ai-tg" role="switch" tabindex="0" aria-label="Email invoices automatically"><div class="toggle-orb"></div></div>') +
         item('ai-from', 'envelope', 'Send From', 'The Gmail address the invoices come from (and replies go to). Change it any time.', '<div class="ai-from-box" id="ai-from-box"></div>') +
         item('ai-to', 'user', 'Send Invoices To', 'Tick everyone who should get the invoices (one or more). Add as many contacts as you like.',
@@ -30347,9 +30410,9 @@ try {
     function rows(ds) {
         if (ds === 'jobs') return load('incomeEntries').map(function (e) {
             var wf = (e.woFiles || [])[0] || {}, wm = wf.meta || {};
-            return { _id: e.id, date: d10(e.date), address: e.address || '', customer: firstLine(e.invoiceBillTo) || wf.from || wm.from || '', notes: e.notes || '', wo_number: e.woNumber || '',
+            return { _id: e.id, date: d10(incomeDay(e)), job_date: d10(e.date), address: e.address || '', customer: firstLine(e.invoiceBillTo) || wf.from || wm.from || '', notes: e.notes || '', wo_number: e.woNumber || '',
                 invoice_no: e.invoiceNo || '', amount: num(e.baseAmount != null ? e.baseAmount : e.amount), gst: num(e.gst), total: num(e.total), paid: !!e.paid, invoiced: !!e.invoiced,
-                status: e.paid ? 'paid' : e.invoiced ? 'unpaid' : 'not invoiced', paid_date: d10(e.paidDate), invoice_date: d10(e.invoiceDate) };
+                status: e.paid ? 'paid' : e.invoiced ? 'unpaid' : 'not invoiced', paid_so_far: e.paid ? num(e.total) : jobPaid(e), left_to_pay: jobLeft(e), paid_date: d10(e.paidDate), invoice_date: d10(e.invoiceDate) };
         });
         if (ds === 'quotes') return load('incomeQuotes').map(function (q) {
             return { _id: q.id, date: d10(q.date) || d10(q.createdAt), number: q.number || '', customer: q.customerName || '', address: q.jobAddress || q.customerAddress || '', title: q.title || '',
@@ -30494,6 +30557,12 @@ try {
         { sel: '#pay-find', pg: 'settings', t: 'Find e-Transfer payments (marked paid by themselves)', k: 'e-transfer etransfer interac payment payments paid automatically mark paid gmail forward cheque eft' },
         { sel: '#pay-od', pg: 'settings', t: 'Overdue invoice reminders', k: 'overdue unpaid invoice reminder remind customer late payment days 30' },
         { sel: '#wxa-item', pg: 'settings', t: 'Weather alerts for jobs', k: 'weather alert alerts rain snow wind frost forecast tomorrow jobs ongoing upcoming notification time' },
+        { sel: '#iny-item', pg: 'settings', t: 'Ask which year to count income', k: 'income year last year this year paid january december tax count' },
+        { sel: '#prf-item', pg: 'settings', t: 'Real profit per job', k: 'real profit materials receipts job cost margin' },
+        { sel: '#hx-box', pg: 'settings', t: 'Home Page designs', k: 'home page design orbit hive deck village spell bento constellation islands cards lanterns preview logo remove' },
+        { sel: '#nvl-size-row', pg: 'settings', t: 'Navigation bar size', k: 'navigation bar size bigger larger menu buttons' },
+        { sel: '#rcs-cats', pg: 'settings', t: 'Which receipt categories are claimable', k: 'claimable not claimable ask me category categories slipvault tax' },
+        { sel: '#rf-wocheck', pg: 'roofcalc', t: 'Work Order Check', k: 'work order check squares short extra material left over missing bundles compare measurement report' },
         { sel: '#td-set', pg: 'settings', t: 'Today card on Home', k: 'today card home what needs me attention dashboard' },
         { sel: '#ht-box', pg: 'settings', t: 'Home tiles and Home cards', k: 'home tiles cards choose which tiles cards home page shortcuts add trash roofvision settings earnings snapora tile card order computer desktop' },
         { sel: '#hdr-block', pg: 'settings', t: 'Header spacing (space between header and page)', k: 'header spacing space gap greeting top page distance between header and body desktop computer ipad phone' },
@@ -31129,10 +31198,10 @@ try {
         if (ACT[action]) {
             var A = ACT[action], todo = list.filter(A.test);
             if (!todo.length) { say('bot', '<p>' + (list.length === 1 ? addr + ' is' : 'They are') + ' already ' + A.verb + '.</p>'); return; }
-            var snap = todo.map(function (x) { return { e: x, paid: x.paid, invoiced: x.invoiced, paidDate: x.paidDate }; });
+            var snap = todo.map(function (x) { return { e: x, paid: x.paid, invoiced: x.invoiced, paidDate: x.paidDate, payments: x.payments ? JSON.parse(JSON.stringify(x.payments)) : null, incomeOn: x.incomeOn }; });
             todo.forEach(A.set); refreshJobs();
             var k = 'u' + (++seq);
-            UNDO[k] = function () { snap.forEach(function (s) { s.e.paid = s.paid; s.e.invoiced = s.invoiced; if (s.paidDate) s.e.paidDate = s.paidDate; else delete s.e.paidDate; }); refreshJobs(); say('bot', '<p>Undone.</p>'); };
+            UNDO[k] = function () { snap.forEach(function (s) { s.e.paid = s.paid; s.e.invoiced = s.invoiced; if (s.paidDate) s.e.paidDate = s.paidDate; else delete s.e.paidDate; if (s.payments) s.e.payments = s.payments; else delete s.e.payments; if (s.incomeOn) s.e.incomeOn = s.incomeOn; else delete s.e.incomeOn; }); refreshJobs(); say('bot', '<p>Undone.</p>'); };
             say('bot', '<p>Done ✅ ' + (todo.length === 1 ? '<b>' + esc(todo[0].address || 'The job') + '</b> is' : '<b>' + todo.length + ' jobs</b> are') + ' now marked ' + A.verb + '.</p><div class="ask-acts row"><button type="button" class="ask-act" data-undo="' + k + '"><i class="fas fa-undo"></i> Undo</button></div>');
             return;
         }
@@ -33198,6 +33267,7 @@ try {
             ['Average a day', l ? (r.avg == null ? '<span class="ern-na">no days yet</span>' : money(r.avg)) : dash, r.avg != null && r.avg < 0 ? 'neg' : ''],
             ['Average an hour', l ? (r.avgH == null ? '<span class="ern-na">no paid hours yet</span>' : money(r.avgH) + '<small class="ern-avgh"> over ' + hrs(r.payMin) + '</small>') : dash, r.avgH != null && r.avgH < 0 ? 'neg' : '']
         ];
+        if (!total && window.IncProfit && IncProfit.on()) T = IncProfit.tiles(T, r);   // v156
         if (extra) { T = T.map(function (t) { return extra.over[t[0]] ? extra.over[t[0]](t) : t; }).concat(extra.add); }
         return '<div class="ern-tiles' + (total ? ' ern-tot' : '') + '">' + T.map(function (t) {
             if (t[3]) return '<button type="button" class="ern-tile ern-tbtn ' + t[2] + (panel === t[3] ? ' on' : '') + '" data-ern="panel" data-p="' + t[3] + '" aria-expanded="' + (panel === t[3]) + '"><span>' + t[0] + ic('more') + '</span><b>' + t[1] + '</b>' + (t[4] ? '<small class="ern-tsub">' + t[4] + '</small>' : '') + '</button>';
@@ -33225,6 +33295,7 @@ try {
                 return '<div class="ern-p"><b>' + esc(p.n) + '</b><span>' + hrs(p.min) + ' · ' + days(p.nd) + (r.sq > 0 ? ' · ' + Math.round(p.min / 60 / r.sq * 100) / 100 + ' h a square' : '') + '</span></div>';
             }).join('') + '</div>';
         }
+        if (window.IncProfit && IncProfit.on()) h += IncProfit.body(r);              // v156: materials and real profit
         var notes = [];
         if (r.toPay > 0) notes.push('Wages for these hours come to ' + money(r.wages) + ' at each person’s pay rate. ' + money(r.toPay) + ' of that isn’t marked as paid in Shiftora yet, so it shows as To pay and is already taken off Earned.');
         if (l && l.sites.length) notes.push('Shiftora job site' + (l.sites.length === 1 ? '' : 's') + ': ' + l.sites.map(esc).join(', ') + '.');
@@ -33247,7 +33318,7 @@ try {
             chip('hsq', hsqOf(r) != null ? (slowSq(r, S) ? ic('warn') : ic('clock')) + '<b>' + hsqTxt(hsqOf(r)) + '</b> h/sq' : '', slowSq(r, S) ? 'ern-c-low' : '', hsqOf(r) != null ? 'Employee hours a square' + (S.hps ? ' (your usual ' + hsqTxt(S.hps) + ')' : '') : '') +   // v139
             chip('sq', r.sq > 0 ? ic('sq') + '<b>' + sqTxt(r.sq) + '</b> sq' : (sqBusy[String(e.id)] ? '<span class="ern-sqread">Reading squares…</span>' : ''), '', r.sq > 0 ? 'Squares ' + ({ wo: 'from the work order', rv: 'from RoofVision', you: 'typed in' }[r.sqFrom] || '') : '') +
             chip('pay', r.toPay > 0 ? ic('pay') + 'To pay <b>' + money(r.toPay) + '</b>' : '', 'ern-topay') +
-            chip('est', est ? ic('est') + 'Est. <b>' + money0(est.earned) + '</b>' : '', 'ern-c-est', est ? 'Estimated earned: ' + est.basis : '');
+            chip('est', est ? ic('est') + 'Est. <b>' + money0(est.earned) + '</b>' : '', 'ern-c-est', est ? 'Estimated earned: ' + est.basis : '') + (function () { var q = window.IncProfit && IncProfit.on() ? IncProfit.chip(r) : null; return q ? chip('real', q.t, q.c, q.tip) : ''; })();
         return '<div class="ern-job' + (on ? ' open' : '') + (low ? ' ern-islow' : '') + '" data-id="' + esc(id) + '">' +
             '<button type="button" class="ern-head" aria-expanded="' + on + '">' +
             '<b class="ern-addr" title="' + esc(e.address || '') + '">' + esc((window.jnAddr ? jnAddr(e.address) : e.address) || 'No address') + '</b><span class="ern-chips">' + chips + '</span>' +
@@ -33275,6 +33346,7 @@ try {
         var add = [];
         add.push(['By month', curM ? money0(curM.earned) : '<span class="ern-na">—</span>', 'ern-tmon', 'month', curM ? esc((curM.k === nowK ? 'This month' : mname(curM.k, true))) + ' · ' + curM.n + ' job' + (curM.n === 1 ? '' : 's') + (best && best !== curM ? '<br>Best: ' + esc(mname(best.k, false)) + ' ' + money0(best.earned) : best ? '<br>Your best month' : '') : 'No jobs yet']);
         add.push(['Coming up', S.coming.length ? 'about ' + money0(comingT) : '<span class="ern-na">—</span>', 'ern-tcome', 'coming', S.coming.length ? S.coming.length + ' job' + (S.coming.length === 1 ? '' : 's') + ' to earn (estimate)' : (S.fin.length < 3 ? 'Needs 3 finished jobs with hours' : 'No upcoming jobs')]);
+        if (window.IncProfit && IncProfit.on()) IncProfit.total(list).forEach(function (x) { add.push(x); });   // v156
         return {
             over: {
                 'Average an hour': function (t) { return [t[0], t[1], t[2], 'rate', S.usual ? 'Usual ' + money0(S.usual) + '/h' + (low ? ' · <em class="ern-lowc">' + low + ' below</em>' : ' · none below') : 'Your usual shows after 4 finished jobs']; },
@@ -33513,7 +33585,7 @@ try {
         if (e.target.closest('.ern-sqed')) return;
         var head = e.target.closest('.ern-head');
         if (head && pg.contains(head)) { var id = head.parentNode.getAttribute('data-id'); setOpen(openId === id ? null : id); return; }
-        if (openId && !e.target.closest('.ern-job.open')) setOpen(null);   // a tap anywhere else closes it
+        if (openId && !e.target.closest('.ern-job.open') && !e.target.closest('.biz-modal') && document.contains(e.target)) setOpen(null);   // a tap anywhere else closes it
     });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openId && cur() === PG) setOpen(null); });
     function openInJobNest(id) {
@@ -33614,7 +33686,7 @@ try {
     document.head.appendChild(css);
     function boot() { inject(); setTimeout(inject, 1500); paint(); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-    window.IncEarn = { refresh: function () { return load(true); }, paint: paint, data: function () { return sh; }, rows: function () { return rows(); }, parse: parse, streetNorm: streetNorm, strength: strength, tally: tally,
+    window.IncEarn = { smart: smart, finished: finished, row: row, refresh: function () { return load(true); }, paint: paint, data: function () { return sh; }, rows: function () { return rows(); }, parse: parse, streetNorm: streetNorm, strength: strength, tally: tally,
         shf: { ok: function () { return !!(SN() && SN().signedInBefore && SN().signedInBefore()); }, token: token, rest: rest, dnum: dnum } };   // v131: JobNest's Active / Completed reads Shiftora the same way
 })();
 
@@ -33629,7 +33701,7 @@ try {
 (function () {
     'use strict';
     if (window.IncErnAlign) return;
-    var ORDER = ['date', 'st', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'hsq', 'sq', 'pay', 'est'];   // v139: hours a square next to an hour
+    var ORDER = ['date', 'st', 'wo', 'cust', 'tot', 'hrs', 'days', 'rate', 'hsq', 'sq', 'pay', 'est', 'real'];   // v139: hours a square next to an hour
     var P = 'html body #earnings-page.page:not(#ea0):not(#ea1)';
     var dyn = null, last = '';
     function list() { return document.documentElement.classList.contains('ern-listv'); }
@@ -34122,7 +34194,261 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
+try {
+
+/* v156: Payments on a job (JobNest > ••• > Partially paid / Payments).
+   A job can be paid in several payments. Each one has an amount, a day and how it was paid; they can be changed or
+   deleted, and what is left (GST included) shows on the job. When nothing is left the job is Paid by itself.
+   "Which year": when a job from an earlier year is paid this year, IncAtor asks in which year its income counts
+   (Settings > App Behavior). This year = the job stays listed under its own year, but its income, GST and totals are
+   only ever counted in the year you chose (entry.incomeOn = the day it was paid). */
+(function () {
+'use strict';
+if (window.IncPay) return;
+var HOW = ['Cheque', 'EFT', 'e-Transfer', 'Cash', 'Card', 'Other'];
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function A() { try { return appSettings || {}; } catch (e) { return {}; } }
+function E() { try { return entries || []; } catch (e) { return []; } }
+function r2(n) { return Math.round((n + (n < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+function N(v) { v = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; }
+function cur() { return A().currency || '$'; }
+function money(n) { return (n < 0 ? '-' : '') + cur() + Math.abs(r2(n)).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+function pad(n) { return String(n).padStart(2, '0'); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function nice(d) { d = String(d || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'date not recorded'; return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+function uid() { return 'py' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function find(id) { return E().filter(function (e) { return String(e.id) === String(id); })[0] || null; }
+function icon(n) { return '<i class="fas fa-' + n + '"></i>'; }
+function total(e) { return r2(+e.total || 0); }
+function list(e) { return Array.isArray(e && e.payments) ? e.payments : []; }
+function sum(e) { return window.jobPaid(e); }
+function byDay(a, b) { return String(a.date || '') < String(b.date || '') ? -1 : String(a.date || '') > String(b.date || '') ? 1 : 0; }
+function year(d) { return String(d || '').slice(0, 4); }
+
+/* ---------------------------------------------------------------- the rules */
+// called by setPaid(entry, flag): Mark as paid adds what is left as the last payment; Mark unpaid takes that one off again
+function onPaid(e, flag) {
+    if (flag) {
+        if (list(e).length) { var left = r2(total(e) - sum(e)); if (left > 0.004) e.payments = list(e).concat([{ id: uid(), amount: left, date: e.paidDate || today(), how: '', rest: true }]); }
+        askSoon(e);
+    } else {
+        if (list(e).length) { e.payments = list(e).filter(function (p) { return !p.rest; }); if (!e.payments.length) delete e.payments; }
+        delete e.incomeOn; delete e.incomeAsked;
+    }
+}
+// after a payment is added, changed or deleted: is the job paid now?
+function settle(e) {
+    var L = list(e), was = !!e.paid;
+    if (!L.length) { delete e.payments; e.paid = false; delete e.paidDate; delete e.incomeOn; delete e.incomeAsked; return; }
+    L.sort(byDay);
+    if (sum(e) >= total(e) - 0.004 && total(e) > 0) {
+        e.paid = true; e.invoiced = true; e.paidDate = L[L.length - 1].date || today();
+        if (!e.invoicedDate) e.invoicedDate = e.invoiceDate || today();
+        if (e.incomeOn) e.incomeOn = year(e.paidDate) === year(e.date) ? undefined : e.paidDate;
+        if (!e.incomeOn) delete e.incomeOn;
+        if (!was) askSoon(e);
+    } else { e.paid = false; delete e.paidDate; delete e.incomeOn; delete e.incomeAsked; L.forEach(function (p) { delete p.rest; }); }
+}
+function stamp(e, o) {                                                  // the last payment came as an e-Transfer: its day, from who
+    var p = list(e).filter(function (x) { return x.rest; }).pop(); if (!p) return;
+    if (o.date) p.date = o.date; if (o.how) p.how = o.how; if (o.from) p.from = o.from; if (o.pid) p.pid = o.pid;
+}
+function addPart(e, o) {
+    var left = r2(total(e) - sum(e)), a = r2(N(o.amount));
+    if (!(a > 0)) return { error: 'Type how much the customer paid.' };
+    if (a > left + 0.004) return { error: 'Only ' + money(left) + ' is left on this job. Type ' + money(left) + ' or less.' };
+    var p = { id: uid(), amount: a, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : today(), how: o.how || '' };
+    if (o.from) p.from = o.from; if (o.pid) p.pid = o.pid;
+    e.payments = list(e).concat([p]); settle(e);
+    return { ok: true, p: p, paid: e.paid, left: window.jobLeft(e) };
+}
+function save() {
+    try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (x) { toast('Could not save (storage full)', 'error'); }
+    try { applyViewFilter(); rerenderEntriesKeepSelection(); } catch (x) { /* not on JobNest */ }
+    try { applyAnalyticsFilter(); updateSummary(); } catch (x) { /* not on Analytics */ }
+    try { if (window.IncSmart && IncSmart.changed) IncSmart.changed(); } catch (x) { /* ignore */ }
+}
+
+/* ---------------------------------------------------------------- the Payments window */
+var win = null, cid = null, editing = null;
+function shown(e) {                                                      // a job marked Paid the usual way is one payment for the whole amount
+    var L = list(e); if (L.length) return L.slice().sort(byDay);
+    return e.paid ? [{ id: 'full', amount: total(e), date: e.paidDate || '', how: (e.payInfo && e.payInfo.via) || '', from: (e.payInfo && e.payInfo.from) || '' }] : [];
+}
+function howSel(v, id) { return '<select class="app-input" data-pp="' + id + '" aria-label="How it was paid"><option value="">How paid?</option>' + HOW.map(function (h) { return '<option' + (h === v ? ' selected' : '') + '>' + h + '</option>'; }).join('') + '</select>'; }
+function open(id) {
+    var e = find(id); if (!e) return;
+    if (win) { try { win.close(); } catch (x) { /* ignore */ } }
+    cid = id; editing = null;
+    win = BIZ.modal({ title: 'Payments', html: '<div id="pp-box"></div>', onClose: function () { win = null; cid = null; } });
+    win.el.classList.add('pp-modal');
+    paint();
+    if (!e.paid) setTimeout(function () { var i = document.querySelector('#pp-box [data-pp="amount"]'); if (i && window.matchMedia && matchMedia('(hover: hover)').matches) i.focus(); }, 120);
+}
+function paint(msg) {
+    var box = document.getElementById('pp-box'), e = find(cid); if (!box || !e) return;
+    var T = total(e), L = shown(e), P = e.paid && !list(e).length ? T : sum(e), left = r2(Math.max(0, T - P)), pct = T > 0 ? Math.min(100, Math.round(P / T * 100)) : 0;
+    var h = '<div class="pp-job"><b>' + esc(window.jnTitle(e.address) || 'Job') + '</b><small>' + (e.woNumber ? 'WO #' + esc(e.woNumber) + ' · ' : '') + (e.invoiceNo ? esc(e.invoiceNo) + ' · ' : '') + esc(nice(e.date)) + '</small></div>' +
+        '<div class="pp-sum"><div><small>Total</small><b>' + money(T) + '</b></div><div class="ok"><small>Paid</small><b>' + money(P) + '</b></div><div class="' + (left > 0 ? 'am' : 'ok') + '"><small>Remaining</small><b>' + money(left) + '</b></div></div>' +
+        '<div class="pp-bar" role="img" aria-label="' + pct + '% paid"><i style="width:' + pct + '%"></i></div><p class="pp-note">Total includes ' + money(+e.gst || 0) + ' GST</p>';
+    if (left > 0) {
+        h += '<div class="pp-add"><label class="pp-q" for="pp-amt">How much did the customer pay?</label><div class="pp-form"><span class="pp-cur"><em>' + esc(cur()) + '</em><input id="pp-amt" class="app-input" data-pp="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0.00"></span>' +
+            '<input class="app-input" data-pp="date" type="date" value="' + today() + '" max="' + today() + '" aria-label="Day it was paid">' + howSel('', 'how') + '</div>' +
+            (msg ? '<p class="pp-err" role="alert">' + esc(msg) + '</p>' : '') +
+            '<div class="pp-btns"><button type="button" class="app-btn pp-main" data-ppa="add">' + icon('plus') + ' Add payment</button><button type="button" class="app-btn pp-rest" data-ppa="rest">' + icon('check-circle') + (P > 0 ? ' Mark remaining ' + money(left) + ' paid' : ' Paid in full (' + money(left) + ')') + '</button></div></div>';
+    } else h += '<p class="pp-done">' + icon('check-circle') + ' Paid in full' + (e.paidDate ? ' on ' + esc(nice(e.paidDate)) : '') + '</p>';
+    h += '<h4 class="pp-h">Payments' + (L.length ? ' <span>' + L.length + '</span>' : '') + '</h4>';
+    h += L.length ? '<ul class="pp-list">' + L.map(function (p) {
+        if (editing === p.id) return '<li class="ed" data-id="' + esc(p.id) + '"><div class="pp-form"><span class="pp-cur"><em>' + esc(cur()) + '</em><input class="app-input" data-pp="e-amount" type="text" inputmode="decimal" value="' + r2(p.amount).toFixed(2) + '" aria-label="Amount"></span><input class="app-input" data-pp="e-date" type="date" value="' + esc(p.date || today()) + '" aria-label="Day it was paid">' + howSel(p.how || '', 'e-how') + '</div>' +
+            (msg ? '<p class="pp-err" role="alert">' + esc(msg) + '</p>' : '') + '<div class="pp-btns"><button type="button" class="app-btn pp-main" data-ppa="save" data-id="' + esc(p.id) + '">' + icon('check') + ' Save</button><button type="button" class="app-btn" data-ppa="cancel">Cancel</button></div></li>';
+        return '<li data-id="' + esc(p.id) + '"><span class="pp-ck">' + icon('check') + '</span><div class="pp-t"><b>' + money(p.amount) + '</b><small>' + esc(nice(p.date)) + (p.how ? ' · ' + esc(p.how) : '') + (p.from ? ' from ' + esc(p.from) : '') + '</small></div>' +
+            '<button type="button" class="pp-ic" data-ppa="edit" data-id="' + esc(p.id) + '" aria-label="Change this payment" title="Change">' + icon('edit') + '</button><button type="button" class="pp-ic del" data-ppa="del" data-id="' + esc(p.id) + '" aria-label="Delete this payment" title="Delete">' + icon('trash') + '</button></li>';
+    }).join('') + '</ul>' : '<p class="pp-note">No payments yet.</p>';
+    h += yearHtml(e);
+    box.innerHTML = h;
+}
+function yearHtml(e) {                                                   // paid in another year than the job: where its income counts, any time
+    if (!e.paid || !e.paidDate || year(e.paidDate) === year(e.date)) return '';
+    var y0 = year(e.date), y1 = year(e.paidDate), on = window.incomeYear(e);
+    return '<h4 class="pp-h">Income counted in</h4><div class="pp-seg" role="group" aria-label="Year its income counts in"><button type="button" data-ppa="year" data-y="' + y0 + '" aria-pressed="' + (on === y0) + '">' + y0 + '<small>the job’s year</small></button><button type="button" data-ppa="year" data-y="' + y1 + '" aria-pressed="' + (on === y1) + '">' + y1 + '<small>the year it was paid</small></button></div>';
+}
+function setYear(e, y) { e.incomeAsked = true; if (String(y) === year(e.date)) delete e.incomeOn; else e.incomeOn = e.paidDate || today(); }
+function val(k) { var i = document.querySelector('#pp-box [data-pp="' + k + '"]'); return i ? i.value : ''; }
+function rest(id) {
+    var e = find(id); if (!e || e.paid) return;
+    var left = window.jobLeft(e); setPaid(e, true); save(); paint();
+    toast('Remaining ' + money(left) + ' marked paid', 'success');
+}
+document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('#pp-box [data-ppa]'); if (!b) return;
+    var a = b.getAttribute('data-ppa'), e = find(cid), id = b.getAttribute('data-id'); if (!e) return;
+    if (a === 'add') {
+        var r = addPart(e, { amount: val('amount'), date: val('date'), how: val('how') });
+        if (r.error) { paint(r.error); var i = document.querySelector('#pp-box [data-pp="amount"]'); if (i) i.focus(); return; }
+        save(); paint(); toast(r.paid ? 'Paid in full' : money(r.p.amount) + ' added - ' + money(r.left) + ' left', 'success');
+    } else if (a === 'rest') rest(cid);
+    else if (a === 'edit') { editing = id; paint(); }
+    else if (a === 'cancel') { editing = null; paint(); }
+    else if (a === 'save') {
+        var am = r2(N(val('e-amount'))), others = r2(sum(e) - (list(e).filter(function (p) { return p.id === id; })[0] || { amount: 0 }).amount), max = r2(total(e) - (id === 'full' ? 0 : others));
+        if (!(am > 0)) { paint('Type an amount above zero, or delete the payment.'); return; }
+        if (am > max + 0.004) { paint('That is more than the job total. The most it can be is ' + money(max) + '.'); return; }
+        var L = shown(e).map(function (p) { var q = Object.assign({}, p); if (p.id === id) { q.amount = am; q.date = val('e-date') || p.date; q.how = val('e-how'); delete q.rest; if (q.id === 'full') q.id = uid(); } return q; });
+        e.payments = L; settle(e); editing = null; save(); paint(); toast('Payment changed', 'success');
+    } else if (a === 'del') {
+        var gone = shown(e).filter(function (p) { return p.id === id; })[0]; if (!gone) return;
+        var before = JSON.stringify(e);
+        if (id === 'full') { setPaid(e, false); } else { e.payments = list(e).filter(function (p) { return p.id !== id; }); settle(e); }
+        save(); paint();
+        var box = document.getElementById('pp-box'), u = document.createElement('div'); u.className = 'pp-undo'; u.innerHTML = '<span>' + money(gone.amount) + ' payment deleted</span><button type="button" class="app-btn">' + icon('undo') + ' Undo</button>';
+        u.querySelector('button').addEventListener('click', function () { var k = E().indexOf(e); if (k >= 0) { var old = JSON.parse(before); Object.keys(e).forEach(function (x) { delete e[x]; }); Object.assign(e, old); save(); paint(); } });
+        if (box) box.insertBefore(u, box.firstChild);
+    } else if (a === 'year') { setYear(e, b.getAttribute('data-y')); save(); paint(); toast('Its income counts in ' + window.incomeYear(e) + ' only', 'success'); }
+});
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && win && !qwin) { if (editing) { editing = null; paint(); } else win.close(); } });
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.matches && ev.target.matches('#pp-box [data-pp="amount"]')) { ev.preventDefault(); var b = document.querySelector('#pp-box [data-ppa="add"]'); if (b) b.click(); } });
+
+/* ---------------------------------------------------------------- job details: every paid day */
+function detailsHtml(e) {
+    var L = shown(e), h = '';
+    if (L.length && (!e.paid || L.length > 1)) h += '<div class="pp-det"><strong>' + (e.paid ? 'Paid in ' + L.length + ' payments:' : 'Payments so far:') + '</strong><ul>' + L.map(function (p) { return '<li><b>' + money(p.amount) + '</b> on ' + esc(nice(p.date)) + (p.how ? ' (' + esc(p.how) + ')' : '') + '</li>'; }).join('') + '</ul></div>';
+    else if (e.paid) h += '<p style="margin-bottom: 5px;"><strong>Paid on:</strong> ' + (e.paidDate ? esc(formatDate(e.paidDate)) : '<span style="opacity:.7">date not recorded</span>') + (L[0] && L[0].how ? ' (' + esc(L[0].how) + ')' : '') + '</p>';
+    if (window.jobPart(e)) h += '<p class="pp-left"><strong>Remaining:</strong> ' + money(window.jobLeft(e)) + ' of ' + money(total(e)) + '</p>';
+    if (e.incomeOn) h += '<p style="margin-bottom: 5px;"><strong>Income counted in:</strong> ' + window.incomeYear(e) + ' only</p>';
+    return h;
+}
+
+/* ---------------------------------------------------------------- which year does its income count in? */
+function askOn() { return A().askIncomeYear !== false; }
+var Q = [], qt = 0, qwin = null;
+function askSoon(e) { if (Q.indexOf(e) < 0) Q.push(e); clearTimeout(qt); qt = setTimeout(ask, 450); }
+function ask() {
+    var L = Q.filter(function (e) { return E().indexOf(e) >= 0 && e.paid && e.paidDate && !e.incomeAsked && !e.incomeOn && year(e.date) < year(e.paidDate); });
+    Q = [];
+    if (!L.length || !askOn() || qwin) return;
+    var y1 = year(L[0].paidDate), same = L.every(function (e) { return year(e.paidDate) === y1; }), old = L.map(function (e) { return year(e.date); }).filter(function (y, i, a) { return a.indexOf(y) === i; }).join(', ');
+    qwin = BIZ.modal({ title: 'Count this income in which year?', sticky: true, onClose: function () { qwin = null; },
+        html: '<div class="pp-ask">' + L.slice(0, 6).map(function (e) { return '<div class="pp-aj"><b>' + esc(e.address || 'Job') + '</b><small>Job from ' + esc(nice(e.date)) + ' · paid ' + esc(nice(e.paidDate)) + ' · ' + money(total(e)) + '</small></div>'; }).join('') + (L.length > 6 ? '<small>and ' + (L.length - 6) + ' more</small>' : '') +
+            '<button type="button" class="pp-yr" data-yr="old"><b>' + esc(old) + '</b><span>The year of the job. Nothing changes.</span></button>' +
+            '<button type="button" class="pp-yr" data-yr="new"><b>' + (same ? y1 : 'The year it was paid') + '</b><span>Its income and GST are counted only in ' + (same ? y1 : 'that year') + '. The job is listed in both years with a label.</span></button>' +
+            '<p class="pp-note">You can change it later: ••• on the job, then Payments. For taxes, a corporation normally counts income (and GST) when the work is invoiced, so check with your accountant.</p></div>' });
+    qwin.el.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-yr]'); if (!b) return;
+        var nw = b.getAttribute('data-yr') === 'new';
+        L.forEach(function (e) { setYear(e, nw ? year(e.paidDate) : year(e.date)); });
+        save(); try { qwin.close(); } catch (x) { /* ignore */ }
+        paint(); toast('Income counted in ' + (nw ? (same ? y1 : 'the year it was paid') : old), 'success');
+    });
+}
+
+/* ---------------------------------------------------------------- Settings > App Behavior */
+function mount() {
+    if (document.getElementById('iny-item')) return true;
+    var ref = document.getElementById('confirmations-toggle'); ref = ref && ref.closest('.setting-item'); if (!ref) return false;
+    var d = document.createElement('div'); d.className = 'setting-item'; d.id = 'iny-item';
+    d.innerHTML = '<div class="setting-header"><div class="setting-icon">' + icon('calendar-alt') + '</div><div class="setting-content"><h4 class="setting-title">Ask Which Year To Count Income</h4><p class="setting-description">When you mark a job paid in a later year than the job (for example a job from December paid in January), IncAtor asks if its income counts in the job’s year or in the year it was paid. If you choose the year it was paid, the job is listed in both years with a label, but its income is only ever counted in that year.</p></div></div>' +
+        '<div class="setting-control"><div class="magic-toggle' + (askOn() ? ' active' : '') + '" id="iny-toggle" role="switch" tabindex="0" aria-checked="' + askOn() + '" aria-label="Ask which year to count income"><div class="toggle-orb"></div></div></div>';
+    ref.parentNode.insertBefore(d, ref.nextSibling);
+    function flip() { try { appSettings.askIncomeYear = !askOn(); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* ignore */ } var t = document.getElementById('iny-toggle'); t.classList.toggle('active', askOn()); t.setAttribute('aria-checked', String(askOn())); toast(askOn() ? 'IncAtor asks which year to count income' : 'Income always counts in the job’s year', askOn() ? 'success' : 'info'); }
+    d.querySelector('#iny-toggle').addEventListener('click', flip);
+    d.querySelector('#iny-toggle').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+    return true;
+}
+
+/* ---------------------------------------------------------------- a work order number is kept, also when its PDF is deleted */
+var woBusy = false;
+async function keepNumbers(first, then) {                              // first: jobs whose PDF is about to be deleted; then: called when they are read
+    if (woBusy || !window.IncWO || !IncWO.numberOf || document.hidden) return;
+    var L = (Array.isArray(first) ? first : E()).filter(function (e) { return e && !e.woNumber && !e.woNoRead && (e.woFiles || []).length; }).slice(0, Array.isArray(first) ? 200 : 12); if (!L.length) return;
+    woBusy = true; var got = 0;
+    try { for (var i = 0; i < L.length; i++) { var n = ''; try { n = await IncWO.numberOf(L[i]); } catch (e) { n = ''; } var e2 = find(L[i].id); if (!e2) continue; if (n) { e2.woNumber = n; got++; } else e2.woNoRead = 1; } } finally { woBusy = false; }
+    save(); if (then) setTimeout(then, 200); if (got) toast(got === 1 ? 'Work order number ' + L.filter(function (e) { return e.woNumber; }).map(function (e) { return e.woNumber; })[0] + ' saved with its job' : got + ' work order numbers saved with their jobs', 'success');
+}
+
+function css() {
+    var s = document.createElement('style'); s.id = 'pp-css';
+    s.textContent = [
+        '#pp-box { display: grid; gap: 12px; } .pp-job b { display: block; font-size: 1rem; } .pp-job small { font-size: .8rem; opacity: .75; }',
+        '.pp-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .pp-sum > div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); min-width: 0; } html.lm .pp-sum > div { background: rgba(40,20,90,.04); border-color: rgba(40,20,90,.1); }',
+        '.pp-sum small { display: block; font-size: .72rem; opacity: .75; } .pp-sum b { font-size: clamp(.92rem, 3.6vw, 1.15rem); font-variant-numeric: tabular-nums; white-space: nowrap; } .pp-sum .ok b { color: #34d399; } .pp-sum .am b { color: #fbbf24; } html.lm .pp-sum .ok b { color: #047857; } html.lm .pp-sum .am b { color: #b45309; }',
+        '.pp-bar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; } html.lm .pp-bar { background: rgba(40,20,90,.1); } .pp-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg,#10b981,#34d399); transition: width .5s cubic-bezier(.2,.8,.2,1); }',
+        '.pp-note { margin: 0; font-size: .78rem; opacity: .75; line-height: 1.45; } .pp-add { display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid rgba(251,191,36,.45); background: rgba(251,191,36,.07); } .pp-q { font-weight: 700; font-size: .95rem; }',
+        '.pp-form { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; } .pp-form > * { min-width: 0 !important; width: 100% !important; margin: 0 !important; } .pp-cur { position: relative; display: block; } .pp-cur em { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-weight: 700; opacity: .7; pointer-events: none; } .pp-cur input { padding-left: 28px !important; width: 100% !important; font-weight: 700; }',
+        '@media (max-width: 520px) { .pp-form { grid-template-columns: 1fr 1fr; } .pp-form .pp-cur { grid-column: 1 / -1; } }',
+        '.pp-btns { display: flex; flex-wrap: wrap; gap: 8px; } .pp-btns .app-btn { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 7px; } .pp-rest { background: linear-gradient(135deg,#059669,#10b981) !important; border-color: #10b981 !important; color: #fff !important; -webkit-text-fill-color: #fff; }',
+        '.pp-err { margin: 0; font-size: .82rem; font-weight: 700; color: #fca5a5; } html.lm .pp-err { color: #b91c1c; } .pp-done { margin: 0; font-weight: 700; color: #34d399; display: flex; gap: 8px; align-items: center; } html.lm .pp-done { color: #047857; }',
+        '.pp-h { margin: 4px 0 0; font-size: .88rem; font-weight: 800; } .pp-h span { opacity: .6; } .pp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .pp-list li { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); } html.lm .pp-list li { background: rgba(40,20,90,.03); border-color: rgba(40,20,90,.1); }',
+        '.pp-list li.ed { display: grid; } .pp-ck { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(16,185,129,.2); color: #34d399; font-size: .7rem; flex: 0 0 auto; } .pp-t { flex: 1; min-width: 0; } .pp-t b { display: block; font-variant-numeric: tabular-nums; } .pp-t small { font-size: .78rem; opacity: .78; }',
+        '.pp-ic { width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: inherit; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; } .pp-ic.del { color: #f87171; } html.lm .pp-ic { border-color: rgba(40,20,90,.14); background: rgba(40,20,90,.04); } html.lm .pp-ic.del { color: #dc2626; }',
+        '.pp-undo { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 12px; background: rgba(59,130,246,.14); border: 1px solid rgba(59,130,246,.4); font-size: .85rem; }',
+        '.pp-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pp-seg button { padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.05); color: inherit; font: inherit; font-weight: 800; cursor: pointer; } .pp-seg small { display: block; font-size: .72rem; font-weight: 500; opacity: .75; } .pp-seg [aria-pressed="true"] { border-color: #10b981; background: rgba(16,185,129,.18); } html.lm .pp-seg button { border-color: rgba(40,20,90,.16); }',
+        '.pp-ask { display: grid; gap: 10px; } .pp-aj b { display: block; } .pp-aj small { font-size: .8rem; opacity: .78; } .pp-yr { display: block; text-align: left; padding: 14px; border-radius: 16px; border: 1px solid rgba(var(--pr2), .5); background: rgba(var(--pr), .14); color: inherit; font: inherit; cursor: pointer; } .pp-yr:hover { background: rgba(var(--pr), .26); } .pp-yr b { display: block; font-size: 1.15rem; } .pp-yr span { font-size: .82rem; opacity: .82; }',
+        '.pp-det { margin: 0 0 6px; } .pp-det ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; } .pp-det li { margin: 2px 0; } .pp-left { margin: 0 0 5px; color: #fbbf24; font-weight: 600; } html.lm .pp-left { color: #b45309; }',
+        /* JobNest: "$500.00 left" in the Paid column, and the year label */
+        '#view-page .iconic-entry-card .entry-meta > .part-badge { color: #fbbf24; background: rgba(251,191,36,.13); border: 1px solid rgba(251,191,36,.5); } html.lm #view-page .iconic-entry-card .entry-meta > .part-badge { color: #b45309; border-color: rgba(180,83,9,.45); }',
+        'html[data-theme][data-theme] body #view-page.page .iconic-entry-card .entry-meta > .part-badge, html[data-theme][data-theme] body #view-page.page .iconic-entry-card .entry-meta > .part-badge * { color: #fbbf24 !important; -webkit-text-fill-color: #fbbf24 !important; }',
+        'html[data-theme][data-theme].lm body #view-page.page .iconic-entry-card .entry-meta > .part-badge, html[data-theme][data-theme].lm body #view-page.page .iconic-entry-card .entry-meta > .part-badge * { color: #b45309 !important; -webkit-text-fill-color: #b45309 !important; } .part-badge, .iy-badge { cursor: pointer; }',
+        '.iy-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font: inherit; font-size: .72rem; font-weight: 700; white-space: nowrap; color: #fcd34d; background: rgba(251,191,36,.12); border: 1px dashed rgba(251,191,36,.6); } html.lm .iy-badge { color: #92400e; border-color: rgba(146,64,14,.45); }'
+    ].join('\n');
+    document.head.appendChild(s);
+}
+function boot() {
+    css();
+    var n = 0, t = setInterval(function () { if (mount() || ++n > 80) clearInterval(t); }, 400);
+    setTimeout(function () { keepNumbers(); }, 20000); setInterval(function () { keepNumbers(); }, 6 * 60000);
+    try {                                                                // JobNest on a phone: short addresses and days; drawn again when the phone is turned
+        var mq = matchMedia(window.JN_PHONE); (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(function () { try { updateEntriesList(); } catch (e) { /* ignore */ } });
+    } catch (e) { /* old browser */ }
+}
+window.IncPay = { open: open, rest: rest, onPaid: onPaid, settle: settle, stamp: stamp, addPart: addPart, list: list, shown: shown, detailsHtml: detailsHtml, setYear: setYear, askOn: askOn, save: save, money: money, keepNumbers: keepNumbers };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
 try {
 
 /* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
@@ -34185,11 +34511,11 @@ function groups() {                                                   // invoice
         by[k].push(e);
     });
     return order.map(function (k) {
-        var g = by[k], f = g[0], total = r2(g.reduce(function (s, e) { return s + N(e.total); }, 0)), bill = billOf(f), seen = {}, addr = [];
+        var g = by[k], f = g[0], total = r2(g.reduce(function (s, e) { return s + jobLeft(e); }, 0)), full = r2(g.reduce(function (s, e) { return s + N(e.total); }, 0)), bill = billOf(f), seen = {}, addr = [];
         g.forEach(function (e) { var a = String(e.address || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; addr.push(a); } });
         var rem = g.map(function (e) { return e.remindedAt || ''; }).sort().pop() || '';
         var mem = A().invMailTo || {}, to = mem[(bill || String(f.address || '').trim()).toLowerCase().slice(0, 80)] || '';
-        return { no: f.invoiceNo || '', ids: g.map(function (e) { return String(e.id); }), total: total, name: bill, a: addr.slice(0, 2).join('; ') + (addr.length > 2 ? ' +' + (addr.length - 2) : ''),
+        return { no: f.invoiceNo || '', ids: g.map(function (e) { return String(e.id); }), total: total, full: full, name: bill, a: addr.slice(0, 2).join('; ') + (addr.length > 2 ? ' +' + (addr.length - 2) : ''),
             date: String(f.invoiceDate || f.invoicedDate || f.date || '').slice(0, 10), to: to, rem: rem, list: g };
     }).filter(function (o) { return o.total > 0; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
 }
@@ -34230,6 +34556,7 @@ function payEntry(e, p) {
     try { setPaid(e, true); } catch (x) { e.paid = true; e.invoiced = true; }
     e.paidDate = localDay(new Date(p.at));
     e.payInfo = { via: 'e-Transfer', from: String(p.from || ''), ref: String(p.ref || ''), at: p.at, id: p.id, amount: p.amount };
+    if (window.IncPay) IncPay.stamp(e, { date: e.paidDate, how: 'e-Transfer', from: String(p.from || ''), pid: p.id });
 }
 function mark(p, st, nos, ids, by) {
     p.st = st; if (st === 'done') p.done = { nos: nos, ids: ids, by: by, at: new Date().toISOString() }; else delete p.done;
@@ -34243,7 +34570,7 @@ function applySure() {
         var es = byIds(p.m.ids);
         if (es.length !== p.m.ids.length) return;                       // not on this device yet: it waits
         if (!es.some(function (e) { return e.invoiced && !e.paid; })) { mark(p, 'done', p.m.nos, p.m.ids, 'auto'); return; }   // already marked paid (by hand)
-        var total = r2(es.reduce(function (s, e) { return s + N(e.total); }, 0));
+        var total = r2(es.reduce(function (s, e) { return s + jobLeft(e); }, 0));
         if (Math.abs(total - p.amount) > 0.01) return;                  // the invoice changed since: it waits for your OK
         es.forEach(function (e) { payEntry(e, p); });
         mark(p, 'done', p.m.nos, p.m.ids, 'auto');
@@ -34258,6 +34585,7 @@ function needOk() { return PAY.list.filter(function (p) { return p.st === 'new';
 function undo(p) {
     var ids = (p.done && p.done.ids) || (p.m && p.m.ids) || [], es = byIds(ids).filter(function (e) { return e.payInfo && e.payInfo.id === p.id; });
     es.forEach(function (e) { try { setPaid(e, false); } catch (x) { e.paid = false; } delete e.payInfo; });
+    byIds(ids).forEach(function (e) { if ((e.payments || []).some(function (x) { return x.pid === p.id; })) { e.payments = e.payments.filter(function (x) { return x.pid !== p.id; }); IncPay.settle(e); } });
     saveE(); mark(p, 'ignored'); later(); paintAll();
     toast('Marked unpaid again. The payment is put aside - choose its invoice any time.', 'info');
 }
@@ -34337,11 +34665,14 @@ document.addEventListener('click', function (e) {
     if (a === 'apply' && p) {
         var sel = document.querySelector('[data-sm-sel="' + CSS.escape(p.id) + '"]'), ids = sel ? sel.value.split(',').filter(Boolean) : [];
         if (!ids.length) return;
-        var total = r2(byIds(ids).reduce(function (s, x) { return s + N(x.total); }, 0));
+        var total = r2(byIds(ids).reduce(function (s, x) { return s + jobLeft(x); }, 0));
         var go = function () { applyTo(p, ids); paintPay(); };
         if (Math.abs(total - p.amount) > 0.01) {
-            var m2 = modal({ title: 'The amounts are different', html: '<p class="sm-note">The payment is <b>' + money(p.amount) + '</b>, the invoice is <b>' + money(total) + '</b>. Mark the invoice paid anyway?</p>',
-                actions: [{ label: 'Cancel', run: function (m) { m.close(); } }, { label: 'Mark paid', run: function (m) { m.close(); go(); } }] });
+            var one = byIds(ids), canPart = one.length === 1 && p.amount < total;
+            var m2 = modal({ title: 'The amounts are different', html: '<p class="sm-note">The payment is <b>' + money(p.amount) + '</b>, the invoice has <b>' + money(total) + '</b> left to pay.' + (canPart ? ' Add it as a part payment (' + money(total - p.amount) + ' stays open), or mark the whole invoice paid?' : ' Mark the invoice paid anyway?') + '</p>',
+                actions: [{ label: 'Cancel', run: function (m) { m.close(); } }, { label: 'Mark paid in full', run: function (m) { m.close(); go(); } }].concat(canPart ? [{ label: 'Add as part payment', run: function (m) {
+                    m.close(); var r = IncPay.addPart(one[0], { amount: p.amount, date: localDay(new Date(p.at)), how: 'e-Transfer', from: p.from || '', pid: p.id }); if (r.error) { toast(r.error, 'error'); return; }
+                    saveE(); mark(p, 'done', [one[0].invoiceNo || ''], ids, 'you'); later(); paintPay(); paintAll(); toast(money(p.amount) + ' added - ' + money(r.left) + ' left', 'success'); } }] : []) });
             if (!m2) go();
             return;
         }
@@ -34388,7 +34719,7 @@ function paintOd() {
 function remindWords(g) {
     var co = A().invoiceName || A().userName || '', d = fdate(g.date);
     return { s: 'Friendly reminder: Invoice ' + (g.no || '') + (g.a ? ' - ' + g.a.split(';')[0] : ''),
-        b: 'Hello,\n\nThis is a friendly reminder that invoice ' + (g.no || '') + (g.a ? ' for ' + g.a.split(';')[0] : '') + ', dated ' + d + ', for ' + money(g.total) + ' is still unpaid. A copy is attached.\n\n' +
+        b: 'Hello,\n\nThis is a friendly reminder that invoice ' + (g.no || '') + (g.a ? ' for ' + g.a.split(';')[0] : '') + ', dated ' + d + ', ' + (g.full > g.total + 0.01 ? 'has ' + money(g.total) + ' left to pay of ' + money(g.full) + ' (thank you for the ' + money(g.full - g.total) + ' received). A copy is attached.' : 'for ' + money(g.total) + ' is still unpaid. A copy is attached.') + '\n\n' +
             'If you have already sent the payment, thank you - please ignore this note.\n\nThank you,' + (co ? '\n' + co : '') };
 }
 function remind(g) {
@@ -34465,7 +34796,7 @@ var WX = { last: null, old: false, at: 0 };
 try { WX.last = JSON.parse(ls('incator:wxLast') || 'null'); } catch (e) { WX.last = null; }
 function wxOn() { return A().wxAlertOn !== false; }
 function wxTime() { return hm(A().wxAlertTime, '18:00'); }
-function wxAllOn() { return !!A().wxAlertAll; }
+function wxAllOn() { return A().wxAlertAll !== false; }                   // v156: every day unless you turn it off
 function wxJobs() {
     var JS = window.IncJobStatus, map = {};
     if (!JS) return [];
@@ -34501,10 +34832,10 @@ function mountWx() {
     var nt = $('nt-body'); if (!nt) return false;
     var w = document.createElement('div'); w.id = 'wxa-wrap';
     w.innerHTML = item('wxa-item', 'cloud-sun-rain', 'Weather Alerts for Jobs',
-        'Once a day at your time: tomorrow’s weather for your <b>Ongoing</b> jobs and the jobs that <b>start tomorrow</b> - rain, snow, wind gusts of 50 km/h or more, frost of -10°C or colder, and heat of 32°C or more. It comes even when IncAtor is closed. <span id="wxa-status"></span>',
+        'Every day at the time you choose: tomorrow’s weather for your <b>Ongoing</b> jobs and the jobs that <b>start tomorrow</b>, whether it is good, fine or bad. Rain, snow, wind gusts of 50 km/h or more, frost of -10°C or colder, and heat of 32°C or more are pointed out. It comes even when IncAtor is closed. <span id="wxa-status"></span>',
         toggleHtml('wxa-tg', wxOn(), 'Weather alerts for jobs') +
         '<div class="ir-row"><label class="ir-l">Every day at<span class="magic-field ir-f"><input type="time" id="wxa-time" class="magic-input" step="300" aria-label="Time of the weather alert"></span></label></div>' +
-        '<div class="ir-row"><label class="ir-l sm-chk"><input type="checkbox" id="wxa-all"> Also tell me when tomorrow looks fine</label></div>' +
+        '<div class="ir-row"><label class="ir-l sm-chk"><input type="checkbox" id="wxa-all"> Send it every day, even when the weather is good (off: only when it is bad)</label></div>' +
         '<div class="sm-btns"><button type="button" class="app-btn" id="wxa-test">' + icon('bell') + ' Send me one now</button></div>');
     nt.parentNode.insertBefore(w, nt.nextSibling);
     w.addEventListener('click', function (e) {
@@ -34554,7 +34885,7 @@ function quarters(Y) { var R = fyRange(Y), out = [], s = R.from; for (var i = 0;
 function numbers(from, to) {
     var inR = function (d) { d = String(d || '').slice(0, 10); return d && d >= from && d <= to; };
     var sales = 0, gst = 0, n = 0;
-    E().forEach(function (e) { if (!inR(e.date)) return; sales += N(e.total) - N(e.gst); gst += N(e.gst); n++; });
+    E().forEach(function (e) { if (!inR(incomeDay(e))) return; sales += N(e.total) - N(e.gst); gst += N(e.gst); n++; });
     var itcR = 0, itcP = 0;
     try { if (window.RcptStore && RcptStore.itcInRange) itcR = N(RcptStore.itcInRange(from, to).itc); } catch (e) { itcR = 0; }
     P().forEach(function (p) { (p.expenses || []).forEach(function (x) { if (inR(x.date)) itcP += N(x.gst); }); });
@@ -34668,25 +34999,67 @@ function gstSettings() {
 
 /* ================================================================ 4. Today (Home) ================================================================ */
 function todayOn() { return A().todayCard !== false; }
-function todayRows() {
+// v156: Settings > Appearance > Home tiles > Today card: what to show. [key, icon, name, words, on from the start]
+var PICK = [
+    ['pay', 'hand-holding-usd', 'Payments that need your OK', 'e-Transfers IncAtor is not sure about', 1],
+    ['paid', 'check-circle', 'Payments received', 'Invoices paid by e-Transfer in the last 2 days', 1],
+    ['inv', 'file-alt', 'Jobs to invoice', 'Completed jobs without an invoice', 1],
+    ['od', 'exclamation-circle', 'Overdue invoices', 'Unpaid for longer than your limit', 1],
+    ['part', 'coins', 'Partly paid jobs', 'What is still left to pay', 1],
+    ['wo', 'inbox', 'Work orders waiting', 'New work orders to approve', 1],
+    ['wx', 'cloud-rain', 'Tomorrow’s weather', 'For ongoing jobs and jobs that start tomorrow', 1],
+    ['start', 'hard-hat', 'Jobs that start tomorrow', 'So nothing is a surprise', 1],
+    ['gst', 'percentage', 'GST due dates', '30 days before', 1],
+    ['woc', 'exclamation-triangle', 'Work orders that look short', 'Less material than the roof RoofVision measured', 1],
+    ['mat', 'layer-group', 'Extra or short material', 'Completed jobs to tell RoofVision about', 1],
+    ['now', 'home', 'Ongoing jobs', 'Where work is going on now', 0],
+    ['next', 'calendar-alt', 'Jobs in the next 7 days', 'Upcoming jobs', 0],
+    ['owed', 'coins', 'Money owed to you', 'All unpaid invoices together', 0],
+    ['month', 'dollar-sign', 'This month’s income', 'Income so far this month', 0],
+    ['quotes', 'file-alt', 'Quotes waiting for an answer', 'Sent, not accepted yet', 0],
+    ['rcpt', 'receipt', 'Receipts to check', 'Receipts that need a look', 0]
+];
+function pickOn(k) { var o = A().todayPick, d = PICK.filter(function (x) { return x[0] === k; })[0]; return o && o[k] != null ? !!o[k] : !!(d && d[4]); }
+function street(a) { return window.jnStreet ? jnStreet(a) : String(a || 'A job').split(',')[0]; }
+function todayRows() { return allRows().filter(function (r) { return pickOn(r.k); }); }
+function allRows() {
     var R = [], t = localDay();
     var ok = needOk();
-    if (ok.length) R.push({ ic: 'hand-holding-usd', tone: 'amber', txt: ok.length === 1 ? 'A payment of ' + money(ok[0].amount) + ' needs your OK' : ok.length + ' payments need your OK', go: 'pay' });
+    if (ok.length) R.push({ k: 'pay', ic: 'hand-holding-usd', tone: 'amber', txt: ok.length === 1 ? 'A payment of ' + money(ok[0].amount) + ' needs your OK' : ok.length + ' payments need your OK', go: 'pay' });
     var paid = PAY.list.filter(function (p) { return p.st === 'done' && p.done && p.done.by === 'auto' && Date.now() - Date.parse(p.done.at || p.at) < 2 * 864e5; });
-    if (paid.length) R.push({ ic: 'check-circle', tone: 'green', txt: paid.length === 1 ? ((paid[0].done.nos || []).filter(Boolean).join(', ') || 'An invoice') + ' paid by e-Transfer (' + (paid[0].from || '') + ')' : paid.length + ' invoices paid by e-Transfer', go: 'pay' });
+    if (paid.length) R.push({ k: 'paid', ic: 'check-circle', tone: 'green', txt: paid.length === 1 ? ((paid[0].done.nos || []).filter(Boolean).join(', ') || 'An invoice') + ' paid by e-Transfer (' + (paid[0].from || '') + ')' : paid.length + ' invoices paid by e-Transfer', go: 'pay' });
     var ti = []; try { ti = window.IncJobStatus ? IncJobStatus.toInvoice() : []; } catch (e) { ti = []; }
-    if (ti.length) R.push({ ic: 'file-alt', tone: 'amber', txt: ti.length === 1 ? (ti[0].a || 'A job') + ' is completed - make its invoice' : ti.length + ' completed jobs to invoice', go: 'view' });
+    if (ti.length) R.push({ k: 'inv', ic: 'file-alt', tone: 'amber', txt: ti.length === 1 ? street(ti[0].a) + ' is completed - make its invoice' : ti.length + ' completed jobs to invoice', go: 'view' });
     var od = odList();
-    if (od.length) R.push({ ic: 'exclamation-circle', tone: 'red', txt: od.length === 1 ? (od[0].no || 'An invoice') + ' unpaid for ' + od[0].days + ' days (' + money(od[0].total) + ')' : od.length + ' invoices overdue (' + money(od.reduce(function (s, g) { return s + g.total; }, 0)) + ')', go: 'od' });
+    if (od.length) R.push({ k: 'od', ic: 'exclamation-circle', tone: 'red', txt: od.length === 1 ? (od[0].no || 'An invoice') + ' unpaid for ' + od[0].days + ' days (' + money(od[0].total) + ')' : od.length + ' invoices overdue (' + money(od.reduce(function (s, g) { return s + g.total; }, 0)) + ')', go: 'od' });
     var dr = 0; try { dr = window.IncWO && IncWO.drafts ? IncWO.drafts().length : 0; } catch (e) { dr = 0; }
-    if (dr) R.push({ ic: 'inbox', tone: 'blue', txt: dr === 1 ? 'A work order is waiting for your approval' : dr + ' work orders are waiting for your approval', go: 'wo' });
+    var pj = E().filter(function (e) { return jobPart(e); });
+    if (pj.length) R.push({ k: 'part', ic: 'coins', tone: 'amber', txt: pj.length === 1 ? street(pj[0].address) + ' has ' + money(jobLeft(pj[0])) + ' left to pay' : pj.length + ' partly paid jobs, ' + money(pj.reduce(function (s, e) { return s + jobLeft(e); }, 0)) + ' left to pay', go: 'part' });
+    if (dr) R.push({ k: 'wo', ic: 'inbox', tone: 'blue', txt: dr === 1 ? 'A work order is waiting for your approval' : dr + ' work orders are waiting for your approval', go: 'wo' });
     var map = {}; try { map = window.IncJobStatus ? IncJobStatus.map() || {} : {}; } catch (e) { map = {}; }
     var tm = localDay(new Date(Date.now() + 864e5)), starts = E().filter(function (e) { var r = map[String(e.id)]; return r && r.s === 'up' && String(e.date).slice(0, 10) === tm; });
     var wb = wxBad();
-    if (wb && wb.bad.length) R.push({ ic: 'cloud-rain', tone: 'blue', txt: 'Tomorrow: ' + wb.bad.slice(0, 2).map(function (j) { return String(j.a).split(',')[0] + ' - ' + j.w.map(function (x) { return x.t; }).join(', '); }).join('; ') + (wb.bad.length > 2 ? ' +' + (wb.bad.length - 2) : ''), go: 'view' });
-    else if (starts.length) R.push({ ic: 'hard-hat', tone: 'blue', txt: starts.length === 1 ? String(starts[0].address || 'A job').split(',')[0] + ' starts tomorrow' + (wb && wb.all.length ? ' - the weather looks fine' : '') : starts.length + ' jobs start tomorrow' + (wb && wb.all.length ? ' - the weather looks fine' : ''), go: 'view' });
+    if (wb && wb.bad.length) R.push({ k: 'wx', ic: 'cloud-rain', tone: 'blue', txt: 'Tomorrow: ' + wb.bad.slice(0, 2).map(function (j) { return street(j.a) + ' - ' + j.w.map(function (x) { return x.t; }).join(', '); }).join('; ') + (wb.bad.length > 2 ? ' +' + (wb.bad.length - 2) : ''), go: 'view' });
+    else if (wb && wb.all.length) R.push({ k: 'wx', ic: 'sun', tone: 'blue', txt: 'Tomorrow' + (function (d) { return d && isFinite(d.tmax) && isFinite(d.tmin) ? ' ' + d.tmax + '° / ' + d.tmin + '°' : ''; })(wb.all[0].d) + ': the weather looks fine for ' + (wb.all.length === 1 ? street(wb.all[0].a) : 'your ' + wb.all.length + ' jobs'), go: 'view' });
+    if (starts.length) R.push({ k: 'start', ic: 'hard-hat', tone: 'blue', txt: starts.length === 1 ? street(starts[0].address) + ' starts tomorrow' : starts.length + ' jobs start tomorrow', go: 'view' });
     var nd = nextDue()[0];
-    if (nd && dn(nd.at) - dn(t) <= 30) R.push({ ic: 'percentage', tone: dn(nd.at) - dn(t) <= 7 ? 'red' : 'green', txt: nd.what + ' ' + left(nd.at) + (nd.amount > 0 ? ' (about ' + money(nd.amount) + ')' : ''), go: 'gst' });
+    if (nd && dn(nd.at) - dn(t) <= 30) R.push({ k: 'gst', ic: 'percentage', tone: dn(nd.at) - dn(t) <= 7 ? 'red' : 'green', txt: nd.what + ' ' + left(nd.at) + (nd.amount > 0 ? ' (about ' + money(nd.amount) + ')' : ''), go: 'gst' });
+    var sw = []; try { sw = window.IncWoCheck ? IncWoCheck.short() : []; } catch (e) { sw = []; }
+    if (sw.length) R.push({ k: 'woc', ic: 'exclamation-circle', tone: 'amber', txt: sw.length === 1 ? 'The work order for ' + street(sw[0].address) + ' looks short on squares' : sw.length + ' work orders look short on squares', go: 'woc' });
+    var mt = []; try { mt = window.IncWoCheck ? IncWoCheck.toAsk() : []; } catch (e) { mt = []; }
+    if (mt.length) R.push({ k: 'mat', ic: 'layer-group', tone: 'blue', txt: mt.length === 1 ? street(mt[0].address) + ' is done - was there extra or short material?' : mt.length + ' finished jobs: was there extra or short material?', go: 'mat' });
+    var on = E().filter(function (e) { var r = map[String(e.id)]; return r && r.s === 'on' && (r.siteOn || dn(t) - dn(e.date) <= 14); });
+    if (on.length) R.push({ k: 'now', ic: 'home', tone: 'green', txt: on.length === 1 ? 'Working at ' + street(on[0].address) : on.length + ' ongoing jobs: ' + on.slice(0, 2).map(function (e) { return street(e.address); }).join(', ') + (on.length > 2 ? ' +' + (on.length - 2) : ''), go: 'view' });
+    var nx = E().filter(function (e) { var r = map[String(e.id)], x = dn(e.date) - dn(t); return r && r.s === 'up' && x >= 0 && x <= 7; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    if (nx.length) R.push({ k: 'next', ic: 'calendar-alt', tone: 'blue', txt: nx.length === 1 ? 'Next: ' + street(nx[0].address) + ', ' + fdate(nx[0].date).replace(/,? \d{4}$/, '') : nx.length + ' jobs in the next 7 days, first ' + street(nx[0].address), go: 'view' });
+    var ow = E().filter(function (e) { return !e.paid && (e.invoiced || jobPart(e)); }), os = ow.reduce(function (s, e) { return s + jobLeft(e); }, 0);
+    if (ow.length) R.push({ k: 'owed', ic: 'coins', tone: 'amber', txt: money(os) + ' owed to you on ' + ow.length + (ow.length === 1 ? ' job' : ' jobs'), go: 'view' });
+    var mi = E().filter(function (e) { return incomeDay(e).slice(0, 7) === t.slice(0, 7); }).reduce(function (s, e) { return s + (+e.baseAmount || 0); }, 0);
+    if (mi > 0) R.push({ k: 'month', ic: 'dollar-sign', tone: 'green', txt: money(mi) + ' income so far this month', go: 'sum' });
+    var qs = []; try { qs = (typeof quotes !== 'undefined' ? quotes : []).filter(function (q) { return q && q.status === 'sent'; }); } catch (e) { qs = []; }
+    if (qs.length) R.push({ k: 'quotes', ic: 'file-alt', tone: 'blue', txt: qs.length === 1 ? 'Quote ' + (qs[0].number || '') + ' is waiting for an answer' : qs.length + ' quotes are waiting for an answer', go: 'quotes' });
+    var rc = 0; try { rc = window.RcptStore ? RcptStore.all().filter(function (r) { return r && r.attention; }).length : 0; } catch (e) { rc = 0; }
+    if (rc) R.push({ k: 'rcpt', ic: 'receipt', tone: 'amber', txt: rc === 1 ? 'A receipt needs a look' : rc + ' receipts need a look', go: 'rcpt' });
     return R;
 }
 function mountToday() {
@@ -34726,22 +35099,32 @@ function openToday() {
 }
 function onToday(e) {
     var b = e.target.closest('[data-td]'); if (!b) return;
-    var g = b.getAttribute('data-td');
+    goTo(b.getAttribute('data-td'));
+}
+function goTo(g) {
     if (g === 'all') { openToday(); return; }
     if (g === 'pay') openPay();
     else if (g === 'od') openOverdue();
     else if (g === 'wo') { try { IncMail.openDrafts(); } catch (x) { try { showPage('add'); } catch (y) { /* ignore */ } } }
     else if (g === 'gst') goGst();
+    else if (g === 'part') { var pj = E().filter(function (x) { return jobPart(x); }); if (pj.length === 1 && window.IncPay) IncPay.open(pj[0].id); else { try { showPage('view'); viewInvoiceFilter = 'part'; viewYear = 'all'; applyViewFilter(); updateEntriesList(); } catch (x) { /* ignore */ } } }
+    else if (g === 'woc') { try { var sw = IncWoCheck.short(); showPage('roofcalc'); if (sw[0]) setTimeout(function () { IncWoCheck.report(sw[0].id); }, 500); } catch (x) { /* ignore */ } }
+    else if (g === 'mat') { try { IncWoCheck.ask(); } catch (x) { /* ignore */ } }
+    else if (g === 'sum') { try { showPage('summary'); } catch (x) { /* ignore */ } }
+    else if (g === 'quotes') { try { showPage('quotes'); } catch (x) { /* ignore */ } }
+    else if (g === 'rcpt') { try { showPage('receipts'); } catch (x) { /* ignore */ } }
     else { try { showPage('view'); } catch (x) { location.hash = '#view'; } }
 }
 function goGst() { try { showPage('summary'); } catch (e) { return; } setTimeout(function () { mountGst(); var c = $('gr-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450); }
 function mountTodaySetting() {
     var box = $('ht-box'); if (!box) return false;
-    if ($('td-set')) { setTg('td-set-tg', todayOn()); return true; }
+    if ($('td-set')) { setTg('td-set-tg', todayOn()); $('td-pick').hidden = !todayOn(); Array.prototype.forEach.call(document.querySelectorAll('[data-tdp]'), function (i) { i.checked = pickOn(i.getAttribute('data-tdp')); }); return true; }
     var w = document.createElement('div'); w.id = 'td-set'; w.className = 'td-set';
-    w.innerHTML = '<div><b>Today card</b><small>What needs you now (payments, invoices, weather, GST), on Home under the ' + (window.matchMedia && matchMedia('(min-width: 1024px)').matches ? 'cards' : 'tiles') + '.</small></div>' + toggleHtml('td-set-tg', todayOn(), 'Today card on Home');
+    w.innerHTML = '<div><b>Today card</b><small>What needs you now, on Home under the ' + (window.matchMedia && matchMedia('(min-width: 1024px)').matches ? 'cards' : 'tiles') + '. Choose below what it shows.</small></div>' + toggleHtml('td-set-tg', todayOn(), 'Today card on Home') +
+        '<div class="td-pick" id="td-pick"' + (todayOn() ? '' : ' hidden') + '><b>Show on the Today card</b>' + PICK.map(function (x) { return '<label class="td-pk"><em>' + icon(x[1]) + '</em><span><b>' + x[2] + '</b><small>' + x[3] + '</small></span><input type="checkbox" data-tdp="' + x[0] + '"' + (pickOn(x[0]) ? ' checked' : '') + '></label>'; }).join('') + '</div>';
+    w.addEventListener('change', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-tdp'); if (!k) return; var o = Object.assign({}, A().todayPick || {}); o[k] = !!e.target.checked; setS('todayPick', o); paintToday(); });
     box.parentNode.insertBefore(w, box);
-    w.addEventListener('click', function (e) { if (!e.target.closest('#td-set-tg')) return; setS('todayCard', !todayOn()); setTg('td-set-tg', todayOn()); mountToday(); toast(todayOn() ? 'Today card on Home' : 'Today card hidden', 'success'); });
+    w.addEventListener('click', function (e) { if (!e.target.closest('#td-set-tg')) return; setS('todayCard', !todayOn()); setTg('td-set-tg', todayOn()); $('td-pick').hidden = !todayOn(); mountToday(); toast(todayOn() ? 'Today card on Home' : 'Today card hidden', 'success'); });
     w.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('magic-toggle')) { e.preventDefault(); e.target.click(); } });
     return true;
 }
@@ -34845,13 +35228,818 @@ function boot() {
     window.addEventListener('hashchange', function () { goHash(location.hash); });
 }
 window.IncSmart = { pay: PAY, wx: WX, openPay: openPay, openOverdue: openOverdue, groups: groups, overdue: odList, applySure: applySure, take: take, plan: plan, nextDue: nextDue, fyRange: fyRange, numbers: numbers,
-    today: todayRows, paintToday: paintToday, mountToday: mountToday, paintGst: paintGst, wxJobs: wxJobs, paySync: paySync, wxSync: wxSync, gstSync: gstSync, remindWords: remindWords, payPull: payPull };
+    today: todayRows, openToday: openToday, go: goTo, changed: function () { later(); paintAll(); }, paintToday: paintToday, mountToday: mountToday, paintGst: paintGst, wxJobs: wxJobs, paySync: paySync, wxSync: wxSync, gstSync: gstSync, remindWords: remindWords, payPull: payPull };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
+try {
+
+/* v156: every Settings section reads top to bottom: the name and what it does, then its setting under it. A lone on/off
+   switch stays beside its name. */
+(function () {
+'use strict';
+if (document.getElementById('set156-css')) return;
+var R = 'html body #settings-page .setting-item:not(.wm-stack):not(#zz1):not(#zz2):not(#zz3)', TG = R + ':has(> .setting-control > .magic-toggle)';
+var s = document.createElement('style'); s.id = 'set156-css';
+s.textContent = [
+    R + ' { display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 14px !important; grid-template-columns: none !important; }',
+    R + ' > .setting-header { width: 100% !important; max-width: none !important; flex: none !important; margin: 0 !important; align-self: stretch !important; align-items: flex-start !important; }',
+    R + ' > .setting-header .setting-content { max-width: 760px !important; }',
+    R + ' > .setting-control { display: flex !important; flex-direction: column !important; align-items: stretch !important; gap: 10px !important; margin: 0 !important; width: 100% !important; max-width: none !important; min-width: 0 !important; flex: none !important; align-self: stretch !important; justify-self: stretch !important; position: static !important; transform: none !important; }',
+    R + ' > .setting-control > .magic-field, ' + R + ' > .setting-control > select, ' + R + ' > .setting-control > input:not([type=checkbox]):not([type=radio]):not([type=file]), ' + R + ' > .setting-control > .bub-ctl { width: 100% !important; max-width: 640px !important; min-width: 0 !important; margin: 0 !important; }',
+    R + ' > .setting-control .magic-field textarea, ' + R + ' > .setting-control > .magic-field:has(textarea) { max-width: none !important; }',
+    R + ' > .setting-control > .nm-seg, ' + R + ' > .setting-control > .bub-seg { align-self: flex-start !important; max-width: 100% !important; margin: 0 !important; }',
+    R + ' > .setting-control > .app-btn { align-self: flex-start !important; } ' + R + ' > .app-btn { align-self: flex-start !important; margin-left: 0 !important; } ' + R + ' > select { width: 100% !important; max-width: 640px !important; }',
+    /* rows that are hidden stay hidden (Settings search, rows for another screen or not needed now) */
+    [R + '[hidden]', R + '[style*="display: none"]', R + '[style*="display:none"]', 'html body #settings-page.sf-on .setting-item[data-sf="0"][data-sf]:not(#zz1):not(#zz2):not(#zz3):not(#zz4)', R + '#sync-screen-item'].join(', ') + ' { display: none !important; }',
+    '@media (min-width: 701px) { ' + R + '.hdr-phone { display: none !important; } } @media (max-width: 700px) { ' + R + '.hdr-wide { display: none !important; } }',
+    /* small rows inside a setting start at the left too */
+    '#settings-page .ir-row, #settings-page .ir-btns, #settings-page .sm-btns, #settings-page .ws-row, #settings-page .wm-btns { justify-content: flex-start !important; justify-items: start !important; } #settings-page .ir-note { text-align: left !important; } #settings-page #pay-od .ir-row { justify-content: start !important; }',
+    /* a switch: beside its name; anything that belongs to it goes under, full width */
+    TG + ' { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; column-gap: 16px !important; row-gap: 12px !important; align-items: start !important; }',
+    TG + ' > .setting-header { grid-column: 1 !important; grid-row: 1 !important; width: auto !important; }',
+    TG + ' > .setting-control { display: contents !important; }',
+    TG + ' > .setting-control > .magic-toggle { grid-column: 2 !important; grid-row: 1 !important; position: relative !important; margin: 6px 0 0 !important; align-self: start !important; justify-self: end !important; right: auto !important; top: auto !important; transform: none !important; }',
+    TG + ' > .setting-control > :not(.magic-toggle), ' + TG + ' > :not(.setting-header):not(.setting-control) { grid-column: 1 / -1 !important; width: 100% !important; min-width: 0 !important; }',
+    /* What to notify you about: one full-width line each, the name on the left and its switch on the right */
+    '#settings-page .nt-types { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; width: 100% !important; gap: 8px !important; margin: 0 !important; }',
+    '#settings-page .nt-type { display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 14px !important; width: 100% !important; padding: 10px 14px !important; border: 1px solid rgba(255,255,255,.09) !important; border-radius: 12px !important; background: rgba(255,255,255,.04); font-size: .92rem !important; } html.lm #settings-page .nt-type { border-color: rgba(40,20,90,.1) !important; background: rgba(40,20,90,.03); }',
+    '#settings-page .nt-type > span:first-child { flex: 1 1 auto; min-width: 0; text-align: left; }',
+    '#settings-page .rf-g3.rs-gen { grid-template-columns: minmax(0, 1fr) !important; max-width: 640px; }',
+    /* the address box and its button: the button under the box on narrow screens, beside it on wide ones */
+    '#settings-page .wm-row { width: 100%; } #settings-page .wo-bed-ctl label { max-width: 640px; } #settings-page #inv-rem-when .ir-f { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; } #settings-page #inv-rem-when .ir-l { width: auto !important; }',
+    '#settings-page .rs-ai-set select { background: rgba(255,255,255,.08) !important; color: inherit !important; border: 1px solid rgba(255,255,255,.2) !important; border-radius: 10px; padding: 8px 12px; } #settings-page .rs-ai-set select option { color: #111; background: #fff; } html.lm #settings-page .rs-ai-set select { background: #fff !important; border-color: rgba(40,20,90,.2) !important; }',
+    /* SlipVault: every category with its own choice */
+    '#settings-page .rc-catrow.cc > .rc-cic { grid-column: 1; grid-row: 1; margin: 0 !important; } #settings-page .rc-catrow.cc > .rc-catn { grid-column: 2; grid-row: 1; } #settings-page .rc-catrow.cc > .rc-sm, #settings-page .rc-catrow.cc > .cc-gap { grid-column: 3; grid-row: 1; }',
+    '#settings-page .rc-catrow.cc { display: grid !important; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px 12px !important; align-items: center; padding: 12px !important; } .rc-catrow.cc .cc-seg { grid-column: 1 / -1; }',
+    '@media (min-width: 900px) { #settings-page .rc-catrow.cc { grid-template-columns: auto minmax(0, 1fr) auto auto; } #settings-page .rc-catrow.cc .cc-seg { grid-column: 3; grid-row: 1; } #settings-page .rc-catrow.cc > .rc-sm, #settings-page .rc-catrow.cc > .cc-gap { grid-column: 4; grid-row: 1; width: 36px; } }',
+    '.cc-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); } html.lm .cc-seg { background: rgba(40,20,90,.05); border-color: rgba(40,20,90,.12); }',
+    '.cc-seg button { flex: 1 1 auto; border: 0; border-radius: 9px; padding: 8px 12px; background: none; color: inherit; font: inherit; font-size: .82rem; font-weight: 700; white-space: nowrap; cursor: pointer; opacity: .72; transition: background .18s, opacity .18s; } .cc-seg button:hover { opacity: 1; } @media (max-width: 400px) { .cc-seg button { padding: 8px 6px; font-size: .78rem; } }',
+    '.cc-seg [aria-pressed="true"] { opacity: 1; color: #fff !important; -webkit-text-fill-color: #fff !important; } .cc-seg [aria-pressed="true"][data-v="1"], .cc-seg [aria-pressed="true"][data-v="0.5"] { background: #059669 !important; } .cc-seg [aria-pressed="true"][data-v="0"] { background: #dc2626 !important; } .cc-seg [aria-pressed="true"][data-v=""] { background: #b45309 !important; }',
+    /* the Today card's list of what to show */
+    '.td-set { flex-wrap: wrap; } .td-set > div:first-child { flex: 1 1 200px; min-width: 0; } .td-set .magic-toggle { position: relative !important; right: auto !important; top: auto !important; transform: none !important; flex: 0 0 auto; }',
+    '.td-pick { flex: 1 0 100%; display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1); } html.lm .td-pick { border-color: rgba(40,20,90,.1); } .td-pick[hidden] { display: none; } .td-pick > b { font-size: .84rem !important; margin-bottom: 2px; }',
+    '.td-pk { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); cursor: pointer; } html.lm .td-pk { background: rgba(40,20,90,.03); border-color: rgba(40,20,90,.09); } .td-pk > em { font-style: normal; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 auto; background: rgba(var(--pr), .22); color: rgb(var(--lav)); font-size: .8rem; } html.lm .td-pk > em { color: rgb(var(--pr5, 91, 33, 182)); }',
+    '.td-pk span { flex: 1; min-width: 0; } .td-pk span b { font-size: .88rem !important; } .td-pk span small { font-size: .75rem !important; } .td-pk input { width: 22px; height: 22px; accent-color: rgb(var(--pr)); flex: 0 0 auto; } @media (min-width: 900px) { .td-pick { grid-template-columns: 1fr 1fr; } .td-pick > b { grid-column: 1 / -1; } }',
+    '#nvl-box { margin: 4px 0 20px !important; padding: 0 0 18px !important; border-top: 0 !important; border-bottom: 1px solid rgba(127,127,127,.2); } #nvl-box input[type=range] { accent-color: rgb(var(--pr)); } #nvl-box > .app-btn { justify-self: start; }',
+    /* bigger navigation bar */
+    'html body .floating-nav.nm-ready .nav-item { height: var(--nav-ht, var(--nav-sz, 50px)) !important; } html body .floating-nav.nm-ready .nav-item > i { font-size: var(--nav-fs, calc(var(--nav-sz, 50px) * .38)) !important; } html body .floating-nav .nav-ask .na-orb { max-width: calc(40px * var(--nav-bk, 1)) !important; max-height: calc(40px * var(--nav-bk, 1)) !important; width: auto !important; height: 78% !important; aspect-ratio: 1; }',
+    'html.nav-big #rg-nav .rgn-i { width: calc(54px * var(--nav-bk)) !important; max-width: 100%; height: calc(30px * var(--nav-bk)) !important; font-size: calc(18px * var(--nav-bk)) !important; } html.nav-big #rg-nav .rgn-t { font-size: calc(10.5px * min(var(--nav-bk), 1.3)) !important; } html.nav-big #rg-nav .rgn-plus { width: calc(48px * var(--nav-bk)) !important; height: calc(48px * var(--nav-bk)) !important; font-size: calc(20px * var(--nav-bk)) !important; }',
+    'html.nav-classic.nav-big body .floating-nav .nav-item:not(.nm-off):not([style*="display: none"]):not([style*="display:none"]) { min-height: calc(46px * var(--nav-bk)) !important; } html.nav-classic.nav-big body .floating-nav .nav-item > i { font-size: calc(20px * var(--nav-bk)) !important; width: calc(24px * var(--nav-bk)) !important; height: calc(24px * var(--nav-bk)) !important; line-height: calc(24px * var(--nav-bk)) !important; } html.nav-classic.nav-big body .floating-nav .nav-item::after { font-size: calc(10px * min(var(--nav-bk), 1.35)) !important; }',
+    'html.nav-big .page.active:not(#home-page)::after { content: ""; display: block; height: calc(56px * (var(--nav-bk) - 1)); }'
+].join('\n');
+document.head.appendChild(s);
+/* icons that were missing (they showed as a filled square) */
+var IC = {
+    'minus': '<path d="M5 12h14"/>', 'calendar-day': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><rect x="8" y="14" width="4" height="4" rx="1"/>',
+    'hourglass-half': '<path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>',
+    'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    'cube': '<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/>', 'vector-square': '<rect x="2" y="2" width="5" height="5" rx="1"/><rect x="17" y="2" width="5" height="5" rx="1"/><rect x="2" y="17" width="5" height="5" rx="1"/><rect x="17" y="17" width="5" height="5" rx="1"/><path d="M7 4.500h10M7 19.500h10M4.500 7v10M19.500 7v10"/>',
+    'ruler': '<path d="m16 2 6 6L8 22l-6-6zM7.500 10.500l2 2M10.500 7.500l2 2M13.500 4.500l2 2M4.500 13.500l2 2"/>', 'chalkboard-teacher': '<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/>',
+    'graduation-cap': '<path d="M22 10 12 5 2 10l10 5zM6 12v5c3 2.500 9 2.500 12 0v-5M22 10v6"/>', 'street-view': '<circle cx="12" cy="5" r="3"/><path d="M9 20v-6H8v-3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3h-1v6zM5 17c-2 .6-3 1.300-3 2 0 1.700 4.500 3 10 3s10-1.300 10-3c0-.7-1-1.400-3-2"/>',
+    'check-double': '<path d="M18 6 7 17l-5-5M22 10l-7.500 7.500L13 16"/>', 'infinity': '<path d="M12 12c-2-2.700-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.300 6-4zm0 0c2 2.700 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.300-6 4z"/>'
+};
+var t = document.createElement('style'); t.id = 'icons156-css';
+t.textContent = Object.keys(IC).map(function (k) { return '.fa-' + k + ' { --ic: url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + IC[k] + '</svg>') + '"); }'; }).join('\n');
+document.head.appendChild(t);
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
+try {
+
+/* v156: Home Page designs. Settings > Appearance > Home Page: Classic (as before) or one of 10 designs, a different one for
+   the phone, the iPad and the computer, each with a full preview. A design draws the same pages you chose under Home
+   tiles / Home cards, with the Today card. It lives in its own corner of the page (shadow root), so themes don't touch it. */
+(function () {
+'use strict';
+if (window.IncHomeDesign) return;
+/* ---------------------------------------------------------------- what Home shows */
+var CAT = {
+    add: { n: 'Create Job', s: 'Start a new job', c: ['#a855f7', '#ec4899'], ic: 'plus' }, view: { n: 'JobNest', s: 'All your jobs', c: ['#8b5cf6', '#6366f1'], ic: 'layers' },
+    quotes: { n: 'Quotes', s: 'Propose and win', c: ['#ec4899', '#f43f5e'], ic: 'file' }, projects: { n: 'Projects', s: 'Plan and build', c: ['#14b8a6', '#0ea5e9'], ic: 'brief' },
+    summary: { n: 'Analytics', s: 'Income and GST', c: ['#22d3ee', '#3b82f6'], ic: 'bars' }, receipts: { n: 'SlipVault', s: 'Scan receipts', c: ['#4ade80', '#059669'], ic: 'slip' },
+    earnings: { n: 'Job Earnings', s: 'Hours and pay', c: ['#fde047', '#ca8a04'], ic: 'coins' }, roofcalc: { n: 'RoofVision', s: 'Measure roofs', c: ['#fbbf24', '#b45309'], ic: 'roof' },
+    snapora: { n: 'Snapora', s: 'Crew and shifts', c: ['#fb923c', '#ea580c'], ic: 'shut' }, data: { n: 'Backup', s: 'Save and restore', c: ['#fbbf24', '#ef4444'], ic: 'cloud' },
+    trash: { n: 'Trash', s: 'Restore or empty', c: ['#fb7185', '#dc2626'], ic: 'trash' }, settings: { n: 'Settings', s: 'Make it yours', c: ['#a5b4cf', '#475569'], ic: 'cog' }
+};
+var IC = {
+    plus: '<path d="M12 5v14M5 12h14"/>', layers: '<path d="m12 2 9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>',
+    brief: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M2 13h20"/>', bars: '<path d="M3 21h18M6 17v-5M11 17V6M16 17v-8M20.500 17V4"/>',
+    slip: '<path d="M5 2v20l2.500-1.500L10 22l2-1.500 2 1.500 2.500-1.500L19 22V2l-2.500 1.500L14 2l-2 1.500L10 2 7.500 3.500zM9 8h6M9 12h6M9 16h4"/>', coins: '<circle cx="8.500" cy="8.500" r="6"/><path d="M17.600 10a6 6 0 1 1-7.700 7.500M7 6.500h1.500v4"/>',
+    roof: '<path d="m2 12 10-9 10 9M5 10v11h14V10M9 21v-6h6v6"/>', shut: '<circle cx="12" cy="12" r="10"/><path d="m14.300 8 5.700 10M9.700 8h11.500M7.400 12l5.700-10M9.700 16 4 6M14.300 16H2.800M16.600 12l-5.700 10"/>',
+    cloud: '<path d="M17.500 19H9a7 7 0 1 1 6.700-9h1.800a4.500 4.500 0 1 1 0 9z"/>', trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+    cog: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.200"/><path d="M12 1.800v3M12 19.200v3M1.800 12h3M19.200 12h3M4.800 4.800l2.100 2.100M17.100 17.100l2.100 2.100M4.800 19.200l2.100-2.100M17.100 6.900l2.100-2.100"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>', chev: '<path d="m9 6 6 6-6 6"/>', bang: '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.500v.1"/>', rain: '<path d="M16 14.500A4.500 4.500 0 0 0 16.500 6h-1.300A6.500 6.500 0 1 0 4 12M8 14l-1.500 3M12 15l-2 4M16 17l-1.500 3"/>', hat: '<path d="M2 18h20v-2a10 10 0 0 0-6-9.200V12M8 12V6.800A10 10 0 0 0 2 16zM10 5.500h4V12"/>', mail: '<path d="M22 12h-6l-2 3h-4l-2-3H2M5.500 5.100 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.500-6.900A2 2 0 0 0 16.800 4H7.200a2 2 0 0 0-1.700 1.100z"/>', pct: '<path d="M19 5 5 19"/><circle cx="6.500" cy="6.500" r="2.500"/><circle cx="17.500" cy="17.500" r="2.500"/>', cal: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', cash: '<path d="M12 2v20M17 6.500C16 5 14.500 4.500 12 4.500c-3 0-5 1.300-5 3.600 0 5 10.500 2.400 10.500 7.600 0 2.500-2.300 3.800-5.500 3.800-3 0-5-1-5.800-3"/>', ok: '<path d="M20 6 9 17l-5-5"/>'
+};
+function svg(k, cls) { return '<svg class="' + (cls || 'ic') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IC[k] + '</svg>'; }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function A() { try { return appSettings || {}; } catch (e) { return {}; } }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function f1(n) { return Math.round(n * 10) / 10; }
+function rnd(seed) { var x = seed; return function () { x = (x * 16807 + 11) % 2147483647; return x / 2147483647; }; }
+function kindNow() {                                                    // m = phone, t = tablet, d = computer (the same rule as the rest of Appearance)
+    try { var sw = Math.min(screen.width || innerWidth, screen.height || innerHeight); if (sw <= 520 || innerWidth <= 640) return 'm';
+        var ua = navigator.userAgent || ''; if (/iPad/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1)) return 't';
+        return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches ? 't' : 'd'; } catch (e) { return innerWidth <= 640 ? 'm' : 'd'; }
+}
+function conf() { var o = A().homeDesign; return o && typeof o === 'object' ? o : {}; }
+function chosen(k) { var d = conf()[k || kindNow()]; return DES.some(function (x) { return x.id === d; }) ? d : ''; }
+function save(p) { try { appSettings.homeDesign = Object.assign({}, conf(), p); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+function noLogo() { return !!conf().noLogo; }
+function items(kind) {
+    var L = []; try { L = IncHomeTiles.list(kind === 'd' ? 'cards' : 'nine'); } catch (e) { L = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts']; }
+    L = L.filter(function (k) { return CAT[k]; }); if (kind !== 'd' && L.indexOf('add') < 0) L.unshift('add');
+    return L.map(function (k) { return Object.assign({ k: k }, CAT[k]); });
+}
+function info() {                                                       // the live words and numbers some designs show
+    var o = { on: 0, up: 0, next: '', month: 0, prev: 0, ser: [], q: 0, rc: 0, trash: 0, owed: 0 }, now = new Date(), E = [];
+    try { E = entries || []; } catch (e) { E = []; }
+    var mk = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }, by = {};
+    E.forEach(function (e) { var m = incomeDay(e).slice(0, 7); by[m] = (by[m] || 0) + (+e.baseAmount || 0); if (!e.paid && e.invoiced) o.owed += jobLeft(e); });
+    for (var i = 5; i >= 0; i--) o.ser.push(by[mk(new Date(now.getFullYear(), now.getMonth() - i, 1))] || 0);
+    o.month = o.ser[5]; o.prev = o.ser[4];
+    try { var map = IncJobStatus.map() || {}, t = mk(now) + '-' + String(now.getDate()).padStart(2, '0'), ups = []; E.forEach(function (e) { var r = map[String(e.id)]; if (!r) return; if (r.s === 'on') o.on++; else if (r.s === 'up') { o.up++; if (e.date >= t) ups.push(e); } }); ups.sort(function (a, b) { return a.date < b.date ? -1 : 1; }); if (ups[0]) o.next = jnStreet(ups[0].address); } catch (e) { /* no statuses yet */ }
+    try { o.q = quotes.filter(function (q) { return q && q.status === 'sent'; }).length; } catch (e) { /* ignore */ }
+    try { o.rcAll = RcptStore.all().length; o.rc = RcptStore.all().filter(function (r) { return r && r.attention; }).length; } catch (e) { /* ignore */ }
+    try { o.trash = +((document.querySelector('.floating-nav .nav-item[data-page="trash"] .nav-badge') || {}).textContent || 0) || 0; } catch (e) { /* ignore */ }
+    return o;
+}
+function live(k, I) { return k === 'view' ? (I.on ? I.on + ' ongoing' : I.up ? I.up + ' upcoming' : '') : k === 'quotes' && I.q ? I.q + ' waiting' : k === 'receipts' && I.rc ? I.rc + ' to check' : k === 'trash' && I.trash ? I.trash + ' inside' : ''; }
+function cash(n) { var c = A().currency || '$'; return n >= 10000 ? c + (n / 1000).toFixed(n >= 100000 ? 0 : 1) + 'k' : c + Math.round(n).toLocaleString('en-CA'); }
+function still() { var calm = false; try { calm = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { calm = false; } return (calm && A().motionAlways !== true) || A().batterySaver === true || (A().bigCalm === true && A().bigNumbers === true); }
+
+/* ---------------------------------------------------------------- shared pieces */
+function btn(it, cls, style, inner, tag) { return '<button type="button" class="it ' + (cls || '') + '" data-k="' + it.k + '" aria-label="' + esc(it.n) + '" style="--a:' + it.c[0] + ';--b:' + it.c[1] + ';' + (style || '') + '">' + inner + '</button>'; }
+function rowsOf(n, V) {                                                  // where things stand in a scene: the first one (Create Job) in the middle of the top row
+    var W = V.W, H = V.H, out = [], rest = n - 1;
+    if (V.kind === 'm' || W < 620 || H > W * .92) {
+        var cols = 3, rows = Math.ceil(rest / cols), top = 1.22, u = H / (rows + top); out.push({ x: W / 2, y: u * top / 2, s: 1.2, u: u, r: 0 });
+        for (var r = 0; r < rows; r++) { var c = Math.min(cols, rest - r * cols); for (var i = 0; i < c; i++) out.push({ x: W / 2 + (i - (c - 1) / 2) * (W / cols), y: u * top + u * (r + .5), s: 1, u: u, r: r + 1 }); }
+        return { pos: out, w: W / cols, h: u };
+    }
+    if (n <= 4) { var mid = Math.floor((n - 1) / 2), x = []; for (var j = 0; j < n; j++) x.push(j); x.splice(mid, 1); x.unshift(mid); return { pos: x.map(function (q) { return { x: W / 2 + (q - (n - 1) / 2) * (W / n), y: H / 2, s: q === mid ? 1.15 : 1, r: 0 }; }), w: W / n, h: H * .8 }; }
+    var t = Math.round(n / 2); if (t % 2 === 0) t = t - 1 >= n - t - 1 ? t - 1 : t + 1; var b = n - t, k2 = Math.max(t, b), cw = Math.min(W / (k2 + .35), 320), T = [], B = [];
+    for (var a = 0; a < t; a++) T.push({ x: W / 2 + (a - (t - 1) / 2) * cw, y: H * .27, s: 1, r: 0 }); for (var d = 0; d < b; d++) B.push({ x: W / 2 + (d - (b - 1) / 2) * cw, y: H * .76, s: 1, r: 1 });
+    var hero = T.splice((t - 1) / 2, 1)[0]; hero.s = 1.14; return { pos: [hero].concat(T, B), w: cw, h: H / 2 };
+}
+function heroFirst(L) { var a = L.slice(), i = a.findIndex(function (x) { return x.k === 'add'; }); if (i > 0) a.unshift(a.splice(i, 1)[0]); return a; }
+function stars(n, W, H, seed, cls) { var r = rnd(seed || 7), h = ''; for (var i = 0; i < n; i++) { var s = r() < .12 ? 3 : r() < .5 ? 2 : 1.3; h += '<i class="s' + (i % 4 ? '' : ' tw') + (cls ? ' ' + cls : '') + '" style="left:' + f1(r() * W) + 'px;top:' + f1(r() * H) + 'px;width:' + s + 'px;height:' + s + 'px;animation-delay:-' + f1(r() * 5) + 's"></i>'; } return h; }
+function winter() { var m = new Date().getMonth(); return m >= 10 || m <= 2; }
+function flakes(n, W, seed) { var r = rnd(seed || 3), h = ''; for (var i = 0; i < n; i++) { var s = 2 + r() * 3.4; h += '<i class="fl" style="left:' + f1(r() * W) + 'px;width:' + f1(s) + 'px;height:' + f1(s) + 'px;animation-duration:' + f1(9 + r() * 10) + 's;animation-delay:-' + f1(r() * 19) + 's;--dx:' + Math.round((r() - .5) * 70) + 'px"></i>'; } return h; }
+
+/* ---------------------------------------------------------------- the designs */
+var DES = [
+/* 1 ------------------------------------------------ */
+{ id: 'orbit', n: 'Orbit', w: 'Your pages are planets circling a living sun', draw: function (V) {
+    var L = V.rest, m = Math.min(V.W, V.H), wide = V.W > V.H * 1.3, p = clamp(m * (V.kind === 'm' ? .155 : .17), 44, 84), two = L.length > 5, inn = two ? Math.floor(L.length * .38) : 0;
+    var RX = V.W / 2 - p * .5 - (wide ? 60 : 12), RY = V.H / 2 - p * .5 - 20; if (wide) RX = Math.min(RX, RY * 2.6); else RY = Math.min(RY, RX * 1.42);
+    var k = wide ? .56 : .57, sun = clamp(m * .25, 78, 132);
+    var R = [{ x: RX, y: RY, L: L.slice(inn), sp: 1 / 150 }, { x: RX * k, y: RY * (wide ? .52 : k), L: L.slice(0, inn), sp: -1 / 110 }], h = '', n = 0;
+    h += '<svg class="orb" viewBox="0 0 ' + V.W + ' ' + V.H + '">' + R.map(function (o) { return o.L.length ? '<ellipse cx="' + V.W / 2 + '" cy="' + V.H / 2 + '" rx="' + f1(o.x) + '" ry="' + f1(o.y) + '"/>' : ''; }).join('') + '</svg><i class="cmt"></i><i class="cmt c3"></i><i class="cmt c4"></i>';
+    h += btn(V.hero, 'sun', 'left:' + V.W / 2 + 'px;top:' + V.H / 2 + 'px;width:' + f1(sun) + 'px;height:' + f1(sun) + 'px;', '<i class="cor"></i><i class="cor c2"></i><span class="ball">' + svg(V.hero.ic) + '<b>' + esc(V.hero.n) + '</b></span>');
+    R.forEach(function (o, oi) { o.L.forEach(function (it, i) { h += btn(it, 'pl', '--p:' + f1(p * (1 - (oi ? .06 : 0))) + 'px;', '<span class="sph"><i class="band" style="transform:rotate(' + (n * 47 % 60 - 30) + 'deg)"></i><i class="sh"></i>' + svg(it.ic) + '</span>' + (n % 3 === 1 ? '<i class="ring"></i>' : '') + '<b>' + esc(it.n) + '</b>'); it._o = oi; it._i = i; n++; }); });
+    return { html: '<div class="neb"></div>' + stars(26, V.W, V.H, 5) + h, run: function (root) {
+        var els = [].slice.call(root.querySelectorAll('.pl')), cm = [].slice.call(root.querySelectorAll('.cmt')), map = []; R.forEach(function (o) { o.L.forEach(function (it, i) { map.push([o, i / o.L.length * 6.2832 + (o === R[1] ? .7 : wide ? .35 : -1.571 + (o.L.length % 2 ? 0 : 3.1416 / o.L.length))]); }); });
+        return function (t) { cm.forEach(function (c, i) { var a = 2.2 - t * .42 + i * .045; c.style.transform = 'translate(' + f1(V.W / 2 + Math.cos(a) * RX) + 'px,' + f1(V.H / 2 + Math.sin(a) * RY) + 'px)'; }); els.forEach(function (el, i) { var o = map[i][0], a = map[i][1] + t * 6.2832 * o.sp, x = V.W / 2 + Math.cos(a) * o.x, y = V.H / 2 + Math.sin(a) * o.y, d = (Math.sin(a) + 1) / 2, s = .84 + d * .2;
+            el.style.transform = 'translate(' + f1(x) + 'px,' + f1(y) + 'px) translate(-50%,-50%) scale(' + s.toFixed(3) + ')'; el.style.zIndex = String(Math.round(d * 10) + (Math.sin(a) > 0 ? 6 : 1)); el.firstChild.querySelector('.sh').style.transform = 'rotate(' + f1(Math.atan2(V.H / 2 - y, V.W / 2 - x) * 57.296) + 'deg)'; }); };
+    } };
+}, css: `
+.neb{position:absolute;inset:6%;background:radial-gradient(closest-side,rgba(251,146,60,.28),rgba(168,85,247,.16) 45%,transparent 75%)}
+.orb{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.orb ellipse{fill:none;stroke:var(--line);stroke-width:1.2}.cmt{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff3c4;box-shadow:0 0 12px 4px #f59e0b}.c3{opacity:.6;scale:.7}.c4{opacity:.3;scale:.5}
+.sun{transform:translate(-50%,-50%);z-index:6}.sun .ball{position:absolute;inset:0;border-radius:50%;display:grid;place-content:center;justify-items:center;gap:3px;color:#fff;background:radial-gradient(circle at 34% 28%,#fff7d6,#fde047 18%,#fb923c 48%,#ec4899 82%,#a21caf);box-shadow:0 0 34px rgba(251,146,60,.75),0 0 90px rgba(236,72,153,.45),inset -8px -10px 24px rgba(120,20,90,.45);animation:beat 4.5s ease-in-out infinite}.sun .ic{width:34%;height:auto;min-width:28px;justify-self:center;stroke-width:2.6;filter:drop-shadow(0 2px 4px rgba(90,20,60,.5))}.sun b{font-size:12.5px;font-weight:800;text-shadow:0 1px 4px rgba(90,10,60,.7)}
+.sun .cor{position:absolute;inset:-26%;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 8%,rgba(251,191,36,.55) 12%,transparent 20% 32%,rgba(236,72,153,.5) 38%,transparent 46% 60%,rgba(251,146,60,.6) 66%,transparent 74% 86%,rgba(253,224,71,.5) 92%,transparent);-webkit-mask:radial-gradient(closest-side,#000 58%,transparent 100%);mask:radial-gradient(closest-side,#000 58%,transparent 100%);filter:blur(5px);animation:spin 22s linear infinite}.sun .c2{inset:-18%;animation-duration:15s;animation-direction:reverse;opacity:.8}@keyframes beat{50%{transform:scale(1.045)}}
+.pl{left:0;top:0;width:calc(var(--p) + 34px);display:grid;justify-items:center;gap:5px;will-change:transform}.pl b{font-size:11.5px;font-weight:700;white-space:nowrap;text-shadow:var(--ts)}.sph{position:relative;width:var(--p);height:var(--p);border-radius:50%;overflow:hidden;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,var(--a),var(--b));box-shadow:0 0 22px color-mix(in srgb,var(--a) 55%,transparent)}
+.sph .ic{position:relative;width:44%;height:44%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.45))}.band{position:absolute;inset:-10%;background:repeating-linear-gradient(0deg,rgba(255,255,255,.13) 0 5px,transparent 5px 13px,rgba(0,0,0,.09) 13px 19px,transparent 19px 27px)}.sh{position:absolute;inset:0;border-radius:50%;background:linear-gradient(90deg,rgba(4,0,24,.72),rgba(4,0,24,.18) 48%,transparent 62%,rgba(255,255,255,.32) 100%)}
+.pl .ring{position:absolute;left:50%;top:calc(var(--p) / 2);width:calc(var(--p) * 1.62);height:calc(var(--p) * .46);margin-left:calc(var(--p) * -.81);margin-top:calc(var(--p) * -.23);border-radius:50%;border:2.5px solid color-mix(in srgb,var(--a) 70%,#fff);transform:rotate(-18deg);opacity:.85;-webkit-mask:linear-gradient(#0000 0 38%,#000 52%);mask:linear-gradient(#0000 0 38%,#000 52%)}` },
+/* 2 ------------------------------------------------ */
+{ id: 'hive', n: 'Crystal Hive', w: 'Honeycomb crystals with light running round their edges', draw: function (V) {
+    var L = [V.hero].concat(V.rest), n = L.length, best = null;
+    (function go(rows, sum) {                                           // rows that fit together like a real honeycomb (each one more or one less than the row above)
+        if (sum === n) { var mx = Math.max.apply(null, rows), w = Math.min(V.W / mx, V.H / ((rows.length - 1) * .75 + 1) / 1.1547), dv = rows.length > 1 ? Math.abs(rows[0] - rows[rows.length - 1]) : 0, mn = Math.min.apply(null, rows), sc = w - dv * 2 - (mn === 1 && n > 4 ? 26 : 0) - (mx - mn > 1 ? 16 : 0); if (!best || sc > best.sc) best = { rows: rows.slice(), w: w, sc: sc }; return; }
+        if (rows.length > 6) return; var c = rows.length ? [rows[rows.length - 1] - 1, rows[rows.length - 1] + 1] : [1, 2, 3, 4, 5, 6, 7];
+        c.forEach(function (x) { if (x > 0 && sum + x <= n) { rows.push(x); go(rows, sum + x); rows.pop(); } });
+    })([], 0);
+    var w = Math.min(best.w, 210), hh = w * 1.1547, tot = (best.rows.length - 1) * hh * .75 + hh, y0 = (V.H - tot) / 2, cells = [];
+    best.rows.forEach(function (c, r) { for (var i = 0; i < c; i++) cells.push({ x: V.W / 2 + (i - (c - 1) / 2) * w, y: y0 + hh / 2 + r * hh * .75 }); });
+    var mid = cells.map(function (c, i) { return [Math.pow(c.x - V.W / 2, 2) + Math.pow(c.y - V.H / 2, 2), i]; }).sort(function (a, b) { return a[0] - b[0]; })[0][1], order = cells.map(function (c, i) { return i; }).filter(function (i) { return i !== mid; }); order.unshift(mid);
+    return { html: L.map(function (it, i) { var c = cells[order[i]], lv = live(it.k, V.I); return btn(it, 'hx' + (i ? '' : ' big'), 'left:' + f1(c.x) + 'px;top:' + f1(c.y) + 'px;width:' + f1(w - 7) + 'px;height:' + f1(hh - 8) + 'px;--d:-' + f1(i * .9) + 's;', '<span class="sd"><i></i></span><span class="sh1"><i class="cg"></i><span class="in"><i class="gl"></i>' + svg(it.ic) + '<b>' + esc(it.n) + '</b>' + (lv ? '<small>' + lv + '</small>' : '') + '</span></span>'); }).join('') };
+}, css: `
+.hx{transform:translate(-50%,-50%);animation:hxf 7s ease-in-out var(--d) infinite}@keyframes hxf{50%{transform:translate(-50%,calc(-50% - 4px))}}
+.sd{position:absolute;inset:0;filter:blur(9px);transform:translateY(9px);opacity:.4}.sd i{position:absolute;inset:0;background:#000;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}.sh1,.hx .in,.hx .cg{position:absolute;inset:0}.sh1{clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:color-mix(in srgb,var(--a) 42%,transparent)}.hx .cg{inset:-35%;background:conic-gradient(from 0deg,transparent 0 12%,#fff 19%,var(--a) 25%,transparent 40% 62%,var(--b) 74%,transparent 88%);animation:spin 7s linear var(--d) infinite}
+.hx .in{inset:2.5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);display:grid;place-content:center;justify-items:center;gap:5px;background:radial-gradient(circle at 50% 18%,color-mix(in srgb,var(--a) 62%,transparent),color-mix(in srgb,var(--b) 26%,transparent) 62%),var(--solid);color:var(--fg)}
+.hx .ic{width:clamp(24px,26%,42px);height:auto;aspect-ratio:1;justify-self:center;color:#fff;padding:9px;box-sizing:content-box;border-radius:14px;background:linear-gradient(140deg,var(--a),var(--b));box-shadow:0 6px 18px color-mix(in srgb,var(--a) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.5)}.hx b{font-size:clamp(11.5px,3.2vw,15px);font-weight:800}.hx small{font-size:10.5px;opacity:.8}
+.hx .gl{position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.34) 50%,transparent 62%);transform:translateX(-120%);animation:sheen 6.5s ease-in-out var(--d) infinite}@keyframes sheen{0%,62%{transform:translateX(-120%)}92%,100%{transform:translateX(120%)}}
+.hx.big .in{background:linear-gradient(145deg,#a855f7,#ec4899 60%,#fb923c);color:#fff}.hx.big .ic{background:rgba(255,255,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}.hx:hover .in{background:linear-gradient(145deg,var(--a),var(--b));color:#fff}` },
+/* 3 ------------------------------------------------ */
+{ id: 'deck', n: 'Mirror Deck', w: 'Big 3D cards on a mirror floor. Swipe to spin through them', draw: function (V) {
+    var L = [V.hero].concat(V.rest), dock = 58, cw = Math.min(V.W * (V.kind === 'm' ? .58 : V.H > V.W * .92 ? .46 : .3), (V.H - dock) * .56, V.H > V.W ? 380 : 300), ch = cw * 1.3;
+    return { html: '<div class="floor"></div><div class="wrap" style="height:' + (V.H - dock) + 'px;--cw:' + f1(cw) + 'px;--ch:' + f1(ch) + 'px">' + L.map(function (it, i) {
+            var lv = live(it.k, V.I); return btn(it, 'cd', '', '<span class="face"><i class="sw"></i><i class="orb1"></i>' + svg(it.ic) + '<b>' + esc(it.n) + '</b><small>' + esc(lv || it.s) + '</small></span>'); }).join('') + '</div>' +
+        '<div class="dock">' + L.map(function (it, i) { return '<button type="button" class="dk" data-i="' + i + '" aria-label="Show ' + esc(it.n) + '" style="--a:' + it.c[0] + ';--b:' + it.c[1] + '">' + svg(it.ic) + '</button>'; }).join('') + '</div>',
+      run: function (root, live_) {
+        var cs = [].slice.call(root.querySelectorAll('.cd')), ds = [].slice.call(root.querySelectorAll('.dk')), n = cs.length, pos = V.at || 0, w = root.querySelector('.wrap'), dr = null, moved = false;
+        function put(p) { V.at = pos = p; cs.forEach(function (c, i) { var d = i - p; d = ((d % n) + n * 1.5) % n - n / 2; var a = Math.abs(d), s = d < 0 ? -1 : 1, x = s * (Math.min(a, 1) * .74 + Math.max(0, a - 1) * .4) * cw, z = -Math.min(a, 4) * cw * .5, ry = -s * Math.min(a, 1) * 42;
+            c.style.transform = 'translate(-50%,-50%) translateX(' + f1(x) + 'px) translateZ(' + f1(z) + 'px) rotateY(' + f1(ry) + 'deg)'; c.style.zIndex = String(50 - Math.round(a * 10)); c.style.opacity = a > 3.4 ? '0' : a > 2.6 ? '.5' : '1'; c.style.pointerEvents = a > 3 ? 'none' : ''; c.classList.toggle('mid', a < .5); }); var c0 = ((Math.round(p) % n) + n) % n; ds.forEach(function (x, i) { x.classList.toggle('on', i === c0); }); }
+        function snap(p) { cs.forEach(function (c) { c.style.transition = 'transform .55s cubic-bezier(.2,.9,.25,1.08),opacity .4s'; }); put(Math.round(p)); }
+        put(pos); if (!live_) return null;
+        w.addEventListener('pointerdown', function (e) { dr = { x: e.clientX, y: e.clientY, p: pos }; moved = false; });
+        w.addEventListener('pointermove', function (e) { if (!dr) return; var dx = e.clientX - dr.x; if (!moved && Math.abs(dx) < 7) return; if (!moved) { moved = true; try { w.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ } cs.forEach(function (c) { c.style.transition = 'none'; }); } put(dr.p - dx / (cw * .8)); });
+        function up(e) { if (!dr) return; var v = dr; dr = null; if (moved) { var dx = e.clientX - v.x, t = pos; if (Math.abs(dx) > 24 && Math.round(t) === Math.round(v.p)) t = v.p - (dx > 0 ? 1 : -1); snap(t); setTimeout(function () { moved = false; }, 60); } }
+        w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up);
+        w.addEventListener('click', function (e) { var c = e.target.closest('.cd'); if (moved) { e.stopPropagation(); e.preventDefault(); return; } if (!c || c.classList.contains('mid')) return; e.stopPropagation(); var i = cs.indexOf(c), d = i - pos; d = ((d % n) + n * 1.5) % n - n / 2; snap(pos + d); }, true);
+        root.querySelector('.dock').addEventListener('click', function (e) { var b = e.target.closest('.dk'); if (!b) return; var i = +b.getAttribute('data-i'), d = i - pos; d = ((d % n) + n * 1.5) % n - n / 2; if (Math.abs(d) < .5) { live_.open(cs[i].getAttribute('data-k'), cs[i]); return; } snap(pos + d); });
+        var wt = 0; w.addEventListener('wheel', function (e) { var dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0; if (!dx || Date.now() - wt < 260) return; wt = Date.now(); snap(pos + (dx > 0 ? 1 : -1)); e.preventDefault(); }, { passive: false });
+        root.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') snap(pos + 1); else if (e.key === 'ArrowLeft') snap(pos - 1); });
+        return null;
+      } };
+}, css: `
+.wrap{position:relative;perspective:1100px;transform-style:preserve-3d;touch-action:pan-y;cursor:grab}.cd{left:50%;top:45%;width:var(--cw);height:var(--ch);transform-style:preserve-3d;will-change:transform;-webkit-box-reflect:below 10px linear-gradient(transparent 62%,rgba(0,0,0,.34))}
+.face{position:absolute;inset:0;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;padding:18px;color:#fff;text-align:left;background:linear-gradient(155deg,var(--a),var(--b));box-shadow:0 20px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18)}.face .ic{position:absolute;left:50%;top:41%;width:46%;height:auto;transform:translate(-50%,-50%);stroke-width:1.5;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}.face b{font-size:clamp(17px,calc(var(--cw) * .115),28px);font-weight:800;line-height:1.1;text-shadow:0 2px 8px rgba(0,0,0,.35)}.face small{font-size:12.5px;opacity:.92;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.orb1{position:absolute;left:50%;top:41%;width:92%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,255,255,.34),rgba(255,255,255,.08) 52%,transparent 70%)}.sw{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.3) 50%,transparent 58%);animation:swp 6s ease-in-out infinite}@keyframes swp{0%,55%{transform:translateX(-60%)}100%{transform:translateX(60%)}}
+.cd:not(.mid) .face::after{content:"";position:absolute;inset:0;background:rgba(6,2,24,.34)}.floor{position:absolute;left:0;right:0;bottom:6%;height:42%;background:radial-gradient(60% 60% at 50% 20%,rgba(168,85,247,.28),transparent 75%)}
+.dock{position:absolute;left:0;right:0;bottom:4px;height:50px;display:flex;gap:clamp(3px,1vw,10px);justify-content:center;align-items:center}.dk{all:unset;cursor:pointer;width:32px;height:32px;border-radius:11px;display:grid;place-items:center;color:var(--fg);opacity:.62;transition:transform .3s,opacity .3s,background .3s}.dk .ic{width:17px;height:17px}.dk.on{opacity:1;color:#fff;background:linear-gradient(140deg,var(--a),var(--b));transform:translateY(-3px) scale(1.14);box-shadow:0 6px 14px color-mix(in srgb,var(--a) 50%,transparent)}` },
+/* 4 ------------------------------------------------ */
+{ id: 'village', n: 'Night Village', w: 'A little street of houses. Every roof is a page', draw: function (V) {
+    var L = [V.hero].concat(V.rest), P = rowsOf(L.length, V), W = V.W, H = V.H, X = 700, day = V.light, sn = winter(), r = rnd(11), h = '';
+    var base = Math.min(P.w * .84, P.h * .82, 200), rowY = {}; P.pos.forEach(function (p) { rowY[p.r] = Math.max(rowY[p.r] || 0, p.y); });
+    h += '<div class="sky"></div>' + (day ? '' : stars(40, W, H * .5, 21)) + '<i class="moon" style="left:' + f1(W * (W > 620 ? .88 : .84)) + 'px;top:' + f1(H * .1) + 'px"></i>';
+    if (day) h += '<i class="cl" style="top:7%;--t:70s;--s:1"></i><i class="cl" style="top:19%;--t:95s;--s:.7;animation-delay:-40s"></i>';
+    var hill = Object.keys(rowY).map(function (k, i) { var y = rowY[k] + base * .46 * (i ? 1 : 1.14), a = i % 2 ? 14 : -12; return '<path class="h' + (i % 4) + '" d="M' + -X + ' ' + f1(y + a) + ' L-10 ' + f1(y + a) + ' Q ' + f1(W * .25) + ' ' + f1(y - 16 - a) + ' ' + f1(W * .5) + ' ' + f1(y - 6) + ' T ' + f1(W + 10) + ' ' + f1(y + a) + ' H ' + (W + X) + ' V ' + (H + 400) + ' H ' + -X + ' Z"/>'; });
+    function house(i, it, sz) {                                         // each with a different roof
+        var t = i ? (i - 1) % 5 : 5, a = it.c[0], b = it.c[1], wall = day ? '#fff7ed' : '#2b2352', wl2 = day ? '#fde8d0' : '#1e1840', g = 'g' + it.k, q = '';
+        var roof = ['M8 52 L50 14 L92 52 Z', 'M4 52 L22 22 H78 L96 52 Z', 'M14 78 L50 6 L86 78 Z', 'M6 52 L16 34 L34 20 H66 L84 34 L94 52 Z', 'M8 52 L36 18 L64 52 Z M40 52 L66 26 L94 52 Z', 'M2 50 L50 8 L98 50 Z'][t];
+        q += '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient><clipPath id="c' + g + '"><path d="' + roof + '"/></clipPath></defs>';
+        if (t !== 2) q += '<rect x="70" y="' + (t === 1 ? 10 : 14) + '" width="9" height="22" rx="1" fill="' + (day ? '#b45309' : '#453a72') + '"/>' + '';
+        q += t === 2 ? '<path d="M24 92 L50 40 L76 92 Z" fill="' + wall + '"/>' : '<rect x="14" y="50" width="72" height="42" rx="2" fill="' + wall + '"/><rect x="14" y="50" width="72" height="8" fill="' + wl2 + '"/>';
+        q += '<path d="' + roof + '" fill="url(#' + g + ')"/><g clip-path="url(#c' + g + ')" stroke="rgba(0,0,0,.2)" stroke-width="1.100">'; for (var y = 14; y < 80; y += 6) { q += '<path d="M0 ' + y + 'H100"/>'; for (var x = (y % 12 ? 4 : 0); x < 100; x += 9) q += '<path d="M' + x + ' ' + y + 'v6"/>'; } q += '</g>';
+        if (sn) q += '<path class="snw" d="' + ['M8 52 L50 14 L92 52 l-5 2 q-3-5-7-5 L50 24 L20 49 q-4 0-7 5z', 'M22 22 H78 l4 6 q-6 4-10 0 q-6 5-11 0 q-6 5-12 0 q-6 5-11 0 q-6 4-12 0 q-4 3-10 0z', 'M50 6 L60 26 q-5 5-9 0 q-5 5-11 0z', 'M34 20 H66 l12 9 q-6 5-11 0 q-6 5-12 0 q-6 5-11 0 q-6 5-12 0 q-4 3-10 0z', 'M36 18 L47 31 q-5 4-10 0 q-5 4-12 0z M66 26 L77 37 q-5 4-10 0 q-5 4-12 0z', 'M50 8 L66 22 q-6 6-11 0 q-6 6-10 0 q-6 6-11 0z'][t] + '"/>';
+        var win = function (x, y2, w, hh) { return '<g class="win" style="animation-delay:-' + f1(r() * 9) + 's"><rect x="' + x + '" y="' + y2 + '" width="' + w + '" height="' + hh + '" rx="1.500"/><path d="M' + (x + w / 2) + ' ' + y2 + 'v' + hh + 'M' + x + ' ' + (y2 + hh / 2) + 'h' + w + '"/></g>'; };
+        q += t === 2 ? win(36, 74, 9, 10) + win(55, 74, 9, 10) : win(20, 64, 14, 13) + win(66, 64, 14, 13);
+        q += '<path d="M43 92 V72 q7-8 14 0 V92 Z" fill="' + b + '"/><circle cx="54.500" cy="82" r="1.200" fill="#fde68a"/>';
+        if (!i) q += '<g class="lad" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"><path d="M86 92 L72 26 M93 92 L79 26"/><path d="M85 86h6.500M83.500 78h7M82 70h6.500M80 62h7M78.500 54h7M77 46h6.500M75 38h7"/></g>';
+        return '<svg class="hs" viewBox="-4 -12 108 106" style="width:' + f1(sz) + 'px;height:' + f1(sz * .98) + 'px">' + q + '</svg><span class="sg">' + svg(it.ic) + '</span>' + (t % 2 || t === 2 ? '' : '<span class="smk"><i></i><i></i><i></i></span>');
+    }
+    var idx = L.map(function (x, i) { return i; }).sort(function (a, b) { return P.pos[a].r - P.pos[b].r; }), done = -1;
+    idx.forEach(function (i) { var p = P.pos[i], it = L[i], sz = base * p.s; if (p.r !== done) { done = p.r; h += '<svg class="hill' + (sn ? ' wnt' : '') + '" viewBox="0 0 ' + W + ' ' + H + '">' + hill[done] + '</svg>';
+            var row = P.pos.filter(function (q) { return q.r === done; }).map(function (q) { return q.x; }).sort(function (a, b2) { return a - b2; }), gy = rowY[done] + base * .5, sp = [];
+            for (var g1 = 1; g1 < row.length; g1++) if (row[g1] - row[g1 - 1] > base * 1.15) sp.push((row[g1] + row[g1 - 1]) / 2); for (var sx = row[0] - base * .95; sx > -160; sx -= base * (.5 + r() * .6)) sp.push(sx); for (sx = row[row.length - 1] + base * .95; sx < W + 160; sx += base * (.5 + r() * .6)) sp.push(sx);
+            sp.forEach(function (x, ti) { if (V.kind === 'm' && (x < 6 || x > W - 6) && row.length > 1) return; var th = base * (.34 + r() * .3); h += '<svg class="tr" viewBox="0 0 40 60" style="left:' + f1(x) + 'px;top:' + f1(gy - 2 + r() * 10) + 'px;width:' + f1(th * .66) + 'px;height:' + f1(th) + 'px"><rect x="17" y="46" width="6" height="14" fill="#4a2c17"/><path d="M20 2 34 26H27L38 48H2L13 26H6Z" fill="' + (day ? ['#15803d', '#16a34a', '#166534'][ti % 3] : ['#1f5f5b', '#1c4f5e', '#25665a'][ti % 3]) + '"/>' + (sn ? '<path d="M20 2 27 14q-7 5-14 0zM13 26l7-4 7 4 4 8q-11 6-22 0z" fill="#fff" opacity=".92"/>' : '') + '</svg>'; }); }
+        h += btn(it, 'vh', 'left:' + f1(p.x) + 'px;top:' + f1(p.y - 8) + 'px;width:' + f1(Math.min(P.w * p.s, sz * 1.15)) + 'px;--d:-' + f1(r() * 6) + 's;', house(i, it, sz) + '<b>' + esc(it.n) + '</b>'); });
+    return { html: h + (sn ? flakes(V.kind === 'm' ? 26 : 46, W) : day ? '' : flakes(12, W, 9).replace(/class="fl"/g, 'class="fl ff"')) };
+}, css: `
+.sky{position:absolute;left:calc(-1*var(--bl,0px));right:calc(-1*var(--br,0px));top:calc(-1*var(--bt,0px));bottom:calc(-1*var(--bb,0px));background:linear-gradient(180deg,#0d0730,#24175f 30%,#5b2d8f 52%,#2f2470 60%,#120c33)}.light .sky{background:linear-gradient(180deg,#7dd3fc,#bae6fd 28%,#fef3c7 50%,#a7e3b5 60%,#4bb468)}
+.moon{position:absolute;width:44px;height:44px;margin:-10px 0 0 -30px;border-radius:50%;background:radial-gradient(circle at 36% 34%,#fffbeb,#fde68a 60%,#fbbf24);box-shadow:0 0 34px 8px rgba(253,230,138,.42)}.light .moon{background:radial-gradient(circle at 40% 36%,#fff,#fde047 55%,#fb923c);box-shadow:0 0 50px 14px rgba(253,224,71,.6)}
+.cl{position:absolute;left:-140px;width:110px;height:30px;border-radius:40px;background:#fff;opacity:.9;transform:scale(var(--s));animation:cld var(--t) linear infinite;box-shadow:26px -16px 0 6px #fff,58px -8px 0 0 #fff}@keyframes cld{to{left:calc(100% + 40px)}}
+.hill{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.tr{position:absolute;transform:translate(-50%,-100%);pointer-events:none;filter:drop-shadow(0 4px 5px rgba(0,0,0,.25))}.h0{fill:#2f2470}.h1{fill:#261c5e}.h2{fill:#1e164d}.h3{fill:#17103d}.light .h0{fill:#a7e3b5}.light .h1{fill:#86d69a}.light .h2{fill:#67c680}.light .h3{fill:#4bb468}.light .wnt .h0{fill:#f3f8fe}.light .wnt .h1{fill:#e4edf8}.light .wnt .h2{fill:#d3e0f0}.light .wnt .h3{fill:#c0d1e8}.wnt .h0{fill:#37307f}
+.vh{transform:translate(-50%,-50%);display:grid;justify-items:center;transition:transform .3s}.vh:hover{transform:translate(-50%,-54%) scale(1.05)}.hs{overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35))}.vh b{margin-top:-3px;padding:3px 9px;border-radius:7px;font-size:11.5px;font-weight:800;color:#3b2410;white-space:nowrap;background:linear-gradient(180deg,#f6cf97,#d99b55);box-shadow:0 3px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.55)}
+.sg{position:absolute;left:50%;top:37%;width:24%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;color:var(--b);background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}.sg .ic{width:66%;height:66%;stroke-width:2.4}.win rect{fill:#fde68a}.win path{stroke:rgba(120,60,10,.55);stroke-width:1.2}.win rect{stroke:rgba(253,224,71,.35);stroke-width:2.5}.win{animation:wn 9s steps(1) infinite}.light .win rect{fill:#7dd3fc;stroke:#fff}@keyframes wn{0%,100%{opacity:1}46%{opacity:.75}52%{opacity:1}}
+.snw{fill:#fff}.smk{position:absolute;left:73%;top:6%}.smk i{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.5);animation:smk 5s ease-out infinite;opacity:0}.smk i:nth-child(2){animation-delay:1.6s}.smk i:nth-child(3){animation-delay:3.2s}@keyframes smk{0%{opacity:0;transform:translateY(4px) scale(.6)}25%{opacity:.8}100%{opacity:0;transform:translate(11px,-26px) scale(1.7)}}` },
+/* 5 ------------------------------------------------ */
+{ id: 'spell', n: 'Spell Circle', w: 'A turning magic circle with your pages on its points', draw: function (V) {
+    var L = V.rest, n = L.length, wide = V.W > V.H * 1.3, nd = clamp(Math.min(V.W, V.H) * .15, 48, 72), cx = V.W / 2, cy = V.H / 2 - (wide ? 0 : 6), RX = V.W / 2 - nd * .62 - 8, RY = V.H / 2 - nd * .5 - 26, r = rnd(5);
+    if (wide) RX = Math.min(RX, RY * 2.5); else RX = RY = Math.min(RX, RY);
+    var pts = L.map(function (x, i) { var a = -Math.PI / 2 + (wide ? Math.PI / n : 0) + i / n * 6.2832; return [cx + Math.cos(a) * RX, cy + Math.sin(a) * RY]; }), step = n >= 7 ? 3 : n >= 5 ? 2 : 1, web = '';
+    pts.forEach(function (p, i) { var q = pts[(i + step) % n]; web += '<path class="ln" pathLength="100" style="animation-delay:' + f1(i * .35) + 's" d="M' + f1(p[0]) + ' ' + f1(p[1]) + 'L' + f1(q[0]) + ' ' + f1(q[1]) + '"/>'; });
+    function runes(R, c, s) { var g = ''; for (var i = 0; i < c; i++) { var a = i / c * 360, d = 'M0 ' + -s + 'V' + s; for (var j = 0; j < 2; j++) { var y = (r() - .5) * s * 1.6; d += 'M0 ' + f1(y) + 'L' + f1((r() > .5 ? 1 : -1) * s * .8) + ' ' + f1(y + (r() - .5) * s * 1.7); } g += '<path transform="rotate(' + f1(a) + ') translate(0 ' + -R + ')" d="' + d + '"/>'; } return g; }
+    var S = Math.min(RX, RY), k = wide ? RX / RY : 1, sz = clamp(S * .62, 84, 128);
+    function rg(cls, inner) { var z = S * 2.1; return '<div class="rb" style="left:' + f1(cx) + 'px;top:' + f1(cy) + 'px;transform:scale(' + f1(k * 100) / 100 + ',1)"><svg class="rt ' + cls + '" viewBox="' + [-z / 2, -z / 2, z, z].map(f1).join(' ') + '" style="width:' + f1(z) + 'px;height:' + f1(z) + 'px">' + inner + '</svg></div>'; }
+    var ring = rg('', '<circle r="' + f1(S * .86) + '"/><circle r="' + f1(S * .72) + '"/><g class="rn">' + runes(f1(S * .79), 26, S * .035) + '</g>') + rg('rv', '<circle r="' + f1(S * .6) + '" stroke-dasharray="3 7"/><circle r="' + f1(S * .54) + '"/>' +
+        [0, 1].map(function (q) { var d = ''; for (var i = 0; i < 3; i++) { var a = (i * 120 + q * 60 - 90) / 57.296; d += (i ? 'L' : 'M') + f1(Math.cos(a) * S * .54) + ' ' + f1(Math.sin(a) * S * .54); } return '<path d="' + d + 'Z"/>'; }).join('')) + rg('st1', '<circle r="' + f1(S) + '" class="main"/>');
+    return { html: '<div class="aur"></div><svg class="mc" viewBox="0 0 ' + V.W + ' ' + V.H + '">' + web + '</svg>' + ring + flakes(16, V.W, 31).replace(/class="fl"/g, 'class="fl up"') +
+        btn(V.hero, 'cry', 'left:' + f1(cx) + 'px;top:' + f1(cy) + 'px;width:' + f1(sz) + 'px;height:' + f1(sz * 1.12) + 'px;', '<svg class="gem" viewBox="0 0 100 112"><defs><linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5d0fe"/><stop offset=".5" stop-color="#a855f7"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M50 2 92 32v48L50 110 8 80V32z" fill="url(#gm)"/><path d="M50 2 30 36 8 32M50 2l20 34 22-4M30 36h40L50 110zM30 36 8 80M70 36l22 44" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.400"/><path d="M50 2 30 36h40z" fill="rgba(255,255,255,.35)"/></svg><span>' + svg('plus') + '<b>' + esc(V.hero.n) + '</b></span>') +
+        L.map(function (it, i) { return btn(it, 'nd', 'left:' + f1(pts[i][0]) + 'px;top:' + f1(pts[i][1]) + 'px;--p:' + f1(nd) + 'px;--d:-' + f1(i * .7) + 's;', '<span class="disc"><i></i>' + svg(it.ic) + '</span><b>' + esc(it.n) + '</b>'); }).join('') };
+}, css: `
+.aur{position:absolute;inset:0;background:radial-gradient(50% 45% at 50% 50%,rgba(168,85,247,.38),rgba(34,211,238,.12) 55%,transparent 78%)}.mc{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.rb{position:absolute;width:0;height:0}.rt{position:absolute;transform:translate(-50%,-50%);overflow:visible}.rt circle,.rt path{fill:none;stroke:var(--mg);stroke-width:1.5;vector-effect:non-scaling-stroke}.rt .rn path{stroke-width:1.8;stroke:var(--mg2)}.rt .main{stroke-width:2.4}.rt{animation:spc 80s linear infinite}.rt.rv{animation:spcr 60s linear infinite}.rt.st1{animation:none}@keyframes spc{to{transform:translate(-50%,-50%) rotate(360deg)}}@keyframes spcr{to{transform:translate(-50%,-50%) rotate(-360deg)}}
+.ln{stroke:var(--mg2);stroke-width:1.3;fill:none;opacity:.75;}.go .ln{stroke-dasharray:100;animation:lnd 1.6s ease-out backwards}@keyframes lnd{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}
+.cry{transform:translate(-50%,-50%);animation:lev 5s ease-in-out infinite;z-index:4}@keyframes lev{50%{transform:translate(-50%,-58%)}}.gem{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 22px rgba(217,70,239,.75))}.cry span{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:3px;color:#fff;text-shadow:0 1px 6px rgba(80,0,90,.9)}.cry .ic{width:32px;height:32px;stroke-width:2.8;justify-self:center;filter:drop-shadow(0 1px 4px rgba(80,0,90,.8))}.cry b{font-size:12px;font-weight:800}
+.nd{transform:translate(-50%,-50%);display:grid;justify-items:center;gap:5px;z-index:3}.nd b{font-size:11.5px;font-weight:700;white-space:nowrap;text-shadow:var(--ts)}.disc{position:relative;width:var(--p);height:var(--p);display:grid;place-items:center;border-radius:50%;color:#fff;background:radial-gradient(circle at 34% 28%,color-mix(in srgb,var(--a) 85%,#fff),var(--a) 40%,var(--b));box-shadow:0 0 0 3px var(--solid),0 0 0 4.500px var(--a),0 0 24px color-mix(in srgb,var(--a) 65%,transparent)}.disc i{position:absolute;inset:-11px;border-radius:50%;border:1.5px dashed var(--a);opacity:.8;animation:spin 14s linear infinite}.disc .ic{width:46%;height:46%}.nd:hover .disc{transform:scale(1.1)}` },
+/* 6 ------------------------------------------------ */
+{ id: 'bento', n: 'Live Bento', w: 'Tiles that show your numbers: jobs, income, what is next', draw: function (V) {
+    var I = V.I, L = V.rest.slice(), take = function (k) { var i = L.findIndex(function (x) { return x.k === k; }); return i < 0 ? null : L.splice(i, 1)[0]; }, jn = take('view'), an = take('summary'), ph = V.kind === 'm' || V.W < 620 || V.H > V.W * .92, C = 12, h = '', big = [];
+    var mx = Math.max.apply(null, I.ser.concat([1])), pts = I.ser.map(function (v, i) { return [i * 20, 34 - v / mx * 30]; }), sp = 'M' + pts.map(function (p) { return f1(p[0]) + ' ' + f1(p[1]); }).join('L'), mn = new Date().toLocaleDateString('en-CA', { month: 'long' });
+    big.push(function (s) { return btn(V.hero, 'bt hero', 'grid-column:span ' + s + ';', '<i class="fx"></i><span class="pl1">' + svg('plus') + '</span><span class="tx"><b>' + esc(V.hero.n) + '</b><small>Tap to start a new job</small></span>'); });
+    if (jn) big.push(function (s) { return btn(jn, 'bt tall', 'grid-column:span ' + s + ';', '<span class="hd">' + svg(jn.ic, 'ic sm') + esc(jn.n) + '</span><span class="nums"><em>' + I.on + '<small>ongoing</small></em><em>' + I.up + '<small>upcoming</small></em></span><small class="nx">' + (I.next ? 'Next: ' + esc(I.next) : 'No upcoming jobs') + '</small>'); });
+    if (an) big.push(function (s) { return btn(an, 'bt tall', 'grid-column:span ' + s + ';', '<span class="hd">' + svg(an.ic, 'ic sm') + esc(an.n) + '</span><strong>' + cash(I.month) + '</strong><small class="nx">' + esc(mn) + '</small><svg class="spk" viewBox="0 0 100 38" preserveAspectRatio="none"><path class="ar" d="' + sp + 'L100 38L0 38Z"/><path class="li" pathLength="100" d="' + sp + '"/></svg>'); });
+    var rows = [];
+    if (ph) { h += big[0](12); if (big.length > 1) h += big.slice(1).map(function (g) { return g(12 / (big.length - 1)); }).join(''); rows.push(.62, 1.25); var r = L.length, i = 0; while (r > 0) { var c = r === 4 ? 2 : Math.min(3, r); rows.push(1); for (var j = 0; j < c; j++) h += sm(L[i++], 12 / c); r -= c; } if (big.length < 2) rows.splice(1, 1); }
+    else { h += big.map(function (g) { return g(12 / big.length); }).join(''); rows.push(1.25); var m = L.length, per = m > 6 ? Math.ceil(m / 2) : m, k = 0; C = 12; while (k < m) { var cc = Math.min(per, m - k); rows.push(1); h += '<div class="rw" style="grid-column:1/-1;grid-template-columns:repeat(' + cc + ',minmax(0,1fr))">' + L.slice(k, k + cc).map(function (x) { return sm(x, 1); }).join('') + '</div>'; k += cc; } }
+    function sm(it, s) { var lv = live(it.k, I); return btn(it, 'bt sm1', 'grid-column:span ' + s + ';', '<span class="chip">' + svg(it.ic) + '</span><span class="tx"><b>' + esc(it.n) + '</b>' + (lv || !ph ? '<small>' + esc(lv || it.s) + '</small>' : '') + '</span>'); }
+    return { html: '<div class="grid" style="grid-template-rows:' + rows.map(function (x) { return 'minmax(0,' + x + 'fr)'; }).join(' ') + '">' + h + '</div>' };
+}, css: `
+.grid{position:absolute;inset:2px 4px;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(8px,1.4vw,14px)}.rw{display:grid;gap:inherit;min-height:0}.bt{position:relative;border-radius:24px;overflow:hidden;min-height:0;box-sizing:border-box;padding:14px;display:flex;color:var(--fg);background:linear-gradient(150deg,color-mix(in srgb,var(--a) 30%,transparent),color-mix(in srgb,var(--b) 12%,transparent)),var(--glass);border:1px solid color-mix(in srgb,var(--a) 42%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 10px 24px rgba(0,0,0,.18);transition:transform .25s}.bt:hover{transform:translateY(-3px)}
+.bt.hero{align-items:center;gap:14px;color:#fff;border:0;background:#7c3aed}.bt.hero .fx{position:absolute;inset:-60%;background:conic-gradient(from 0deg,#7c3aed,#ec4899,#fb923c,#a855f7,#22d3ee,#7c3aed);filter:blur(26px);animation:spin 12s linear infinite}.pl1{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.26);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);flex:0 0 auto}.pl1 .ic{width:26px;height:26px;stroke-width:2.8}.tx{position:relative;display:grid;text-align:left;min-width:0}.hero .tx b{font-size:clamp(17px,2.4vw,24px);font-weight:800}.tx small{font-size:12px;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tall{flex-direction:column;justify-content:space-between;align-items:stretch;text-align:left}.hd{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.ic.sm{width:20px;height:20px;padding:6px;border-radius:10px;color:#fff;background:linear-gradient(140deg,var(--a),var(--b))}.nums{display:flex;gap:16px}.nums em{font-style:normal;font-size:clamp(26px,4.6vh,40px);font-weight:800;line-height:1}.nums small{display:block;font-size:11px;font-weight:600;opacity:.75;margin-top:3px}.nx{font-size:11.5px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative}.tall strong{font-size:clamp(22px,4vh,34px);line-height:1;position:relative}
+.spk{position:absolute;left:0;right:0;bottom:0;width:100%;height:46%}.spk .li{fill:none;stroke:var(--a);stroke-width:2.4;vector-effect:non-scaling-stroke}.spk .ar{fill:color-mix(in srgb,var(--a) 26%,transparent)}
+.sm1{flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px;text-align:center}.sm1 .tx{text-align:center;justify-items:center;max-width:100%}.sm1 .tx b{font-size:clamp(12px,1.5vw,15px);font-weight:700;white-space:nowrap}.sm1 .tx small{max-width:100%;font-size:11px}.chip{width:clamp(36px,6vh,52px);aspect-ratio:1;border-radius:15px;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,var(--a),var(--b));box-shadow:0 8px 18px color-mix(in srgb,var(--a) 45%,transparent)}.chip .ic{width:52%;height:52%}` },
+/* 7 ------------------------------------------------ */
+{ id: 'stars', n: 'Constellation', w: 'Your pages are stars that draw a house in the sky', draw: function (V) {
+    var L = V.rest, n = L.length, nd = clamp(Math.min(V.W, V.H) * .135, 44, 66), W = V.W, H = V.H, l = nd * .75, rr = W - nd * .75, t = nd * .95, b = H - nd * .95, e = t + (b - t) * (W > H * 1.3 ? .42 : .3);
+    if (W > H * 1.3) { l = Math.max(l, W * .1); rr = W - l; }
+    var poly = [[W / 2, t], [rr, e], [rr - (rr - l) * .07, b], [l + (rr - l) * .07, b], [l, e], [W / 2, t]], seg = [], tot = 0; for (var i = 1; i < poly.length; i++) { var d = Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1]); seg.push(d); tot += d; }
+    function at(u) { var x = u * tot; for (var i = 0; i < seg.length; i++) { if (x <= seg[i] || i === seg.length - 1) { var k = x / seg[i]; return [poly[i][0] + (poly[i + 1][0] - poly[i][0]) * k, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * k]; } x -= seg[i]; } }
+    var c = [seg[0] / tot, (seg[0] + seg[1]) / tot, (seg[0] + seg[1] + seg[2]) / tot, (seg[0] + seg[1] + seg[2] + seg[3]) / tot], us = c.slice(); if (n < 4) us = us.slice(0, n);   // the corners of the house first, the others on the longest walls
+    var cut = [0].concat(c, [1]); while (us.length < n) { var all = [0].concat(us.slice().sort(function (a, b2) { return a - b2; }), [1]), bi = 1, bd = 0; for (var q = 1; q < all.length; q++) { var pa = at(all[q - 1]), pb = at(all[q]), dd = Math.hypot(pa[0] - pb[0], pa[1] - pb[1]); if (dd > bd + 1) { bd = dd; bi = q; } } us.push((all[bi] + all[bi - 1]) / 2); }
+    us.sort(function (a, b2) { return a - b2; }); var P = us.map(at), R = [[W / 2, t]].concat(P, [[W / 2, t]]), ln = '';
+    for (var z = 1; z < R.length; z++) ln += '<path class="cl1" pathLength="100" style="animation-delay:' + f1(z * .3) + 's" d="M' + f1(R[z - 1][0]) + ' ' + f1(R[z - 1][1]) + 'L' + f1(R[z][0]) + ' ' + f1(R[z][1]) + '"/>';
+    var dw = (rr - l) * .15, dh = (b - e) * .42, dx = W / 2; ln += '<path class="cl1 in1" d="M' + f1(l) + ' ' + f1(e) + 'L' + f1(rr) + ' ' + f1(e) + '"/>' + (n < 9 || W > 620 ? '<path class="cl1 in1" d="M' + f1(dx - dw / 2) + ' ' + f1(b) + 'v' + f1(-dh) + 'h' + f1(dw) + 'v' + f1(dh) + '"/>' : '');
+    var nm = '<div class="cn" style="top:' + f1(e + (b - e) * .36) + 'px"><i></i>' + esc(new Date().toLocaleDateString('en-CA', { weekday: 'long' })) + '<small>' + esc(new Date().toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })) + '</small></div>';
+    function star(it, x, y, s, i) { return btn(it, 'sr' + (i < 0 ? ' h' : ''), 'left:' + f1(x) + 'px;top:' + f1(y) + 'px;--p:' + f1(nd * s) + 'px;--d:-' + f1(Math.abs(i) * .8) + 's;', '<span class="cr"><i class="fr"></i><i class="fr f2"></i><span class="co">' + svg(it.ic) + '</span></span><b>' + esc(it.n) + '</b>'); }
+    return { html: '<div class="mw"></div>' + stars(V.kind === 'm' ? 60 : 110, W, H, 13) + '<i class="sho"></i><i class="sho s2"></i><svg class="cs" viewBox="0 0 ' + W + ' ' + H + '">' + ln + '</svg>' + nm + L.map(function (it, i) { return star(it, P[i][0], P[i][1], 1, i + 1); }).join('') + star(V.hero, W / 2, t, 1.22, -1) };
+}, css: `
+.mw{position:absolute;inset:0;background:radial-gradient(70% 34% at 50% 50%,rgba(99,102,241,.4),transparent 72%),radial-gradient(40% 24% at 72% 30%,rgba(236,72,153,.28),transparent 70%),radial-gradient(46% 26% at 26% 70%,rgba(34,211,238,.24),transparent 70%);transform:rotate(-14deg) scale(1.15)}.cs{position:absolute;inset:0;width:100%;height:100%}.cl1{fill:none;stroke:var(--mg2);stroke-width:1.5;opacity:.85}.go .cl1{stroke-dasharray:100;animation:lnd 1.2s ease-out backwards}@keyframes lnd{0%{stroke-dashoffset:100}100%{stroke-dashoffset:0}}.cs .cl1.in1{opacity:.4;stroke-dasharray:3 7;animation:none}
+.sr{transform:translate(-50%,-50%);display:grid;justify-items:center;gap:6px}.sr b{font-size:11.5px;font-weight:700;white-space:nowrap;text-shadow:var(--ts)}.cr{position:relative;width:var(--p);height:var(--p);display:grid;place-items:center}.co{position:relative;width:86%;height:86%;border-radius:50%;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 38% 32%,#fff,var(--a) 26%,var(--b) 78%);box-shadow:0 0 18px var(--a),0 0 44px color-mix(in srgb,var(--a) 55%,transparent)}.co .ic{width:48%;height:48%;filter:drop-shadow(0 1px 2px rgba(0,0,0,.55))}
+.fr{position:absolute;inset:-46%;background:linear-gradient(90deg,transparent 4%,color-mix(in srgb,var(--a) 75%,#fff) 50%,transparent 96%) center/100% 2.500px no-repeat,linear-gradient(0deg,transparent 4%,color-mix(in srgb,var(--a) 75%,#fff) 50%,transparent 96%) center/2.500px 100% no-repeat;animation:twk 4.5s ease-in-out var(--d) infinite}.f2{transform:rotate(45deg) scale(.62);opacity:.7;animation:none}@keyframes twk{0%,100%{transform:scale(.82);opacity:.65}50%{transform:scale(1.08);opacity:1}}
+.cn{position:absolute;left:50%;transform:translate(-50%,-50%);text-align:center;font-size:clamp(20px,3vw,30px);font-weight:800;letter-spacing:.01em;text-shadow:var(--ts)}.cn small{display:block;font-size:13px;font-weight:600;opacity:.75}.sho{position:absolute;left:78%;top:6%;width:110px;height:2px;border-radius:2px;background:linear-gradient(90deg,#fff,transparent);transform:rotate(-34deg);opacity:0;animation:sho 11s ease-in 2s infinite}.s2{left:96%;top:30%;animation-delay:7s}@keyframes sho{0%{opacity:0;transform:rotate(-34deg) translateX(0)}2%{opacity:1}8%,100%{opacity:0;transform:rotate(-34deg) translateX(-420px)}}.light .sho{background:linear-gradient(90deg,#7c3aed,transparent)}` },
+/* 8 ------------------------------------------------ */
+{ id: 'islands', n: 'Floating Islands', w: 'Little islands drifting in the clouds, one for each page', draw: function (V) {
+    var L = [V.hero].concat(V.rest), P = rowsOf(L.length, V), sz = Math.min(P.w * .96, P.h * 1.02, 220), r = rnd(17), sn = winter(), h = '<div class="sky2"></div>' + (V.light ? '' : stars(24, V.W, V.H * .6, 77));
+    for (var c = 0; c < (V.kind === 'm' ? 4 : 6); c++) h += '<i class="cl" style="top:' + f1(8 + r() * 78) + '%;--t:' + Math.round(60 + r() * 60) + 's;--s:' + f1(.5 + r() * .7) + ';animation-delay:-' + Math.round(r() * 100) + 's"></i>';
+    function isl(it, i, s) {
+        var g = 'i' + it.k, gr = sn ? ['#f8fafc', '#cbd5e1'] : ['#86efac', '#22c55e'], q = '<defs><linearGradient id="' + g + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a16207"/><stop offset="1" stop-color="#3f2305"/></linearGradient><linearGradient id="t' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + gr[0] + '"/><stop offset="1" stop-color="' + gr[1] + '"/></linearGradient><linearGradient id="b' + g + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + it.c[0] + '"/><stop offset="1" stop-color="' + it.c[1] + '"/></linearGradient></defs>';
+        q += '<path d="M10 64 Q14 82 28 86 L36 100 L44 92 L52 112 L60 94 L70 102 L76 86 Q90 80 92 64 Z" fill="url(#' + g + ')"/><path d="M28 86 L36 100 L40 84ZM52 112 L60 94 L50 84ZM70 102 L76 86 L66 84Z" fill="rgba(0,0,0,.25)"/><ellipse cx="51" cy="64" rx="42" ry="14" fill="url(#t' + g + ')"/><ellipse cx="51" cy="62" rx="36" ry="10" fill="rgba(255,255,255,.22)"/>';
+        if (i % 3 === 1) q += '<path class="wf" d="M82 68 q7 2 7 9 V108" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round" opacity=".85"/>';
+        q += i % 2 ? '<g><rect x="19" y="50" width="3" height="10" fill="#78350f"/><path d="M20.500 28 L30 53H11Z" fill="' + (sn ? '#0f766e' : '#15803d') + '"/><path d="M20.500 28 L25 40q-4 3-9 0z" fill="' + (sn ? '#fff' : '#4ade80') + '"/></g>' : '<g><rect x="78" y="49" width="3" height="10" fill="#78350f"/><circle cx="79.500" cy="44" r="8" fill="' + (sn ? '#e2e8f0' : '#16a34a') + '"/><circle cx="77" cy="41" r="4" fill="' + (sn ? '#fff' : '#4ade80') + '"/></g>';
+        q += '<ellipse cx="51" cy="63" rx="19" ry="5" fill="rgba(0,0,0,.28)"/>';
+        return '<svg class="ld" viewBox="0 0 102 114" style="width:' + f1(s) + 'px;height:' + f1(s * 1.117) + 'px">' + q + '</svg><span class="blk"><span class="bf">' + svg(it.ic) + '</span></span>';
+    }
+    h += L.map(function (it, i) { var p = P.pos[i], s = sz * p.s; return btn(it, 'is', 'left:' + f1(p.x) + 'px;top:' + f1(p.y + (V.kind === 'm' && p.r && Math.abs(p.x - V.W / 2) < 8 ? 9 : 0)) + 'px;width:' + f1(s) + 'px;--z:' + f1(s) + 'px;--d:-' + f1(r() * 7) + 's;', isl(it, i, s) + '<b>' + esc(it.n) + '</b>'); }).join('');
+    return { html: h };
+}, css: `
+.sky2{position:absolute;left:calc(-1*var(--bl,0px));right:calc(-1*var(--br,0px));top:calc(-1*var(--bt,0px));bottom:calc(-1*var(--bb,0px));background:linear-gradient(180deg,#0f0b30,#2e1b6b 30%,#6d28a8 58%,#be2f7a 82%,#f08a4b)}.light .sky2{background:linear-gradient(180deg,#7dd3fc,#bae6fd 50%,#fbcfe8 92%)}
+.cl{position:absolute;left:-150px;width:110px;height:28px;border-radius:40px;background:rgba(255,255,255,.2);transform:scale(var(--s));animation:cld var(--t) linear infinite;box-shadow:26px -15px 0 6px rgba(255,255,255,.2),58px -8px 0 0 rgba(255,255,255,.2)}.light .cl{background:#fff;box-shadow:26px -15px 0 6px #fff,58px -8px 0 0 #fff}@keyframes cld{to{left:calc(100% + 40px)}}
+.is{transform:translate(-50%,-50%);display:grid;justify-items:center;animation:bob 7s ease-in-out var(--d) infinite}@keyframes bob{50%{transform:translate(-50%,calc(-50% - 9px))}}.ld{overflow:visible;filter:drop-shadow(0 14px 12px rgba(0,0,0,.3))}.is b{position:absolute;left:50%;top:calc(var(--z) * .64);transform:translateX(-50%);padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:800;color:#fff;white-space:nowrap;background:rgba(20,10,50,.72);box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.blk{position:absolute;left:50%;top:calc(var(--z) * .36);width:calc(var(--z) * .37);aspect-ratio:1;transform:translate(-50%,-50%);animation:blk 4s ease-in-out var(--d) infinite}@keyframes blk{50%{transform:translate(-50%,-60%) rotate(3deg)}}.bf{position:absolute;inset:0;display:grid;place-items:center;border-radius:26%;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--a) 80%,#fff),var(--a) 38%,var(--b));box-shadow:0 calc(var(--z) * .035) 0 color-mix(in srgb,var(--b) 62%,#000),0 calc(var(--z) * .07) 14px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.55)}.bf .ic{width:56%;height:56%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.wf{stroke-dasharray:6 4;animation:wf 1s steps(5) infinite}@keyframes wf{to{stroke-dashoffset:-10}}.is:hover .blk{animation-duration:1s}` },
+/* 9 ------------------------------------------------ */
+{ id: 'cards', n: 'Magic Cards', w: 'A deck of golden cards dealt onto the table', draw: function (V) {
+    var L = [V.hero].concat(V.rest), n = L.length, ph = V.kind === 'm' || V.W < 620 || V.H > V.W * .92, ro = ['0', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'], h = '', C = [];
+    if (ph) { var rows = Math.ceil((n - 1) / 3), gp = 9, hh = (V.H - gp * rows) / (rows + .62), w = Math.min((V.W - gp * 4) / 3, hh * .92), x0 = V.W / 2; C.push({ x: x0, y: hh * .31, w: w * 3 + gp * 2, h: hh * .62, a: 0, wide: 1 }); for (var i = 1; i < n; i++) { var r = Math.floor((i - 1) / 3), c = Math.min(3, n - 1 - r * 3), k = (i - 1) % 3; C.push({ x: x0 + (k - (c - 1) / 2) * (w + gp), y: hh * .62 + gp + r * (hh + gp) + hh / 2, w: w, h: hh, a: 0 }); } }
+    else { var two = n > 7 && V.H > 460, m = n, cw = Math.min(190, V.H * .5, V.W / (m * .8)), ch = cw * 1.56, sp = Math.min(cw * 1.06, (V.W - cw * 1.2) / Math.max(1, m - 1)); L = V.rest.slice(); L.splice(Math.floor(L.length / 2), 0, V.hero); L.forEach(function (it, i) { var d = i - (m - 1) / 2; C.push({ x: V.W / 2 + d * sp, y: V.H * .5 + d * d * (cw * .025) * (10 / m) - cw * .06, w: cw, h: ch, a: d * (26 / m) }); }); }
+    L.forEach(function (it, i) { var c = C[i], num = it.k === 'add' ? '★' : ro[(V.rest.indexOf(it) + 1) % 13];
+        h += btn(it, 'mc1' + (c.wide ? ' wd' : '') + (it.k === 'add' ? ' ho' : ''), 'left:' + f1(c.x) + 'px;top:' + f1(c.y) + 'px;width:' + f1(c.w) + 'px;height:' + f1(c.h) + 'px;--r:' + f1(c.a) + 'deg;--d:' + f1(i * .07) + 's;--e:-' + f1(i * 1.1) + 's;z-index:' + (10 + i) + ';', '<span class="cdf"><i class="ray"></i><i class="foil"></i><em>' + num + '</em><span class="em">' + svg(it.ic) + '</span><b>' + esc(it.n) + '</b><i class="k k1"></i><i class="k k2"></i><i class="k k3"></i><i class="k k4"></i></span>'); });
+    return { html: '<div class="tbl"></div>' + h };
+}, css: `
+.tbl{position:absolute;inset:0;background:radial-gradient(56% 50% at 50% 52%,rgba(202,138,4,.26),transparent 74%)}.mc1{transform:translate(-50%,-50%) rotate(var(--r));perspective:700px;transition:transform .3s cubic-bezier(.2,.9,.25,1.2)}.go .mc1{animation:deal .75s cubic-bezier(.2,.9,.25,1.06) var(--d) backwards}@keyframes deal{from{transform:translate(-50%,160%) rotate(-50deg) scale(.6);opacity:0}}.mc1:hover{transform:translate(-50%,-56%) rotate(var(--r)) scale(1.06);z-index:40!important}
+.cdf{position:absolute;inset:0;border-radius:14px;overflow:hidden;color:#fde68a;background:linear-gradient(160deg,#1e1b4b,#312e81 45%,#1e1b4b);box-shadow:0 14px 26px rgba(0,0,0,.42),0 0 0 1.500px #eab308,inset 0 0 0 4px #1e1b4b,inset 0 0 0 5px rgba(234,179,8,.75);transition:transform .45s}.cdf em{position:absolute;left:0;right:0;top:10px;text-align:center;font:700 11px/1 Georgia,"Times New Roman",serif;letter-spacing:.12em}.cdf b{position:absolute;left:6px;right:6px;bottom:clamp(8px,8%,16px);text-align:center;font-size:clamp(11px,1.15vw,14px);font-weight:800;color:#fff7d6;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+.ray{position:absolute;left:50%;top:46%;width:170%;aspect-ratio:1;margin-left:-85%;transform:translateY(-50%);background:repeating-conic-gradient(rgba(234,179,8,.17) 0 7deg,transparent 7deg 15deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent 78%);mask:radial-gradient(closest-side,#000 20%,transparent 78%)}.ho .ray{animation:rays 60s linear infinite}@keyframes rays{to{transform:translateY(-50%) rotate(360deg)}}.em{position:absolute;left:50%;top:46%;width:min(50%,62px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,var(--a),var(--b));box-shadow:0 0 0 2.500px #fde68a,0 0 22px color-mix(in srgb,var(--a) 70%,transparent)}.em .ic{width:52%;height:52%}
+.foil{position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 40%,rgba(125,211,252,.28) 46%,rgba(253,224,71,.36) 50%,rgba(244,114,182,.28) 54%,transparent 60%);animation:swp 7s ease-in-out var(--e) infinite}@keyframes swp{0%,50%{transform:translateX(-70%)}100%{transform:translateX(70%)}}.k{position:absolute;width:12px;height:12px;border:1.500px solid #eab308}.k1{left:8px;top:8px;border-width:1.500px 0 0 1.500px;border-radius:5px 0 0 0}.k2{right:8px;top:8px;border-width:1.500px 1.500px 0 0;border-radius:0 5px 0 0}.k3{left:8px;bottom:8px;border-width:0 0 1.500px 1.500px;border-radius:0 0 0 5px}.k4{right:8px;bottom:8px;border-width:0 1.500px 1.500px 0;border-radius:0 0 5px 0}
+.ho .cdf{background:linear-gradient(160deg,#581c87,#a21caf 50%,#581c87)}.wd .em{left:22%;top:50%;width:auto;height:58%}.wd .ray{top:50%;left:22%;width:80%;margin-left:-40%}.wd b{left:36%;right:14px;top:50%;bottom:auto;transform:translateY(-50%);font-size:clamp(17px,5vw,22px);text-align:left}.wd em{display:none}.tapped .cdf{transform:rotateY(180deg)}` },
+/* 10 ----------------------------------------------- */
+{ id: 'lanterns', n: 'Sky Lanterns', w: 'Glowing lanterns rising over still water', draw: function (V) {
+    var L = [V.hero].concat(V.rest), W = V.W, H = V.H, wh = H * .15, V2 = Object.assign({}, V, { H: H - wh * .35 }), P = rowsOf(L.length, V2), sz = Math.min(P.w * .72, P.h * .72, 158), r = rnd(23), h = '<div class="nt"></div>' + stars(34, W, H * .7, 41), i;
+    for (i = 0; i < (V.kind === 'm' ? 9 : 16); i++) h += '<i class="tl" style="left:' + f1(r() * 100) + '%;--s:' + f1(.35 + r() * .6) + ';animation-duration:' + Math.round(26 + r() * 26) + 's;animation-delay:-' + Math.round(r() * 50) + 's"></i>';
+    h += '<svg class="mt" viewBox="0 0 100 30" preserveAspectRatio="none" style="bottom:' + f1(wh) + 'px;height:' + f1(H * .16) + 'px"><path d="M0 30 L0 18 L12 8 L22 17 L34 4 L48 19 L60 9 L72 20 L86 6 L100 17 V30Z"/></svg><div class="wt" style="height:calc(' + f1(wh) + 'px + var(--bb,0px))">' + P.pos.map(function (p, i) { return '<i style="left:calc(' + f1(p.x) + 'px + var(--bl,0px));--c:' + L[i].c[0] + ';animation-delay:-' + f1(i * .6) + 's"></i>'; }).join('') + '</div>';
+    h += L.map(function (it, i) { var p = P.pos[i], s = sz * p.s; return btn(it, 'ln1' + (i ? '' : ' he'), 'left:' + f1(p.x) + 'px;top:' + f1(p.y + (p.r && Math.abs(p.x - W / 2) < 8 && V.kind === 'm' ? -8 : 0)) + 'px;width:' + f1(s) + 'px;--z:' + f1(s) + 'px;--d:-' + f1(r() * 8) + 's;',
+        '<span class="sway"><i class="hal"></i><svg class="lt" viewBox="0 0 100 112"><defs><radialGradient id="l' + it.k + '" cx=".5" cy=".82" r=".95"><stop offset="0" stop-color="#fffbeb"/><stop offset=".22" stop-color="#fde68a"/><stop offset=".55" stop-color="' + it.c[0] + '"/><stop offset="1" stop-color="' + it.c[1] + '"/></radialGradient></defs><path d="M22 14 Q50 0 78 14 Q96 44 80 94 H20 Q4 44 22 14Z" fill="url(#l' + it.k + ')"/><path d="M36 9 Q26 46 34 94M64 9 Q74 46 66 94M50 6V94" fill="none" stroke="rgba(120,40,0,.22)" stroke-width="1.600"/><rect x="20" y="92" width="60" height="6" rx="3" fill="#78350f"/></svg><i class="fl2"></i>' + svg(it.ic) + '</span><b>' + esc(it.n) + '</b>'); }).join('');
+    return { html: h };
+}, css: `
+.nt{position:absolute;left:calc(-1*var(--bl,0px));right:calc(-1*var(--br,0px));top:calc(-1*var(--bt,0px));bottom:calc(-1*var(--bb,0px));background:linear-gradient(180deg,#080b26,#1b1857 38%,#5b21b6 62%,#c2410c 76%,#0b1034 80%)}.light .nt{background:linear-gradient(180deg,#ddd6fe,#fbcfe8 38%,#fdba74 66%,#fb923c 76%,#f9a8d4 80%)}
+.mt{position:absolute;left:calc(-1*var(--bl,0px));width:calc(100% + var(--bl,0px) + var(--br,0px))}.mt path{fill:#14103c}.light .mt path{fill:#9d5bb8}.wt{position:absolute;left:calc(-1*var(--bl,0px));right:calc(-1*var(--br,0px));bottom:calc(-1*var(--bb,0px));overflow:hidden;background:linear-gradient(180deg,rgba(251,146,60,.55),#1c1553 22%,#0b1034)}.light .wt{background:linear-gradient(180deg,#fdba74,#e0a3d8 30%,#b7a5f0)}.light .ln1 b{color:#431407;text-shadow:0 0 5px #fff,0 0 9px #fff}.wt i{position:absolute;top:-10%;width:26px;height:70%;margin-left:-13px;border-radius:50%;background:linear-gradient(180deg,#fde68a,var(--c),transparent);opacity:.55;filter:blur(3px);animation:rip 3.6s ease-in-out infinite}@keyframes rip{50%{transform:scaleX(1.7) translateY(3px);opacity:.35}}
+.tl{position:absolute;bottom:14%;width:13px;height:16px;border-radius:40% 40% 22% 22%;transform:scale(var(--s));background:radial-gradient(circle at 50% 80%,#fff7d6,#fbbf24 45%,#ea580c);box-shadow:0 0 12px 3px rgba(251,191,36,.45);animation:rise linear infinite}@keyframes rise{0%{transform:translate(0,40px) scale(var(--s));opacity:0}10%{opacity:.9}90%{opacity:.7}100%{transform:translate(34px,-560px) scale(calc(var(--s) * .5));opacity:0}}
+.ln1{transform:translate(-50%,-50%);display:grid;justify-items:center;gap:3px;animation:bob2 8s ease-in-out var(--d) infinite}@keyframes bob2{50%{transform:translate(-50%,calc(-50% - 10px))}}.sway{position:relative;width:var(--z);height:calc(var(--z) * 1.02);display:grid;place-items:center;animation:sway 6s ease-in-out var(--d) infinite;transform-origin:50% 0}@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}.lt{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.hal{position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--a) 62%,#fde68a),transparent 66%);opacity:.55;animation:hal 4s ease-in-out var(--d) infinite}@keyframes hal{50%{opacity:.8}}
+.ln1 .ic{position:relative;width:40%;height:40%;margin-top:-14%;color:#fff;stroke-width:2.300;filter:drop-shadow(0 1px 3px rgba(90,20,0,.75))}.fl2{position:absolute;left:50%;bottom:15%;width:calc(var(--z) * .12);height:calc(var(--z) * .19);margin-left:calc(var(--z) * -.06);border-radius:50% 50% 46% 46%/70% 70% 34% 34%;background:radial-gradient(circle at 50% 78%,#fff,#fef3c7 60%,rgba(253,186,116,.7));transform-origin:50% 100%;animation:flk .9s ease-in-out infinite alternate}@keyframes flk{to{transform:scale(.84,1.14)}}.ln1 b{font-size:11.5px;font-weight:800;color:#fff7ed;white-space:nowrap;text-shadow:0 1px 5px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.5)}.ln1:hover .hal{opacity:1}` }
+];
+
+/* ---------------------------------------------------------------- the stage */
+var BASE = `
+:host{display:block;position:relative;contain:layout style}
+.st{--fg:#fff;--solid:rgba(26,16,58,.86);--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.2);--mg:rgba(196,181,253,.62);--mg2:rgba(125,211,252,.85);--ts:0 1px 5px rgba(0,0,0,.75);position:relative;width:100%;height:100%;display:flex;flex-direction:column;color:var(--fg);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.st.light{--fg:#1d1733;--solid:rgba(255,255,255,.9);--glass:rgba(255,255,255,.72);--line:rgba(60,30,130,.22);--mg:rgba(109,40,217,.55);--mg2:rgba(37,99,235,.7);--ts:0 0 4px #fff,0 0 8px rgba(255,255,255,.9)}
+.sc{position:relative;flex:1 1 0;min-height:0}.br{position:relative;z-index:2}.it{all:unset;box-sizing:border-box;position:absolute;cursor:pointer;-webkit-tap-highlight-color:transparent}.it b,.it small{display:block}.it:focus-visible{outline:2.500px solid #fbbf24;outline-offset:4px;border-radius:14px}.bt{position:relative}.ic{display:block;width:24px;height:24px}
+.s{position:absolute;border-radius:50%;background:#fff;opacity:.7}.s.tw{animation:tw 4s ease-in-out infinite}.light .s{background:#7c3aed;opacity:.28}@keyframes tw{50%{opacity:.18}}@keyframes spin{to{transform:rotate(360deg)}}
+.fl{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;pointer-events:none;animation:fall linear infinite}@keyframes fall{to{transform:translate(var(--dx),110vh)}}.light .fl{box-shadow:0 0 0 .500px rgba(80,120,200,.35)}.ff{top:auto;bottom:12%;background:#fde047;box-shadow:0 0 8px 2px rgba(253,224,71,.7);animation-name:fly}.up{top:auto;bottom:0;background:#f0abfc;box-shadow:0 0 8px 2px rgba(240,171,252,.6);animation-name:fly}@keyframes fly{0%{opacity:0;transform:none}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-320px)}}
+.br{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:9px;height:44px;margin-top:2px;font-size:25px;font-weight:800;letter-spacing:.01em}.br i{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,rgb(var(--pr4,139,92,246)),rgb(var(--acc2,236,72,153)));box-shadow:0 0 18px rgba(168,85,247,.6);overflow:hidden}.br i .ic{width:19px;height:19px}.br i img{width:100%;height:100%;object-fit:cover}.br span{background:linear-gradient(90deg,#c084fc,#f472b6,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}.light .br span{background-image:linear-gradient(90deg,#7c3aed,#db2777,#d97706)}
+.td{flex:0 0 auto;display:flex;gap:10px;justify-content:center;margin:8px 4px 4px;position:relative;z-index:20}.td button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;min-width:0;padding:9px 12px;border-radius:16px;background:var(--solid);border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.2);font-size:13px}.td .d{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:#f59e0b;flex:0 0 auto}.td .d .ic{width:16px;height:16px}.td .t{min-width:0;display:grid}.td .t b{font-size:11px;opacity:.72;font-weight:700}.td .t span{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.td .n{flex:0 0 auto;padding:3px 9px;border-radius:99px;font-weight:800;font-size:12px;background:color-mix(in srgb,var(--fg) 14%,transparent)}.td .green .d{background:#10b981}.td .red .d{background:#ef4444}.td .blue .d{background:#3b82f6}.td button:focus-visible{outline:2.500px solid #fbbf24}.ph .td button{flex:1}
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important}.tapped{filter:brightness(1.35)}`;
+function logoHtml() { var l = A().homeLogo, nm = A().homeLogoName; return '<div class="br"><i>' + (typeof l === 'string' && /^data:image\//.test(l) ? '<img alt="" src="' + l + '">' : svg('coins')) + '</i><span>' + esc(nm || 'IncAtor') + '</span></div>'; }
+var TI = { 'hand-holding-usd': 'cash', 'check-circle': 'ok', 'file-alt': 'file', 'exclamation-circle': 'bang', coins: 'coins', inbox: 'mail', 'cloud-rain': 'rain', sun: 'sun', 'hard-hat': 'hat', percentage: 'pct', 'layer-group': 'layers', home: 'roof', 'calendar-alt': 'cal', 'dollar-sign': 'cash', receipt: 'slip' };
+function todayHtml(kind, W) {
+    if (A().todayCard === false || !window.IncSmart || !IncSmart.today) return '';
+    var R = []; try { R = IncSmart.today(); } catch (e) { return ''; }
+    var one = kind === 'm' || W < 620, sh = R.slice(0, one ? 1 : W > 1000 ? 3 : 2), more = R.length - sh.length;
+    if (!R.length) return '<div class="td"><button type="button" class="green" data-td="none"><span class="d">' + svg('ok') + '</span><span class="t"><b>Today</b><span>You’re all caught up</span></span></button></div>';
+    return '<div class="td">' + sh.map(function (r, i) { return '<button type="button" class="' + r.tone + '" data-td="' + (one ? 'all' : 'row:' + i) + '"><span class="d">' + svg(TI[r.ic] || 'sun') + '</span><span class="t"><b>' + (i ? '&nbsp;' : 'Today') + '</b><span>' + esc(r.txt) + '</span></span>' + (one && more > 0 ? '<span class="n">+' + more + '</span>' : '') + '</button>'; }).join('') + (!one && more > 0 ? '<button type="button" data-td="all"><span class="n">+' + more + ' more</span></button>' : '') + '</div>';
+}
+/* draw a design in a box: opt { id, kind, light, still, live: {open, today} } */
+function mount(host, opt) {
+    var root = host.shadowRoot || host.attachShadow({ mode: 'open' }), d = DES.filter(function (x) { return x.id === opt.id; })[0]; if (!d) return null;
+    var W = host.clientWidth, Hh = host.clientHeight; if (W < 120 || Hh < 160) return null;
+    var L = heroFirst(items(opt.kind)), hero = L[0].k === 'add' ? L.shift() : L.shift(), logo = opt.kind === 'm' && !(opt.noLogo == null ? noLogo() : opt.noLogo), td = todayHtml(opt.kind, W);
+    var H = Hh - (logo ? 46 : 0) - (td ? 64 : 0), V = { W: W, H: H, kind: opt.kind, light: !!opt.light, hero: hero, rest: L, I: info(), at: opt.at || 0 }, o = d.draw(V);
+    if (opt.stop) opt.stop();
+    var bl = opt.bleed ? opt.bleed(host) : [0, 0, 0, 0], bs = '--bt:' + (bl[0] + (logo ? 46 : 0)) + 'px;--br:' + bl[1] + 'px;--bb:' + (bl[2] + (td ? 68 : 0)) + 'px;--bl:' + bl[3] + 'px';
+    root.innerHTML = '<style>' + BASE + d.css + '</style><div class="st' + (V.light ? ' light' : '') + (opt.kind === 'm' ? ' ph' : '') + (opt.still ? ' calm' : opt.enter === false ? '' : ' go') + '" data-d="' + d.id + '" style="' + bs + '">' + (logo ? logoHtml() : '') + '<div class="sc">' + o.html + '</div>' + td + '</div>';
+    var st = root.querySelector('.st'), raf = 0, off = false, fr = o.run ? o.run(root.querySelector('.sc'), opt.live || null) : null;
+    if (fr) { var t0 = performance.now(), last = 0; (function tick(now) { if (off) return; if (!opt.still) raf = requestAnimationFrame(tick); if (now && now - last < 30) return; if (now && opt.paused && opt.paused()) { t0 += now - last; last = now; return; } last = now || t0; fr(((now || t0) - t0) / 1000); })(0); }
+    if (opt.live) st.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-td]'); if (t) { opt.live.today(t.getAttribute('data-td')); return; }
+        var b = e.target.closest('.it'); if (b) opt.live.open(b.getAttribute('data-k'), b);
+    });
+    var api = { id: d.id, stop: function () { off = true; cancelAnimationFrame(raf); }, at: function () { return V.at || 0; }, V: V };
+    opt.stop = api.stop; return api;
+}
+
+/* ---------------------------------------------------------------- on Home */
+var host = null, cur = null, sig = '', opening = 0;
+function light() { return document.documentElement.classList.contains('lm'); }
+function openPage(k, el) {
+    if (Date.now() - opening < 500) return; opening = Date.now(); if (el) { el.classList.add('tapped'); setTimeout(function () { el.classList.remove('tapped'); }, 700); }
+    setTimeout(function () { try { if (typeof navigateToPage === 'function') navigateToPage(k); else showPage(k); } catch (e) { showPage(k); } }, still() ? 0 : 170);
+}
+function sync(force) {
+    var hp = document.getElementById('home-page'); if (!hp) return;
+    var k = kindNow(), id = chosen(k); document.documentElement.classList.toggle('hx-nologo', noLogo()); var was = hp.classList.contains('hx-on'); hp.classList.toggle('hx-on', !!id); if (was && !id) try { IncSmart.mountToday(); } catch (e) { /* ignore */ }
+    if (!id) { if (cur) { cur.stop(); cur = null; } if (host) { host.remove(); host = null; } sig = ''; squares(); return; }
+    if (!host) { host = document.createElement('div'); host.id = 'hx-stage'; host.setAttribute('data-noswipe', '1'); host.setAttribute('data-noptr', '1'); hp.appendChild(host); }
+    if (!hp.classList.contains('active')) return;
+    size(hp);
+    var td = ''; try { td = A().todayCard === false ? '-' : IncSmart.today().map(function (r) { return r.txt; }).join('|'); } catch (e) { td = ''; }
+    var s = [id, k, light(), host.clientWidth, host.clientHeight, still(), noLogo(), items(k).map(function (x) { return x.k; }).join(','), td, JSON.stringify(id === 'bento' || id === 'hive' || id === 'deck' ? info() : 0), String(A().homeLogo || '').length, A().homeLogoName || ''].join('~');
+    if (s === sig && !force) return;
+    var at = cur ? cur.at() : 0, same = cur && cur.id === id; if (cur) cur.stop(); sig = s;
+    cur = mount(host, { bleed: function (h) { var q = h.getBoundingClientRect(); return [Math.max(0, Math.round(q.top)) + 60, Math.max(0, Math.round(innerWidth - q.right)) + 30, Math.max(0, Math.round(innerHeight - q.bottom)) + 90, Math.max(0, Math.round(q.left)) + 30]; }, id: id, kind: k, light: light(), still: still(), at: at, enter: !same, paused: function () { return document.hidden || !hp.classList.contains('active'); }, live: { open: openPage, today: function (a) { if (a === 'none') return; try { if (a === 'all') IncSmart.openToday(); else { var r = IncSmart.today()[+a.slice(4)]; IncSmart.go(r.go); } } catch (e) { /* ignore */ } } } });
+    if (!cur) sig = '';
+}
+function size(hp) {                                                      // wider than the page column on a computer, edge to edge on a phone
+    var main = hp.parentElement, app = document.getElementById('app') || document.body, mw = hp.clientWidth, cs = getComputedStyle(app), av = app.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), w = innerWidth <= 640 ? av : Math.min(av - 32, 1320);
+    w = Math.max(mw, w); host.style.width = w + 'px'; host.style.marginLeft = Math.round((mw - w) / 2) + 'px';
+}
+/* Classic Home with the Today card: the cards (or tiles) are perfect squares */
+function squares() {
+    var hp = document.getElementById('home-page'); if (!hp || !hp.classList.contains('active') || hp.classList.contains('hx-on')) return;
+    var td = document.getElementById('today-card'), on = !!td && A().todayCard !== false && td.offsetHeight > 0, mh = document.getElementById('mobile-home'), ph = mh && getComputedStyle(mh).display !== 'none';
+    var box = ph ? mh.querySelector('.mh-tiles') : hp.querySelector('.home-cards-container'), other = ph ? hp.querySelector('.home-cards-container') : mh && mh.querySelector('.mh-tiles');
+    if (other) other.classList.remove('sq'); if (!box) return;
+    if (!on) { box.classList.remove('sq'); return; }
+    var n = Array.prototype.filter.call(box.children, function (c) { return c.offsetParent !== null || (!c.classList.contains('hc-off') && !c.classList.contains('mh-off')); }).filter(function (c) { return !c.classList.contains('hc-off') && !c.classList.contains('mh-off'); }).length; if (!n) return;
+    var cs = getComputedStyle(box), W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), g = ph ? 10 : 16, best = 0, bc = 3;
+    if (!ph) W = Math.min(hp.clientWidth - 24, 1140); if (H < 60 || W < 100) return;
+    for (var c = ph ? 3 : 2; c <= (ph ? 4 : n); c++) { var r = Math.ceil(n / c), s = Math.min((W - g * (c - 1)) / c, (H - g * (r - 1)) / r); if (s > best + (ph ? 6 : .5)) { best = s; bc = c; } }
+    best = Math.floor(Math.min(best, ph ? 150 : 240)); if (best < 56) { box.classList.remove('sq'); return; }
+    var key = best + 'x' + bc; if (box.getAttribute('data-sq') !== key || !box.classList.contains('sq')) { box.style.setProperty('--sq', best + 'px'); box.style.setProperty('--sqw', (best * bc + g * (bc - 1) + 1) + 'px'); box.style.setProperty('--sqg', g + 'px'); box.setAttribute('data-sq', key); box.classList.add('sq'); }
+}
+var css = document.createElement('style'); css.id = 'hx-css';
+css.textContent = [
+    '#hx-stage { flex: 1 1 0; min-height: 0; position: relative; } #home-page.hx-on { position: relative; } html body #home-page.hx-on > .text-center, html body #home-page.hx-on > #mobile-home, html body #home-page.hx-on.hx-on > .home-cards-container, html body #home-page.hx-on > #today-card { display: none !important; } #home-page:not(.active) #hx-stage { display: none; }',
+    'body.home-fit:has(#home-page.hx-on) main { overflow: visible; } body[data-pg="home"]:has(#home-page.hx-on) #main-header { position: relative; z-index: 3; } #home-page.hx-on { z-index: 1; } #hx-stage { z-index: 0; } .hxp-gr, .hxp-nav { z-index: 3; }',
+    '@media (max-width: 1400px) { html.hx-nologo #mobile-home .mh-orb-wrap, html.hx-nologo #mobile-home .mh-brand, html.hx-nologo #mobile-home .mh-tag { display: none !important; } html.hx-nologo #home-page.active .mh-cta { margin-top: 6px !important; } }',
+    '#home-page.active .home-cards-container.sq, #home-page.active .mh-tiles.sq { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; align-content: center !important; gap: var(--sqg) !important; width: calc(var(--sqw) + 40px) !important; max-width: 100% !important; align-self: center !important; margin-left: auto !important; margin-right: auto !important; } #home-page.active .mh-tiles.sq { width: var(--sqw) !important; padding: 0 !important; }',
+    '#home-page.active .home-cards-container.sq .home-card, #home-page.active .mh-tiles.sq .mh-tile { flex: 0 0 var(--sq) !important; width: var(--sq) !important; height: var(--sq) !important; min-width: 0 !important; max-width: none !important; padding: 8px !important; margin: 0 !important; aspect-ratio: 1 !important; }',
+    '#home-page.active .home-cards-container.sq .home-card-icon { width: calc(var(--sq) * .36) !important; height: calc(var(--sq) * .36) !important; font-size: calc(var(--sq) * .15) !important; margin-bottom: calc(var(--sq) * .06) !important; } #home-page.active .home-cards-container.sq .home-card-title { font-size: clamp(.86rem, calc(var(--sq) * .092), 1.2rem) !important; text-align: center; } #home-page.active .home-cards-container.sq .card-subtitle { font-size: clamp(.6rem, calc(var(--sq) * .056), .78rem) !important; text-align: center; }',
+    '#home-page.active .mh-tiles.sq .mh-tile-icon { width: calc(var(--sq) * .44) !important; height: calc(var(--sq) * .44) !important; font-size: calc(var(--sq) * .2) !important; } #home-page.active .mh-tiles.sq .mh-tile b { font-size: clamp(.72rem, calc(var(--sq) * .135), .95rem) !important; }',
+    /* Settings > Appearance > Home Page */
+    '#hx-box { display: grid; gap: 14px; } .hx-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); max-width: 520px; } html.lm .hx-tabs { background: rgba(40,20,90,.05); border-color: rgba(40,20,90,.12); } .hx-tabs button { flex: 1; border: 0; padding: 10px 8px; border-radius: 11px; background: none; color: inherit; font: inherit; font-weight: 700; font-size: .88rem; cursor: pointer; } .hx-tabs small { display: block; font-size: .7rem; font-weight: 500; opacity: .75; } .hx-tabs [aria-selected="true"] { background: linear-gradient(135deg, rgb(var(--pr4)), rgb(var(--acc2))) !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }',
+    '.hx-note { margin: 0; font-size: .82rem; opacity: .78; line-height: 1.45; } .hx-logo { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); } html.lm .hx-logo { background: rgba(40,20,90,.03); border-color: rgba(40,20,90,.1); } .hx-logo div:first-child { flex: 1; min-width: 0; } .hx-logo b { display: block; font-size: .92rem; } .hx-logo small { font-size: .78rem; opacity: .75; } .hx-logo .magic-toggle { position: relative !important; right: auto !important; top: auto !important; transform: none !important; flex: 0 0 auto; }',
+    '.hx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .hx-grid.w { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .hx-c { position: relative; display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: rgba(255,255,255,.05); border: 1.5px solid rgba(255,255,255,.12); } html.lm .hx-c { background: #fff; border-color: rgba(40,20,90,.14); } .hx-c.on { border-color: #10b981; box-shadow: 0 0 0 2px rgba(16,185,129,.35); }',
+    '.hx-th { position: relative; width: 100%; border: 0; padding: 0; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, rgb(var(--bg1, 30, 20, 64)), rgb(var(--bg3, 12, 6, 30))); display: block; } html.lm .hx-th { background: linear-gradient(160deg, #f5f3ff, #e9e5fb); } .hx-th > div { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; } .hx-ck { position: absolute; right: 8px; top: 8px; z-index: 3; padding: 4px 9px; border-radius: 99px; font-size: .7rem; font-weight: 800; color: #fff !important; background: #059669; }',
+    '.hx-m { padding: 10px 12px 12px; display: grid; gap: 8px; flex: 1; align-content: space-between; } .hx-m b { font-size: .92rem; } .hx-m small { display: block; font-size: .74rem; opacity: .75; line-height: 1.35; margin-top: 2px; } .hx-b { display: flex; gap: 6px; } .hx-b .app-btn { flex: 1; padding: 8px 6px !important; font-size: .78rem !important; min-width: 0; justify-content: center; } .hx-b .use { background: linear-gradient(135deg,#059669,#10b981) !important; border-color: #10b981 !important; color: #fff !important; -webkit-text-fill-color: #fff; }',
+    '.hx-th > .hx-cl { position: static; width: 78%; display: grid; gap: 7px; justify-items: center; } .hx-cl u { width: 26%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e9d5ff, #a855f7 50%, #6d28d9); box-shadow: 0 0 0 3px rgba(168,85,247,.35); } .hx-cl em { width: 100%; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgb(var(--pr4)), rgb(var(--acc2))); } .hx-cl p { width: 100%; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .hx-cl.d p { width: 62%; margin: 0 auto; } .hx-cl i { aspect-ratio: 1; border-radius: 9px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.16); display: grid; place-items: center; } html.lm .hx-cl i { background: #fff; border-color: rgba(40,20,90,.14); } .hx-cl span { width: 44%; aspect-ratio: 1; border-radius: 28%; }',
+    /* the preview */
+    '#hx-pv { position: fixed; inset: 0; z-index: 2147482000; display: flex; flex-direction: column; background: rgba(6,3,20,.94); color: #fff; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px)); } #hx-pv * { -webkit-text-fill-color: currentColor; } .hxp-h { display: flex; align-items: center; gap: 10px; } .hxp-h div { flex: 1; min-width: 0; text-align: center; } .hxp-h b { display: block; font-size: 1.05rem; color: #fff !important; } .hxp-h small { font-size: .78rem; opacity: .8; color: #fff !important; }',
+    '.hxp-i { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12); color: #fff !important; font-size: 1.05rem; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto; } .hxp-w { flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; margin: 10px 0; } .hxp-dv { position: relative; border-radius: 44px; overflow: hidden; border: 10px solid #1c1c24; box-shadow: 0 0 0 1.5px #54545f, 0 30px 80px rgba(0,0,0,.6); background: linear-gradient(165deg, rgb(var(--bg1, 30, 20, 64)), rgb(var(--bg2, 22, 12, 50)) 50%, rgb(var(--bg3, 12, 6, 30))); box-sizing: content-box; transform-origin: 50% 50%; flex: 0 0 auto; } #hx-pv.lt .hxp-dv { background: linear-gradient(165deg,#faf8ff,#efeaff 60%,#fdf2f8); color: #1d1733; } .hxp-dv.d { border-radius: 18px; border-width: 12px; } .hxp-dv.t { border-radius: 34px; border-width: 18px; }',
+    '.hxp-gr { position: absolute; left: 0; right: 0; top: 0; text-align: center; font-weight: 800; background: linear-gradient(90deg,#c084fc,#f472b6); -webkit-background-clip: text; background-clip: text; color: transparent !important; -webkit-text-fill-color: transparent !important; } .hxp-nav { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 99px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); } #hx-pv.lt .hxp-nav { background: rgba(80,50,150,.12); border-color: rgba(80,50,150,.25); } .hxp-f { display: grid; gap: 10px; justify-items: center; } .hxp-f .hx-tabs { width: 100%; background: rgba(255,255,255,.1) !important; } .hxp-f .hx-tabs button { color: #fff !important; } .hxp-u { border: 0; border-radius: 16px; padding: 14px 26px; font: inherit; font-weight: 800; font-size: 1rem; color: #fff !important; background: linear-gradient(135deg,#059669,#10b981); cursor: pointer; width: min(100%, 420px); } .hxp-u[disabled] { background: rgba(255,255,255,.16); cursor: default; }'
+].join('\n');
+document.head.appendChild(css);
+
+/* ---------------------------------------------------------------- Settings > Appearance > Home Page */
+var box = null, tab = null, KN = { m: 'Phone', t: 'iPad', d: 'Computer' }, SZ = { m: [390, 844, 96, 104], t: [834, 1112, 96, 108], d: [1440, 860, 86, 104] };
+function tk() { return tab || kindNow(); }
+function nameOf(k) { var c = chosen(k); return c ? DES.filter(function (x) { return x.id === c; })[0].n : 'Classic'; }
+function boxHtml() {
+    var k = tk(), c = chosen(k), s = SZ[k];
+    return '<div class="hx-tabs" role="tablist" aria-label="Which device">' + ['m', 't', 'd'].map(function (x) { return '<button type="button" role="tab" data-hx="tab" data-v="' + x + '" aria-selected="' + (x === k) + '">' + KN[x] + '<small>' + nameOf(x) + '</small></button>'; }).join('') + '</div>' +
+        '<p class="hx-note">Each device keeps its own design. This is ' + (kindNow() === 'm' ? 'a phone' : kindNow() === 't' ? 'an iPad' : 'a computer') + '. A design shows the same pages you chose under ' + (k === 'd' ? 'Home cards' : 'Home tiles') + ', with the Today card.</p>' +
+        (k === 'm' ? '<div class="hx-logo"><div><b>IncAtor logo on the home screen</b><small>Off takes the logo away on phones, so your pages get more room.</small></div><div class="magic-toggle' + (noLogo() ? '' : ' active') + '" id="hx-logo-tg" role="switch" tabindex="0" aria-checked="' + !noLogo() + '" aria-label="IncAtor logo on the home screen"><div class="toggle-orb"></div></div></div>' : '') +
+        '<div class="hx-grid' + (k === 'd' ? ' w' : '') + '">' + [{ id: '', n: 'Classic', w: 'The Home page as it was, in your theme' }].concat(DES).map(function (d) { var on = d.id === c;
+            return '<div class="hx-c' + (on ? ' on' : '') + '" data-id="' + d.id + '">' + (d.id ? '<button type="button" class="hx-th" data-hx="pv" data-id="' + d.id + '" aria-label="Preview ' + d.n + '" style="aspect-ratio:' + s[0] + '/' + (s[1] - s[2] - s[3]) + '"></button>' : '<div class="hx-th" style="cursor:default;display:grid;place-items:center;aspect-ratio:' + s[0] + '/' + (s[1] - s[2] - s[3]) + '">' + clsHtml(k) + '</div>') + (on ? '<span class="hx-ck">In use</span>' : '') +
+                '<div class="hx-m"><div><b>' + d.n + '</b><small>' + d.w + '</small></div><div class="hx-b">' + (d.id ? '<button type="button" class="app-btn" data-hx="pv" data-id="' + d.id + '">Preview</button>' : '') + (on ? '' : '<button type="button" class="app-btn use" data-hx="use" data-id="' + d.id + '">Use</button>') + '</div></div></div>'; }).join('') + '</div>';
+}
+function clsHtml(k) {                                                     // a small drawing of the Classic page
+    var L = items(k).slice(k === 'd' ? 0 : 1, k === 'd' ? 6 : 10), c = function (x) { return '<span style="background:linear-gradient(135deg,' + x.c[0] + ',' + x.c[1] + ')"></span>'; };
+    return '<div class="hx-cl ' + k + '">' + (k === 'd' ? '' : '<u></u><em></em>') + '<p>' + L.map(function (x) { return '<i>' + c(x) + '</i>'; }).join('') + '</p></div>';
+}
+function thumbs() {                                                      // small still pictures, drawn when you look at them
+    if (!box || !box.offsetParent) return; var k = tk(), s = SZ[k], w = s[0], h = s[1] - s[2] - s[3];
+    var L = [].slice.call(box.querySelectorAll('button.hx-th')).filter(function (b) { return !b.firstChild && b.offsetWidth; });
+    (function next() { var b = L.shift(); if (!b) return; var d = document.createElement('div'); d.style.width = w + 'px'; d.style.height = h + 'px'; d.style.transform = 'scale(' + b.offsetWidth / w + ')'; b.appendChild(d); mount(d, { id: b.getAttribute('data-id'), kind: k, light: light(), still: true }); setTimeout(next, 30); })();
+}
+function paint() { if (!box) return; box.innerHTML = boxHtml(); setTimeout(thumbs, 60); try { IncApMenu.refresh(); } catch (e) { /* ignore */ } }
+function use(id, k) {
+    var p = {}; p[k] = id; save(p); paint(); sync(true); try { if (typeof fitHome === 'function') fitHome(); } catch (e) { /* ignore */ }
+    try { showToast((id ? DES.filter(function (x) { return x.id === id; })[0].n : 'Classic') + ' is now the Home page on your ' + (k === 'm' ? 'phone' : k === 't' ? 'iPad' : 'computer'), 'success'); } catch (e) { /* ignore */ }
+}
+function mk() {
+    if (box || !window.IncApMenu || !IncApMenu.add || !document.getElementById('ht-box')) return !!box;
+    box = document.createElement('div'); box.id = 'hx-box';
+    function lg() { save({ noLogo: !noLogo() }); paint(); sync(true); setTimeout(function () { sync(true); }, 400); try { showToast(noLogo() ? 'Logo off on phones' : 'Logo on', 'success'); } catch (e) { /* ignore */ } }
+    box.addEventListener('click', function (e) {
+        if (e.target.closest('#hx-logo-tg')) { lg(); return; }
+        var b = e.target.closest('[data-hx]'); if (!b) return; var a = b.getAttribute('data-hx');
+        if (a === 'tab') { tab = b.getAttribute('data-v'); paint(); } else if (a === 'use') use(b.getAttribute('data-id'), tk()); else if (a === 'pv') preview(b.getAttribute('data-id'), tk());
+    });
+    box.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.id === 'hx-logo-tg') { e.preventDefault(); lg(); } });
+    IncApMenu.add(['homepage', 'Home Page', 'home', function () { return nameOf(kindNow()) + ' · 10 designs, one for each device'; }], box); place(); paint();
+    var it = document.querySelector('#ap-menu .ap-item[data-ap="homepage"]'); if (it) new MutationObserver(function () { if (it.classList.contains('ap-open')) setTimeout(thumbs, 360); }).observe(it, { attributes: true, attributeFilter: ['class'] });
+    return true;
+}
+function place() { var a = document.querySelector('#ap-menu .ap-item[data-ap="homepage"]'), b = document.querySelector('#ap-menu .ap-item[data-ap="hometiles"]'); if (a && b && b.nextSibling !== a) b.parentNode.insertBefore(a, b.nextSibling); return !!(a && b && b.nextSibling === a); }
+
+/* ---------------------------------------------------------------- the preview */
+var pv = null;
+function preview(id, k) {
+    if (pv) pv.close(); var i = Math.max(0, DES.findIndex(function (x) { return x.id === id; })), el = document.createElement('div'), api = null; el.id = 'hx-pv'; el.className = light() ? 'lt' : ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Home page preview'); document.body.appendChild(el);
+    el.innerHTML = '<div class="hxp-h"><button type="button" class="hxp-i" data-p="x" aria-label="Close"><i class="fas fa-times"></i></button><div><b></b><small></small></div><button type="button" class="hxp-i" data-p="-1" aria-label="Previous design"><i class="fas fa-chevron-left"></i></button><button type="button" class="hxp-i" data-p="1" aria-label="Next design"><i class="fas fa-chevron-right"></i></button></div><div class="hxp-w"></div><div class="hxp-f"><div class="hx-tabs" role="tablist">' + ['m', 't', 'd'].map(function (x) { return '<button type="button" role="tab" data-p="k" data-v="' + x + '">' + KN[x] + '</button>'; }).join('') + '</div><button type="button" class="hxp-u" data-p="use"></button></div>';
+    function draw() {
+        if (api) api.stop(); var d = DES[i], s = SZ[k], w = el.querySelector('.hxp-w'), bw = k === 'm' ? 10 : k === 't' ? 18 : 12; el.querySelector('.hxp-h b').textContent = d.n; el.querySelector('.hxp-h small').textContent = d.w;
+        [].forEach.call(el.querySelectorAll('.hx-tabs button'), function (b) { b.setAttribute('aria-selected', String(b.getAttribute('data-v') === k)); });
+        var u = el.querySelector('.hxp-u'), on = chosen(k) === d.id; u.disabled = on; u.textContent = on ? 'In use on your ' + (k === 'm' ? 'phone' : k === 't' ? 'iPad' : 'computer') : 'Use this design on my ' + (k === 'm' ? 'phone' : k === 't' ? 'iPad' : 'computer');
+        var gr = ''; try { gr = document.getElementById('greeting').textContent; } catch (e) { gr = 'Good Morning'; }
+        w.innerHTML = '<div class="hxp-dv ' + k + '" style="width:' + s[0] + 'px;height:' + s[1] + 'px"><div class="hxp-gr" style="font-size:' + (k === 'm' ? 26 : 34) + 'px;padding-top:' + (k === 'm' ? 48 : 34) + 'px">' + esc(gr) + '</div><div class="hxp-s" style="position:absolute;left:' + (k === 'd' ? 60 : 0) + 'px;right:' + (k === 'd' ? 60 : 0) + 'px;top:' + s[2] + 'px;bottom:' + s[3] + 'px"></div><i class="hxp-nav" style="bottom:' + (k === 'm' ? 26 : 22) + 'px;width:' + (k === 'm' ? 340 : 400) + 'px;height:62px"></i></div>';
+        var dv = w.firstChild, z = Math.min((w.clientWidth - 6) / (s[0] + bw * 2), (w.clientHeight - 6) / (s[1] + bw * 2), 1); dv.style.transform = 'scale(' + z + ')'; dv.style.margin = '-' + Math.ceil((s[1] + bw * 2) * (1 - z) / 2) + 'px -' + Math.ceil((s[0] + bw * 2) * (1 - z) / 2) + 'px';
+        api = mount(dv.querySelector('.hxp-s'), { bleed: function () { var x = k === 'd' ? 60 : 0; return [s[2], x, s[3], x]; }, id: d.id, kind: k, light: light(), still: still(), live: { open: function (p) { try { showToast('This is a preview. On Home this opens ' + (CAT[p] || {}).n + '.', 'info'); } catch (e) { /* ignore */ } }, today: function () { /* preview */ } } });
+    }
+    function close() { if (api) api.stop(); el.remove(); document.removeEventListener('keydown', key, true); removeEventListener('resize', draw); pv = null; }
+    function key(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (DES[i].id === 'deck') return; i = (i + (e.key === 'ArrowRight' ? 1 : DES.length - 1)) % DES.length; draw(); } }
+    el.addEventListener('click', function (e) { var b = e.target.closest('[data-p]'); if (!b) return; var a = b.getAttribute('data-p'); if (a === 'x') close(); else if (a === 'k') { k = b.getAttribute('data-v'); draw(); } else if (a === 'use') { tab = k; use(DES[i].id, k); draw(); } else { i = (i + (+a) + DES.length) % DES.length; draw(); } });
+    document.addEventListener('keydown', key, true); addEventListener('resize', draw); draw(); pv = { close: close };
+}
+
+function boot() {
+    var n = 0, tm = setInterval(function () { var a = mk(), b = place(); if ((a && b) || ++n > 160) clearInterval(tm); }, 300), rt = 0;
+    function soon() { clearTimeout(rt); rt = setTimeout(function () { sync(); squares(); }, 160); }
+    new MutationObserver(function () { [40, 260, 700, 1500].forEach(function (t) { setTimeout(function () { sync(); squares(); }, t); }); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] });
+    new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] });
+    addEventListener('resize', soon); addEventListener('orientationchange', function () { setTimeout(soon, 350); });
+    var hp = document.getElementById('home-page'); if (hp && window.ResizeObserver) new ResizeObserver(soon).observe(hp);
+    [0, 300, 900, 1800, 3500, 7000].forEach(function (t) { setTimeout(function () { sync(); squares(); }, t); });
+    setInterval(function () { if (!document.hidden && document.body.getAttribute('data-pg') === 'home') { sync(); squares(); } }, 4000);
+}
+window.IncHomeDesign = { list: DES, sync: sync, squares: squares, preview: preview, use: use, chosen: chosen, mount: mount, items: items };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
+try {
+
+/* v156: real profit per job (Settings > App Behavior > Real Profit Per Job). In Job Earnings every job can hold its material
+   receipts (from SlipVault) and other costs: Real profit = Earned (after wages) - materials. Receipts of the job's project,
+   and receipts that mention its address or work order number, are added by themselves; the others are picked by you.
+   Costs are counted without GST (you get that back on your GST return). Kept on the job: entry.mats = { ids, no, ex }. */
+(function () {
+'use strict';
+if (window.IncProfit) return;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function A() { try { return appSettings || {}; } catch (e) { return {}; } }
+function E() { try { return entries || []; } catch (e) { return []; } }
+function N(v) { v = parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : 0; }
+function r2(n) { return Math.round((n + (n < 0 ? -1e-9 : 1e-9)) * 100) / 100; }
+function money(n) { return (n < 0 ? '−' : '') + (A().currency || '$') + Math.abs(r2(n)).toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function m0(n) { return (n < 0 ? '−' : '') + (A().currency || '$') + Math.abs(Math.round(n)).toLocaleString('en-CA'); }
+function on() { return A().realProfit !== false; }
+function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+function icon(n) { return '<i class="fas fa-' + n + '"></i>'; }
+function find(id) { return E().filter(function (e) { return String(e.id) === String(id); })[0] || null; }
+function rcpts() { try { return RcptStore.all().filter(function (r) { return r && !r.deleted; }); } catch (e) { return []; } }
+function M(e) { return e.mats && typeof e.mats === 'object' ? e.mats : {}; }
+function cost(r) { var t = N(r.total), g = N(r.gst); return t ? r2(t - g) : r2(N(r.subtotal) + N(r.pst)); }        // a return (negative) counts too
+function day(d) { return Date.parse(String(d || '').slice(0, 10) + 'T12:00:00Z') / 864e5; }
+function skey(a) { var m = /^\s*(?:unit\s*\S+,?\s*)?(\d+[a-z]?)\s+([^,]+)/i.exec(String(window.jnStreet ? jnStreet(a) : a || '')); if (!m) return ''; var w = m[2].toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean); return w.length ? m[1].toLowerCase() + ' ' + w[0] : ''; }
+function norm(s) { return ' ' + String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ') + ' '; }
+var memo = { k: '', by: {} };
+function text(r) { return norm([r.notes, r.store, r.address, r.jobAddress, r.text, (r.items || []).map(function (i) { return i.desc; }).join(' ')].join(' ')); }
+function build() {                                                      // which receipts belong to which job
+    var R = rcpts(), L = E(), k = R.length + '|' + L.length + '|' + R.map(function (r) { return r.id + (r.updatedAt || '') + (r.projectUid || ''); }).join(',').length + '|' + (R[R.length - 1] || {}).updatedAt + '|' + L.map(function (e) { var m = e.mats; return m ? (m.ids || []).length + '.' + (m.no || []).length + '.' + (m.ex || []).length : ''; }).join('');
+    if (memo.k === k && Date.now() - memo.at < 8000) return memo.by;
+    var by = {}, T = R.map(text), taken = {};
+    L.forEach(function (e) { (M(e).ids || []).forEach(function (id) { taken[id] = e.id; }); });
+    L.forEach(function (e) {
+        var m = M(e), no = m.no || [], out = [], sk = skey(e.address), wn = norm(e.woNumber).trim(), wk = wn.replace(/^0+/, '');
+        R.forEach(function (r, i) {
+            var how = '';
+            if ((m.ids || []).indexOf(r.id) >= 0) how = 'you';
+            else if (no.indexOf(r.id) >= 0 || taken[r.id]) return;
+            else if (e.projectUid && r.projectUid && String(r.projectUid) === String(e.projectUid)) how = 'project';
+            else if (!r.projectUid && Math.abs(day(r.date) - day(e.date)) <= 60 && ((sk && T[i].indexOf(' ' + sk) >= 0) || (wn.length >= 4 && T[i].indexOf(' ' + wn + ' ') >= 0) || (wk.length >= 3 && (T[i].indexOf(' wo ' + wk + ' ') >= 0 || T[i].indexOf(' work order ' + wk + ' ') >= 0)))) how = 'found';
+            if (how) out.push({ r: r, how: how, c: cost(r) });
+        });
+        if (e.projectUid) try { (projects.filter(function (p) { return p.id === e.projectUid; })[0] || { expenses: [] }).expenses.forEach(function (x) { if (!x.receiptId && N(x.amount)) out.push({ x: { id: 'px' + x.id, n: x.desc || x.category || 'Project cost', amt: N(x.amount), date: x.date }, how: 'project', c: r2(N(x.amount)) }); }); } catch (er) { /* no projects */ }
+        (m.ex || []).forEach(function (x) { out.push({ x: x, how: 'typed', c: r2(N(x.amt)) }); });
+        if (out.length) by[String(e.id)] = out;
+    });
+    memo = { k: k, at: Date.now(), by: by }; return by;
+}
+function list(e) { return build()[String(e.id)] || []; }
+function mats(e) { return r2(list(e).reduce(function (s, x) { return s + x.c; }, 0)); }
+function med(a) { a = a.slice().sort(function (x, y) { return x - y; }); if (!a.length) return null; var m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+var um = { at: 0, v: null };
+function usual() {                                                      // your usual real profit, as a part of the job's price (the middle of your last finished jobs with materials)
+    if (Date.now() - um.at < 5000) return um.v; var X = [];
+    try { X = IncEarn.smart().fin.filter(function (r) { return list(r.e).length && r.base > 0 && Date.now() / 864e5 - day(r.e.date) <= 365; }).map(function (r) { return (r.earned - mats(r.e)) / r.base; }); } catch (e) { X = []; }
+    um = { at: Date.now(), v: X.length >= 4 ? { m: med(X), n: X.length } : null }; return um.v;
+}
+function calc(r) {
+    var c = mats(r.e), p = r2(r.earned - c), U = usual(), mg = r.base > 0 ? p / r.base : null, low = false;
+    try { low = !!(U && mg != null && list(r.e).length && IncEarn.finished(r) && U.m > 0.03 && mg < U.m * 0.75); } catch (e) { low = false; }
+    return { n: list(r.e).length, c: c, p: p, mg: mg, low: low, U: U, sq: r.sq > 0 ? p / r.sq : null, h: r.payMin > 0 ? p / (r.payMin / 60) : null };
+}
+/* ---------------------------------------------------------------- in Job Earnings */
+function tiles(T, r) { var k = calc(r); return T.concat([['Materials', k.n ? money(k.c) : '<span class="ern-na">none yet</span>', ''], ['Real profit', money(k.p) + (k.mg != null && k.n ? '<em class="ern-subv">' + Math.round(k.mg * 100) + '% of the job</em>' : ''), k.p < 0 ? 'neg' : 'pos']]); }
+function chip(r) { var k = calc(r); return k.n ? { t: icon(k.low ? 'exclamation-triangle' : 'coins') + ' Real <b>' + m0(k.p) + '</b>', c: k.low ? 'ern-c-low' : 'ern-c-real', tip: 'Real profit: earned ' + money(r.earned) + ' minus materials ' + money(k.c) + (k.low ? '. Below your usual' : '') } : null; }
+function total(L) { var c = 0, p = 0, n = 0; L.forEach(function (r) { var k = calc(r); if (k.n) n++; c += k.c; p += k.p; }); return n ? [['Materials', m0(c), ''], ['Real profit', money(p), p < 0 ? 'neg' : 'pos']] : []; }
+var HOW = { you: '', project: 'from its project', found: 'found by the address or work order #', typed: 'typed in' };
+function body(r) {
+    var e = r.e, L = list(e), k = calc(r), id = esc(e.id);
+    var h = '<div class="ern-sub">' + icon('receipt') + ' Materials and other costs</div><div class="prf">';
+    h += L.length ? '<ul class="prf-l">' + L.map(function (x) { var nm = x.r ? (x.r.store || 'Receipt') : x.x.n, d = x.r ? x.r.date : x.x.date, key = x.r ? 'r:' + x.r.id : 'x:' + x.x.id;
+        return '<li><span class="prf-t"><b>' + esc(nm) + '</b><small>' + [d ? esc(typeof formatDate === 'function' ? formatDate(d) : d) : '', x.r && x.r.category ? esc(x.r.category) : '', HOW[x.how]].filter(Boolean).join(' · ') + '</small></span><b class="prf-a">' + money(x.c) + '</b>' + (x.x && /^px/.test(x.x.id) ? '' : '<button type="button" class="prf-x" data-prf="rm" data-id="' + id + '" data-k="' + esc(key) + '" aria-label="Take ' + esc(nm) + ' off this job">' + icon('times') + '</button>') + '</li>'; }).join('') + '</ul>' +
+        '<p class="ern-sline"><span>Earned ' + money(r.earned) + ' − materials ' + money(k.c) + ' = <b>real profit ' + money(k.p) + '</b>' + (k.sq != null ? ' · ' + money(k.sq) + ' a square' : '') + (k.h != null ? ' · ' + money(k.h) + ' an hour' : '') + '. Costs are without GST.</span></p>' : '<p class="ern-sline"><span>No materials on this job yet. Add its receipts to see the real profit.</span></p>';
+    if (k.low) h += '<p class="ern-sline ern-warnl">' + icon('exclamation-triangle') + '<span><b>Lower than usual:</b> you keep ' + Math.round(k.mg * 100) + '% of this job. On your last ' + k.U.n + ' finished jobs with materials it was usually ' + Math.round(k.U.m * 100) + '%.</span></p>';
+    return h + '<div class="prf-b"><button type="button" class="ern-btn" data-prf="add" data-id="' + id + '">' + icon('receipt') + ' Add receipts</button><button type="button" class="ern-btn" data-prf="cost" data-id="' + id + '">' + icon('plus') + ' Add a cost</button></div></div>';
+}
+function save(e) { memo.k = ''; um.at = 0; try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (x) { toast('Could not save (storage full)', 'error'); } try { IncEarn.paint(); } catch (x) { /* ignore */ } }
+function near(e, r) {                                                   // how likely a receipt belongs to this job: work categories, close to the job's date
+    var d = day(r.date) - day(e.date), s = /material|dump|equipment|subcontract|safety|tool/i.test(r.category || '') ? 2 : 0; if (d >= -10 && d <= 14) s += 2; else if (Math.abs(d) <= 30) s += .5; else s -= 1; return s - Math.abs(d) / 100;
+}
+function pick(id) {
+    var e = find(id); if (!e) return; var mine = {}, taken = {}; list(e).forEach(function (x) { if (x.r) mine[x.r.id] = 1; }); E().forEach(function (o) { if (o !== e) (M(o).ids || []).forEach(function (q) { taken[q] = o; }); });
+    var L = rcpts().slice().sort(function (a, b) { return (mine[b.id] || 0) - (mine[a.id] || 0) || near(e, b) - near(e, a); }), sel = Object.assign({}, mine), q = '';
+    if (!L.length) { toast('No receipts in SlipVault yet. Use Add a cost, or scan a receipt first.', 'info'); return; }
+    var m = BIZ.modal({ title: 'Receipts for ' + (window.jnStreet ? jnStreet(e.address) : e.address), wide: true, html: '<input class="app-input" id="prf-q" type="search" placeholder="Search store, amount or item" style="width:100%"><p class="prf-n">Tick the receipts for this job. The ones close to the job’s date come first.</p><div id="prf-pl"></div>',
+        actions: [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Save', run: function (a) {
+            var o = Object.assign({}, M(e)), auto = {}; list(e).forEach(function (x) { if (x.r && x.how !== 'you') auto[x.r.id] = 1; });
+            o.ids = Object.keys(sel).filter(function (k) { return sel[k] && !auto[k]; }); o.no = (o.no || []).filter(function (k) { return !sel[k]; }).concat(Object.keys(auto).filter(function (k) { return !sel[k]; }));
+            o.ids.forEach(function (k) { var t = taken[k]; if (t && t.mats) t.mats.ids = (t.mats.ids || []).filter(function (z) { return z !== k; }); });
+            e.mats = o; save(e); a.close(); toast('Materials saved: ' + money(mats(e)), 'success'); } }] });
+    function paint() { var w = q.toLowerCase(), S = L.filter(function (r) { return !w || [r.store, r.total, r.category, r.notes, (r.items || []).map(function (i) { return i.desc; }).join(' ')].join(' ').toLowerCase().indexOf(w) >= 0; }).slice(0, 80);
+        m.$('#prf-pl').innerHTML = S.map(function (r) { var t = taken[r.id]; return '<label class="prf-r"><input type="checkbox" data-r="' + esc(r.id) + '"' + (sel[r.id] ? ' checked' : '') + '><span class="prf-t"><b>' + esc(r.store || 'Receipt') + '</b><small>' + esc(typeof formatDate === 'function' ? formatDate(r.date) : r.date) + ' · ' + esc(r.category || 'Other') + (t ? ' · on ' + esc(window.jnStreet ? jnStreet(t.address) : t.address) + ' now' : '') + '</small></span><b class="prf-a">' + money(cost(r)) + '</b></label>'; }).join('') || '<p class="prf-n">Nothing found.</p>'; }
+    paint(); m.$('#prf-q').addEventListener('input', function (ev) { q = ev.target.value; paint(); }); m.el.addEventListener('change', function (ev) { var k = ev.target.getAttribute && ev.target.getAttribute('data-r'); if (k) sel[k] = ev.target.checked; });
+}
+function addCost(id) {
+    var e = find(id); if (!e) return;
+    BIZ.modal({ title: 'Add a cost', html: '<div class="prf-f"><label>What was it?<input class="app-input" id="prf-w" maxlength="60" placeholder="e.g. Shingles, dump fee, bin"></label><label>Amount without GST<input class="app-input" id="prf-m" type="text" inputmode="decimal" placeholder="0.00"></label></div>',
+        actions: [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Add', run: function (a) { var v = r2(N(a.$('#prf-m').value)); if (!v) { toast('Type the amount', 'error'); return; } var o = Object.assign({}, M(e)); o.ex = (o.ex || []).concat([{ id: 'c' + Date.now().toString(36), n: a.$('#prf-w').value.trim() || 'Materials', amt: v, date: new Date().toLocaleDateString('en-CA') }]); e.mats = o; save(e); a.close(); toast(money(v) + ' added', 'success'); } }] });
+}
+document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-prf]'); if (!b) return; var a = b.getAttribute('data-prf'), id = b.getAttribute('data-id'), e = find(id); if (!e) return; ev.stopPropagation();
+    if (a === 'add') pick(id); else if (a === 'cost') addCost(id);
+    else if (a === 'rm') { var k = b.getAttribute('data-k'), o = Object.assign({}, M(e)), was = JSON.stringify(e.mats || null), v = k.slice(2); if (k[0] === 'x') o.ex = (o.ex || []).filter(function (x) { return x.id !== v; }); else { var had = (o.ids || []).indexOf(v) >= 0; o.ids = (o.ids || []).filter(function (x) { return x !== v; }); if (!had) o.no = (o.no || []).concat([v]); } e.mats = o; save(e); toast('Taken off this job', 'info'); }
+}, true);
+/* ---------------------------------------------------------------- Settings > App Behavior */
+function mount() {
+    if (document.getElementById('prf-item')) return true; var ref = document.getElementById('iny-item'); if (!ref) return false;
+    var d = document.createElement('div'); d.className = 'setting-item'; d.id = 'prf-item';
+    d.innerHTML = '<div class="setting-header"><div class="setting-icon">' + icon('coins') + '</div><div class="setting-content"><h4 class="setting-title">Real Profit Per Job</h4><p class="setting-description">Job Earnings takes the materials off too: link SlipVault receipts to a job (or type a cost) and see its real profit, a square and an hour, with a warning when it is lower than your usual.</p></div></div><div class="setting-control"><div class="magic-toggle' + (on() ? ' active' : '') + '" id="prf-toggle" role="switch" tabindex="0" aria-checked="' + on() + '" aria-label="Real profit per job"><div class="toggle-orb"></div></div></div>';
+    ref.parentNode.insertBefore(d, ref.nextSibling);
+    function flip() { try { appSettings.realProfit = !on(); appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* ignore */ } var t = document.getElementById('prf-toggle'); t.classList.toggle('active', on()); t.setAttribute('aria-checked', String(on())); toast(on() ? 'Real profit shows in Job Earnings' : 'Real profit is off', on() ? 'success' : 'info'); try { IncEarn.paint(); } catch (e) { /* ignore */ } }
+    d.querySelector('#prf-toggle').addEventListener('click', flip); d.querySelector('#prf-toggle').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } }); return true;
+}
+var s = document.createElement('style'); s.id = 'prf-css';
+s.textContent = ['.prf { display: grid; gap: 8px; } .prf-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .prf-l li, .prf-r { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(127,127,127,.09); border: 1px solid rgba(127,127,127,.18); } .prf-r { cursor: pointer; margin-bottom: 6px; } .prf-r input { width: 21px; height: 21px; accent-color: #10b981; flex: 0 0 auto; }',
+    '.prf-t { flex: 1; min-width: 0; } .prf-t b { display: block; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .prf-t small { font-size: .76rem; opacity: .76; } .prf-a { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .92rem; } .prf-x { width: 32px; height: 32px; border-radius: 9px; border: 0; background: rgba(127,127,127,.16); color: inherit; cursor: pointer; flex: 0 0 auto; } .prf-b { display: flex; flex-wrap: wrap; gap: 8px; } .prf-n { margin: 8px 0; font-size: .82rem; opacity: .78; } .prf-f { display: grid; gap: 12px; } .prf-f label { display: grid; gap: 5px; font-weight: 600; font-size: .86rem; } #earnings-page .ern-c-real { color: #34d399; } html.lm #earnings-page .ern-c-real { color: #047857; }'].join('\n');
+document.head.appendChild(s);
+window.IncProfit = { on: on, list: list, mats: mats, calc: calc, tiles: tiles, chip: chip, total: total, body: body, pick: pick, usual: usual };
+var n = 0, t = setInterval(function () { if (mount() || ++n > 100) clearInterval(t); }, 400);
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
+try {
+
+/* v156: RoofVision > Work Order Check. Every job whose work order lists its squares, next to what RoofVision measures from the
+   satellite at the same address: does the work order look short, or is there more than the roof needs? The report shows the
+   pitches, edges and bundles. When a job is done you tell IncAtor what was left over or missing (entry.matCheck); the squares
+   the roof really used are then what RoofVision learns from. */
+(function () {
+'use strict';
+if (window.IncWoCheck) return;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function A() { try { return appSettings || {}; } catch (e) { return {}; } }
+function E() { try { return entries || []; } catch (e) { return []; } }
+function n1(v) { return (Math.round(v * 10) / 10).toLocaleString('en-CA', { maximumFractionDigits: 1 }); }
+function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+function icon(n) { return '<i class="fas fa-' + n + '"></i>'; }
+function find(id) { return E().filter(function (e) { return String(e.id) === String(id); })[0] || null; }
+function street(a) { return window.jnStreet ? jnStreet(a) : String(a || ''); }
+function RV() { return window.IncRoofMeasure && IncRoofMeasure.woc; }
+function woSq(e) { return e.roofWo && +e.roofWo.sq > 0 ? +e.roofWo.sq : e.squaresFrom === 'wo' && +e.squares > 0 ? +e.squares : +e.squares > 0 && e.woNumber ? +e.squares : 0; }
+function pair(e) { try { var k = RV().key(e.address); return k ? RV().pairs().filter(function (o) { return o && o.k === k; })[0] || null : null; } catch (x) { return null; } }
+function state(e) { try { var r = IncJobStatus.map()[String(e.id)]; return r ? r.s : ''; } catch (x) { return ''; } }
+function usual(k) { try { var s = RV().stats(k); return s && s.n >= 3 ? { r: s.med, n: s.n } : null; } catch (x) { return null; } }
+function jobs() { return E().filter(function (e) { return e && e.address && woSq(e) > 0; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }); }
+/* the verdict: the work order next to the measured roof plus your usual waste (learned after 3 jobs, 10% before that) */
+function verdict(e) {
+    var p = pair(e), w = woSq(e); if (!p || !(p.rv > 0)) return null;
+    var u = usual(p.k), f = u ? Math.max(1, Math.min(1.4, u.r)) : 1.1, need = p.rv * f, d = w - need, lim = Math.max(1, need * .06);
+    var odd = w / p.rv > 1.7 || w / p.rv < .65;
+    return { p: p, w: w, rv: p.rv, need: need, f: f, u: u, d: d, odd: odd, k: odd ? 'odd' : d < -lim ? 'short' : d > lim ? 'extra' : 'ok' };
+}
+var WORD = { ok: ['Matches', 'ok'], short: ['Looks short', 'bad'], extra: ['More than needed', 'warn'], odd: ['Too far apart', 'warn'] };
+function bundles(sq) { return Math.ceil(sq * 3 - .15); }
+/* ---------------------------------------------------------------- what was left over or missing */
+var ITEMS = [['Shingles', 'bundles', 1 / 3], ['Underlayment', 'rolls'], ['Ice & water shield', 'rolls'], ['Starter', 'bundles'], ['Hip & ridge caps', 'bundles'], ['Eave flashing', 'pieces'], ['Valley metal', 'pieces'], ['Vents', 'pieces'], ['Nails', 'boxes'], ['Other', 'pieces']];
+function mcText(m) { if (!m) return ''; if (m.kind === 'ok') return 'Just right, nothing left or missing'; var g = function (d, w) { var L = (m.items || []).filter(function (x) { return x.d === d; }); return L.length ? w + ': ' + L.map(function (x) { return n1(x.q) + ' ' + x.u + ' of ' + x.n.toLowerCase(); }).join(', ') : ''; }; return [g('extra', 'Left over'), g('short', 'Missing')].filter(Boolean).join('. ') || (m.kind === 'extra' ? 'Material left over' : 'Material was short'); }
+function used(e, m) { var w = woSq(e), d = 0; (m.items || []).forEach(function (x) { if (x.n === 'Shingles') d += (x.d === 'short' ? 1 : -1) * x.q / 3; }); return w > 0 ? Math.max(0, Math.round((w + d) * 100) / 100) : 0; }
+function toAsk() {                                                      // finished in the last 3 weeks, squares known, not answered yet
+    var t = Date.now(), M = {}; try { M = IncJobStatus.map() || {}; } catch (e) { M = {}; }
+    return jobs().filter(function (e) { var r = M[String(e.id)]; if (!r || r.s !== 'done' || e.matCheck) return false; var d = Date.parse((e.jobState && e.jobState.at) || (e.date + 'T12:00:00')); return t - d < 21 * 864e5 && t >= d; });
+}
+function shortOnes() { return jobs().filter(function (e) { var s = state(e); return (s === 'up' || s === 'on') && (verdict(e) || {}).k === 'short'; }); }
+function ask(id) {
+    var L = id ? [] : toAsk(); if (!id && !L.length) { toast('Nothing to answer right now', 'info'); return; }
+    if (!id && L.length > 1) { var m0 = BIZ.modal({ title: 'Extra or short material?', html: '<p class="woc-n">Tap the job you want to tell IncAtor about.</p>' + L.map(function (e) { return '<button type="button" class="woc-row" data-woc="ask1" data-id="' + esc(e.id) + '"><span class="woc-t"><b>' + esc(street(e.address)) + '</b><small>' + n1(woSq(e)) + ' squares on the work order</small></span>' + icon('chevron-right') + '</button>'; }).join('') }); m0.el.addEventListener('click', function (ev) { var b = ev.target.closest('[data-woc=ask1]'); if (b) { m0.close(); ask(b.getAttribute('data-id')); } }); return; }
+    var e = find(id || L[0].id); if (!e) return; var c = e.matCheck || {}, kind = c.kind || '', it = (c.items || []).slice();
+    var m = BIZ.modal({ title: 'Extra or short material?', html: '<div id="woc-f"></div>', actions: [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Save', run: function (a) {
+        if (!kind) { toast('Choose Just right, Extra or Short first', 'error'); return; } read(); if (kind === 'ok') it = [];
+        var had = it.filter(function (x) { return x.q > 0; }), k2 = kind === 'ok' ? 'ok' : had.length ? (had.every(function (x) { return x.d === 'extra'; }) ? 'extra' : had.every(function (x) { return x.d === 'short'; }) ? 'short' : 'both') : kind, nt = a.$('#woc-note');
+        e.matCheck = { at: new Date().toISOString(), kind: k2, items: had, note: nt ? nt.value.trim().slice(0, 300) : '' }; e.matCheck.used = used(e, e.matCheck);
+        try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (x) { toast('Could not save (storage full)', 'error'); }
+        try { RV().relearn(e); } catch (x) { /* not measured yet */ }
+        a.close(); paint(); try { IncSmart.changed(); } catch (x) { /* ignore */ } toast('Saved. RoofVision learns from it.', 'success'); } }] });
+    function row(x, i) { return '<div class="woc-i"><select class="app-input" data-f="n" data-i="' + i + '" aria-label="Material">' + ITEMS.map(function (o) { return '<option' + (o[0] === x.n ? ' selected' : '') + '>' + o[0] + '</option>'; }).join('') + '</select><input class="app-input" type="number" inputmode="decimal" min="0" step="0.5" data-f="q" data-i="' + i + '" value="' + (x.q || '') + '" placeholder="0" aria-label="How many"><span>' + esc(x.u) + '</span>' + '<select class="app-input" data-f="d" data-i="' + i + '" aria-label="Left over or missing"><option value="extra"' + (x.d === 'extra' ? ' selected' : '') + '>left over</option><option value="short"' + (x.d === 'short' ? ' selected' : '') + '>missing</option></select><button type="button" class="prf-x" data-del="' + i + '" aria-label="Remove">' + icon('times') + '</button></div>'; }
+    function read() { [].forEach.call(m.el.querySelectorAll('[data-f]'), function (f) { var x = it[+f.getAttribute('data-i')]; if (!x) return; var k = f.getAttribute('data-f'); x[k] = k === 'q' ? Math.max(0, parseFloat(f.value) || 0) : f.value; if (k === 'n') x.u = ITEMS.filter(function (o) { return o[0] === x.n; })[0][1]; }); }
+    function draw() {
+        var note = m.$('#woc-note') ? m.$('#woc-note').value : c.note || '';
+        m.$('#woc-f').innerHTML = '<p class="woc-n"><b>' + esc(street(e.address)) + '</b><br>' + (woSq(e) ? n1(woSq(e)) + ' squares on the work order, about ' + bundles(woSq(e)) + ' bundles.' : '') + ' How did the material work out?</p><div class="cc-seg woc-k">' + [['ok', 'Just right'], ['extra', 'Extra'], ['short', 'Short']].map(function (k) { return '<button type="button" data-kind="' + k[0] + '" data-v="' + (k[0] === 'ok' ? '1' : k[0] === 'extra' ? '' : '0') + '" aria-pressed="' + (kind === k[0] || (kind === 'both' && k[0] !== 'ok')) + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+            (kind && kind !== 'ok' ? it.map(row).join('') + '<button type="button" class="ern-btn woc-add" data-add="1">' + icon('plus') + ' Add another material</button>' : '') + (kind ? '<label class="woc-l">Note (optional)<textarea class="app-input" id="woc-note" rows="2" maxlength="300" placeholder="e.g. Pinnacle picked up the leftover">' + esc(note) + '</textarea></label>' : '');
+    }
+    draw();
+    m.el.addEventListener('click', function (ev) { var b = ev.target.closest('[data-kind],[data-add],[data-del]'); if (!b) return; read();
+        if (b.hasAttribute('data-kind')) { kind = b.getAttribute('data-kind'); if (kind !== 'ok') { if (!it.length) it = [{ n: 'Shingles', u: 'bundles', q: 0, d: kind }]; else it.forEach(function (x) { if (!x.q) x.d = kind; }); } } else if (b.hasAttribute('data-add')) it.push({ n: 'Underlayment', u: 'rolls', q: 0, d: kind === 'short' ? 'short' : 'extra' }); else it.splice(+b.getAttribute('data-del'), 1); draw(); });
+    m.el.addEventListener('change', function (ev) { if (ev.target.getAttribute('data-f') === 'n') { read(); draw(); } });
+}
+/* ---------------------------------------------------------------- the report */
+var busy = {};
+async function measure(id, again) {
+    var e = find(id); if (!e || busy[id]) return; if (!RV()) { toast('RoofVision is still opening. Try again in a moment.', 'info'); return; }
+    busy[id] = 1; paint(); paintRep(); var o = null; try { o = await RV().measure(e, again); } catch (x) { o = { err: 'measure' }; } delete busy[id];
+    var W = { net: 'No connection to your IncAtor server.', server: 'RoofVision’s satellite measuring is not set up on your server.', today: 'Today’s free Google lookups are used up. Try again tomorrow.', month: 'This month’s free Google lookups are nearly used up.', nolayers: 'Google has no 3D roof data for this address.', far: 'Google found a house too far from this address. Check the address.', faces: 'No roof could be measured there.', measure: 'The roof could not be measured.' };
+    if (o && o.err) toast(W[o.err] || W.measure, 'error'); else toast('Measured: ' + n1((pair(e) || {}).rv || 0) + ' squares', 'success');
+    paint(); paintRep();
+}
+var rep = null, repId = null;
+function pT(lo, hi) { return hi == null ? lo + '/12 and up' : hi !== lo ? lo + '–' + hi + '/12' : lo + '/12'; }
+function repHtml(e) {
+    var v = verdict(e), w = woSq(e), p = v && v.p, W = e.roofWo || {}, h = '<div class="woc-rh"><b>' + esc(street(e.address)) + '</b><small>' + (e.woNumber ? 'Work order #' + esc(e.woNumber) + ' · ' : '') + esc(typeof formatDate === 'function' ? formatDate(e.date) : e.date) + '</small></div>';
+    if (!v) return h + '<div class="woc-g"><div><small>Work order</small><b>' + n1(w) + '</b><em>squares</em></div><div><small>RoofVision</small><b>—</b><em>not measured yet</em></div></div><p class="woc-n">RoofVision measures this roof from the satellite (one Google lookup, inside the free amount) and compares it with the work order.</p><button type="button" class="app-btn woc-go" data-woc="measure" data-id="' + esc(e.id) + '"' + (busy[e.id] ? ' disabled' : '') + '>' + icon(busy[e.id] ? 'spinner fa-spin' : 'search') + ' ' + (busy[e.id] ? 'Measuring the roof…' : 'Measure this roof') + '</button>' + mcHtml(e);
+    var T = { ok: 'The work order matches the roof.', short: 'The work order looks about ' + n1(-v.d) + ' squares short (about ' + bundles(-v.d) + ' bundles).', extra: 'The work order has about ' + n1(v.d) + ' squares (' + bundles(v.d) + ' bundles) more than this roof needs.', odd: 'The two are too far apart to compare. The work order may cover another building or only a part of the roof.' }[v.k], mx = Math.max(w, v.need, v.rv);
+    h += '<div class="woc-v ' + WORD[v.k][1] + '">' + icon(v.k === 'ok' ? 'check-circle' : 'exclamation-circle') + '<span><b>' + T + '</b><small>' + (v.k === 'short' ? 'Check it on site or with the office before you start, so you don’t run out or work for free.' : v.k === 'extra' ? 'Expect some material left over.' : v.k === 'ok' ? 'Within the usual difference.' : 'Open it in RoofVision to see what was measured.') + '</small></span></div>';
+    h += '<div class="woc-bars">' + [['Work order', w, 'a'], ['Roof + waste', v.need, 'b'], ['Roof only', v.rv, 'c']].map(function (x) { return '<div><span>' + x[0] + '</span><i class="' + x[2] + '"><u style="width:' + Math.round(x[1] / mx * 100) + '%"></u></i><b>' + n1(x[1]) + '</b></div>'; }).join('') + '</div><p class="woc-n">In squares. Waste used: ' + Math.round((v.f - 1) * 100) + '%, ' + (v.u ? 'learned from your ' + v.u.n + ' jobs.' : 'a normal amount until RoofVision has learned from 3 of your jobs.') + '</p>';
+    var pp = p.pp || {}, ks = Object.keys(pp).map(Number).filter(function (k) { return pp[k] >= .3; }).sort(function (a, b) { return a - b; });
+    h += '<table class="woc-tb"><thead><tr><th></th><th>Work order</th><th>RoofVision</th></tr></thead><tbody><tr><td>Squares</td><td>' + n1(w) + '</td><td>' + n1(v.rv) + ' <small>(' + n1(v.need) + ' with waste)</small></td></tr><tr><td>Shingle bundles</td><td>' + bundles(w) + '</td><td>' + bundles(v.need) + '</td></tr>' +
+        '<tr><td>Pitch</td><td>' + (W.parts && W.parts.length ? W.parts.map(function (q) { return n1(q.sq) + ' sq at ' + pT(q.lo, q.hi); }).join('<br>') : W.pitch ? esc(W.pitch) + '/12' : '—') + '</td><td>' + (ks.length ? ks.map(function (k) { return n1(pp[k]) + ' sq at ' + k + '/12'; }).join('<br>') : p.p != null ? p.p + '/12' : '—') + '</td></tr>';
+    var lf = W.lf || {}, ln = p.ln || {}, F = [['Valleys', lf.valley, ln.valley != null ? ln.valley : p.v], ['Hips', lf.hip, ln.hip != null ? ln.hip : p.hp], ['Ridges', lf.ridge, ln.ridge], ['Hips and ridges', lf.hipRidge, ln.ridge != null ? (ln.ridge || 0) + (ln.hip || 0) : null], ['Eaves', lf.eave, ln.eave], ['Rakes', lf.rake, ln.rake]];
+    F.forEach(function (x) { if (x[0] === 'Hips and ridges' && !(x[1] > 0)) return; if (!(x[1] > 0) && !(x[2] > 0)) return; h += '<tr><td>' + x[0] + '</td><td>' + (x[1] > 0 ? Math.round(x[1]) + ' ft' : '—') + '</td><td>' + (x[2] > 0 ? Math.round(x[2]) + ' ft' : '—') + '</td></tr>'; });
+    h += (p.f != null ? '<tr><td>Roof faces</td><td>—</td><td>' + p.f + '</td></tr>' : '') + (W.layers ? '<tr><td>Layers to tear off</td><td>' + W.layers + '</td><td>—</td></tr>' : '') + '</tbody></table>';
+    return h + mcHtml(e) + '<div class="woc-b"><button type="button" class="app-btn" data-woc="open" data-id="' + esc(e.id) + '">' + icon('cube') + ' See it in 3D</button><button type="button" class="app-btn" data-woc="again" data-id="' + esc(e.id) + '"' + (busy[e.id] ? ' disabled' : '') + '>' + icon('sync-alt') + ' ' + (busy[e.id] ? 'Measuring…' : 'Measure again') + '</button></div><p class="woc-n">Satellite measurements are usually within a few percent. Check on site before you order.</p>';
+}
+function mcHtml(e) { var c = e.matCheck; return '<div class="woc-mc"><div><b>After the job</b><small>' + (c ? esc(mcText(c)) + (c.used && c.kind !== 'ok' && Math.abs(c.used - woSq(e)) > .1 ? '. The roof really used about ' + n1(c.used) + ' squares.' : '') + (c.note ? '<br>“' + esc(c.note) + '”' : '') : 'When it is finished, tell IncAtor if material was left over or missing. RoofVision learns from it.') + '</small></div><button type="button" class="app-btn" data-woc="ask" data-id="' + esc(e.id) + '">' + (c ? 'Change' : 'Extra / short material') + '</button></div>'; }
+function report(id) { repId = String(id); if (rep) try { rep.close(); } catch (e) { /* ignore */ } repId = String(id); rep = BIZ.modal({ title: 'Work Order Check', wide: true, html: '<div id="woc-rep"></div>', onClose: function () { rep = null; } }); paintRep(); }
+function paintRep() { var b = document.getElementById('woc-rep'), e = find(repId); if (b && e) b.innerHTML = repHtml(e); }
+/* ---------------------------------------------------------------- the card in RoofVision */
+var show = 'all', many = 8;
+function paint() {
+    var b = document.getElementById('woc-list'); if (!b) return; var L = jobs(), V = {}; L.forEach(function (e) { V[e.id] = verdict(e); });
+    var C = { all: L.length, short: 0, extra: 0, ok: 0, none: 0 }; L.forEach(function (e) { var v = V[e.id]; if (!v) C.none++; else if (C[v.k] != null) C[v.k]++; });
+    var MC = E().filter(function (e) { return e.matCheck; }), ex = MC.filter(function (e) { return e.matCheck.kind === 'extra'; }).length, sh = MC.filter(function (e) { return e.matCheck.kind === 'short'; }).length, okn = MC.filter(function (e) { return e.matCheck.kind === 'ok'; }).length;
+    if (!L.length) { b.innerHTML = '<p class="woc-n">No work orders with squares yet. When a work order lists its squares, IncAtor reads them by itself and the job shows up here.</p>'; return; }
+    var S = L.filter(function (e) { var v = V[e.id]; return show === 'all' || (show === 'none' ? !v : v && v.k === show); }), ta = toAsk();
+    b.innerHTML = (ta.length ? '<button type="button" class="woc-ask" data-woc="askall">' + icon('layer-group') + '<span><b>' + (ta.length === 1 ? esc(street(ta[0].address)) + ' is finished' : ta.length + ' jobs are finished') + '</b><small>Was there extra or short material?</small></span>' + icon('chevron-right') + '</button>' : '') +
+        '<div class="woc-fl" role="group" aria-label="Show">' + [['all', 'All'], ['short', 'Short'], ['extra', 'Extra'], ['ok', 'Match'], ['none', 'Not measured']].map(function (f) { return '<button type="button" data-woc="f" data-v="' + f[0] + '" aria-pressed="' + (show === f[0]) + '">' + f[1] + ' <em>' + C[f[0]] + '</em></button>'; }).join('') + '</div>' +
+        (S.length ? S.slice(0, many).map(function (e) { var v = V[e.id], m = e.matCheck; return '<button type="button" class="woc-row" data-woc="rep" data-id="' + esc(e.id) + '"><span class="woc-t"><b>' + esc(street(e.address)) + '</b><small>' + (e.woNumber ? '#' + esc(e.woNumber) + ' · ' : '') + 'Work order ' + n1(woSq(e)) + (v ? ' · RoofVision ' + n1(v.need) + ' with waste' : '') + (m ? ' · ' + (m.kind === 'ok' ? 'material just right' : m.kind === 'short' ? 'was short' : m.kind === 'extra' ? 'had extra' : 'extra and short') : '') + '</small></span><span class="woc-c ' + (v ? WORD[v.k][1] : 'off') + '">' + (busy[e.id] ? 'Measuring…' : v ? (v.k === 'short' ? n1(-v.d) + ' short' : v.k === 'extra' ? n1(v.d) + ' extra' : WORD[v.k][0]) : 'Measure') + '</span></button>'; }).join('') : '<p class="woc-n">None.</p>') +
+        (S.length > many ? '<button type="button" class="ern-btn" data-woc="more">Show more (' + (S.length - many) + ')</button>' : '') +
+        (MC.length ? '<p class="woc-n"><b>What you told IncAtor:</b> ' + [okn ? okn + ' just right' : '', ex ? ex + ' with extra' : '', sh ? sh + ' short' : ''].filter(Boolean).join(', ') + '.</p>' : '') + '<p class="woc-n">RoofVision also measures up to 2 work orders a day by itself (Settings › RoofVision › Teach RoofVision from my work orders).</p>';
+}
+document.addEventListener('click', function (ev) {
+    var b = ev.target.closest && ev.target.closest('[data-woc]'); if (!b) return; var a = b.getAttribute('data-woc'), id = b.getAttribute('data-id');
+    if (a === 'f') { show = b.getAttribute('data-v'); many = 8; paint(); } else if (a === 'more') { many += 12; paint(); } else if (a === 'rep') report(id); else if (a === 'measure') measure(id); else if (a === 'again') measure(id, true); else if (a === 'askall') ask();
+    else if (a === 'ask') { if (rep) try { rep.close(); } catch (e) { /* ignore */ } ask(id); } else if (a === 'open') { var e = find(id); if (rep) try { rep.close(); } catch (x) { /* ignore */ } try { RV().openAt(e.address); } catch (x) { /* ignore */ } }
+});
+var s = document.createElement('style'); s.id = 'woc-css';
+s.textContent = ['.woc-n { margin: 6px 0; font-size: .84rem; line-height: 1.5; opacity: .85; } #woc-list { display: grid; gap: 8px; } .woc-row, .woc-ask { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.22); background: rgba(127,127,127,.08); color: inherit; font: inherit; text-align: left; cursor: pointer; margin: 0; } .woc-row:hover { background: rgba(127,127,127,.15); } .woc-t { flex: 1; min-width: 0; } .woc-t b { display: block; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .woc-t small { font-size: .78rem; opacity: .78; }',
+    '.woc-c { flex: 0 0 auto; padding: 4px 11px; border-radius: 99px; font-size: .78rem; font-weight: 800; white-space: nowrap; } .woc-c.ok { color: #34d399; background: rgba(16,185,129,.16); } .woc-c.bad { color: #f87171; background: rgba(239,68,68,.16); } .woc-c.warn { color: #fbbf24; background: rgba(245,158,11,.16); } .woc-c.off { background: rgba(127,127,127,.18); } html.lm .woc-c.ok { color: #047857; } html.lm .woc-c.bad { color: #b91c1c; } html.lm .woc-c.warn { color: #92400e; }',
+    '.woc-ask { border-color: rgba(59,130,246,.5); background: rgba(59,130,246,.12); } .woc-ask > i:first-child { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: #3b82f6; color: #fff !important; } .woc-ask span { flex: 1; min-width: 0; } .woc-ask b { display: block; } .woc-ask small { font-size: .8rem; opacity: .8; }',
+    '.woc-fl { display: flex; flex-wrap: wrap; gap: 6px; } .woc-fl button { border: 1px solid rgba(127,127,127,.3); background: none; color: inherit; font: inherit; font-size: .8rem; font-weight: 700; padding: 6px 12px; border-radius: 99px; cursor: pointer; } .woc-fl em { font-style: normal; opacity: .65; } .woc-fl [aria-pressed="true"] { background: rgb(var(--pr)) !important; border-color: rgb(var(--pr)); color: #fff !important; -webkit-text-fill-color: #fff; }',
+    '#woc-rep { display: grid; gap: 12px; } .woc-rh b { display: block; font-size: 1.1rem; } .woc-rh small { font-size: .82rem; opacity: .75; } .woc-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .woc-g > div { padding: 14px; border-radius: 16px; background: rgba(127,127,127,.1); text-align: center; } .woc-g small, .woc-g em { display: block; font-size: .78rem; opacity: .75; font-style: normal; } .woc-g b { font-size: 2rem; line-height: 1.2; }',
+    '.woc-v { display: flex; gap: 12px; padding: 14px; border-radius: 16px; border: 1px solid; } .woc-v > i { font-size: 1.3rem; margin-top: 2px; } .woc-v b { display: block; } .woc-v small { font-size: .82rem; opacity: .85; } .woc-v.ok { border-color: rgba(16,185,129,.5); background: rgba(16,185,129,.12); } .woc-v.bad { border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.12); } .woc-v.warn { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.12); }',
+    '.woc-bars { display: grid; gap: 8px; } .woc-bars > div { display: grid; grid-template-columns: 96px minmax(0,1fr) 48px; gap: 10px; align-items: center; font-size: .84rem; } .woc-bars i { display: block; height: 16px; border-radius: 99px; background: rgba(127,127,127,.18); overflow: hidden; } .woc-bars u { display: block; height: 100%; border-radius: 99px; } .woc-bars .a u { background: linear-gradient(90deg,#8b5cf6,#ec4899); } .woc-bars .b u { background: linear-gradient(90deg,#0ea5e9,#22d3ee); } .woc-bars .c u { background: rgba(127,127,127,.6); } .woc-bars b { text-align: right; font-variant-numeric: tabular-nums; }',
+    '.woc-tb { width: 100%; border-collapse: collapse; font-size: .86rem; } .woc-tb th, .woc-tb td { padding: 8px 6px; text-align: left; border-bottom: 1px solid rgba(127,127,127,.2); vertical-align: top; } .woc-tb th { font-size: .76rem; opacity: .75; } .woc-tb td:first-child { font-weight: 700; } .woc-mc { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(127,127,127,.1); } .woc-mc > div { flex: 1 1 200px; } .woc-mc b { display: block; } .woc-mc small { font-size: .82rem; opacity: .85; } .woc-b { display: flex; flex-wrap: wrap; gap: 8px; } .woc-b .app-btn { flex: 1 1 auto; } .woc-go { width: 100%; }',
+    '#woc-f { display: grid; gap: 12px; } .woc-i { display: grid; grid-template-columns: minmax(0,1.5fr) 74px auto minmax(0,1fr) 32px; gap: 7px; align-items: center; font-size: .84rem; } .woc-i > * { min-width: 0 !important; } .woc-i .app-input { width: 100% !important; padding: 9px 8px !important; margin: 0 !important; } @media (max-width: 480px) { .woc-i { grid-template-columns: minmax(0,1fr) 70px 54px 32px; } .woc-i select[data-f="d"] { grid-column: 1 / 4; grid-row: 2; } .woc-i .prf-x { grid-column: 4; grid-row: 1; } } .woc-l { display: grid; gap: 6px; font-weight: 600; font-size: .86rem; } .woc-l textarea { width: 100%; } .woc-add { justify-self: start; }'].join('\n');
+document.head.appendChild(s);
+window.IncWoCheck = { toAsk: toAsk, ask: ask, short: shortOnes, report: report, verdict: verdict, paint: paint, jobs: jobs, woSq: woSq, used: used };
+new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'roofcalc') setTimeout(paint, 200); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] });
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -34945,7 +36133,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -35175,7 +36363,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -35188,7 +36376,7 @@ try {
 (function () {
     'use strict';
     if (window.IncNavLook) return;
-    var DEF = { style: 'modern', down: 1, icon: 1 };
+    var DEF = { style: 'modern', down: 1, icon: 1, size: 1 };
     var NAMES = { home: 'Home', add: 'Create', view: 'JobNest', projects: 'Projects', quotes: 'Quotes', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup', settings: 'Settings',
         trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Earnings', roofcalc: 'RoofVision' };
     var edit = null;                                                   // which one Settings is changing: 'm' phone, 'd' computer
@@ -35199,7 +36387,13 @@ try {
         k = k || kind();
         var dn = a['navDown' + k.toUpperCase()], ic = a['navIcon' + k.toUpperCase()];
         if (dn == null) dn = a.navDown; if (ic == null) ic = a.navIcon;   // from before v84: one setting for both
-        return { style: a.navStyle === 'classic' ? 'classic' : 'modern', down: Math.max(1, Math.min(10, parseInt(dn, 10) || 1)), icon: Math.max(1, Math.min(5, parseInt(ic, 10) || 1)) };
+        return { style: a.navStyle === 'classic' ? 'classic' : 'modern', down: Math.max(1, Math.min(10, parseInt(dn, 10) || 1)), icon: Math.max(1, Math.min(5, parseInt(ic, 10) || 1)), size: Math.max(1, Math.min(10, parseInt(a['navSize' + k.toUpperCase()], 10) || 1)) };
+    }
+    function bigK(v) { return Math.round((1 + (v - 1) * 0.08) * 100) / 100; }   // 1 = today's size, 10 = 72% bigger
+    var lastK = 0;
+    function paintSize() {
+        var k = bigK(get().size), root = document.documentElement; root.style.setProperty('--nav-bk', String(k)); root.classList.toggle('nav-big', k > 1);
+        if (k !== lastK) { lastK = k; try { if (window.IncNavMore) IncNavMore.apply(); } catch (e) { /* ignore */ } setTimeout(function () { try { if (typeof fitHome === 'function') fitHome(); } catch (e) { /* ignore */ } apply(); }, 420); }
     }
     function save(k, v) { try { appSettings[k] = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
     function phone() { return innerWidth <= 700; }
@@ -35214,7 +36408,7 @@ try {
     var busy = false;
     function apply() {
         if (busy) return; busy = true;
-        var o = get(), root = document.documentElement, classic = o.style === 'classic' && phone();
+        var o = get(), root = document.documentElement, classic = o.style === 'classic' && phone(); paintSize();
         root.classList.toggle('nav-classic', classic);
         root.style.setProperty('--nav-icon-k', String(Math.round((1 + (o.icon - 1) * 0.13) * 100) / 100));
         if (classic) Array.prototype.forEach.call(document.querySelectorAll('.floating-nav .nav-item'), function (it) { var n = label(it); if (it.getAttribute('data-nm') !== n) it.setAttribute('data-nm', n); });
@@ -35241,10 +36435,12 @@ try {
     function html() {
         var o = get(ek()), k = ek();
         return '<div class="nvl-h">Look and place</div>' +
-            '<div class="nvl-row"><div class="nvl-t"><b>Position and icon size for</b><small>Phones and computers each keep their own. You’re on a ' + (kind() === 'm' ? 'phone-sized' : 'computer-sized') + ' screen now.</small></div>' +
+            '<div class="nvl-row"><div class="nvl-t"><b>Size, position and icons for</b><small>Phones and computers each keep their own. You’re on a ' + (kind() === 'm' ? 'phone-sized' : 'computer-sized') + ' screen now.</small></div>' +
             '<div class="nvl-seg" role="group" aria-label="Settings for"><button type="button" data-nvl-for="m" aria-pressed="' + (k === 'm') + '">Phone</button><button type="button" data-nvl-for="d" aria-pressed="' + (k === 'd') + '">Computer</button></div></div>' +
             '<div class="nvl-row"><div class="nvl-t"><b>Style on phones</b><small>Modern is the floating bar. Like other apps puts a bar across the bottom of the screen with the page names, like most iPhone apps.</small></div>' +
             '<div class="nvl-seg" role="group" aria-label="Navigation bar style"><button type="button" data-nvl-style="modern" aria-pressed="' + (o.style === 'modern') + '">Modern</button><button type="button" data-nvl-style="classic" aria-pressed="' + (o.style === 'classic') + '">Like other apps</button></div></div>' +
+            '<div class="nvl-row" id="nvl-size-row"><div class="nvl-t"><b>Bar size <span class="nvl-v" id="nvl-size-v">' + o.size + '</span></b><small>1 is today’s size, 10 is the biggest. The whole bar and its icons grow. On a phone, fewer buttons in the bar leave more room for each one.</small></div>' +
+            '<input type="range" id="nvl-size" min="1" max="10" step="1" value="' + o.size + '" aria-label="Navigation bar size, 1 to 10"></div>' +
             '<div class="nvl-row"><div class="nvl-t"><b>Position <span class="nvl-v" id="nvl-down-v">' + o.down + '</span></b><small>1 is where it sits now; 10 is right at the bottom of the screen.</small></div>' +
             '<input type="range" id="nvl-down" min="1" max="10" step="1" value="' + o.down + '" aria-label="Navigation bar position, 1 to 10"></div>' +
             '<div class="nvl-row"><div class="nvl-t"><b>Icon size <span class="nvl-v" id="nvl-icon-v">' + o.icon + '</span></b><small>1 is today’s size. The icons grow; the bar stays the same size.</small></div>' +
@@ -35255,13 +36451,15 @@ try {
         var host = document.getElementById('navglass-block'); if (!host) return false;
         if (document.getElementById('nvl-box')) return true;
         var box = document.createElement('div'); box.id = 'nvl-box'; box.innerHTML = html();
-        host.appendChild(box);
+        host.insertBefore(box, host.querySelector(':scope > .space-y-6'));   // v156: size and place first
         box.addEventListener('input', function (e) {
             var K = ek().toUpperCase();
+            if (e.target.id === 'nvl-size') { document.getElementById('nvl-size-v').textContent = e.target.value; try { appSettings['navSize' + K] = +e.target.value; } catch (x) { /* ignore */ } apply(); }
             if (e.target.id === 'nvl-down') { document.getElementById('nvl-down-v').textContent = e.target.value; try { appSettings['navDown' + K] = +e.target.value; } catch (x) { /* ignore */ } apply(); }
             if (e.target.id === 'nvl-icon') { document.getElementById('nvl-icon-v').textContent = e.target.value; try { appSettings['navIcon' + K] = +e.target.value; } catch (x) { /* ignore */ } apply(); }
         });
         box.addEventListener('change', function (e) {
+            if (e.target.id === 'nvl-size') save('navSize' + ek().toUpperCase(), +e.target.value);
             if (e.target.id === 'nvl-down') save('navDown' + ek().toUpperCase(), +e.target.value);
             if (e.target.id === 'nvl-icon') save('navIcon' + ek().toUpperCase(), +e.target.value);
         });
@@ -35270,7 +36468,7 @@ try {
             if (f) { edit = f.getAttribute('data-nvl-for'); paintBox(); if (edit !== kind() && window.showToast) showToast('These show when IncAtor is on a ' + (edit === 'm' ? 'phone' : 'computer') + '.', 'info'); return; }
             var b = e.target.closest('[data-nvl-style]');
             if (b) { save('navStyle', b.getAttribute('data-nvl-style')); paintBox(); apply(); if (!phone() && window.showToast) showToast('This style shows on phones (narrow screens). Here the bar keeps its look.', 'info'); return; }
-            if (e.target.closest('#nvl-reset')) { var K2 = ek().toUpperCase(); save('navStyle', DEF.style); save('navDown' + K2, DEF.down); save('navIcon' + K2, DEF.icon); paintBox(); apply(); if (window.showToast) showToast('Navigation bar back to how it was', 'success'); }
+            if (e.target.closest('#nvl-reset')) { var K2 = ek().toUpperCase(); save('navStyle', DEF.style); save('navDown' + K2, DEF.down); save('navIcon' + K2, DEF.icon); save('navSize' + K2, DEF.size); paintBox(); apply(); if (window.showToast) showToast('Navigation bar back to how it was', 'success'); }
         });
         return true;
     }
@@ -35319,12 +36517,12 @@ try {
         'html.nav-classic body .page{padding-bottom:calc(84px + env(safe-area-inset-bottom, 0px))}'
     ].join('\n');
     document.head.appendChild(css);
-    window.IncNavLook = { apply: apply, get: get };
+    window.IncNavLook = { big: function () { return bigK(get().size); }, apply: apply, get: get };
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -35386,7 +36584,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -35498,7 +36696,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -35510,7 +36708,7 @@ try {
 (function () {
     'use strict';
     if (window.IncJnAlign) return;
-    var ORDER = ['date', 'wo', 'st', 'inv', 'paid', 'ph', 'ai', 'proj'];   // v154: address, date, work order, status, invoice, paid, photos
+    var ORDER = ['date', 'wo', 'st', 'inv', 'paid', 'ph', 'iy', 'ai', 'proj'];   // v154: address, date, work order, status, invoice, paid, photos
     var P = 'html body #view-page.page:not(#jm0):not(#jm1)';
     function list() { return document.documentElement.classList.contains('jn-list'); }
     function typeOf(el) {
@@ -35523,6 +36721,7 @@ try {
         if (c.contains('js-duec')) return 'inv';                       // v154: the yellow Invoice chip and the green Invoiced share a column
         if (c.contains('ai-badge') || c.contains('ai-stopb') || c.contains('ai-schb')) return 'ai';
         if (c.contains('sn-badge')) return '';
+        if (c.contains('iy-badge')) return 'iy';                       // v156: "2026 job" / "Income in 2027"
         if (c.contains('invoiced-badge')) return /openProjectByUid/.test(el.getAttribute('onclick') || '') ? 'proj' : 'inv';
         return '';
     }
@@ -35665,7 +36864,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -35744,7 +36943,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -37383,7 +38582,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -37815,11 +39014,12 @@ function learnStats(skipKey, me) {
 function featOf(m, offs, lines) {                                       // what is kept about a roof (no pictures, a few numbers)
     const RS = S(), T = RS.totals(m, offs), t = { valleys: 0, hips: 0 }; (lines || []).forEach((l) => { if (l.k === 'valley') t.valleys += l.plan * Math.sqrt(1 + (l.al || 0) * (l.al || 0)); if (l.k === 'hip') t.hips += l.plan * Math.sqrt(1 + (l.al || 0) * (l.al || 0)); });
     const pp = {}; m.faces.forEach((f, k) => { if (offs[k]) return; const p = Math.round(f.pitch12); pp[p] = Math.round(((pp[p] || 0) + f.area * RS.M2SQFT / 100) * 100) / 100; });
-    return { rv: Math.round(T.squares * 100) / 100, f: T.faces, p: T.pitch, v: Math.round(t.valleys * RS.M2FT), hp: Math.round(t.hips * RS.M2FT), pp };
+    const ln = {}; (lines || []).forEach((l) => { if (KIND[l.k]) ln[l.k] = (ln[l.k] || 0) + l.plan * Math.sqrt(1 + (l.al || 0) * (l.al || 0)) * RS.M2FT; }); Object.keys(ln).forEach((k) => { ln[k] = Math.round(ln[k]); });   // v156: every edge, for the Work Order Check
+    return { ln, rv: Math.round(T.squares * 100) / 100, f: T.faces, p: T.pitch, v: Math.round(t.valleys * RS.M2FT), hp: Math.round(t.hips * RS.M2FT), pp };
 }
 function featNow() { try { return M ? featOf(M, off, curLines()) : null; } catch (e) { return null; } }
 function woPitch(j) { const w = j && j.roofWo; if (!w) return {}; if (w.parts && w.parts.length) { const m = w.parts.reduce((a, c) => (c.sq > a.sq ? c : a)); return { wlo: m.lo, whi: m.hi, wpp: w.parts }; } const p = w.pitch ? /^(\d+(?:\.\d)?)(?:-(\d+(?:\.\d)?))?(\+)?$/.exec(w.pitch) : null; return p ? { wlo: +p[1], whi: p[3] ? null : p[2] ? +p[2] : +p[1] } : {}; }
-function pairFrom(k, j, feat, how) { return Object.assign({ k, a: j.address, real: Math.round(+j.squares * 100) / 100, from: j.squaresFrom || '', at: new Date().toISOString().slice(0, 10), how: how || 'you' }, feat, woPitch(j)); }
+function pairFrom(k, j, feat, how) { return Object.assign({ k, a: j.address, real: Math.round((j.matCheck && +j.matCheck.used > 0 ? +j.matCheck.used : +j.squares) * 100) / 100, from: j.squaresFrom || '', at: new Date().toISOString().slice(0, 10), how: how || 'you' }, feat, woPitch(j)); }
 function learnUse() { try { return appSettings.rvLearnUse !== false; } catch (e) { return true; } }
 function learnWaste() { if (!res || !learnUse()) return null; const st = learnStats(akey(res.address), featNow()); return st.n >= 3 && st.ratio >= 1 && st.ratio <= 1.35 ? Math.round((st.ratio - 1) * 100) : null; }
 function jobsWithSquares() {
@@ -40183,6 +41383,18 @@ window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: 
     _scr: (c, r) => { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
+window.IncRoofMeasure.woc = {                                            // v156: RoofVision > Work Order Check
+    key: akey, pairs: learnStore, stats: (k) => learnStats(k),
+    relearn: (e) => { const k = akey(e.address), L0 = learnStore().slice(), i = L0.findIndex((o) => o && o.k === k); if (i < 0) return false; L0[i] = Object.assign({}, L0[i], { real: Math.round((e.matCheck && +e.matCheck.used > 0 ? +e.matCheck.used : +e.squares) * 100) / 100 }); learnSave(L0); return true; },
+    measure: async (e, again) => {
+        const k = akey(e.address); if (!k) return { err: 'far' }; if (!window.IncMail || !IncMail.api || !S()) return { err: 'net' };
+        const had = learnStore().find((o) => o && o.k === k); let known = null; try { const c = await cacheGet(keyOf(e.address)); known = c && c.res && c.res.layers; } catch (x) { known = null; }
+        if (!known) { let st = null; try { st = await IncMail.api('/roof/status', {}); } catch (x) { return { err: 'net' }; } if (!st || !st.ready) return { err: 'server' }; if (st.cap && st.used >= st.cap - 2) return { err: 'today' }; const mo = st.month && st.month.use; if (mo != null && mo >= 900) return { err: 'month' }; }
+        const out = await teachOne(e); if (!out || !out.feat) return out && out.err ? out : { err: 'measure' };
+        const j = Object.assign({}, e, { squares: +e.squares > 0 ? e.squares : (e.roofWo || {}).sq }); learnSave(learnStore().filter((o) => o && o.k !== k).concat([pairFrom(k, j, out.feat, had && had.how === 'you' ? 'you' : 'teach')])); return { ok: true };
+    },
+    openAt: (a) => { if (document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); setTimeout(() => { open(); const i = $('rm-addr'); if (i) i.value = a; go(); }, 350); }
+};
 window.IncRoofMeasure.learnSoon = () => teachSoon(3000);   // v139: Job Earnings found new squares: teach from them
 window.IncRoofMeasure.teach = (m) => teachRun(!!m);
 /* v142: Reset > Reset and forget measurements. Every roof RoofVision measured (or you traced) is forgotten: the house list,
@@ -40214,7 +41426,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87

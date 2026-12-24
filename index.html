@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v155">
+<html lang="en" data-build="v156">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -124,6 +124,7 @@ if(!d.classList.contains('inc-splash'))done();
                         <option value="pending">Not invoiced</option>
                         <option value="invoiced">Invoiced</option>
                         <option value="unpaid">Invoiced, unpaid</option>
+                        <option value="part">Partially paid</option>
                         <option value="paid">Paid</option>
                     </select>
                 </div>
@@ -620,7 +621,7 @@ if(!d.classList.contains('inc-splash'))done();
                             <input 
                                 type="text" 
                                 id="search-input" 
-                                placeholder="Search entries by address..." 
+                                placeholder="Search address or work order #" 
                                 class="app-input pl-12 pr-12"
                                 oninput="searchEntries()"
                                 style="width: 100%;"
@@ -1912,7 +1913,7 @@ if(!d.classList.contains('inc-splash'))done();
         </div>
     </nav>
 
-    <script src="app.js?v=v155" id="inc-app" onerror="window.INC_APP_FAIL&&INC_APP_FAIL()"></script><!--@@inc-script:2-->
+    <script src="app.js?v=v156" id="inc-app" onerror="window.INC_APP_FAIL&&INC_APP_FAIL()"></script><!--@@inc-script:2-->
 <!--@@inc-script:3-->
     <!--@@inc-script:4-->
     <!--@@inc-script:5-->
@@ -1991,10 +1992,15 @@ if(!d.classList.contains('inc-splash'))done();
 <!--@@inc-script:78-->
 <!--@@inc-script:79-->
 <!--@@inc-script:80-->
-
 <!--@@inc-script:81-->
-
 <!--@@inc-script:82-->
+<!--@@inc-script:83-->
+<!--@@inc-script:84-->
+<!--@@inc-script:85-->
+
+<!--@@inc-script:86-->
+
+<!--@@inc-script:87-->
 
 </body>
 </html>
