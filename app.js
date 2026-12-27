@@ -1,4 +1,4 @@
-/* IncAtor app.js · v162 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v163 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -493,7 +493,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v162', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v163', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -2881,7 +2881,7 @@ bootstrap();
             document.getElementById('user-name-setting').value = appSettings.userName;
             document.getElementById('currency-setting').value = appSettings.currency;
             document.getElementById('date-format-setting').value = appSettings.dateFormat;
-            document.getElementById('default-address-setting').value = appSettings.defaultAddress;
+            document.getElementById('default-address-setting').value = appSettings.defaultAddress || '';
             document.getElementById('gst-rate-setting').value = appSettings.gstRate;
             
             // Invoice details + backup reminders
@@ -16358,7 +16358,7 @@ setInterval(gdButton, 1500);
         return true;
     }
     (function w(n) { if (!row() && n < 80) setTimeout(function () { w(n + 1); }, 300); })(0);
-    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#autodelete-settings-section .acc-head')) setTimeout(count, 100); });
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('#autodelete-settings-section .acc-head, #sv-data .acc-head')) setTimeout(count, 100); });
 })();
 
 window.IncExportRange = { pick: pick, label: label, suffix: suffix, active: function () { return !!bounds(); }, set: function (o) { Object.assign(R, o || {}); var d = document.getElementById('xr-box'); if (d) { d.remove(); rangeBox(); } }, bad: function () { return R.mode === 'range' && R.from && R.to && R.from > R.to; } };
@@ -20575,7 +20575,7 @@ function hiddenAnyway(it) {                                           // a setti
     } catch (e) { /* ignore */ }
     return false;
 }
-function secName(s) { var h = s.querySelector(':scope > .acc-head h3'); return norm(h ? h.textContent : ''); }
+function secName(s) { var h = s.querySelector(':scope > .acc-head h3'); return norm((h ? h.textContent : '') + ' ' + (s.getAttribute('data-also') || '')); }
 
 function paintMarks(el, words) {
     var t = el.querySelector('.setting-title'); if (!t) return;
@@ -22412,7 +22412,7 @@ function injectAdd() {
         var t = e.target.closest('[data-wov]'); if (t) { setView(t.getAttribute('data-wov')); return; }
         if (e.target.closest('[data-wo="review"]')) { var list = drafts().filter(function (d) { return !pending || d.id !== pending.draftId; }); if (list.length) openSheet(list.map(function (d) { return Object.assign({}, d); })); return; }
         if (e.target.closest('.wo-drop')) input.click();
-        if (e.target.closest('[data-wo="gosettings"]')) { try { showPage('settings'); setTimeout(function () { var x = document.getElementById('wo-settings-section'); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400); } catch (er) { /* ignore */ } }
+        if (e.target.closest('[data-wo="gosettings"]')) { try { showPage('settings'); setTimeout(function () { var x = document.getElementById('wo-settings-section'); if (x && window.IncSetView) x = IncSetView.real(x); if (x) x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400); } catch (er) { /* ignore */ } }
     });
     drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
     input.addEventListener('change', function () { var f = Array.prototype.slice.call(input.files || []); input.value = ''; importFiles(f); });
@@ -24810,7 +24810,216 @@ window.IncLayout = { css: css, syncHead: sync };
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 43, "attrs": " id=\"incator-setorder\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 43, "attrs": " id=\"incator-setview\"", "body": true, "wrap": true}
+try {
+
+/* v163: Settings, two ways to see them. "View by page" (left of Arrange sections) puts every setting under the page it
+   belongs to: Create Job, JobNest, Invoices, Quotes and so on. "View by topic" is the way Settings always looked. It is one
+   set of settings: the same rows move between the two views, so a switch changed in one is changed in the other. Appearance
+   is the same in both. Anything this list does not know yet stays in its own section, so no setting can go missing. */
+(function () {
+'use strict';
+if (window.IncSetView) return;
+var $ = function (id) { return document.getElementById(id); };
+function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { if (v == null) delete appSettings[k]; else appSettings[k] = v; saveSettings(); } catch (e) { /* ignore */ } }
+function page() { return $('settings-page'); }
+function grid() { var p = page(); return p && p.querySelector('.form-grid'); }
+function on() { return S('setView', 'topic') === 'page'; }
+
+/* what lives where. sec: a new section; keep: a section that already is one page's settings. rows: the id of the setting,
+   or of the switch or box inside it. '#x' moves x itself. {h:} is a small heading. */
+var PLAN = [
+    { g: 'Your pages', list: [
+        { sec: 'home', t: 'Home', i: 'home', c: '#f472b6', s: 'Your name in the greeting, and what Home shows', go: 'home', rows: ['user-name-setting'],
+            ap: [['homepage', 'Home Page designs'], ['hometiles', 'Home cards and Today card'], ['weather', 'Weather in the greeting'], ['bignum', 'Big numbers']] },
+        { sec: 'add', t: 'Create Job', i: 'plus-circle', c: '#a78bfa', s: 'The form, GST, work orders, Gmail and Auto Import', go: 'add', also: 'work orders default values create new job',
+            rows: [{ h: 'The form' }, 'auto-save-toggle', 'live-calc-toggle', 'default-address-setting', 'gst-rate-setting', 'split-percent-toggle', 'split-percent-setting', '#wo-settings'] },
+        { sec: 'view', t: 'JobNest', i: 'layer-group', c: '#60a5fa', s: 'What each job shows, photos, weather alerts and clean-up', go: 'view',
+            rows: ['jns-item', 'job-photo-quality', 'confirmations-toggle', '#wxa-wrap', { h: 'Clean-up', n: 'These go to the Trash first, so you can still get them back until the Trash is emptied.' }, 'ad-photos', 'ad-wofiles'] },
+        { keep: 'invoice settings', k: 'invoice', rows: [{ h: 'Reminders to invoice' }, '#inv-rem-wrap', 'qs-overdueDays'] },
+        { keep: '#quote-settings-section', k: 'quotes', t: 'Quotes', s: 'Letterhead, logo, numbering, wording and follow-ups', go: 'quotes', also: 'quote details', rows: [{ h: 'Follow-ups' }, 'quote-nudge-item', 'qs-followUpDays'] },
+        { sec: 'projects', t: 'Projects', i: 'briefcase', c: '#2dd4bf', s: 'How your projects are numbered', go: 'projects', rows: ['qs-projectPrefix', 'qs-nextProjectNumber'] },
+        { keep: '#receipt-settings-section', k: 'receipts', go: 'receipts', rows: [{ h: 'Clean-up', n: 'These go to the Trash first, so you can still get them back until the Trash is emptied.' }, 'ad-receipts', 'ad-rcphotos'] },
+        { sec: 'summary', t: 'Analytics', i: 'chart-bar', c: '#38bdf8', s: 'Which year your income counts in', go: 'summary', rows: ['iny-item'] },
+        { sec: 'earnings', t: 'Job Earnings', i: 'coins', c: '#fbbf24', s: 'What each job really earned', go: 'earnings', rows: ['prf-item'] },
+        { keep: '#roof-settings-section', k: 'roofcalc', go: 'roofcalc' },
+        { keep: '#shs-section', k: 'snapora', t: 'Snapora', s: 'What IncAtor and Snapora share with Shiftora', also: 'shiftora' },
+        { sec: 'data', t: 'Backup & Data', i: 'cloud', c: '#22d3ee', s: 'Backup reminders and how many backups to keep', go: 'data', also: 'reminders auto delete', rows: ['backup-reminders-toggle', 'backup-days-setting', 'ad-drivebackups'] },
+        { sec: 'trash', t: 'Trash', i: 'trash', c: '#fb7185', s: 'When the Trash empties itself, and very old records', go: 'trash', also: 'auto delete', rows: ['ad-trash', 'ad-oldrecords'] } ] },
+    { g: 'The whole app', list: [
+        { keep: '#theme-settings-section', k: 'theme' },
+        { sec: 'app', t: 'General', i: 'sliders-h', c: '#34d399', s: 'Currency, dates, battery and messages', also: 'app behavior user preferences', rows: ['currency-setting', 'date-format-setting', 'battery-saver-item', 'floating-effects-toggle', 'notifications-toggle'] },
+        { sec: 'ask', t: 'Assistant', i: 'magic', c: '#c084fc', s: 'Your helper’s name and its button', rows: ['ask-name-item', 'ask-fab-item'] },
+        { keep: '#notif-settings-section', k: 'notif', rows: ['ad-notifs'] } ] },
+    { g: 'You and your devices', list: [
+        { keep: '#um-section', k: 'um' }, { keep: '#dv-section', k: 'dv' }, { keep: '#applock-settings-section', k: 'lock' }, { keep: 'reset settings', k: 'reset' } ] }
+];
+var ALL = []; PLAN.forEach(function (g) { g.list.forEach(function (x) { ALL.push(x); }); });
+function secs() { var g = grid(); return g ? Array.prototype.filter.call(g.children, function (c) { return c.classList && c.classList.contains('magic-calc-display'); }) : []; }
+function h3(s) { return s.querySelector(':scope > .live-calc-header h3'); }
+function find(x) {
+    if (x.sec) return $('sv-' + x.sec);
+    if (x.keep.charAt(0) === '#') return document.querySelector(x.keep);
+    if (x.el && x.el.isConnected) return x.el;
+    return x.el = secs().filter(function (s) { var h = h3(s); return h && !s.id && h.textContent.trim().toLowerCase() === x.keep; })[0] || null;
+}
+function make(x) {
+    var s = document.createElement('div'); s.className = 'magic-calc-display animate-item sv-sec'; s.id = 'sv-' + x.sec; s.style.cssText = 'margin: 20px 0; padding: 20px;';   // built like every other section, so it opens the same way and follows your theme
+    s.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, ' + x.c + '33, ' + x.c + '55); color: ' + x.c + ';"><i class="fas fa-' + x.i + '"></i></div>' +
+        '<div><h3 class="live-calc-title" style="color: ' + x.c + ';">' + x.t.replace('&', '&amp;') + '</h3><p class="text-gray-400 text-sm">' + x.s + '</p></div></div><div class="space-y-6 sv-box"></div>';
+    return s;
+}
+function boxOf(x, s) {
+    var b = s.querySelector('.sv-box'); if (b) return b;
+    b = document.createElement('div'); b.className = 'space-y-6 sv-box sv-more'; (s.querySelector(':scope > .acc-body') || s).appendChild(b); return b;
+}
+function rowEl(r) {
+    if (r.charAt(0) === '#') return $(r.slice(1));
+    var e = $(r); return e && (e.classList.contains('setting-item') ? e : e.closest('.setting-item'));
+}
+/* a row that moves leaves a marker, so it goes back exactly where it was */
+function lift(e) { if (e._svHome && e._svHome.isConnected) return; var c = document.createComment('sv'); e.parentNode.insertBefore(c, e); e._svHome = c; }
+function back(e) {
+    var c = e._svHome; e._svHome = null;
+    if (c && c.isConnected) { c.parentNode.insertBefore(e, c); c.remove(); return; }
+    var to = e.classList.contains('ad-row') ? document.querySelector('#autodelete-settings-section .ad-list') : $('live-calc-item') && $('live-calc-item').parentNode;   // arrived while the other view was on
+    if (to) to.appendChild(e);
+}
+function fill(x, s) {
+    if (!x.rows && !x.go && !x.ap) return;
+    var b = boxOf(x, s), cur = b.firstChild, put = function (n) { if (n === cur) cur = cur.nextSibling; else b.insertBefore(n, cur); };
+    var heads = x.hEl || (x.hEl = {});
+    (x.rows || []).forEach(function (r, i) {
+        if (r.h) { var h = heads[i]; if (!h) { h = heads[i] = document.createElement('h4'); h.className = 'sv-h'; h.textContent = r.h; if (r.n) { var sm = document.createElement('small'); sm.textContent = r.n; h.appendChild(sm); } } put(h); return; }
+        var e = rowEl(r); if (!e) return;
+        if (e.parentNode !== b) lift(e);
+        put(e);
+    });
+    if (x.go || x.ap) {
+        if (!x.lEl) { x.lEl = document.createElement('div'); x.lEl.className = 'sv-links';
+            x.lEl.innerHTML = (x.ap ? '<span>In Appearance:</span>' + x.ap.map(function (a) { return '<button type="button" class="so-btn" data-sv-ap="' + a[0] + '">' + a[1] + '</button>'; }).join('') : '') +
+                (x.go ? '<button type="button" class="so-btn sv-go" data-sv-go="' + x.go + '"><span>Open ' + (x.t || h3(s).textContent.trim()).replace('&', '&amp;') + '</span><i class="fas fa-arrow-right"></i></button>' : ''); }
+        put(x.lEl);
+    }
+}
+function name(x, s, v) {                                               // Quote Details is called Quotes while the pages are the sections
+    if (x.also) { if (v) s.setAttribute('data-also', x.also); else s.removeAttribute('data-also'); }
+    if (!x.keep || !x.t) return; var h = h3(s), p = h && h.parentNode.querySelector('p'); if (!h) return;
+    if (!x.old) x.old = [h.textContent, p ? p.textContent : ''];
+    var a = v ? [x.t, x.s] : x.old; if (h.textContent !== a[0]) { h.textContent = a[0]; delete h.dataset.sfRaw; } if (p && a[1] && p.textContent !== a[1]) p.textContent = a[1];
+}
+function own() { var o = S('settingsOrderPg', null); return Array.isArray(o) && o.length > 1; }
+function order() {                                                     // the pages in the order of the menu, with a small title over each group; your own order (Arrange sections) wins
+    var g = grid(), want = [], mine = own(), seen = [];
+    PLAN.forEach(function (p, i) {
+        var L = p.list.map(find).filter(Boolean); if (!L.length) return;
+        if (!mine) { if (!p.el) { p.el = document.createElement('div'); p.el.className = 'sv-lab'; p.el.textContent = p.g; } want.push(p.el); }
+        else if (p.el) p.el.remove();
+        L.forEach(function (s) { want.push(s); seen.push(s); });
+    });
+    var rest = secs().filter(function (s) { return seen.indexOf(s) < 0; });
+    want = want.concat(rest);
+    if (mine) { if (window.IncSetOrder) IncSetOrder.apply(); return; }
+    var now = Array.prototype.filter.call(g.children, function (c) { return want.indexOf(c) >= 0; });
+    if (now.length !== want.length || want.some(function (w, i) { return now[i] !== w; })) want.forEach(function (w) { g.appendChild(w); });
+}
+var SAY = [[/(Settings (?:>|›) )Work Orders(?: (?:>|›) (Work Order Email Integration))?/g, function (m, a, b) { return a + 'Create Job' + (b ? ' > ' + b : ''); }], [/(Settings (?:>|›) )Reminders/g, '$1Invoice Settings'], [/(Settings (?:>|›) )Shiftora/g, '$1Snapora'],
+    [/(Settings (?:>|›) )Auto Delete (?:>|›) Old notifications/g, '$1Notifications'], [/(Settings (?:>|›) )App Behavior/g, '$1General'], [/(Settings (?:>|›) )Quote Details/g, '$1Quotes'], [/with “Weather alert for your jobs” above/g, 'with “Weather alert for your jobs” in Settings › Notifications']];
+var HINT = /Settings|“Weather alert/;
+function say(t) { if (!on() || typeof t !== 'string' || !HINT.test(t)) return t; SAY.forEach(function (r) { t = t.replace(r[0], r[1]); }); return t; }
+var told = [];
+function notes(v) {                                                    // "Settings > Work Orders" in a note says where it is now
+    if (!v) { told.forEach(function (n) { if (n[0].nodeValue === n[2]) n[0].nodeValue = n[1]; }); told = []; return; }
+    var w = document.createTreeWalker(page(), NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) { if (!HINT.test(n.nodeValue)) continue; var t = say(n.nodeValue); if (t !== n.nodeValue) { told.push([n, n.nodeValue, t]); n.nodeValue = t; } }
+}
+var isOn = false, topic = null, obs = null, T = 0;
+function quiet(f) { if (obs) obs.disconnect(); try { f(); } finally { watch(); } }
+function watch() { var p = page(); if (!p || !window.MutationObserver) return; if (!obs) obs = new MutationObserver(function () { if (!isOn || T) return; T = setTimeout(function () { T = 0; if (isOn && document.body.getAttribute('data-pg') === 'settings') quiet(pages); }, 160); }); obs.observe(p, { childList: true, subtree: true }); }
+function busy() { var a = document.activeElement; return a && a.matches && a.matches('input,textarea,select') && page().contains(a) ? a : null; }
+function pages() {
+    var g = grid(), a = busy();
+    ALL.forEach(function (x) { if (x.sec && !$('sv-' + x.sec)) { x.hEl = x.lEl = null; g.appendChild(make(x)); } });
+    ALL.forEach(function (x) { var s = find(x); if (!s) return; name(x, s, true); fill(x, s); });
+    secs().forEach(function (s) {                                      // an old section steps aside once it is empty; one with a setting this list does not know stays
+        var known = ALL.some(function (x) { return find(x) === s; });
+        s.classList.toggle('sv-off', !known && !s.querySelector('.setting-item'));
+    });
+    order(); notes(true);
+    if (a && document.activeElement !== a && a.isConnected) try { a.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+}
+function topics() {
+    var g = grid();
+    ALL.forEach(function (x) {
+        (x.rows || []).forEach(function (r) { if (r.h) return; var e = rowEl(r); if (e && e.closest('.sv-box')) back(e); });
+        var s = find(x); if (!s) return; name(x, s, false); if (x.keep) { var b = s.querySelector('.sv-box'); if (b) b.remove(); x.hEl = x.lEl = null; }
+    });
+    ALL.forEach(function (x) { var s = x.sec && $('sv-' + x.sec); if (s) { s.remove(); x.hEl = x.lEl = null; } });
+    PLAN.forEach(function (p) { if (p.el) p.el.remove(); });
+    secs().forEach(function (s) { s.classList.remove('sv-off'); });
+    if (topic) { var L = topic.filter(function (s) { return s.isConnected; }), more = secs().filter(function (s) { return L.indexOf(s) < 0; }); L.concat(more).forEach(function (s) { g.appendChild(s); }); }
+    topic = null; notes(false);
+    if (window.IncSetOrder) IncSetOrder.apply();
+}
+function apply() {
+    if (!grid() || !page().querySelector('#live-calc-item')) return;
+    var v = on(); if (v === isOn && !v) { label(); return; }
+    quiet(function () { if (v) { if (!isOn) topic = secs(); isOn = true; pages(); } else { isOn = false; topics(); } });
+    document.documentElement.classList.toggle('sv-page', v); label();
+}
+function label() {
+    var b = $('sv-btn'), v = on(); if (!b || b.getAttribute('data-v') === String(v)) return; b.setAttribute('data-v', String(v));
+    b.innerHTML = '<i class="fas fa-' + (v ? 'th-large' : 'file-alt') + '"></i><span>' + (v ? 'View by topic' : 'View by page') + '</span>';
+    b.title = v ? 'Settings the way they were: grouped by topic' : 'Every setting under the page it belongs to';
+}
+function set(v) {
+    var q = $('sf-input'), had = q && q.value; if (window.IncSetFind) IncSetFind.clear();
+    secs().forEach(function (s) { s.classList.remove('acc-open'); var h = s.querySelector(':scope > .acc-head'); if (h) h.setAttribute('aria-expanded', 'false'); });
+    save('setView', v === 'page' ? 'page' : null); apply();
+    if (had && window.IncSetFind) IncSetFind.run(q.value);
+    try { showToast(v === 'page' ? 'Settings are now grouped by page' : 'Settings are now grouped by topic', 'info'); } catch (e) { /* ignore */ }
+}
+function real(el) {                                                    // a button elsewhere that opens an old section lands on the page that has it now
+    var s = isOn && el && el.closest && el.closest('.sv-off'); if (!s) return el;
+    return $({ 'wo-settings-section': 'sv-add', 'autodelete-settings-section': 'sv-trash' }[s.id] || (s.id === 'reminders-section' ? '' : 'sv-app')) || find(ALL.filter(function (x) { return x.k === 'invoice'; })[0]) || el;
+}
+function key(s) { var x = ALL.filter(function (y) { return find(y) === s; })[0]; return x ? 'pg:' + (x.sec || x.k) : ''; }
+document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('#sv-btn, [data-sv-go], [data-sv-ap]'); if (!t) {
+        if (isOn && e.target.closest && e.target.closest('.sv-sec > .acc-head, .acc-section > .acc-head')) setTimeout(function () { try { if (window.IncAutoDel) IncAutoDel.paint(); } catch (x) { /* ignore */ } }, 60);
+        return; }
+    if (t.id === 'sv-btn') { set(on() ? 'topic' : 'page'); return; }
+    var go = t.getAttribute('data-sv-go'), ap = t.getAttribute('data-sv-ap');
+    if (go) { try { navigateToPage(go); } catch (x) { showPage(go); } return; }
+    var s = $('theme-settings-section'), h = s && s.querySelector(':scope > .acc-head'); if (!h) return;
+    if (!s.classList.contains('acc-open')) h.click();
+    setTimeout(function () { try { IncApMenu.open(ap); } catch (x) { /* ignore */ } var it = document.querySelector('#ap-menu .ap-item[data-ap="' + ap + '"]'); if (it) setTimeout(function () { it.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 200); }, 350);
+});
+var css = ['.sv-off { display: none !important; }',
+    '.sv-lab { margin: 26px 4px 2px; font-size: .78rem; font-weight: 700; letter-spacing: .02em; opacity: .66; } .sv-lab:first-of-type { margin-top: 8px; }',
+    'html.so-on .sv-lab, html.so-on #sv-btn, #settings-page.sf-on .sv-lab, #settings-page.sf-on .sv-h, #settings-page.sf-on .sv-links { display: none !important; }',
+    '.sv-h { margin: 26px 0 0; font-size: .95rem; font-weight: 700; } .sv-h small { display: block; margin-top: 3px; font-size: .78rem; font-weight: 400; opacity: .72; } .sv-box > .sv-h:first-child { margin-top: 0; } .sv-more { margin-top: 24px; }',
+    '.sv-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); } .sv-links > span { font-size: .8rem; opacity: .72; margin-right: 2px; } .sv-links .sv-go { margin-left: auto; } .sv-links .so-btn { min-height: 38px; }',
+    'html.si-on #so-bar > #sv-btn { margin-left: auto; } #wxa-wrap .ir-l.sm-chk { white-space: normal; text-align: left; }',
+    'html.lm .sv-links { border-top-color: rgba(29,23,51,.1); }',
+    '.sv-more > .sv-links:first-child { margin-top: 0; }',
+    '@media (max-width: 480px) { html.si-on #so-bar { gap: 6px; } html.si-on #so-bar > .so-btn { padding: 7px 10px; font-size: .76rem; min-height: 42px; white-space: nowrap; } }',
+    '@media (max-width: 359px) { html.si-on #so-bar > #so-btn i, html.si-on #so-bar > #sv-btn i { display: none; } }'].join('\n');
+function boot() {
+    var st = document.createElement('style'); st.id = 'incator-setview-css'; st.textContent = css; document.head.appendChild(st);
+    var st0 = window.showToast; if (typeof st0 === 'function') window.showToast = function (m) { var a = Array.prototype.slice.call(arguments); a[0] = say(m); return st0.apply(this, a); };
+    try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'settings') apply(); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
+    var n = 0, t = setInterval(function () { if ($('wo-settings') && $('jns-item') && $('ad-trash') && $('shs-section') || ++n > 24) { clearInterval(t); apply(); } }, 250);   // once the sections are all there
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+window.IncSetView = { on: function () { return isOn; }, set: set, apply: apply, label: label, key: key, real: real, say: say, order: function () { if (isOn) quiet(order); }, plan: function () { return ALL; } };
+})();
+
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 44, "attrs": " id=\"incator-setorder\"", "body": true, "wrap": true}
 try {
 
 /* Settings: move the sections up and down.
@@ -24823,14 +25032,17 @@ function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } cat
 function save(k, v) { try { appSettings[k] = v; saveSettings(); } catch (e) { /* ignore */ } }
 function page() { return document.getElementById('settings-page'); }
 function host() { var p = page(); return p && (p.querySelector('.form-grid') || p.querySelector('.stunning-form-container')); }
+function byPage() { return !!(window.IncSetView && IncSetView.on()); }
+function KEY() { return byPage() ? 'settingsOrderPg' : 'settingsOrder'; }                    // v163: each view of Settings keeps its own order
 function keyOf(sec) {
+    if (byPage()) { var pk = IncSetView.key(sec); if (pk) return pk; }
     if (sec.id) return sec.id;
     var t = sec.querySelector('.acc-head h3, .live-calc-title, .acc-title, h3');
     return 't:' + String(t ? t.textContent : '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
 }
 function title(sec) { var t = sec.querySelector('.acc-head h3, .live-calc-title, .acc-title, h3'); return t ? t.textContent.trim() : 'section'; }
-function sections() { var h = host(); return h ? Array.prototype.filter.call(h.children, function (c) { return c.classList && c.classList.contains('acc-section'); }) : []; }
-function saved() { var o = S('settingsOrder', null); return Array.isArray(o) ? o : null; }
+function sections() { var h = host(); return h ? Array.prototype.filter.call(h.children, function (c) { return c.classList && c.classList.contains('acc-section') && !c.classList.contains('sv-off'); }) : []; }
+function saved() { var o = S(KEY(), null); return Array.isArray(o) ? o : null; }
 
 var moving = false;
 function apply() {
@@ -24851,7 +25063,8 @@ function apply() {
 function move(sec, d) {
     var list = sections(), i = list.indexOf(sec), j = i + d; if (i < 0 || j < 0 || j >= list.length) return;
     var keys = list.map(keyOf); var t = keys[i]; keys[i] = keys[j]; keys[j] = t;
-    save('settingsOrder', keys);
+    var first = !saved(); save(KEY(), keys);
+    if (first && byPage()) IncSetView.order();
     apply();
     try { sec.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { /* ignore */ }
     var b = sec.querySelector('.so-ctl [data-so="' + (d < 0 ? 'up' : 'down') + '"]'); if (b && !b.disabled) b.focus({ preventScroll: true });
@@ -24883,8 +25096,9 @@ document.addEventListener('click', function (e) {
     if (b) { e.preventDefault(); e.stopPropagation(); move(b.closest('.acc-section'), b.getAttribute('data-so') === 'up' ? -1 : 1); return; }
     if (e.target.closest && e.target.closest('#so-btn')) { setMode(!on()); return; }
     if (e.target.closest && e.target.closest('#so-reset')) {
-        try { delete appSettings.settingsOrder; saveSettings(); } catch (er) { /* ignore */ }
-        try { showToast('Settings sections are back in their first order. Reopen Settings to see it.', 'info'); } catch (er) { /* ignore */ }
+        var pg = byPage(); try { delete appSettings[KEY()]; saveSettings(); } catch (er) { /* ignore */ }
+        if (pg) IncSetView.order();
+        try { if (pg) showToast('Settings sections are back in their first order', 'info'); else showToast('Settings sections are back in their first order. Reopen Settings to see it.', 'info'); } catch (er) { /* ignore */ }
         setMode(false);
     }
 }, true);
@@ -24892,9 +25106,10 @@ function bar() {
     var f = document.getElementById('set-find'); if (!f) return false;
     if (document.getElementById('so-bar')) return true;
     var d = document.createElement('div'); d.id = 'so-bar';
-    d.innerHTML = '<button type="button" id="so-btn" class="so-btn" aria-pressed="false"><i class="fas fa-list"></i><span>Arrange sections</span></button>' +
+    d.innerHTML = '<button type="button" id="sv-btn" class="so-btn"></button><button type="button" id="so-btn" class="so-btn" aria-pressed="false"><i class="fas fa-list"></i><span>Arrange sections</span></button>' +
         '<button type="button" id="so-reset" class="so-btn ghost" style="display:none"><i class="fas fa-undo-alt"></i><span>Reset order</span></button>';
     f.parentNode.insertBefore(d, f.nextSibling);
+    if (window.IncSetView) IncSetView.label();
     seat();
     return true;
 }
@@ -24944,7 +25159,7 @@ window.IncSetOrder = { apply: apply, keys: function () { return sections().map(k
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 44, "attrs": " id=\"incator-oldrec\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 45, "attrs": " id=\"incator-oldrec\"", "body": true, "wrap": true}
 try {
 
 /* Auto Delete > Old records: everything you saved (jobs, quotes, projects, receipts) that is older than N days,
@@ -25029,7 +25244,7 @@ window.IncOldRec = { sweep: sweep, counts: function () { return counts(cutoff())
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 45, "attrs": " id=\"incator-boy\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 46, "attrs": " id=\"incator-boy\"", "body": true, "wrap": true}
 try {
 
 /* The Auto Import office boy (Create New Job > Import Work Orders).
@@ -25519,7 +25734,7 @@ window.IncBoy = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 46, "attrs": " id=\"incator-trip\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 47, "attrs": " id=\"incator-trip\"", "body": true, "wrap": true}
 try {
 
 /* The helper's trip (Create New Job > Import Work Orders), when you press "Check Gmail" while he is asleep.
@@ -25807,7 +26022,7 @@ window.IncTrip = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 47, "attrs": " id=\"incator-house\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 48, "attrs": " id=\"incator-house\"", "body": true, "wrap": true}
 try {
 
 /* His life at home (Create New Job > Import Work Orders), when Auto Import is outside your schedule and it is not his bedtime.
@@ -26847,7 +27062,7 @@ window.IncHouse = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 48, "attrs": " id=\"incator-autodel\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 49, "attrs": " id=\"incator-autodel\"", "body": true, "wrap": true}
 try {
 
 /* One place for everything IncAtor clears out on its own.
@@ -26989,9 +27204,10 @@ function build(rebuild) {
             '<div class="ad-list"></div>' +
             '<p class="setting-description" style="margin-top:12px;opacity:.75">Old photos, work order files and receipts go to the Trash first, so you can still get them back until the Trash is emptied.</p>';
         grid.appendChild(sec);
-        wire(sec);
+        wire(grid);                                                      // v163: a row can also sit in the section of its page
     }
     var list = sec.querySelector('.ad-list');
+    Array.prototype.forEach.call(grid.querySelectorAll('.ad-row'), function (x) { x.remove(); });
     list.innerHTML = ROWS.map(rowHtml).join('');
     BUILT = true;
     paint();
@@ -26999,12 +27215,12 @@ function build(rebuild) {
 }
 
 var CSS = [
-    '#autodelete-settings-section .ad-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }',
-    '#autodelete-settings-section .ad-controls .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex-shrink: 0; }',   /* a switch sits in its row, not pinned to the page */
-    '#autodelete-settings-section .ad-age { display: flex; align-items: center; gap: 8px; transition: opacity .18s ease; }',
-    '#autodelete-settings-section .ad-num { width: 86px; text-align: center; padding: 8px 10px; }',
-    '#autodelete-settings-section .ad-unit { padding: 8px 10px; }',
-    '#autodelete-settings-section .ad-note { opacity: .8; }'
+    '#settings-page .ad-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }',
+    '#settings-page .ad-controls .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex-shrink: 0; }',   /* a switch sits in its row, not pinned to the page */
+    '#settings-page .ad-age { display: flex; align-items: center; gap: 8px; transition: opacity .18s ease; }',
+    '#settings-page .ad-num { width: 86px; text-align: center; padding: 8px 10px; }',
+    '#settings-page .ad-unit { padding: 8px 10px; }',
+    '#settings-page .ad-note { opacity: .8; }'
 ].join('\n');
 
 function boot() {
@@ -27022,7 +27238,7 @@ window.IncAutoDel = { add: add, paint: paint, rows: function () { return ROWS.sl
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 49, "attrs": " id=\"incator-invpdf\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 50, "attrs": " id=\"incator-invpdf\"", "body": true, "wrap": true}
 try {
 
 /* Builds a real PDF of the invoice, by hand, with no outside library.
@@ -27685,7 +27901,7 @@ window.IncInvPdf = { coSize: coSize, mmw: mmw, blob: blob, file: file, name: nam
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 50, "attrs": " id=\"incator-invoice\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 51, "attrs": " id=\"incator-invoice\"", "body": true, "wrap": true}
 try {
 
 /* The invoice sheet: a full page of its own with a close button, drawn at real A4 size.
@@ -28644,7 +28860,7 @@ window.IncInvoice = { tplPaint: tplPaint, matchLogo: matchLogo, logoColours: log
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 51, "attrs": " id=\"incator-perf\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 52, "attrs": " id=\"incator-perf\"", "body": true, "wrap": true}
 try {
 
 /* Smooth scrolling: keeps the work the browser does while you scroll as small as possible.
@@ -28723,7 +28939,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.25 (v162)';
+var VERSION = '2026.12.26 (v163)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -28738,7 +28954,7 @@ window.IncVersion = VERSION;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 52, "attrs": " id=\"incator-hometap\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 53, "attrs": " id=\"incator-hometap\"", "body": true, "wrap": true}
 try {
 
 /* Home > SlipVault tile on a phone: tap the receipt icon (the top half of the tile) and the camera opens straight away to scan
@@ -28772,7 +28988,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 53, "attrs": " id=\"incator-backuplog\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 54, "attrs": " id=\"incator-backuplog\"", "body": true, "wrap": true}
 try {
 
 /* Data Management > Google Drive Backup > Last 30 days of backups (opens and closes), Restore Backup,
@@ -28858,7 +29074,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 54, "attrs": " id=\"incator-backupwarn\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 55, "attrs": " id=\"incator-backupwarn\"", "body": true, "wrap": true}
 try {
 
 /* "Backups have stopped" banner. Shows when IncAtor opens (and re-checks every 5 minutes while open) if Google Drive
@@ -28971,7 +29187,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 55, "attrs": " id=\"incator-driveauto\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 56, "attrs": " id=\"incator-driveauto\"", "body": true, "wrap": true}
 try {
 
 /* Fully automatic Google Drive backups (Data Management > Google Drive Backup, and the "Backups have stopped" banner).
@@ -29068,7 +29284,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 56, "attrs": " id=\"incator-regular-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 57, "attrs": " id=\"incator-regular-nav\"", "body": true, "wrap": true}
 try {
 
 /* Regular theme, v70: its own navigation and look (nothing like Sleek's floating bar).
@@ -29354,7 +29570,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 57, "attrs": " id=\"incator-hometiles\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-hometiles\"", "body": true, "wrap": true}
 try {
 
 /* Home tiles (phones and touch iPads) and Home cards (computers, v145): choose which pages Home shows and in what order.
@@ -29580,7 +29796,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-autoinv\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-autoinv\"", "body": true, "wrap": true}
 try {
 
 /* v147: Settings > Invoice Settings > Email invoices.
@@ -30521,7 +30737,7 @@ window.IncAutoInv = { run: run, plan: plan, stop: stop, send: sendJob, sendNow: 
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-typehints\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-typehints\"", "body": true, "wrap": true}
 try {
 
 /* v146: every search bar shows what you can search for. While a search bar is empty, its grey hint types something you
@@ -30635,7 +30851,7 @@ window.IncTypeHints = { spots: SPOTS.map(function (s) { return s[0]; }), words: 
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
 try {
 
 /* =================================================================================================================
@@ -30826,6 +31042,7 @@ try {
         { sel: '#iny-item', pg: 'settings', t: 'Ask which year to count income', k: 'income year last year this year paid january december tax count' },
         { sel: '#prf-item', pg: 'settings', t: 'Real profit per job', k: 'real profit materials receipts job cost margin' },
         { sel: '#inv-tpl-item', pg: 'settings', t: 'Invoice template and colours', k: 'invoice template design builder waves colours match my logo colour theme' },
+        { sel: '#sv-btn', pg: 'settings', t: 'View settings by page or by topic', k: 'view settings by page topic group sections each page create job jobnest old view new view arrange' },
         { sel: '#jns-item', pg: 'settings', t: 'What JobNest shows', k: 'jobnest city town province postal code short dates address date hide show' },
         { sel: '#hx-box', pg: 'settings', t: 'Home Page designs', k: 'home page design studio silk companion sunny sun moon weather face tide ink neon black hole liquid glass stardust orbit hive mirror deck bento alive living move moving animated still calm helper preview logo remove' },
         { sel: '#td-size', pg: 'settings', t: 'Size of the Today card', k: 'today card size bigger smaller width lines home' },
@@ -30864,7 +31081,7 @@ try {
                 var key = sec + '|' + title; if (seen[key]) return; seen[key] = 1;
                 out.push({ id: id, pg: pg, t: title, d: d ? d.textContent.replace(/\s+/g, ' ').trim().slice(0, 140) : '', path: [PAGE_T[pg], sec, grp && grp !== title ? grp : ''].filter(Boolean), sel: '[data-hx="' + id + '"]' });
             });
-            root.querySelectorAll('.acc-section').forEach(function (s) {
+            root.querySelectorAll('.acc-section:not(.sv-off)').forEach(function (s) {
                 var t = sectionTitle(s.querySelector('.acc-head') || s); if (!t) return;
                 var id = s.getAttribute('data-hx') || ('h' + (++n)); s.setAttribute('data-hx', id);
                 if (seen['sec|' + t]) return; seen['sec|' + t] = 1;
@@ -30879,7 +31096,8 @@ try {
         PAGES.forEach(function (p) { out.push({ id: 'p:' + p.pg, pg: p.pg, t: p.t, d: 'The ' + p.t + ' page', k: p.k, path: [], page: true }); });
         INDEX = out; return out;
     }
-    function index() { return INDEX || buildIndex(); }
+    var INDEX_V = false;
+    function index() { var v = !!(window.IncSetView && IncSetView.on()); if (INDEX && INDEX_V === v) return INDEX; INDEX_V = v; return buildIndex(); }
     function byId(id) { return index().filter(function (x) { return x.id === id; })[0] || null; }
 
     /* ---------- guided walk-throughs on the real screen ---------- */
@@ -31000,7 +31218,7 @@ try {
     }
     function visible(el) { if (!el) return false; var r = el.getBoundingClientRect(); return !!el.offsetParent || r.width > 0 && r.height > 0; }
     function findEl(step) {
-        if (step.sel) return document.querySelector(step.sel);
+        if (step.sel) { var se = document.querySelector(step.sel); return window.IncSetView ? IncSetView.real(se) : se; }
         if (step.find) { var hit = index().filter(function (x) { return x.t === step.find; })[0]; return hit ? document.querySelector(hit.sel) : null; }
         return null;
     }
@@ -31009,7 +31227,7 @@ try {
         if (x.page) { go(x.pg); toast('Here is ' + x.t, 'info'); return; }
         go(x.pg);
         setTimeout(function () {
-            var el = document.querySelector(x.sel); if (!el) { toast('I could not find that on this device', 'error'); return; }
+            var el = document.querySelector(x.sel); if (window.IncSetView) el = IncSetView.real(el); if (!el) { toast('I could not find that on this device', 'error'); return; }
             reveal(el);
             setTimeout(function () { reveal(el); setTimeout(function () { spot(el, '<b>' + esc(x.t) + '</b>' + (x.path.length ? '<small>' + esc(x.path.join(' › ')) + '</small>' : ''), 'tap'); }, 350); }, 350);
         }, 450);
@@ -31868,7 +32086,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
 try {
 
 /* v71: Ask IncAtor (your assistant) matches the website. On phones the chat opens over the same background you see
@@ -31898,7 +32116,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
 try {
 
 /* Light appearance with any theme: every text and icon stays easy to read.
@@ -32070,7 +32288,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
 try {
 
 /* JobNest on a phone: the year and the number of entries sit on the left of a smaller "Select all", on their own row
@@ -32121,7 +32339,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
 try {
 
 /* Regular theme: colour icons by what they mean (money green, delete red, invoices blue...), the phone's top bar in the
@@ -32199,7 +32417,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
 try {
 
 /* Data Management > Shiftora check-ins: every time Shiftora asked IncAtor's server for the addresses of your latest work
@@ -32325,7 +32543,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
 try {
 
 /* Pull down to refresh, on every page (phones, tablets and computers; v81: with a mouse or trackpad too): at the top of a page, pull down and let go.
@@ -32516,7 +32734,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Snapora: your job photos from Shiftora, shown over IncAtor's own background.
@@ -33078,7 +33296,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Job Earnings: every job with what it brought in and what it cost in wages.
@@ -33961,7 +34179,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
 try {
 
 /* v136: Job Earnings lines up like JobNest, in Cards and in List, on phones, tablets and computers. Each kind of chip under an
@@ -34083,7 +34301,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
 try {
 
 /* v131: JobNest - every job shows Active or Completed.
@@ -34292,7 +34510,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
 try {
 
 /* v132: Settings > Reminders.
@@ -34373,8 +34591,8 @@ try {
     function build() {
         var box = $('rem-more'); if (!box) return false;
         var qn = $('quote-nudge-item'), fu = $('qs-followUpDays'), fuItem = fu && fu.closest('.setting-item');
-        if (qn && qn.parentNode !== box) box.insertBefore(qn, box.firstChild);
-        if (fuItem && fuItem.parentNode !== box) { if (qn && qn.parentNode === box) box.insertBefore(fuItem, qn.nextSibling); else box.insertBefore(fuItem, box.firstChild); }
+        if (qn && qn.parentNode !== box && !qn.closest('.sv-box')) box.insertBefore(qn, box.firstChild);
+        if (fuItem && fuItem.parentNode !== box && !fuItem.closest('.sv-box')) { if (qn && qn.parentNode === box) box.insertBefore(fuItem, qn.nextSibling); else box.insertBefore(fuItem, box.firstChild); }
         if (!$('inv-rem-item')) {
             var w = document.createElement('div'); w.className = 'space-y-6'; w.id = 'inv-rem-wrap';
             w.innerHTML = settingHtml('inv-rem-item', 'receipt', 'Remind Me To Invoice',
@@ -34463,7 +34681,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
 try {
 
 /* v156: Payments on a job (JobNest > ••• > Partially paid / Payments).
@@ -34717,7 +34935,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
 try {
 
 /* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
@@ -35505,7 +35723,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
 try {
 
 /* v156: every Settings section reads top to bottom: the name and what it does, then its setting under it. A lone on/off
@@ -35580,7 +35798,7 @@ document.head.appendChild(t);
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
 try {
 
 /* v157: the Today card's size on Home: how big it is, how wide, and how many lines it shows. Phone, iPad and computer each
@@ -35638,7 +35856,7 @@ document.addEventListener('incator:settings-applied', function () { apply(); pai
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: Home Page designs. Settings > Appearance > Home Page: Classic (as before) or one of 14 designs, a different one for
@@ -36562,7 +36780,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
 try {
 
 /* v156: real profit per job (Settings > App Behavior > Real Profit Per Job). In Job Earnings every job can hold its material
@@ -36687,7 +36905,7 @@ var n = 0, t = setInterval(function () { if (mount() || ++n > 100) clearInterval
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: RoofVision > Work Order Check. Every job whose work order lists its squares, next to what RoofVision measures
@@ -36903,7 +37121,7 @@ new MutationObserver(function () { if (document.body.getAttribute('data-pg') ===
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
 try {
 
 /* v157: JobNest: what each job shows (city or town, province, postal code, short dates), chosen for each kind of device in
@@ -36973,7 +37191,7 @@ document.addEventListener('incator:settings-applied', function () { paint(); });
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -37067,7 +37285,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -37297,7 +37515,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -37456,7 +37674,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -37518,7 +37736,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -37630,7 +37848,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -37799,7 +38017,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -37878,7 +38096,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -39517,7 +39735,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -42362,7 +42580,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87
