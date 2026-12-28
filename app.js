@@ -1,4 +1,4 @@
-/* IncAtor app.js · v164 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v165 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -178,7 +178,7 @@ var st = document.createElement('style'); st.id = 'incator-ux-css'; st.textConte
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 /* ------------------------------------------------ slim top bar ------------------------------------------------ */
-var TITLES = { home: '', add: 'Create Job', view: 'JobNest', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', receipts: 'SlipVault', quotes: 'Quotes', projects: 'Projects', 'quote-edit': 'Quote', trash: 'Trash' };
+var TITLES = { home: '', add: 'Create Job', view: 'JobNest', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', receipts: 'SlipVault', quotes: 'Quotes', projects: 'Projects', 'quote-edit': 'Quote', trash: 'Trash', mileage: 'Mileage' };
 var mini = null, miniOn = false, raf = 0;
 function pageId() { return document.body.getAttribute('data-pg') || 'home'; }
 function titleOf(pg) {
@@ -493,7 +493,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v164', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v165', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -3797,6 +3797,7 @@ bootstrap();
                                 <span>${jnDay(entry.date)}</span>
                             </div>
                             <span class="js-st" data-js="${entry.id}" hidden></span>
+                            ${window.IncMileage ? IncMileage.tag(entry) : ''}
                             ${entry.autoInvStop && !entry.invoiced && !entry.paid ? `<span class="ai-stopb" title="Its invoice is on hold: it is not emailed by itself (••• > Release Invoice)"><i class="fas fa-pause-circle"></i>On hold</span>` : ''}
                             ${entry.autoInvAt && entry.autoInvAt.at && !entry.invoiced && !entry.paid ? `<span class="ai-schb" title="Invoice scheduled: emailed ${escapeHtml(new Date(entry.autoInvAt.at).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))}"><i class="fas fa-clock"></i>Invoice scheduled</span>` : ''}
                             ${entry.woNumber || (entry.woFiles && entry.woFiles.length) ? `<button type="button" class="wo-badge" onclick="event.stopPropagation(); if (window.IncWO) IncWO.openJob(${entry.id})" aria-label="${entry.woFiles && entry.woFiles.length ? 'Open the work order' : 'Work order number'}"><i class="fas fa-clipboard-list"></i><span>${entry.woNumber ? 'WO #' + escapeHtml(entry.woNumber) : 'Work order'}</span></button>` : ''}
@@ -3829,6 +3830,7 @@ bootstrap();
                                     <button role="menuitem" onclick="IncJobPhotos.open('e:${entry.id}')" class="entry-action-btn photos-btn" aria-label="Job photos"><i class="fas fa-camera"></i><span>Job photos <span class="jp-count" data-job="e:${entry.id}"></span></span></button>
                                     ${entry.woFiles && entry.woFiles.length ? `<button role="menuitem" onclick="IncWO.openJob(${entry.id})" class="entry-action-btn wo-btn" aria-label="Work order file"><i class="fas fa-clipboard-list"></i><span>Work order file${entry.woFiles.length > 1 ? 's (' + entry.woFiles.length + ')' : ''}</span></button>` : ''}
                                     <button role="menuitem" onclick="viewEntryDetails(${entry.id})" class="entry-action-btn view-btn" aria-label="View Details"><i class="fas fa-eye"></i><span>View details</span></button>
+                                    ${window.IncMileage ? IncMileage.menu(entry) : ''}
                                     <hr>
                                     <button role="menuitem" onclick="deleteEntry(${entry.id})" class="entry-action-btn delete-btn" aria-label="Delete Entry"><i class="fas fa-trash"></i><span>Delete</span></button>
                                 </div>
@@ -7049,7 +7051,7 @@ try {
 'use strict';
 if (window.IncNavMore) return;
 var OLD = 'navPinned', KO = 'navOrder', KC = 'navCount', DEF = ['home', 'add', 'view', 'receipts', 'summary', 'trash'], DEFN = 6;
-var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings' };
+var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings', mileage: 'Mileage' };
 var nav = null, moreBtn = null, sheet = null, applying = false;
 function reduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
 function items() { return nav ? Array.prototype.filter.call(nav.querySelectorAll('.nav-item'), function (it) { return it !== moreBtn && it.getAttribute('data-page'); }) : []; }
@@ -24843,6 +24845,7 @@ var PLAN = [
         { keep: '#receipt-settings-section', k: 'receipts', go: 'receipts', rows: [{ h: 'Clean-up', n: 'These go to the Trash first, so you can still get them back until the Trash is emptied.' }, 'ad-receipts', 'ad-rcphotos'] },
         { sec: 'summary', t: 'Analytics', i: 'chart-bar', c: '#38bdf8', s: 'Which year your income counts in', go: 'summary', rows: ['iny-item'] },
         { sec: 'earnings', t: 'Job Earnings', i: 'coins', c: '#fbbf24', s: 'What each job really earned', go: 'earnings', rows: ['prf-item'] },
+        { keep: '#mil-section', k: 'mileage', go: 'mileage', also: 'kilometres kilometers miles truck drive trips log shortcut bluetooth', rows: ['ad-mileage'] },
         { keep: '#roof-settings-section', k: 'roofcalc', go: 'roofcalc' },
         { keep: '#shs-section', k: 'snapora', t: 'Snapora', s: 'What IncAtor and Snapora share with Shiftora', also: 'shiftora' },
         { sec: 'data', t: 'Backup & Data', i: 'cloud', c: '#22d3ee', s: 'Backup reminders and how many backups to keep', go: 'data', also: 'reminders auto delete', rows: ['backup-reminders-toggle', 'backup-days-setting', 'ad-drivebackups'] },
@@ -27096,13 +27099,13 @@ function add(row) {
     if (!row || !row.id) return;
     for (var i = 0; i < ROWS.length; i++) if (ROWS[i].id === row.id) { ROWS[i] = row; paint(); return; }
     ROWS.push(row);
-    var ORDER = ['photos', 'wofiles', 'receipts', 'rcphotos', 'notifs', 'drivebackups', 'oldrecords', 'trash'];
+    var ORDER = ['photos', 'wofiles', 'receipts', 'rcphotos', 'mileage', 'notifs', 'drivebackups', 'oldrecords', 'trash'];
     ROWS.sort(function (a, b) { var x = ORDER.indexOf(a.id), y = ORDER.indexOf(b.id); return (x < 0 ? 50 : x) - (y < 0 ? 50 : y); });
     if (BUILT) { build(true); }
 }
 
 function cnt(r) { return !!(r.mode && r.count && r.mode() === 'jobs'); }   // v142: "keep the newest N" rows
-function shown(r) { if (cnt(r)) return { n: r.count(), u: 'jobs' }; var d = split(r.days(), unitOf(r)); if ((r.units || []).length === 1) d = { n: r.days(), u: r.units[0] }; return d; }
+function shown(r) { if (r.ym) return { n: r.days(), u: 'months' }; if (cnt(r)) return { n: r.count(), u: 'jobs' }; var d = split(r.days(), unitOf(r)); if ((r.units || []).length === 1) d = { n: r.days(), u: r.units[0] }; return d; }
 function rowHtml(r) {
     var d = shown(r);
     var opts = (r.units || ['days', 'months', 'years']).map(function (u) {
@@ -27116,8 +27119,9 @@ function rowHtml(r) {
             '<button type="button" role="radio" data-by="age">By age</button><button type="button" role="radio" data-by="jobs">By number of jobs</button></div>' : '') +
         '<div class="ad-controls">' +
           '<div class="magic-toggle ad-toggle" role="switch" tabindex="0" aria-label="Turn ' + r.title + ' on or off"><div class="toggle-orb"></div></div>' +
+          (r.ym ? '<div class="ad-age ad-ym"><label><input type="number" class="magic-input ad-y" inputmode="numeric" min="0" max="100" step="1" value="' + Math.floor(r.days() / 12) + '" aria-label="Years to keep"> years</label><label><input type="number" class="magic-input ad-m" inputmode="numeric" min="0" max="11" step="1" value="' + r.days() % 12 + '" aria-label="Months to keep"> months</label></div>' :   // v165
           '<div class="ad-age"><span class="ad-jobsl ad-jobs-a" hidden>Keep the newest</span><input type="number" class="magic-input ad-num" inputmode="numeric" min="1" max="' + (r.max || 36500) + '" step="1" value="' + d.n + '" aria-label="How long to keep">' +
-          '<select class="magic-input ad-unit" aria-label="Days, months or years">' + opts + '</select><span class="ad-jobsl ad-jobs-b" hidden>jobs</span></div>' +
+          '<select class="magic-input ad-unit" aria-label="Days, months or years">' + opts + '</select><span class="ad-jobsl ad-jobs-b" hidden>jobs</span></div>') +
         '</div></div>';
 }
 
@@ -27127,6 +27131,7 @@ function paint() {
         var on = r.on();
         var t = el.querySelector('.ad-toggle'); if (t) t.classList.toggle('active', on);
         var age = el.querySelector('.ad-age'); if (age) { age.style.opacity = on ? '1' : '.4'; age.style.pointerEvents = on ? '' : 'none'; }
+        if (r.ym) { var yy = el.querySelector('.ad-y'), mm = el.querySelector('.ad-m'), nn = el.querySelector('.ad-note'), af = document.activeElement; if (af !== yy && af !== mm) { yy.value = Math.floor(r.days() / 12); mm.value = r.days() % 12; } if (nn) nn.textContent = on ? (r.note ? r.note() : '') : r.offNote; return; }   // v165
         var d = shown(r);
         var num = el.querySelector('.ad-num'); if (num && document.activeElement !== num) num.value = d.n;
         var sel = el.querySelector('.ad-unit'), byJ = cnt(r); if (sel && document.activeElement !== sel && !byJ) sel.value = d.u;
@@ -27165,6 +27170,12 @@ function wire(box) {
         });
     });
     box.addEventListener('change', function (e) {
+        var ym = e.target.closest('.ad-y, .ad-m');
+        if (ym) {                                                          // v165: years and months together
+            var wy = ym.closest('[data-ad]'), y0 = parseInt(wy.querySelector('.ad-y').value, 10) || 0, m0 = parseInt(wy.querySelector('.ad-m').value, 10) || 0, tot = Math.max(0, y0) * 12 + Math.max(0, m0);
+            ROWS.forEach(function (r) { if (r.id !== wy.getAttribute('data-ad')) return; if (tot < 1) { try { showToast('At least 1 month', 'error'); } catch (e2) { /* ignore */ } try { document.activeElement.blur(); } catch (e3) { /* ignore */ } paint(); return; } var k = r.setDays(tot), a = Math.floor(k / 12), b = k % 12; try { showToast(r.title + ': kept for ' + [a ? a + (a === 1 ? ' year' : ' years') : '', b ? b + (b === 1 ? ' month' : ' months') : ''].filter(Boolean).join(' and '), 'success'); } catch (e2) { /* ignore */ } });
+            return;
+        }
         var el = e.target.closest('.ad-num, .ad-unit'); if (!el) return;
         var wrap = el.closest('[data-ad]'); var id = wrap.getAttribute('data-ad');
         var n = parseFloat(wrap.querySelector('.ad-num').value) || 0;
@@ -28941,7 +28952,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.26 (v164)';
+var VERSION = '2026.12.27 (v165)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29299,10 +29310,10 @@ try {
    The pages and every feature are exactly the same as in the other themes. */
 (function () {
     'use strict';
-    var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', trash: 'Trash', roofcalc: 'RoofVision', snapora: 'Snapora', earnings: 'Job Earnings', account: 'Account' };
+    var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', trash: 'Trash', roofcalc: 'RoofVision', snapora: 'Snapora', earnings: 'Job Earnings', mileage: 'Mileage', account: 'Account' };
     var SHORT = { projects: 'Quotes', data: 'Backup', summary: 'Analytics', receipts: 'SlipVault', roofcalc: 'RoofVision', earnings: 'Earnings' };
     var ICON = { home: 'home', add: 'plus', view: 'layer-group', projects: 'briefcase', receipts: 'receipt', summary: 'chart-bar', data: 'cloud', settings: 'cog', trash: 'trash' };
-    var TINT = { home: '#2563eb', add: '#2563eb', view: '#4f46e5', projects: '#e8710a', receipts: '#16a34a', summary: '#0284c7', data: '#0891b2', settings: '#6b7280', trash: '#dc2626', roofcalc: '#92643a', snapora: '#e8590c', earnings: '#ca8a04' };
+    var TINT = { home: '#2563eb', mileage: '#0ea5e9', add: '#2563eb', view: '#4f46e5', projects: '#e8710a', receipts: '#16a34a', summary: '#0284c7', data: '#0891b2', settings: '#6b7280', trash: '#dc2626', roofcalc: '#92643a', snapora: '#e8590c', earnings: '#ca8a04' };
     var LOGO = [['Blue', '#2563eb'], ['Purple', '#7c3aed'], ['Pink', '#db2777'], ['Red', '#dc2626'], ['Orange', '#ea580c'], ['Gold', '#ca8a04'], ['Green', '#16a34a'], ['Teal', '#0d9488'], ['Sky', '#0284c7'], ['Graphite', '#374151']];
     var RING = [['Rainbow', 'rainbow'], ['Same as logo', 'match']].concat(LOGO).concat([['No rings', 'none']]);
     function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -29591,9 +29602,10 @@ try {
         roofcalc: { n: 'RoofVision', ic: 'house-roof', sel: '.mh-trv', g: 'linear-gradient(135deg,#f59e0b,#b45309)', cls: 'mh-trv' },
         settings: { n: 'Settings', ic: 'cog', sel: '.mh-tst', g: 'linear-gradient(135deg,#94a3b8,#475569)', cls: 'mh-tst' },
         snapora: { n: 'Snapora', ic: 'snapora', sel: '.mh-tsn', g: 'linear-gradient(135deg,#fb923c,#c2410c)', cls: 'mh-tsn' },
-        earnings: { n: 'Earnings', ic: 'coins', sel: '.mh-tern', g: 'linear-gradient(135deg,#facc15,#ca8a04)', cls: 'mh-tern' }
+        earnings: { n: 'Earnings', ic: 'coins', sel: '.mh-tern', g: 'linear-gradient(135deg,#facc15,#ca8a04)', cls: 'mh-tern' },
+        mileage: { n: 'Mileage', ic: 'truck', sel: '.mh-tmil', g: 'linear-gradient(135deg,#38bdf8,#0369a1)', cls: 'mh-tmil' }
     };
-    var ORDER = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts', 'trash', 'roofcalc', 'settings', 'snapora', 'earnings'];
+    var ORDER = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts', 'trash', 'roofcalc', 'settings', 'snapora', 'earnings', 'mileage'];
     var DEF = { six: ORDER.slice(0, 6), nine: ORDER.slice(0, 9) };   // the original tiles; Snapora can be added in Settings > Appearance > Home tiles
     /* v145: Home cards - the big cards Home shows on a computer (and an iPad used with a mouse). Up to 9, 3 in a row. */
     var CARD = {
@@ -29604,13 +29616,14 @@ try {
         summary: { n: 'Analytics', s: 'Insights \u2022 Growth \u2022 Success', ic: 'chart-bar', g: 'linear-gradient(135deg,#06b6d4,#3b82f6)' },
         receipts: { n: 'SlipVault', s: 'Scan \u2022 Sort \u2022 Claim', ic: 'receipt', g: 'linear-gradient(135deg,#10b981,#059669)' },
         earnings: { n: 'Job Earnings', s: 'Hours \u2022 Squares \u2022 Pay', ic: 'coins', g: 'linear-gradient(135deg,#facc15,#ca8a04)' },
+        mileage: { n: 'Mileage', s: 'Drive \u2022 Count \u2022 Claim', ic: 'truck', g: 'linear-gradient(135deg,#38bdf8,#0369a1)' },
         roofcalc: { n: 'RoofVision', s: 'Measure \u2022 Plan \u2022 Quote', ic: 'house-roof', g: 'linear-gradient(135deg,#f59e0b,#b45309)' },
         snapora: { n: 'Snapora', s: 'Shifts \u2022 Crew \u2022 Hours', ic: 'snapora', g: 'linear-gradient(135deg,#fb923c,#c2410c)' },
         data: { n: 'Backup & Data', s: 'Save \u2022 Sync \u2022 Restore', ic: 'cloud', g: 'linear-gradient(135deg,#f59e0b,#ef4444)' },
         trash: { n: 'Trash', s: 'Restore \u2022 Recover \u2022 Empty', ic: 'trash', g: 'linear-gradient(135deg,#f87171,#dc2626)' },
         settings: { n: 'Settings', s: 'Tune \u2022 Style \u2022 Control', ic: 'cog', g: 'linear-gradient(135deg,#94a3b8,#475569)' }
     };
-    var CORDER = ['add', 'view', 'quotes', 'projects', 'summary', 'receipts', 'earnings', 'roofcalc', 'snapora', 'data', 'trash', 'settings'];
+    var CORDER = ['add', 'view', 'quotes', 'projects', 'summary', 'receipts', 'earnings', 'roofcalc', 'snapora', 'data', 'trash', 'settings', 'mileage'];
     DEF.cards = CORDER.slice(0, 6);
     function catOf(m) { return m === 'cards' ? CARD : CAT; }
     function orderOf(m) { return m === 'cards' ? CORDER : ORDER; }
@@ -29767,7 +29780,7 @@ try {
         'html[data-theme="sleek"] body .mh-tiles[data-tiles="nine"] .mh-tile b { font-size: .84rem; white-space: nowrap; }',
         '.mh-tile-icon { position: relative; }',
         '.mh-tbadge { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #ef4444; color: #fff !important; -webkit-text-fill-color: #fff !important; font: 700 11px/20px system-ui, sans-serif; font-style: normal; text-align: center; box-shadow: 0 0 0 2px rgba(0,0,0,.15); }',
-        '.mh-tt .mh-tile-icon i, .mh-trv .mh-tile-icon i, .mh-tst .mh-tile-icon i { color: #fff; }',
+        '.mh-tt .mh-tile-icon i, .mh-trv .mh-tile-icon i, .mh-tst .mh-tile-icon i, .mh-tmil .mh-tile-icon i { color: #fff; }',
         '#ht-box .ht-seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(127,127,127,.12); margin: 4px 0 10px; }',
         '#ht-box .ht-seg button { flex: 1; padding: 8px 6px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; font-size: .82rem; font-weight: 600; opacity: .7; cursor: pointer; }',
         '#ht-box .ht-seg button small { font-size: .7rem; opacity: .7; margin-left: 3px; }',
@@ -33773,6 +33786,7 @@ try {
         if ((e.woFiles || []).length && !(e.squaresFrom === 'wo' && e.roofWo)) h += '<p class="ern-sline">' + ic('wo') + '<span>' + (e.sqRead ? 'The work order file did not list the squares in words IncAtor could find. ' : 'IncAtor can read the squares from this job’s work order. ') + '<button type="button" class="ern-btn ern-sqwo" data-ern="sqread" data-id="' + esc(e.id) + '">' + (sqBusy[String(e.id)] ? 'Reading…' : 'Read it from the work order') + '</button></span></p>';
         h += roofWoHtml(e);
         if (r.sq > 0 && r.min > 0) h += '<p class="ern-sline' + (slowSq(r, S) ? ' ern-warnl' : '') + '">' + ic('clock') + '<span><b>' + (Math.round(r.min / 60 / r.sq * 100) / 100) + ' hours per square</b>' + (S.hps ? ' (your usual ' + hsqTxt(S.hps) + (slowSq(r, S) ? ', ' + Math.round((hsqOf(r) / S.hps - 1) * 100) + '% slower' : '') + ')' : '') + (r.nd ? ' · ' + sqTxt(r.sq / r.nd) + ' squares a day' : '') + (S.wageH ? ' · wages about ' + money0(r.wages / r.sq) + ' a square' : '') + '</span></p>';
+        if (window.IncMileage) h += IncMileage.earn(e);                              // v165: kilometres driven, only to know
         if (isLow(r, S)) h += '<p class="ern-sline ern-warnl">' + ic('warn') + '<span>This job earned <b>' + money(r.avgH) + ' an hour</b>, ' + Math.round((1 - r.avgH / S.usual) * 100) + '% below your usual ' + money(S.usual) + ' an hour (the middle of your last ' + S.nUsual + ' finished jobs).</span></p>';
         if (est) h += '<div class="ern-estb"><div class="ern-esth">' + ic('est') + '<b>Estimate</b><small>' + esc(est.basis) + '</small></div><div class="ern-estg">' +
             '<span><small>Hours</small><b>about ' + Math.round(est.h) + ' h</b>' + (est.so > 0 ? '<em>' + Math.round(est.so * 10) / 10 + ' h so far' + (est.over ? ', more than expected' : '') + '</em>' : '') + '</span>' +
@@ -34303,7 +34317,342 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-mileage\"", "body": true, "wrap": true}
+try {
+
+/* v165: Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
+   with your private link). Your IncAtor server turns them into drives: every stop counts, home > shop > Tim Hortons > Home Depot >
+   job is four drives, each with its distance by road. This page shows them by day, by job, by month and by year. A job shows its
+   kilometres in JobNest and Job Earnings for your information only: no amount ever changes. Settings > Mileage has the switch,
+   kilometres or miles, the iPhone steps, your places, and how long drives are kept. */
+(function () {
+'use strict';
+if (window.IncMileage) return;
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } catch (e) { return d; } }
+function save(k, v) { try { appSettings[k] = v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
+function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
+function icon(n) { return '<i class="fas fa-' + n + '"></i>'; }
+function p2(n) { return String(n).padStart(2, '0'); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function dt(s) { return new Date(s + 'T12:00:00'); }
+function fday(s) { var t = today(), y = new Date(); y.setDate(y.getDate() - 1); var yd = y.getFullYear() + '-' + p2(y.getMonth() + 1) + '-' + p2(y.getDate()); return (s === t ? 'Today, ' : s === yd ? 'Yesterday, ' : dt(s).toLocaleDateString('en-CA', { weekday: 'long' }) + ', ') + dt(s).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }); }
+function fmon(m, short) { return dt(m + '-01').toLocaleDateString('en-CA', short ? { month: 'short' } : { month: 'long', year: 'numeric' }).replace('.', ''); }
+function ftime(t) { if (!t) return ''; var d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }).replace(/\./g, ''); }
+function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+/* ---------------------------------------------------------------- kilometres or miles */
+function mi() { return S('mileUnit', 'km') === 'mi'; }
+function unit() { return mi() ? 'mi' : 'km'; }
+function num(m) { var v = (m || 0) / (mi() ? 1609.344 : 1000); return v >= 100 ? Math.round(v).toLocaleString('en-CA') : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
+function dist(m) { return num(m) + ' ' + unit(); }
+function toM(v) { return Math.round(v * (mi() ? 1609.344 : 1000)); }
+/* ---------------------------------------------------------------- which drives count */
+function every() { return S('mileEvery', true) !== false; }
+function work(p) { return p && (p.k === 'job' || p.w); }
+/* mileage you stopped for a day or for a job: those drives are not counted and new ones are not added */
+function dayOff(d) { return !!(st && (st.offDays || []).indexOf(d) >= 0); }
+function jobOff(id) { return !!(id && st && (st.offJobs || []).indexOf(String(id)) >= 0); }
+function stopped(x) { return dayOff(x.d) || jobOff(jobOf(x)); }
+function counts(x) { if (stopped(x)) return false; return typeof x.p === 'boolean' ? !x.p : every() || !!(work(x.a) || work(x.b)); }
+function jobOf(x) { return x.jo !== undefined ? x.jo : x.j || ''; }
+function E() { try { return entries || []; } catch (e) { return []; } }
+function job(id) { return id && E().filter(function (e) { return String(e.id) === String(id); })[0]; }
+function street(a) { try { return jnStreet(a) || a; } catch (e) { return String(a || '').split(',')[0]; } }
+function why(x) {                                                       // the reason for a drive, the way a logbook wants it
+    if (x.note) return x.note; var j = job(jobOf(x)); if (x.b.k === 'job' || (j && x.b.k !== 'store')) return j ? 'Job: ' + street(j.address) : 'Job';
+    if (x.b.k === 'store') return (x.b.w ? 'Supplies: ' : 'Stop: ') + x.b.n; return x.a.k === 'job' ? 'Back from job' : 'Drive';
+}
+/* ---------------------------------------------------------------- the server */
+var st = null, M = {}, got = {}, err = '', busy = 0, stAt = 0;
+function CK() { return 'mileCache'; }
+function cacheOut() { try { var m = today().slice(0, 7); appStore.setItem(CK(), JSON.stringify({ st: st, m: m, L: M[m] || [] })); } catch (e) { /* ignore */ } }
+function cacheIn() { if (st) return; try { var c = JSON.parse(appStore.getItem(CK()) || 'null'); if (c && c.st) { st = c.st; M[c.m] = c.L || []; } } catch (e) { /* ignore */ } }
+function api(p, b) { return IncMail.api(p, b || {}).then(function (j) { if (j && j.error) throw new Error(j.error); return j; }, function (e) { if (e && e.status === 404) e = Object.assign(new Error('Your IncAtor server needs the version 99 update for Mileage.'), { old: true }); throw e; }); }
+function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], use: j.use || {} }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
+function load(ms, quiet) {
+    var want = ms.filter(function (m, i) { return ms.indexOf(m) === i; }); busy++; if (!quiet) paint();
+    return api('/trip/list', { months: want }).then(function (j) { busy--; err = ''; state(j); want.forEach(function (m) { M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); }); cacheOut(); paint(); paintSet(); }, function (e) { busy--; err = e.old ? e.message : e.noserver ? 'Add your IncAtor server first (Settings > Work Orders).' : e.offline ? 'No connection right now. These are the drives this device knew.' : e.message; paint(); paintSet(); });
+}
+function sendCfg(o) { return api('/trip/cfg', Object.assign({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '' }, o)).then(function (j) { state(j); cacheOut(); paint(); paintSet(); try { IncAutoDel.paint(); } catch (e) { /* ignore */ } return j; }, function (e) { toast(e.message, 'error'); paintSet(); throw e; }); }
+/* ---------------------------------------------------------------- the page */
+var VIEWS = [['day', 'Day'], ['job', 'Job'], ['month', 'Month'], ['year', 'Year']];
+function view() { var v = S('mileView', 'day'); return VIEWS.some(function (x) { return x[0] === v; }) ? v : 'day'; }   // the one you chose last
+var cur = { m: today().slice(0, 7), y: +today().slice(0, 4) }, openJob = null, moreDays = false;
+function months(y) { var L = [], n = y === +today().slice(0, 4) ? +today().slice(5, 7) : 12; for (var i = 1; i <= n; i++) L.push(y + '-' + p2(i)); return L; }
+function need() { var v = view(), t = Date.now(), old = function (m) { return !got[m] || t - got[m] > (m === today().slice(0, 7) ? 45000 : 900000); }; if (v === 'day') return [cur.m].filter(old); if (v === 'year') return []; return months(cur.y).filter(function (m) { return (!st || (st.months || {})[m]) && old(m); }); }
+function fetchNeed() { var n = need(); if (n.length) load(n, !!st); else if (!st || Date.now() - stAt > 45000) load([today().slice(0, 7)], !!st); }
+function yearLegs(y) { var L = []; months(y).forEach(function (m) { L = L.concat(M[m] || []); }); return L; }
+function sum(L) { var o = { all: 0, biz: 0, n: 0, nb: 0 }; L.forEach(function (x) { if (stopped(x)) return; o.all += x.m; o.n++; if (counts(x)) { o.biz += x.m; o.nb++; } }); return o; }
+function shell() {
+    var settings = $('settings-page'); if (!settings || $('mileage-page')) return !!$('mileage-page');
+    settings.parentNode.insertAdjacentHTML('beforeend', '<div id="mileage-page" class="page"><div class="back-btn animate-item" onclick="showPage(\'home\')">' + icon('arrow-left') + ' Back to Home</div>' +
+        '<div class="stunning-form-container animate-item"><div class="magical-header"><div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div><div class="floating-orb orb-3"></div><div class="header-content"><div class="magic-icon">' + icon('truck') + '<div class="icon-glow"></div></div>' +
+        '<h2 class="magic-title">Mileage</h2><p class="magic-subtitle">Every drive in your truck, counted by itself</p></div></div><div class="form-grid mi-wrap"><div class="mi-seg" role="tablist" aria-label="View by">' +
+        VIEWS.map(function (v) { return '<button type="button" role="tab" data-mi="view" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div><div id="mi-body"></div></div></div></div>');
+    var pg = $('mileage-page'); pg.addEventListener('click', click);
+    pg.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-mi][role=button]')) { e.preventDefault(); e.target.click(); } });
+    try { new MutationObserver(function () { var on = pg.classList.contains('active'); if (on && !pg._on) { pg._on = 1; cur = { m: today().slice(0, 7), y: +today().slice(0, 4) }; openJob = null; moreDays = false; paint(); fetchNeed(); } else if (!on) pg._on = 0; }).observe(pg, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
+    var nav = document.querySelector('.floating-nav');                  // under "More" until you put it on the bar (Settings > Appearance > Navigation bar)
+    if (nav && !nav.querySelector('[data-page="mileage"]')) {
+        var it = document.createElement('div'); it.className = 'nav-item'; it.setAttribute('data-tooltip', 'Mileage'); it.setAttribute('data-page', 'mileage'); it.setAttribute('onclick', "navigateToPage('mileage')"); it.innerHTML = icon('truck');
+        var ref = nav.querySelector('[data-page="data"]'); if (ref) nav.insertBefore(it, ref); else nav.appendChild(it);
+        try { IncNavMore.apply(); } catch (e) { /* ignore */ }
+    }
+    return true;
+}
+function steps(small) { return '<div class="mi-empty">' + icon('truck') + '<b>' + (small ? 'No drives here yet' : 'Set it up once, then it runs by itself') + '</b><p>' + (small ? 'Drives show up when your iPhone connects to your truck and disconnects again.' : 'Your iPhone tells IncAtor where you are when it connects to your truck, and again when it disconnects. IncAtor works out every drive from that.') + '</p>' + (small ? '' : '<button type="button" class="app-btn mi-main" data-mi="setup">' + icon('cog') + ' Set up my iPhone</button>') + '</div>'; }
+function navBar(lab, prev, next, k) { return '<div class="mi-nav"><button type="button" data-mi="' + k + '" data-d="-1" aria-label="Earlier"' + (prev ? '' : ' disabled') + '>' + icon('chevron-left') + '</button><b>' + lab + '</b><button type="button" data-mi="' + k + '" data-d="1" aria-label="Later"' + (next ? '' : ' disabled') + '>' + icon('chevron-right') + '</button></div>'; }
+function top(s, lab) { return '<div class="mi-top"><div><strong>' + num(s.biz) + '<small>' + unit() + '</small></strong><span>' + lab + '</span></div>' + (s.all > s.biz ? '<div class="mi-per"><b>' + dist(s.all - s.biz) + '</b><span>personal</span></div>' : '') + '<div class="mi-per"><b>' + s.n + '</b><span>' + (s.n === 1 ? 'drive' : 'drives') + '</span></div></div>'; }
+function leg(x, date) {
+    var j = job(jobOf(x)), c = counts(x);
+    return '<button type="button" class="mi-leg' + (c ? '' : ' per') + '" data-mi="leg" data-id="' + esc(x.id) + '" data-m="' + x.d.slice(0, 7) + '"><span class="mi-tm">' + (date ? dt(x.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : ftime(x.t0) || (x.hand ? 'Added' : '')) + '</span><span class="mi-ln" aria-hidden="true"><i></i><i class="e k-' + esc(x.b.k || 'addr') + '"></i></span>' +
+        '<span class="mi-pl"><span>' + esc(x.a.n || 'Finding the name…') + '</span><b>' + esc(x.b.n || 'Finding the name…') + '</b>' + (j && !date && String(x.a.j || '') !== String(j.id) && String(x.b.j || '') !== String(j.id) ? '<em class="mi-j">' + icon('layer-group') + esc(street(j.address)) + '</em>' : '') + (stopped(x) ? '<em>Not counted</em>' : c ? '' : '<em>Personal</em>') + (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span><span class="mi-km"><b>' + (x.how === 'line' ? '~' : '') + num(x.m) + '</b><small>' + unit() + '</small></span></button>';
+}
+function byDay(L) { var o = {}; L.forEach(function (x) { (o[x.d] = o[x.d] || []).push(x); }); return Object.keys(o).sort().reverse().map(function (d) { return [d, o[d].sort(function (a, b) { return String(a.t1).localeCompare(String(b.t1)); })]; }); }
+function dayView() {
+    var L = M[cur.m] || [], D = byDay(L), ks = Object.keys((st && st.months) || {}).sort(), t = today().slice(0, 7);
+    var h = navBar(fmon(cur.m), ks.some(function (k) { return k < cur.m; }), cur.m < t, 'mon') + (L.length ? top(sum(L), 'for work in ' + fmon(cur.m).split(' ')[0]) : '');
+    if (dayOff(today()) && cur.m === t && !D.some(function (d) { return d[0] === today(); })) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for today.</span><button type="button" class="app-btn" data-mi="undayoff" data-d="' + today() + '">Count today</button></div>';
+    if (!L.length) return h + (busy && !got[cur.m] ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && (st.has && st.last))));
+    return h + (moreDays ? D : D.slice(0, 14)).map(function (d) { var s = sum(d[1]); return '<section class="mi-day' + (dayOff(d[0]) ? ' off' : '') + '"><header><b>' + fday(d[0]) + '</b><span>' + (dayOff(d[0]) ? 'Stopped' : dist(s.all)) + '</span><button type="button" data-mi="day" data-d="' + d[0] + '" aria-label="Options for ' + fday(d[0]) + '">' + icon('ellipsis-h') + '</button></header>' + d[1].map(function (x) { return leg(x); }).join('') + '</section>'; }).join('') + (D.length > 14 && !moreDays ? '<button type="button" class="app-btn mi-wide" data-mi="more">Show ' + (D.length - 14) + ' more days</button>' : '');
+}
+function yearNav() { var ys = Object.keys((st && st.months) || {}).map(function (m) { return +m.slice(0, 4); }), Y = +today().slice(0, 4); return navBar(String(cur.y), ys.some(function (y) { return y < cur.y; }), cur.y < Y, 'yr'); }
+function jobView() {
+    var L = yearLegs(cur.y), J = {}, O = [], h = yearNav();
+    L.forEach(function (x) { var k = counts(x) || jobOff(jobOf(x)) ? jobOf(x) : ''; if (k && job(k)) (J[k] = J[k] || []).push(x); else O.push(x); });
+    var R = Object.keys(J).map(function (k) { var e = job(k), s = sum(J[k]).all; return { k: k, off: jobOff(k), t: street(e.address), s: String(e.address).split(',').slice(1, 2).join('').trim(), m: s, L: J[k], d: J[k].map(function (x) { return x.d; }).sort().pop() }; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
+    if (!L.length) return h + (busy ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && st.has && st.last)));
+    if (O.length) R.push({ k: '-', t: 'Other drives', s: 'Not to or from a job', m: sum(O).all, L: O });
+    var jm = R.filter(function (r) { return r.k !== '-'; }); h += top(sum(L), 'for work in ' + cur.y);
+    return h + (jm.length ? '' : '<p class="mi-note">No drive has reached a JobNest address yet.</p>') + R.map(function (r) { var on = openJob === r.k; return '<section class="mi-job' + (on ? ' on' : '') + '"><button type="button" data-mi="job" data-k="' + esc(r.k) + '" aria-expanded="' + on + '"><span class="mi-ji">' + icon(r.k === '-' ? 'truck' : 'layer-group') + '</span><span><b>' + esc(r.t) + '</b><small>' + (r.k === '-' ? r.s : esc([r.s, plural(r.L.length, 'drive')].filter(Boolean).join(' · '))) + '</small></span><strong>' + (r.off ? 'Stopped' : dist(r.m)) + '</strong>' + icon('chevron-down') + '</button>' +
+        (on ? '<div>' + r.L.slice().sort(function (a, b) { return String(b.t1).localeCompare(String(a.t1)); }).slice(0, 80).map(function (x) { return leg(x, true); }).join('') + (r.k === '-' ? '' : '<div class="mi-btns"><button type="button" class="app-btn" data-mi="joboff" data-k="' + esc(r.k) + '">' + icon(r.off ? 'truck' : 'pause-circle') + (r.off ? ' Count mileage again' : ' Stop mileage') + '</button><button type="button" class="app-btn" data-mi="nest" data-k="' + esc(r.k) + '">Open in JobNest</button></div>') + '</div>' : '') + '</section>'; }).join('') + '<p class="mi-note">A drive belongs to the job you drove to, or came from. These kilometres are for your information: nothing is taken off a job’s amount or earnings.</p>';
+}
+function monthView() {
+    var L = yearLegs(cur.y), by = {}, mx = 1; L.forEach(function (x) { var o = by[x.d.slice(0, 7)] = by[x.d.slice(0, 7)] || []; o.push(x); });
+    var ms = months(cur.y).reverse(); ms.forEach(function (m) { if (by[m]) mx = Math.max(mx, sum(by[m]).all); });
+    if (!L.length) return yearNav() + (busy ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && st.has && st.last)));
+    return yearNav() + top(sum(L), 'for work in ' + cur.y) + '<div class="mi-mons">' + ms.map(function (m) { var s = sum(by[m] || []); return '<button type="button" data-mi="tomon" data-m="' + m + '"' + (s.n ? '' : ' disabled') + '><b>' + fmon(m, 1) + '</b><span class="mi-bar"><i style="width:' + (s.biz / mx * 100).toFixed(1) + '%"></i><i class="p" style="width:' + ((s.all - s.biz) / mx * 100).toFixed(1) + '%"></i></span><strong>' + (s.n ? dist(s.biz) : '–') + '</strong></button>'; }).join('') + '</div>';
+}
+function yearView() {
+    var ys = {}, S0 = (st && st.months) || {}; Object.keys(S0).forEach(function (m) { var y = m.slice(0, 4); ys[y] = ys[y] || { m: 0, n: 0 }; ys[y].m += S0[m].m; ys[y].n += S0[m].n; });
+    var K = Object.keys(ys).sort().reverse(); if (!K.length) return busy ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && st.has && st.last));
+    return K.map(function (y) { var full = months(+y).every(function (m) { return !S0[m] || got[m]; }), s = full ? sum(yearLegs(+y)) : null; return '<section class="mi-year"><header><b>' + y + '</b><strong>' + dist(s ? s.biz : ys[y].m) + '</strong></header><p>' + plural(ys[y].n, 'drive') + (s ? s.all > s.biz ? ' · ' + dist(s.all - s.biz) + ' personal, not counted' : ' · all for work' : '') + '</p><div class="mi-btns"><button type="button" class="app-btn" data-mi="csv" data-y="' + y + '">' + icon('download') + ' Download the log</button><button type="button" class="app-btn" data-mi="toyear" data-y="' + y + '">See the months</button></div></section>'; }).join('') +
+        '<p class="mi-note">The log lists every drive: date, times, from, to, the reason, distance, and work or personal. It opens in Excel, Numbers or Google Sheets, ready for your accountant. The CRA also asks for your odometer at the start and end of the year.</p>';
+}
+function alerts() {
+    var h = ''; if (err) h += '<div class="mi-al">' + icon('exclamation-triangle') + '<span>' + esc(err) + '</span></div>';
+    if (st && !st.on) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is off, so new drives are not counted.</span><button type="button" class="app-btn" data-mi="turnon">Turn on</button></div>';
+    if (st && st.gerr && st.gerr.e === 'routes') h += '<div class="mi-al">' + icon('exclamation-triangle') + '<span>Distances marked ~ are about right: Google’s road distances are not turned on for your key yet.</span><button type="button" class="app-btn" data-mi="setup">Show me how</button></div>';
+    return h;
+}
+var lastH = '';
+function paint() {
+    var b = $('mi-body'); if (!b) return; cacheIn(); var v = view();
+    document.querySelectorAll('.mi-seg [data-v]').forEach(function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
+    var h = alerts() + (v === 'day' ? dayView() : v === 'job' ? jobView() : v === 'month' ? monthView() : yearView()) + '<div class="mi-foot"><button type="button" class="app-btn" data-mi="add">' + icon('plus') + ' Add a drive</button><button type="button" class="app-btn" data-mi="setup">' + icon('cog') + ' Settings</button></div>';
+    if (h !== lastH || !b.firstChild) { lastH = h; b.innerHTML = h; }
+}
+function shift(m, d) { var x = new Date(+m.slice(0, 4), +m.slice(5, 7) - 1 + d, 1); return x.getFullYear() + '-' + p2(x.getMonth() + 1); }
+function click(e) {
+    var b = e.target.closest('[data-mi]'); if (!b || b.disabled) return; var a = b.getAttribute('data-mi');
+    if (a === 'view') { save('mileView', b.getAttribute('data-v')); openJob = null; paint(); if (view() === 'year') yearsIn(); else fetchNeed(); }
+    else if (a === 'mon') { var d = +b.getAttribute('data-d'), ks = Object.keys((st && st.months) || {}).sort(), t = today().slice(0, 7), n = shift(cur.m, d); if (d < 0) { var q = ks.filter(function (k) { return k < cur.m; }).pop(); if (q) n = q; } else { var r = ks.filter(function (k) { return k > cur.m; })[0]; n = r || t; } cur.m = n > t ? t : n; moreDays = false; paint(); fetchNeed(); }
+    else if (a === 'yr') { cur.y += +b.getAttribute('data-d'); openJob = null; paint(); fetchNeed(); }
+    else if (a === 'more') { moreDays = true; paint(); }
+    else if (a === 'job') { var k = b.getAttribute('data-k'); openJob = openJob === k ? null : k; paint(); }
+    else if (a === 'nest') { var id = b.getAttribute('data-k'); try { BIZ.openEntry(isNaN(+id) ? id : +id); } catch (x) { showPage('view'); } }
+    else if (a === 'tomon') { cur.m = b.getAttribute('data-m'); save('mileView', 'day'); paint(); fetchNeed(); }
+    else if (a === 'toyear') { cur.y = +b.getAttribute('data-y'); save('mileView', 'month'); paint(); fetchNeed(); }
+    else if (a === 'csv') csv(+b.getAttribute('data-y'));
+    else if (a === 'day') dayMenu(b.getAttribute('data-d'));
+    else if (a === 'undayoff') stop({ day: b.getAttribute('data-d'), stop: false });
+    else if (a === 'joboff') jobToggle(b.getAttribute('data-k'));
+    else if (a === 'leg') openLeg(b.getAttribute('data-m'), b.getAttribute('data-id'));
+    else if (a === 'add') addDrive();
+    else if (a === 'setup') openSet();
+    else if (a === 'turnon') sendCfg({ on: true }).then(function () { toast('Mileage is on', 'success'); }, function () { /* said already */ });
+}
+function yearsIn() { var S0 = (st && st.months) || {}, n = Object.keys(S0).sort().reverse().filter(function (m) { return !got[m]; }).slice(0, 13); if (n.length) load(n, true); else fetchNeed(); }
+/* ---------------------------------------------------------------- the log for the accountant */
+function cell(v) { v = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+function csv(y) {
+    var miss = months(y).filter(function (m) { return ((st && st.months) || {})[m] && !got[m]; });
+    (miss.length ? load(miss, true) : Promise.resolve()).then(function () {
+        if (err) { toast(err, 'error'); return; } var L = yearLegs(y).sort(function (a, b) { return String(a.d + a.t1).localeCompare(String(b.d + b.t1)); }), s = sum(L), u = unit(), who = S('invoiceName', '') || S('userName', '');
+        L = L.filter(function (x) { return !stopped(x); }); var f = function (m) { return (m / (mi() ? 1609.344 : 1000)).toFixed(1); }, R = [['Mileage log ' + y], who ? [who] : null, [], ['Date', 'Left', 'Arrived', 'From', 'To', 'Reason', 'Job address', 'Distance (' + u + ')', 'Work or personal']].filter(Boolean);
+        L.forEach(function (x) { var j = job(jobOf(x)); R.push([x.d, x.hand ? '' : ftime(x.t0), x.hand ? '' : ftime(x.t1), [x.a.n, x.a.s && x.a.s !== x.a.n ? x.a.s : ''].filter(Boolean).join(', '), [x.b.n, x.b.s && x.b.s !== x.b.n ? x.b.s : ''].filter(Boolean).join(', '), counts(x) ? why(x) : 'Personal', j ? j.address : '', f(x.m), counts(x) ? 'Work' : 'Personal']); });
+        R.push([], ['', '', '', '', '', '', 'Work', f(s.biz)], ['', '', '', '', '', '', 'Personal', f(s.all - s.biz)], ['', '', '', '', '', '', 'All drives', f(s.all)], [], ['Distances are by road between stops (Google Maps). Odometer on January 1: ________  Odometer on December 31: ________']);
+        var blob = new Blob(['\ufeff' + R.map(function (r) { return r.map(cell).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Mileage-' + y + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000); toast('Mileage log for ' + y + ' downloaded', 'success');
+    });
+}
+/* ---------------------------------------------------------------- stop mileage for a day or a job, and count it again */
+function stop(o) { return api('/trip/stop', o).then(function (j) { state(j); cacheOut(); paint(); paintSet(); tags(); toast(o.day ? (o.stop === false ? 'Mileage counts again for ' : 'Mileage is stopped for ') + fday(o.day) : (o.stop === false ? 'Mileage counts again for this job' : 'Mileage is stopped for this job'), 'success'); }, function (e) { toast(e.message, 'error'); }); }
+function jobToggle(id) { return stop({ job: String(id), stop: !jobOff(id) }); }
+function dayMenu(d) {
+    var off = dayOff(d), L = (M[d.slice(0, 7)] || []).filter(function (x) { return x.d === d; }), m = d.slice(0, 7);
+    var w = BIZ.modal({ title: fday(d), html: '<div class="mi-box"><button type="button" class="app-btn mi-opt" data-md="stop">' + icon(off ? 'truck' : 'pause-circle') + '<span><b>' + (off ? 'Count this day again' : 'Stop mileage for this day') + '</b><small>' + (off ? 'Its drives count again, and new ones are added.' : 'Its drives stay in the list but don’t count, and no new ones are added this day.') + '</small></span></button><button type="button" class="app-btn mi-opt" data-md="del">' + icon('trash') + '<span><b>Delete this day’s drives</b><small>' + plural(L.length, 'drive') + ', ' + dist(L.reduce(function (t, x) { return t + x.m; }, 0)) + '. You can undo it right after.</small></span></button></div>' });
+    w.el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-md]'); if (!b) return; w.close(); if (b.getAttribute('data-md') === 'stop') { stop({ day: d, stop: !off }); return; }
+        api('/trip/edit', { m: m, day: d, del: true }).then(function () { M[m] = (M[m] || []).filter(function (x) { return x.d !== d; }); again(); paint(); undo(plural(L.length, 'drive') + ' deleted', function () { api('/trip/edit', { m: m, puts: L }).then(function () { M[m] = M[m].concat(L); again(); paint(); }, function (er) { toast(er.message, 'error'); }); }); }, function (er) { toast(er.message, 'error'); });
+    });
+}
+function undo(txt, f) { var u = document.createElement('div'); u.className = 'mi-undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span>' + esc(txt) + '</span><button type="button">Undo</button>'; document.body.appendChild(u); var T = setTimeout(function () { u.remove(); }, 8000); u.querySelector('button').addEventListener('click', function () { clearTimeout(T); u.remove(); f(); }); }
+/* ---------------------------------------------------------------- one drive */
+function find(m, id) { return (M[m] || []).filter(function (x) { return x.id === id; })[0]; }
+function put(m, x) { var L = M[m] = M[m] || [], i = L.findIndex(function (y) { return y.id === x.id; }); if (i >= 0) L[i] = x; else L.push(x); cacheOut(); paint(); }
+function jobOpts(x) {
+    var n0 = dt(x.d).getTime(), sel = String(jobOf(x) || ''), L = E().filter(function (e) { return e && e.address; }).map(function (e) { return { e: e, o: Math.abs(dt(String(e.date || x.d).slice(0, 10)).getTime() - n0) }; }).sort(function (a, b) { return a.o - b.o; }).slice(0, 60).map(function (z) { return z.e; }), s = job(sel);
+    if (s && L.indexOf(s) < 0) L.unshift(s); return '<option value="">No job</option>' + L.map(function (e) { return '<option value="' + esc(e.id) + '"' + (String(e.id) === sel ? ' selected' : '') + '>' + esc(street(e.address)) + ' (' + dt(String(e.date).slice(0, 10)).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + ')</option>'; }).join('');
+}
+function stopRow(x, e, lab) { var p = x[e]; return '<div class="mi-st"><span><small>' + lab + (ftime(e === 'a' ? x.t0 : x.t1) && !x.hand ? ', ' + ftime(e === 'a' ? x.t0 : x.t1) : '') + '</small><b>' + esc(p.n || 'Finding the name…') + '</b>' + (p.s && p.s !== p.n ? '<em>' + esc(p.s) + '</em>' : '') + '</span>' + '<button type="button" class="app-btn" data-ml="name" data-e="' + e + '" aria-label="Change ' + lab + '">' + icon('edit') + ' Change</button>' + '</div>'; }
+function openLeg(m, id) {
+    var x = find(m, id); if (!x) return; var per = !counts(x);
+    var w = BIZ.modal({ title: fday(x.d), html: '<div class="mi-box">' + stopRow(x, 'a', 'From') + stopRow(x, 'b', 'To') + '<div class="mi-nm" hidden></div>' +
+        '<div class="mi-two" role="radiogroup" aria-label="Work or personal"><button type="button" role="radio" data-ml="biz" aria-checked="' + !per + '">Work</button><button type="button" role="radio" data-ml="per" aria-checked="' + per + '">Personal</button></div>' +
+        '<div class="mi-row mi-r2"><label class="mi-f"><span>Day</span><input type="date" class="inv-input" data-ml="day" max="' + today() + '" value="' + x.d + '"></label><label class="mi-f"><span>Job</span><select class="inv-input" data-ml="job">' + jobOpts(x) + '</select></label></div><div class="mi-row"><label class="mi-f"><span>Distance (' + unit() + ')</span><input class="inv-input" data-ml="km" inputmode="decimal" value="' + num(x.m).replace(/,/g, '') + '"></label><label class="mi-f"><span>Note</span><input class="inv-input" data-ml="note" maxlength="160" placeholder="' + esc(why(x)) + '" value="' + esc(x.note || '') + '"></label></div>' +
+        '<p class="mi-note">' + (x.how === 'line' ? 'About this far: the road distance from Google is still missing.' : x.how === 'road' ? 'The usual way by road, from Google Maps.' : 'You set this distance.') + '</p></div>',
+        actions: [{ label: 'Delete', icon: 'trash', left: true, run: function (a) { a.close(); del(m, x); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
+    var el = w.el; function set(s) { return api('/trip/edit', { m: m, id: id, set: s }).then(function (j) { x = j.leg; put(m, x); again(); }, function (e) { toast(e.message, 'error'); }); }
+    el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ml]'); if (!b) return; var a = b.getAttribute('data-ml');
+        if (a === 'biz' || a === 'per') { el.querySelectorAll('[data-ml=biz],[data-ml=per]').forEach(function (z) { z.setAttribute('aria-checked', z === b); }); set({ p: a === 'per' }); }
+        else if (a === 'name') { var p = x[b.getAttribute('data-e')], n = el.querySelector('.mi-nm'); n.hidden = false; var spot = p.la != null && p.k !== 'job'; n.innerHTML = '<label class="mi-f"><span>' + (b.getAttribute('data-e') === 'a' ? 'From' : 'To') + '</span><input class="inv-input" data-ml="nm" maxlength="90" placeholder="Shop, Home, Yard…" value="' + esc(p.n || '') + '"></label>' + (spot ? '<label class="mi-ck"><input type="checkbox" data-ml="alw" checked> Always call this place that</label><label class="mi-ck"><input type="checkbox" data-ml="wk"' + (p.w ? ' checked' : '') + '> It is a work place (shop, yard, office)</label>' : '') + '<button type="button" class="app-btn mi-main" data-ml="nmok">Save</button>'; n._p = p; n._e = b.getAttribute('data-e'); var i = n.querySelector('input'); i.focus(); i.select(); }
+        else if (a === 'nmok') { var n2 = el.querySelector('.mi-nm'), v = n2.querySelector('[data-ml=nm]').value.trim(); if (!v) { toast('Type a name first', 'error'); return; } b.disabled = true;
+            var al = n2.querySelector('[data-ml=alw]'); if (!al || !al.checked) { var o = {}; o[n2._e + 'n'] = v; set(o).then(function () { w.close(); openLeg(m, id); }); return; }
+            api('/trip/place', { n: v, la: n2._p.la, lo: n2._p.lo, s: n2._p.s, w: n2.querySelector('[data-ml=wk]').checked }).then(function (j) { state(j); w.close(); got = {}; toast(v + ' is saved. IncAtor uses this name from now on.', 'success'); load([m], true).then(function () { if (view() !== 'day') fetchNeed(); }); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
+    });
+    el.addEventListener('change', function (e) {
+        var a = e.target.getAttribute('data-ml'), v = e.target.value;
+        if (a === 'day') {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > today()) { toast('Choose a day up to today', 'error'); e.target.value = x.d; return; }
+            var mv = function (t) { return t && t.length > 10 ? new Date(Date.parse(t) + (dt(v) - dt(x.d))).toISOString() : t; }, nx = Object.assign({}, x, { d: v, t0: mv(x.t0), t1: mv(x.t1) }), m2 = v.slice(0, 7);
+            api('/trip/edit', { m: m2, id: id, put: nx }).then(function (j) { return (m2 === m ? Promise.resolve() : api('/trip/edit', { m: m, id: id, del: true })).then(function () { if (m2 !== m) M[m] = (M[m] || []).filter(function (y) { return y.id !== id; }); m = m2; x = j.leg; put(m, x); again(); toast('Moved to ' + fday(v), 'success'); }); }, function (er) { toast(er.message, 'error'); });
+        } else if (a === 'job') set({ jo: v }); else if (a === 'note') set({ note: v.trim() }); else if (a === 'km') { var n = parseFloat(String(v).replace(',', '.')); if (!(n > 0 && n < 3000)) { toast('Type the distance, for example 12.5', 'error'); e.target.value = num(x.m); return; } set({ m: toM(n) }); }
+    });
+}
+function again() { api('/trip/state').then(function (j) { state(j); cacheOut(); paint(); }, function () { /* next time */ }); }
+function del(m, x) {
+    api('/trip/edit', { m: m, id: x.id, del: true }).then(function () {
+        M[m] = (M[m] || []).filter(function (y) { return y.id !== x.id; }); again(); paint(); undo('Drive deleted', function () { api('/trip/edit', { m: m, id: x.id, put: x }).then(function (j) { put(m, j.leg); again(); }, function (e) { toast(e.message, 'error'); }); });
+    }, function (e) { toast(e.message, 'error'); });
+}
+function addDrive() {
+    var pl = ((st && st.places) || []).map(function (p) { return p.n; }).concat(E().slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 40).map(function (e) { return e.address; }));
+    var w = BIZ.modal({ title: 'Add a drive', html: '<div class="mi-box"><p class="mi-note">For a drive your phone missed. IncAtor works out the distance by road.</p><label class="mi-f"><span>Day</span><input type="date" class="inv-input" id="mi-ad" max="' + today() + '" value="' + today() + '"></label><label class="mi-f"><span>From</span><input class="inv-input" id="mi-af" list="mi-dl" maxlength="160" placeholder="A place you named, or an address with the town"></label><label class="mi-f"><span>To</span><input class="inv-input" id="mi-at" list="mi-dl" maxlength="160" placeholder="An address with the town"></label><datalist id="mi-dl">' + pl.map(function (p) { return '<option value="' + esc(p) + '">'; }).join('') + '</datalist><label class="mi-ck"><input type="checkbox" id="mi-ab"> And back again</label></div>',
+        actions: [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Add', icon: 'plus', run: function (a, b) {
+            var d = a.$('#mi-ad').value; b.disabled = true; api('/trip/add', { d: d, from: a.$('#mi-af').value.trim(), to: a.$('#mi-at').value.trim(), back: a.$('#mi-ab').checked }).then(function (j) { a.close(); got = {}; cur.m = d.slice(0, 7); cur.y = +d.slice(0, 4); toast(plural(j.legs.length, 'drive') + ' added: ' + dist(j.legs.reduce(function (t, x) { return t + x.m; }, 0)), 'success'); load([cur.m], true).then(function () { if (view() !== 'day') fetchNeed(); }); }, function (e) { b.disabled = false; toast(e.message, 'error'); });
+        } }] }); var f = w.$('#mi-af'); if (f) f.focus();
+}
+/* ---------------------------------------------------------------- on the job, for your information only */
+function kmOf(id) { cacheIn(); if (jobOff(id)) return 0; return (st && st.jobs && st.jobs[String(id)]) || 0; }
+function tag(e) { var m = kmOf(e && e.id); return m > 0 ? '<span class="mi-tag" title="' + esc(dist(m)) + ' driven for this job (for your information, nothing is taken off)">' + icon('truck') + dist(m) + '</span>' : ''; }
+function earn(e) { var m = kmOf(e && e.id); return m > 0 ? '<p class="ern-sline mi-earn">' + icon('truck') + '<span><b>' + dist(m) + ' driven</b> for this job. For your information only: it is not taken off what you earned.</span></p>' : ''; }
+function menu(e) { cacheIn(); if (!st || (!st.has && !kmOf(e.id))) return ''; var off = jobOff(e.id); return '<button role="menuitem" onclick="IncMileage.jobToggle(\'' + esc(e.id) + '\')" class="entry-action-btn mi-mb" aria-label="' + (off ? 'Count mileage again' : 'Stop mileage') + '">' + icon(off ? 'truck' : 'pause-circle') + '<span>' + (off ? 'Count mileage again' : 'Stop mileage') + '</span></button>'; }   // JobNest: the job's ••• menu
+function tags() { try { if (document.body.getAttribute('data-pg') === 'view' && typeof updateEntriesList === 'function') updateEntriesList(); } catch (e) { /* ignore */ } }
+/* ---------------------------------------------------------------- Settings > Mileage */
+var link = '', waits = 0;
+function tg(id, on, lab) { return '<div class="magic-toggle' + (on ? ' active' : '') + '" id="' + id + '" role="switch" tabindex="0" aria-checked="' + !!on + '" aria-label="' + lab + '"><div class="toggle-orb"></div></div>'; }
+function item(id, ic, t, d, c) { return '<div class="setting-item" id="' + id + '"><div class="setting-header"><div class="setting-icon">' + icon(ic) + '</div><div class="setting-content"><h4 class="setting-title">' + t + '</h4><p class="setting-description">' + d + '</p></div></div><div class="setting-control">' + c + '</div></div>'; }
+function ago(t) { var m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? plural(m, 'minute') + ' ago' : m < 1440 ? plural(Math.round(m / 60), 'hour') + ' ago' : plural(Math.round(m / 1440), 'day') + ' ago'; }
+function section() {
+    if ($('mil-section')) return true; var g = document.querySelector('#settings-page .form-grid'); if (!g || !$('live-calc-item')) return false;
+    var s = document.createElement('div'); s.className = 'magic-calc-display animate-item'; s.id = 'mil-section'; s.style.cssText = 'margin: 20px 0; padding: 20px;';
+    s.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(56,189,248,.34)); color: #38bdf8;">' + icon('truck') + '</div><div><h3 class="live-calc-title" style="color: #38bdf8;">Mileage</h3><p class="text-gray-400 text-sm">Your drives, counted by your iPhone and your truck</p></div></div><div class="space-y-6">' +
+        item('mil-on-item', 'truck', 'Mileage tracking', 'Counts a drive each time your iPhone connects to your truck and disconnects again.', tg('mil-on', true, 'Mileage tracking')) +
+        item('mil-every-item', 'check-circle', 'Count every drive', 'On: every drive counts as work, a coffee stop between jobs too. Off: only drives to or from a job, a building store, or a place you marked as a work place. You can change any drive with one tap. The CRA does not count personal drives.', tg('mil-every', true, 'Count every drive')) +
+        item('mil-unit-item', 'sliders-h', 'Kilometres or miles', 'How distances are shown, everywhere in IncAtor and in the log.', '<select id="mil-unit" class="magic-input" aria-label="Kilometres or miles"><option value="km">Kilometres</option><option value="mi">Miles</option></select>') +
+        '<div class="setting-item" id="mil-phone"><div class="setting-header"><div class="setting-icon">' + icon('cog') + '</div><div class="setting-content"><h4 class="setting-title">Set up my iPhone</h4><p class="setting-description" id="mil-st"></p></div></div><div id="mil-steps"></div></div>' +
+        '<div class="setting-item" id="mil-off"><div class="setting-header"><div class="setting-icon">' + icon('pause-circle') + '</div><div class="setting-content"><h4 class="setting-title">Stop mileage for a day or a job</h4><p class="setting-description">Drives of a stopped day or job don’t count, and new ones are not added, until you count it again.</p></div></div><div class="mil-stop"><label class="mi-f"><span>Day</span><input type="date" class="magic-input" id="mil-offd"></label><button type="button" class="app-btn" data-ms="offday">Stop this day</button><label class="mi-f"><span>Job</span><select class="magic-input" id="mil-offj"></select></label><button type="button" class="app-btn" data-ms="offjob">Stop this job</button></div><div id="mil-offl"></div></div>' +
+        '<div class="setting-item" id="mil-places"><div class="setting-header"><div class="setting-icon">' + icon('map-marker-alt') + '</div><div class="setting-content"><h4 class="setting-title">My places</h4><p class="setting-description">Names you gave to stops. To add one, open a drive on the Mileage page, tap Change and type its name.</p></div></div><div id="mil-pl"></div></div></div>';
+    var ref = $('roof-settings-section'); if (ref && ref.parentNode === g) g.insertBefore(s, ref); else if (++waits < 60) return false; else g.appendChild(s);   // right before RoofVision
+    var press = function (id, f) { var t = s.querySelector('#' + id); t.addEventListener('click', f); t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
+    press('mil-on', function () { var v = !(st ? st.on : true); sendCfg({ on: v }).then(function () { toast(v ? 'Mileage is on' : 'Mileage is off: new drives are not counted', v ? 'success' : 'info'); }, function () { /* said already */ }); });
+    press('mil-every', function () { save('mileEvery', !every()); paintSet(); paint(); toast(every() ? 'Every drive counts as work' : 'Only drives to or from work places count', 'success'); });
+    s.querySelector('#mil-unit').addEventListener('change', function (e) { save('mileUnit', e.target.value === 'mi' ? 'mi' : 'km'); lastH = ''; paint(); paintSet(); tags(); toast('Distances are in ' + (mi() ? 'miles' : 'kilometres'), 'success'); });
+    s.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-ms]'); if (!b) return; var a = b.getAttribute('data-ms');
+        if (a === 'copy') { b.disabled = true; getLink(false).then(function (u) { b.disabled = false; copy(u); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
+        else if (a === 'fresh') { var go = function () { getLink(true).then(function (u) { copy(u, 'New link copied. Put it in your Shortcut: the old one stopped working.'); }, function (er) { toast(er.message, 'error'); }); }; try { showConfirmation({ title: 'Make a new link?', message: 'The link in your Shortcut stops working until you paste the new one there. Do this if someone else got your link.', type: 'warning', confirmText: 'Make a new link' }).then(function (ok) { if (ok) go(); }); } catch (x) { if (confirm('Make a new link? The old one stops working.')) go(); } }
+        else if (a === 'check') { b.disabled = true; load([today().slice(0, 7)], true).then(function () { b.disabled = false; toast(st && st.last ? 'Last location: ' + ago(st.last) : 'No location yet', st && st.last ? 'success' : 'info'); }); }
+        else if (a === 'delpl') { api('/trip/place', { del: b.getAttribute('data-id') }).then(function (j) { state(j); paintSet(); toast('Removed. Drives you already have keep the name.', 'success'); }, function (er) { toast(er.message, 'error'); }); }
+        else if (a === 'offday') { var dv = $('mil-offd').value; if (!dv) { toast('Choose the day first', 'error'); return; } stop({ day: dv }); }
+        else if (a === 'offjob') { var jv = $('mil-offj').value; if (!jv) { toast('Choose the job first', 'error'); return; } stop({ job: jv }); }
+        else if (a === 'on') stop(b.hasAttribute('data-d') ? { day: b.getAttribute('data-d'), stop: false } : { job: b.getAttribute('data-j'), stop: false });
+    });
+    return true;
+}
+function getLink(fresh) { return api('/trip/link', { fresh: fresh }).then(function (j) { link = j.link; if (st) st.has = true; return link; }); }
+function copy(u, msg) {
+    var ok = function () { toast(msg || 'Your private link is copied. Paste it in the Shortcut.', 'success'); }, no = function () { BIZ.modal({ title: 'Your private link', html: '<p class="mi-note">Hold your finger on it to copy it. Keep it to yourself.</p><textarea class="inv-input" rows="4" readonly>' + esc(u) + '</textarea>' }); };
+    try { navigator.clipboard.writeText(u).then(ok, no); } catch (e) { no(); }
+}
+function paintSet() {
+    if (!$('mil-section')) return; var on = st ? st.on : true, set = function (id, v) { var t = $(id); t.classList.toggle('active', v); t.setAttribute('aria-checked', v); };
+    set('mil-on', on); set('mil-every', every()); if (document.activeElement !== $('mil-unit')) $('mil-unit').value = unit();
+    var l = st && st.last, bad = st && st.bad;
+    $('mil-st').innerHTML = err && !st ? esc(err) : bad ? '<b class="mi-warn">Your Shortcut reached IncAtor ' + ago(bad) + ', but no location came with it.</b> Check step 4.' : l ? '<b class="mi-ok">' + icon('check-circle') + ' Working.</b> Last location: ' + ago(l) + '.' : 'Do this once in the Shortcuts app. Then it runs by itself.';
+    var G = st && st.gerr && st.gerr.e === 'routes';
+    var h = '<ol class="mil-ol"><li>Open <b>Shortcuts</b>, tap <b>Automation</b>, then <b>+</b>, then <b>Bluetooth</b>. Choose your truck, and pick <b>Connected</b> and <b>Disconnected</b>. If it only lets you pick one, make a second one for the other later.</li><li>Choose <b>Run Immediately</b>, so it never asks.</li><li>Add <b>Get current location</b>. Then add <b>Get contents of URL</b>.</li>' +
+        '<li>Copy your private link here and paste it as the URL.<span class="mil-b"><button type="button" class="app-btn mi-main" data-ms="copy">' + icon('copy') + ' Copy my private link</button></span>The link ends with <b>at=</b>. Right behind it, add <b>Current Location</b> (above the keyboard), tap it and choose <b>Latitude</b>. Type a comma. Add <b>Current Location</b> again and choose <b>Longitude</b>.</li><li>Tap <b>Play</b> ▶ and allow what your iPhone asks. Then check here:<span class="mil-b"><button type="button" class="app-btn" data-ms="check">' + icon('sync-alt') + ' Did it arrive?</button></span></li></ol>' +
+        '<p class="mi-note">The link is private, like a password. It can only send a location, nobody can read your drives with it. Don’t share it or put it in a screenshot. <button type="button" class="mi-lk" data-ms="fresh">Make a new link</button></p>' +
+        (G ? '<div class="mi-al mi-al2">' + icon('exclamation-triangle') + '<span><b>Turn on road distances (once).</b> Open <b>console.cloud.google.com</b>, choose the project of your Google Maps key, search for <b>Routes API</b> and tap <b>Enable</b>. Do the same for <b>Places API (New)</b>, which names the stores. If your key only allows some APIs (Credentials, your key, API restrictions), tick both there too. Your drives then correct themselves.' + (st.gerr.why ? '<small>Google said: ' + esc(st.gerr.why) + '</small>' : '') + '</span></div>' : '');
+    if ($('mil-steps')._h !== h) { $('mil-steps')._h = h; $('mil-steps').innerHTML = h; }
+    var od = $('mil-offd'), oj = $('mil-offj'); if (!od.value) od.value = today();
+    if (document.activeElement !== oj) { var jo = '<option value="">Choose a job</option>' + E().filter(function (e) { return e && e.address && !jobOff(e.id); }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 80).map(function (e) { return '<option value="' + esc(e.id) + '">' + esc(street(e.address)) + '</option>'; }).join(''); if (oj._h !== jo) { oj._h = jo; oj.innerHTML = jo; } }
+    var oh = ((st && st.offDays) || []).slice().sort().reverse().slice(0, 30).map(function (d) { return '<div class="mil-p"><span><b>' + fday(d) + ', ' + d.slice(0, 4) + '</b><small>Day stopped</small></span><button type="button" class="app-btn" data-ms="on" data-d="' + d + '">Count again</button></div>'; }).join('') + ((st && st.offJobs) || []).slice().reverse().map(function (k) { var e = job(k); return e ? '<div class="mil-p"><span><b>' + esc(street(e.address)) + '</b><small>Job stopped</small></span><button type="button" class="app-btn" data-ms="on" data-j="' + esc(k) + '">Count again</button></div>' : ''; }).join(''); if ($('mil-offl')._h !== oh) { $('mil-offl')._h = oh; $('mil-offl').innerHTML = oh; }
+    var P = (st && st.places) || [], ph = P.length ? P.map(function (p) { return '<div class="mil-p"><span><b>' + esc(p.n) + '</b><small>' + esc([p.w ? 'Work place' : '', p.s].filter(Boolean).join(' · ') || 'Named by you') + '</small></span><button type="button" class="app-btn" data-ms="delpl" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">' + icon('trash') + '</button></div>'; }).join('') : '<p class="mi-note">None yet.</p>'; if ($('mil-pl')._h !== ph) { $('mil-pl')._h = ph; $('mil-pl').innerHTML = ph; }
+}
+function openSet() { showPage('settings'); var n = 0, t = setInterval(function () { var s = $('mil-section'); if (++n > 30) clearInterval(t); if (!s || document.body.getAttribute('data-pg') !== 'settings') return; var h = s.querySelector(':scope > .acc-head'); if (!h) return; clearInterval(t); if (!s.classList.contains('acc-open')) h.click(); setTimeout(function () { s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); }, 200); if (!st || Date.now() - stAt > 20000) load([today().slice(0, 7)], true); }
+/* ---------------------------------------------------------------- Settings > Auto Delete > Old drives: years and months */
+function row() {
+    if (!window.IncAutoDel) return false;
+    IncAutoDel.add({ id: 'mileage', icon: 'fa-truck', title: 'Old mileage', ym: true, desc: 'Drives older than this are deleted for good from your IncAtor server. The CRA asks you to keep a mileage log for 6 years after the end of the year it is about, so from 6 years on IncAtor counts from the end of that year.',
+        on: function () { return st ? st.keepOn : true; }, setOn: function (v) { if (st) st.keepOn = !!v; sendCfg({ keepOn: !!v }).catch(function () { /* said already */ }); },
+        days: function () { return st ? st.keep : 72; }, setDays: function (n) { n = Math.max(1, Math.min(1200, Math.round(n) || 72)); if (st) st.keep = n; sendCfg({ keep: n }).catch(function () { /* said already */ }); return n; },
+        due: function () { return 0; }, note: function () { var c = st && st.cut; return c ? 'Now that keeps every drive from ' + dt(c).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) + ' on.' : ''; }, offNote: 'Off: your drives are kept for ever.' });
+    return true;
+}
+var css = [
+'#mileage-page { --mi: rgb(var(--pr2, 167,139,250)); --mi-bg: rgba(127,127,127,.10); --mi-bd: rgba(127,127,127,.24); } html[data-theme="regular"] #mileage-page { --mi: var(--rg-acc, #2563eb); } html[data-theme="sleek"] #mileage-page { --mi: var(--sk-fg, currentColor); }',
+'.mi-wrap { display: block !important; max-width: 760px; margin: 0 auto; }',
+'.mi-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--mi-bg); margin-bottom: 14px; } .mi-seg button { min-height: 42px; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; font-weight: 600; font-size: .9rem; opacity: .72; cursor: pointer; } .mi-seg button.on { opacity: 1; background: rgba(var(--pr, 139,92,246), .3); box-shadow: 0 1px 6px rgba(0,0,0,.18); } html.lm .mi-seg button.on, html[data-theme="regular"] .mi-seg button.on { background: #fff; } html[data-theme="sleek"] .mi-seg button.on { background: var(--sk-fg) !important; color: var(--sk-bg) !important; -webkit-text-fill-color: var(--sk-bg) !important; }',
+'.mi-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; } .mi-nav b { font-size: 1.05rem; } .mi-nav button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--mi-bd); background: var(--mi-bg); color: inherit; cursor: pointer; } .mi-nav button[disabled] { opacity: .3; cursor: default; }',
+'.mi-top { display: flex; align-items: flex-end; gap: 18px; padding: 16px 18px; border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 14px; } .mi-top > div:first-child { flex: 1 1 auto; min-width: 0; } .mi-top strong { display: block; font-size: 2.1rem; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .mi-top strong small { font-size: 1rem; font-weight: 600; margin-left: 5px; letter-spacing: 0; opacity: .8; } .mi-top span { font-size: .8rem; opacity: .75; } .mi-per { text-align: right; } .mi-per b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+'.mi-day, .mi-job, .mi-year { border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 12px; overflow: hidden; } .mi-day header { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px 6px; font-size: .9rem; } .mi-day header { align-items: center; } .mi-day header span { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; } .mi-day header button { width: 40px; height: 36px; margin: -4px -8px -4px 0; border: 0; border-radius: 10px; background: transparent; color: inherit; opacity: .7; cursor: pointer; } .mi-day.off .mi-leg { opacity: .55; } .mi-opt { display: flex !important; align-items: center; gap: 14px; text-align: left; min-height: 62px; padding: 10px 16px !important; width: 100%; } .mi-opt b, .mi-opt small { display: block; white-space: normal; } .mi-opt small { font-size: .78rem; font-weight: 400; opacity: .75; line-height: 1.4; } .mil-stop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 12px; } .mil-stop .magic-input { width: 100%; font-size: 16px; min-height: 44px; } .mil-stop .app-btn { min-height: 44px; } .mi-job > div > .mi-btns { padding: 4px 16px 0; }',
+'.mi-leg { width: 100%; display: grid; grid-template-columns: 62px 14px minmax(0, 1fr) auto; gap: 10px; align-items: stretch; padding: 9px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mi-leg:hover, .mi-leg:focus-visible { background: rgba(127,127,127,.1); } .mi-leg:last-child { padding-bottom: 14px; }',
+'.mi-tm { font-size: .76rem; opacity: .7; padding-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; } .mi-ln { position: relative; } .mi-ln::before { content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 2px; background: var(--mi-bd); } .mi-ln i { position: absolute; left: 2px; top: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mi-bd); box-sizing: border-box; } .mi-ln i.e { top: auto; bottom: 5px; border: 0; background: #94a3b8; } .mi-ln i.k-job { background: #8b5cf6; } .mi-ln i.k-store { background: #22c55e; } .mi-ln i.k-place { background: #38bdf8; }',
+'.mi-pl { min-width: 0; display: block; } .mi-pl > span, .mi-pl > b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; } .mi-pl > span { font-size: .82rem; opacity: .75; } .mi-pl > b { font-size: .94rem; } .mi-pl em { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; font-style: normal; font-size: .73rem; opacity: .85; padding: 2px 8px; margin: 3px 5px 0 0; border-radius: 99px; background: rgba(127,127,127,.18); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mi-km { align-self: center; text-align: right; font-variant-numeric: tabular-nums; } .mi-km { white-space: nowrap; } .mi-km b { font-size: 1.02rem; } .mi-km small { margin-left: 3px; opacity: .7; } .mi-leg.per .mi-km, .mi-leg.per .mi-pl > * { opacity: .55; }',
+'.mi-job > button { width: 100%; display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mi-job > button > span:nth-child(2) { flex: 1 1 auto; min-width: 0; } .mi-job b, .mi-job small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mi-job small { font-size: .77rem; opacity: .7; } .mi-job .mi-km b, .mi-job .mi-km small { display: inline; } .mi-job strong { white-space: nowrap; font-variant-numeric: tabular-nums; } .mi-job > button > .fa-chevron-down { opacity: .6; transition: transform .2s; } .mi-job.on > button > .fa-chevron-down { transform: rotate(180deg); } .mi-ji { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(var(--pr, 139,92,246), .22); flex: 0 0 auto; } .mi-job > div { border-top: 1px solid var(--mi-bd); padding: 6px 0 12px; } .mi-job .mi-wide { width: calc(100% - 32px); margin: 4px 16px 0; }',
+'.mi-mons { display: grid; gap: 6px; } .mi-mons button { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; min-height: 48px; padding: 8px 16px; border-radius: 14px; border: 1px solid var(--mi-bd); background: var(--mi-bg); color: inherit; font: inherit; text-align: left; cursor: pointer; } .mi-mons button[disabled] { opacity: .45; cursor: default; } .mi-mons strong { font-variant-numeric: tabular-nums; min-width: 74px; text-align: right; } .mi-bar { display: flex; height: 10px; border-radius: 99px; background: rgba(127,127,127,.16); overflow: hidden; } .mi-bar i { background: var(--mi); } .mi-bar i.p { background: rgba(127,127,127,.5); }',
+'.mi-year { padding: 16px 18px; } .mi-year header { display: flex; justify-content: space-between; align-items: baseline; } .mi-year header b { font-size: 1.05rem; } .mi-year header strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; } .mi-year p { font-size: .82rem; opacity: .75; margin: 2px 0 12px; } .mi-btns, .mi-foot { display: flex; flex-wrap: wrap; gap: 8px; } .mi-btns .app-btn, .mi-foot .app-btn { flex: 1 1 150px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .mi-foot { margin-top: 16px; }',
+'.mi-wide { width: 100%; min-height: 46px; } .mi-note { font-size: .8rem; line-height: 1.5; opacity: .75; margin: 10px 2px; } .mi-wait { padding: 34px 10px; text-align: center; opacity: .75; } .mi-empty { text-align: center; padding: 30px 18px 34px; border-radius: 18px; background: var(--mi-bg); border: 1px dashed var(--mi-bd); } .mi-empty > i { font-size: 34px; opacity: .8; } .mi-empty b { display: block; font-size: 1.05rem; margin: 12px 0 6px; } .mi-empty p { font-size: .88rem; line-height: 1.5; opacity: .8; max-width: 44ch; margin: 0 auto 16px; } .mi-empty .app-btn { min-height: 48px; padding: 0 20px; }',
+'.mi-al { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: rgba(245,158,11,.13); border: 1px solid rgba(245,158,11,.45); margin-bottom: 12px; font-size: .85rem; line-height: 1.45; } .mi-al > span { flex: 1 1 auto; min-width: 0; } .mi-al > i { color: #f59e0b; } .mi-al .app-btn { flex: 0 0 auto; } .mi-al small { display: block; margin-top: 6px; opacity: .75; overflow-wrap: anywhere; } .mi-al2 { align-items: flex-start; margin-top: 12px; }',
+'.mi-box { display: grid; gap: 12px; } .mi-st { display: flex; align-items: center; gap: 12px; } .mi-st > span { flex: 1 1 auto; min-width: 0; } .mi-st small, .mi-st b, .mi-st em { display: block; font-style: normal; } .mi-st small, .mi-st em { font-size: .77rem; opacity: .7; } .mi-st .app-btn { flex: 0 0 auto; min-height: 42px; } .mi-f { display: block; min-width: 0; } .mi-f > span { display: block; font-size: .8rem; opacity: .8; margin-bottom: 4px; } .mi-f .inv-input { width: 100%; font-size: 16px; min-height: 44px; } .mi-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; } .mi-r2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mi-ck { display: flex; align-items: center; gap: 10px; font-size: .88rem; min-height: 40px; } .mi-ck input { width: 20px; height: 20px; } .mi-nm { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: rgba(127,127,127,.12); } .mi-nm[hidden] { display: none; }',
+'.mi-two { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(127,127,127,.14); } .mi-two button { min-height: 42px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; font-weight: 600; opacity: .7; cursor: pointer; } .mi-two button[aria-checked="true"] { opacity: 1; background: rgba(var(--pr, 139,92,246), .38); } html.lm .mi-two button[aria-checked="true"], html[data-theme="regular"] .mi-two button[aria-checked="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.14); }',
+'.mi-undo { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); z-index: 2147480400; display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 18px; border-radius: 99px; background: #111827; color: #fff; box-shadow: 0 12px 34px rgba(0,0,0,.4); font-size: .9rem; } .mi-undo button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 99px; background: #fff; color: #111827; font: inherit; font-weight: 700; cursor: pointer; }',
+'.mi-tag { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; line-height: 1.4; white-space: nowrap; background: rgba(56,189,248,.16); border: 1px solid rgba(56,189,248,.4); color: #7dd3fc; } html.lm .mi-tag, html[data-theme="regular"] .mi-tag { color: #0369a1; background: rgba(14,165,233,.1); } .mi-tag i { font-size: .72rem; color: inherit !important; }',
+'.mil-ol { margin: 12px 0 4px; padding-left: 22px; list-style: decimal; font-size: .87rem; line-height: 1.6; } .mil-ol li { margin-bottom: 9px; } .mil-b { display: block; margin: 8px 0; } .mil-b .app-btn { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; } .mi-lk { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; padding: 6px 2px; cursor: pointer; } .mi-ok { color: #4ade80; } .mi-warn { color: #fbbf24; } html.lm .mi-ok { color: #15803d; } html.lm .mi-warn { color: #b45309; } .mil-p { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(127,127,127,.18); } .mil-p > span { flex: 1 1 auto; min-width: 0; } .mil-p b, .mil-p small { display: block; } .mil-p small { font-size: .77rem; opacity: .7; } .mil-p .app-btn { min-width: 44px; min-height: 42px; }',
+'html.lm .mi-day, html.lm .mi-job, html.lm .mi-year, html.lm .mi-top, html.lm .mi-empty, html.lm .mi-mons button, html.lm .mi-nav button, html.lm .mi-job > div, html.lm .mil-p { border-color: rgba(29,23,51,.13) !important; } html.lm .mi-day, html.lm .mi-job, html.lm .mi-year, html.lm .mi-top { background: rgba(29,23,51,.035); } html.lm .mi-ln i { border-color: rgba(29,23,51,.35); } html.lm .mi-ln::before { background: rgba(29,23,51,.16); } html.lm .mi-ln i.e.k-job { background: #7c3aed; } html.lm .mi-ln i.e.k-store { background: #16a34a; } html.lm .mi-ln i.e.k-place { background: #0284c7; }',
+'#settings-page .ad-ym input.magic-input { padding: 8px 6px !important; font-size: 16px !important; min-height: 44px; } #settings-page #mil-section .mil-stop .magic-input { padding: 8px 10px 8px 14px !important; font-size: 16px !important; } #settings-page #mil-section #mil-unit { padding-left: 14px !important; font-size: 16px !important; min-height: 46px; }',
+'.ad-ym { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ad-ym label { display: inline-flex; align-items: center; gap: 7px; font-size: .88rem; } .ad-ym input { width: 72px !important; text-align: center; }',
+'@media (max-width: 480px) { .mi-leg { grid-template-columns: 56px 14px minmax(0, 1fr) auto; gap: 8px; padding-left: 12px; padding-right: 14px; } .mi-top { gap: 14px; padding: 14px 16px; } .mi-top strong { font-size: 1.85rem; } .mi-al { flex-wrap: wrap; } .mi-al > span { flex-basis: 70%; } }'
+].join('\n');
+function boot() {
+    var s = document.createElement('style'); s.id = 'incator-mileage-css'; s.textContent = css; document.head.appendChild(s);
+    var n = 0, a = false, b = false, c = false, t = setInterval(function () { a = a || shell(); b = b || section(); c = c || row(); if ((a && b && c) || ++n > 200) { clearInterval(t); if (b) { cacheIn(); paintSet(); } } }, 200);
+    setTimeout(function () { cacheIn(); try { if (IncAtorCloud.session()) load([today().slice(0, 7)], true); } catch (e) { /* not signed in */ } }, 9000);          // so JobNest knows the kilometres
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage') fetchNeed(); });
+    setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage' && view() === 'day' && cur.m === today().slice(0, 7)) fetchNeed(); }, 60000);
+    document.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('#mil-section > .acc-head'); if (h && (!st || Date.now() - stAt > 15000)) load([today().slice(0, 7)], true); });
+}
+window.IncMileage = { menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, state: function () { return st; }, month: function () { cacheIn(); return M[today().slice(0, 7)] || []; }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
 try {
 
 /* v131: JobNest - every job shows Active or Completed.
@@ -34512,7 +34861,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
 try {
 
 /* v132: Settings > Reminders.
@@ -34683,7 +35032,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
 try {
 
 /* v156: Payments on a job (JobNest > ••• > Partially paid / Payments).
@@ -34937,7 +35286,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
 try {
 
 /* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
@@ -35725,7 +36074,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
 try {
 
 /* v156: every Settings section reads top to bottom: the name and what it does, then its setting under it. A lone on/off
@@ -35800,7 +36149,7 @@ document.head.appendChild(t);
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
 try {
 
 /* v157: the Today card's size on Home: how big it is, how wide, and how many lines it shows. Phone, iPad and computer each
@@ -35858,7 +36207,7 @@ document.addEventListener('incator:settings-applied', function () { apply(); pai
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: Home Page designs. Settings > Appearance > Home Page: Classic (as before) or one of 20 designs, a different one for
@@ -35872,11 +36221,13 @@ var CAT = {
     add: { n: 'Create Job', s: 'Start a new job', c: ['#a855f7', '#ec4899'], ic: 'plus' }, view: { n: 'JobNest', s: 'All your jobs', c: ['#8b5cf6', '#6366f1'], ic: 'layers' },
     quotes: { n: 'Quotes', s: 'Propose and win', c: ['#ec4899', '#f43f5e'], ic: 'file' }, projects: { n: 'Projects', s: 'Plan and build', c: ['#14b8a6', '#0ea5e9'], ic: 'brief' },
     summary: { n: 'Analytics', s: 'Income and GST', c: ['#22d3ee', '#3b82f6'], ic: 'bars' }, receipts: { n: 'SlipVault', s: 'Scan receipts', c: ['#4ade80', '#059669'], ic: 'slip' },
+    mileage: { n: 'Mileage', s: 'Every drive counted', c: ['#38bdf8', '#0369a1'], ic: 'truck' },
     earnings: { n: 'Job Earnings', s: 'Hours and pay', c: ['#fde047', '#ca8a04'], ic: 'coins' }, roofcalc: { n: 'RoofVision', s: 'Measure roofs', c: ['#fbbf24', '#b45309'], ic: 'roof' },
     snapora: { n: 'Snapora', s: 'Crew and shifts', c: ['#fb923c', '#ea580c'], ic: 'shut' }, data: { n: 'Backup', s: 'Save and restore', c: ['#fbbf24', '#ef4444'], ic: 'cloud' },
     trash: { n: 'Trash', s: 'Restore or empty', c: ['#fb7185', '#dc2626'], ic: 'trash' }, settings: { n: 'Settings', s: 'Make it yours', c: ['#a5b4cf', '#475569'], ic: 'cog' }
 };
 var IC = {
+    truck: '<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2.200"/><circle cx="17.500" cy="18" r="2.200"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', layers: '<path d="m12 2 9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>',
     brief: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M2 13h20"/>', bars: '<path d="M3 21h18M6 17v-5M11 17V6M16 17v-8M20.500 17V4"/>',
     slip: '<path d="M5 2v20l2.500-1.500L10 22l2-1.500 2 1.500 2.500-1.500L19 22V2l-2.500 1.500L14 2l-2 1.500L10 2 7.500 3.500zM9 8h6M9 12h6M9 16h4"/>', coins: '<circle cx="8.500" cy="8.500" r="6"/><path d="M17.600 10a6 6 0 1 1-7.700 7.500M7 6.500h1.500v4"/>',
@@ -35988,6 +36339,7 @@ function ring(n, cx, cy, rx, ry, a0) {                                  // n pla
 /* ---------------------------------------------------------------- v160: living icons, drawn for IncAtor. .s lines, .f soft fill; parts move when the card is .act */
 function gearPath() { var P = [], n = 8; for (var i = 0; i < n; i++) { var a = i / n * 6.28319; [[-.24, 19], [-.15, 25], [.15, 25], [.24, 19]].forEach(function (q) { var g = a + q[0]; P.push(f1(32 + Math.cos(g) * q[1]) + ' ' + f1(32 + Math.sin(g) * q[1])); }); } return 'M' + P.join('L') + 'Z'; }
 var LI = {
+    truck: '<path class="ks kf" d="M6 17h31v29H6z"/><path class="ks kf" d="M37 26h10.500L58 36.500V46H37z"/><circle class="ks kf" cx="18.500" cy="48" r="6"/><circle class="ks kf" cx="46" cy="48" r="6"/>',
     plus: '<g class="a-turn"><path class="ks kh" d="M32 13v38M13 32h38"/></g>',
     plusc: '<circle class="ks kf" cx="32" cy="32" r="24"/><g class="a-turn"><path class="ks" d="M32 21v22M21 32h22"/></g>',
     layers: '<path class="ks a-l3" d="M9 43l23 12.500L55 43"/><path class="ks a-l2" d="M9 32.500L32 45l23-12.500"/><path class="ks kf a-l1" d="M32 9l23 12.500L32 34 9 21.500z"/>',
@@ -36023,7 +36375,7 @@ var LICSS = `
 .act .a-gear{animation:kGear 1.500s cubic-bezier(.45,-.2,.3,1.300)}@keyframes kGear{to{transform:rotate(135deg)}}`;
 var HUE = {                                                                // a colour pair for each page
     add: ['#ffb057', '#ff3d6e'], view: ['#6f9bff', '#3b2fd9'], quotes: ['#ff7ac3', '#c4219a'], projects: ['#2dd4bf', '#0b7285'], summary: ['#5aa9ff', '#1b46c9'], receipts: ['#34d399', '#057a55'],
-    earnings: ['#ffd34d', '#e07a06'], roofcalc: ['#ff9b6a', '#d9402b'], snapora: ['#a78bfa', '#5b21b6'], data: ['#5cd3ff', '#0b78c9'], trash: ['#ff8a9b', '#c81e4b'], settings: ['#8f9dc4', '#3c4a70']
+    mileage: ['#4cc9ff', '#0a5fb0'], earnings: ['#ffd34d', '#e07a06'], roofcalc: ['#ff9b6a', '#d9402b'], snapora: ['#a78bfa', '#5b21b6'], data: ['#5cd3ff', '#0b78c9'], trash: ['#ff8a9b', '#c81e4b'], settings: ['#8f9dc4', '#3c4a70']
 };
 function hue(it) { return HUE[it.k] || it.c; }
 function hvars(it) { var c = hue(it); return '--c1:' + c[0] + ';--c2:' + c[1] + ';'; }
@@ -36170,7 +36522,7 @@ function eyes(root, V, lv) {                                               // ->
         E.forEach(function (q, i) { var x, y; if (P && !(P.el && P.el.contains(q.e))) { var dx = P.x - q.cx, dy = P.y - q.cy, d = Math.max(1, Math.hypot(dx, dy)), m = Math.min(1, d / 60); x = dx / d * m; y = dy / d * m; } else { if (t > q.w) { q.w = t + 1.6 + Math.random() * 3.4; var a = Math.random() * 6.28, r = Math.random() < .35 ? 0 : .8; q.nx = Math.cos(a) * r; q.ny = Math.sin(a) * r * .7; } x = q.nx; y = q.ny; } if (Math.abs(x - q.x) + Math.abs(y - q.y) > .04) { q.x = x; q.y = y; q.s.style.setProperty('--ex', x.toFixed(2)); q.s.style.setProperty('--ey', y.toFixed(2)); } });
     };
 }
-function levels(I) { var mx = Math.max.apply(null, I.ser.concat([1])), L = { add: .58, summary: .46 + .28 * (I.month / mx), receipts: I.rcAll ? .48 + .24 * (1 - I.rc / I.rcAll) : .56, view: .5 + Math.min(.2, (I.on + I.up) * .04), quotes: .5 + Math.min(.18, I.q * .05), trash: .46 + Math.min(.2, I.trash * .03), data: .66, earnings: .62, roofcalc: .55, snapora: .6, projects: .57, settings: .52 }; return L; }
+function levels(I) { var mx = Math.max.apply(null, I.ser.concat([1])), L = { add: .58, summary: .46 + .28 * (I.month / mx), receipts: I.rcAll ? .48 + .24 * (1 - I.rc / I.rcAll) : .56, view: .5 + Math.min(.2, (I.on + I.up) * .04), quotes: .5 + Math.min(.18, I.q * .05), trash: .46 + Math.min(.2, I.trash * .03), data: .66, earnings: .62, mileage: .6, roofcalc: .55, snapora: .6, projects: .57, settings: .52 }; return L; }
 /* ---------------------------------------------------------------- v161: what is inside a helper's cards: your own jobs, quotes, receipts, money and week */
 function facts(V) {
     var F = {}, E = [], I = V.I, map = {}, now = new Date(), p2 = function (n) { return String(n).padStart(2, '0'); }, iso = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }, t = iso(now), get = function (f, d) { try { var v = f(); return v == null ? d : v; } catch (e) { return d; } };
@@ -36187,18 +36539,19 @@ function facts(V) {
     F.pay = 0; F.min = 0; var ER = get(function () { return E.map(function (e) { return IncEarn.row(e); }); }, []); F.earnings = ER.filter(function (r) { return r && r.st !== 'up' && r.base > 0; }).sort(function (a, b) { return a.e.date > b.e.date ? -1 : 1; }).map(function (r) { F.pay += r.toPay || 0; if (String(r.e.date).slice(0, 7) === t.slice(0, 7)) F.min += r.min || 0; return { t: street(r.e), v: cash(r.earned), p: cash(r.earned) + (r.avgH ? ', ' + cash(r.avgH) + '/h' : ''), c: 'g' }; });
     var seen = {}, RJ = get(function () { return (A().roofJobs || []).filter(function (x) { return x && x.job && x.job.address && x.sq > 0; }).slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); }).map(function (x) { return { t: street({ address: x.job.address }), p: (Math.round(x.sq * 10) / 10) + ' sq', c: 'g' }; }); }, []);
     F.roofcalc = RJ.concat(ER.filter(function (r) { return r && r.sq > 0; }).sort(function (a, b) { return a.e.date > b.e.date ? -1 : 1; }).map(function (r) { return { t: street(r.e), p: (Math.round(r.sq * 10) / 10) + ' sq', c: 'w' }; })).filter(function (x) { if (seen[x.t]) return false; seen[x.t] = 1; return true; });
+    F.mileage = get(function () { return IncMileage.month().slice().reverse().filter(function (x) { return IncMileage.counts(x); }).map(function (x) { return { t: x.b.n || 'Drive', p: IncMileage.dist(x.m), c: 'b' }; }); }, []); F.miSum = get(function () { return IncMileage.month().reduce(function (a, x) { return a + (IncMileage.counts(x) ? x.m : 0); }, 0); }, 0);
     F.snapora = E.filter(function (e) { return st(e).siteOn; }).map(function (e) { return { t: street(e), p: 'Crew there', c: 'g' }; });
     F.trash = get(function () { return IncTrash.list(); }, []).slice().reverse().map(function (x) { var o = x.data || {}, nm = (o.meta && o.meta.name) || o.address || o.store || o.customerName || o.name || o.number || x.jobTitle || 'Something'; return { t: String(nm).split(',')[0], p: ({ entry: 'Job', income: 'Job', receipt: 'Receipt', quote: 'Quote', project: 'Project', photo: 'Photo', wofile: 'Work order' })[x.type] || '', c: 'w' }; });
     F.data = [{ t: E.length + (E.length === 1 ? ' job' : ' jobs'), p: 'Safe', c: 'g' }, { t: R.length + (R.length === 1 ? ' receipt' : ' receipts'), p: 'Safe', c: 'g' }, { t: Q.length + (Q.length === 1 ? ' quote' : ' quotes'), p: 'Safe', c: 'g' }]; if (!I.bk || Date.now() - Date.parse(I.bk) > 7 * 864e5) F.data.forEach(function (x) { x.p = 'On this device'; x.c = 'w'; });
     var a = A(); F.settings = [{ t: 'Look', p: V.light ? 'Light' : 'Dark', c: 'w' }, { t: 'Invoice', p: a.invoiceTemplate === 'builder' ? 'Builder' : 'Waves', c: 'w' }, { t: 'Today card', p: a.todayCard === false ? 'Off' : 'On', c: a.todayCard === false ? 'w' : 'g' }];
     F.mon = []; for (var m = 5; m >= 0; m--) F.mon.push(new Date(now.getFullYear(), now.getMonth() - m, 1).toLocaleDateString('en-CA', { month: 'short' }).replace('.', '')); return F;
 }
-var NONE = { view: 'Add your first job', quotes: 'Write your first quote', projects: 'Start your first project', receipts: 'Tap my top half to scan', earnings: 'What jobs earn shows here', roofcalc: 'Measure your first roof', snapora: 'Nobody is on site right now', trash: 'Nothing thrown away' }, ZERO = { view: 'New', quotes: 'New', projects: 'New', receipts: 'Scan', trash: 'Empty' }, UNIT = { view: 'open', quotes: 'quotes', projects: 'projects', receipts: 'receipts', trash: 'items' };
+var NONE = { view: 'Add your first job', quotes: 'Write your first quote', projects: 'Start your first project', receipts: 'Tap my top half to scan', earnings: 'What jobs earn shows here', mileage: 'Drives show here by themselves', roofcalc: 'Measure your first roof', snapora: 'Nobody is on site right now', trash: 'Nothing thrown away' }, ZERO = { view: 'New', quotes: 'New', projects: 'New', receipts: 'Scan', trash: 'Empty' }, UNIT = { view: 'open', quotes: 'quotes', projects: 'projects', receipts: 'receipts', trash: 'items' };
 function wBars(V, h, lab) { var S = V.I.ser, mx = Math.max.apply(null, S.concat([1])); return '<span class="brs' + (lab ? ' lab' : '') + '">' + S.map(function (v, i) { return '<i class="' + (i === 5 ? 'on' : '') + '" style="--v:' + Math.max(.05, v / mx).toFixed(3) + ';--n:' + i + '">' + (lab ? '<u>' + (v ? cash(v) : '') + '</u>' : '') + '<s></s>' + (lab ? '<em>' + V.F.mon[i] + '</em>' : '') + '</i>'; }).join('') + '</span>'; }
 function wWeek(V, w, h) { var big = h > 62, cw = (w - 6 * 6) / 7; return '<span class="wk' + (big ? ' big' : h < 28.5 ? ' xs' : '') + '">' + V.F.week.map(function (d, i) { return '<i class="' + (i ? '' : 'on') + (d.j.length ? ' has' : '') + '" style="--n:' + i + '"><em>' + (i || !big || cw < 52 ? (cw < 34 ? d.d.charAt(0) : d.d) : 'Today') + '</em><b>' + d.n + '</b>' + (big ? '<u>' + (d.j.length ? cw > 74 ? esc(d.j[0]) + (d.j.length > 1 ? ' +' + (d.j.length - 1) : '') : d.j.length + (d.j.length === 1 ? ' job' : ' jobs') : cw > 74 ? 'Free' : '') + '</u>' : '') + '<s></s></i>'; }).join('') + '</span>'; }
 function wRows(R, w, h, k) { var rh = clamp((h + 6) / Math.max(1, Math.round((h + 6) / 36)) - 6, 22, 40), n = Math.max(1, Math.floor((h + 6.5) / (rh + 6))); if (!R || !R.length) { var gh = ''; for (var i = 0; i < n; i++) gh += '<i class="rw gh" style="--n:' + i + ';opacity:' + (.8 - i * .17).toFixed(2) + '"><s class="w"></s><b style="width:' + [44, 30, 52, 36, 48][i % 5] + '%"></b><b class="e"></b></i>'; return '<span class="rws no" style="--rh:' + f1(rh) + 'px">' + gh + '<em>' + esc(NONE[k] || 'All quiet') + '</em></span>'; } return '<span class="rws" style="--rh:' + f1(rh) + 'px">' + R.slice(0, n).map(function (r, i) { return '<i class="rw" style="--n:' + i + '"><s class="' + r.c + '"></s><em>' + esc(r.t) + '</em>' + (r.p && w > 120 ? '<u>' + esc(r.p) + '</u>' : '') + '</i>'; }).join('') + '</span>'; }
 /* the big number of a small card */
-function wStat(k, V) { var I = V.I, F = V.F; return k === 'view' ? String(I.on + I.up + F.nDue) : k === 'quotes' ? F.qSum ? cash(F.qSum) : String(F.quotes.length) : k === 'projects' ? String(F.projects.length) : k === 'receipts' ? F.rSum ? cash(F.rSum) : String(F.receipts.length) : k === 'earnings' ? F.earnings[0] ? F.earnings[0].v : '' : k === 'roofcalc' ? F.roofcalc[0] ? F.roofcalc[0].p : '' : k === 'trash' ? String(I.trash || F.trash.length) : k === 'data' ? I.bk ? agoWords(I.bk).replace('just now', 'Now').replace('an hour ago', '1 h').replace(/ minutes ago/, ' min').replace(/ hours ago/, ' h').replace('yesterday', '1 day').replace(/ days ago/, ' days') : F.data[0].t : k === 'snapora' ? F.snapora.length ? 'On site' : '' : ''; }
+function wStat(k, V) { var I = V.I, F = V.F; return k === 'view' ? String(I.on + I.up + F.nDue) : k === 'quotes' ? F.qSum ? cash(F.qSum) : String(F.quotes.length) : k === 'projects' ? String(F.projects.length) : k === 'receipts' ? F.rSum ? cash(F.rSum) : String(F.receipts.length) : k === 'mileage' ? F.miSum ? IncMileage.dist(F.miSum) : '' : k === 'earnings' ? F.earnings[0] ? F.earnings[0].v : '' : k === 'roofcalc' ? F.roofcalc[0] ? F.roofcalc[0].p : '' : k === 'trash' ? String(I.trash || F.trash.length) : k === 'data' ? I.bk ? agoWords(I.bk).replace('just now', 'Now').replace('an hour ago', '1 h').replace(/ minutes ago/, ' min').replace(/ hours ago/, ' h').replace('yesterday', '1 day').replace(/ days ago/, ' days') : F.data[0].t : k === 'snapora' ? F.snapora.length ? 'On site' : '' : ''; }
 function wid(k, V, w, h, small) {
     if (small) { if (k === 'add') return w > 128 ? wWeek(V, w, h) : ''; if (k === 'summary') return wBars(V, h, false); if (k === 'settings') return '<span class="sld"><i></i><i></i><i></i></span>'; if (k === 'view' && w > 118) return '<span class="cnt">' + [[V.I.on, 'on now', 'g'], [V.I.up, 'next', 'b'], [V.F.nOwe, 'unpaid', 'r']].map(function (x) { return '<i class="' + x[2] + '"><b>' + x[0] + '</b><em>' + x[1] + '</em></i>'; }).join('') + '</span>'; var s = wStat(k, V); if (s === '0' || !s) return ZERO[k] ? '<span class="stt"><em class="zp">' + ZERO[k] + '</em></span>' : ''; if (/^\d+$/.test(s) && UNIT[k]) return '<span class="stt un"><b>' + s + '</b><em>' + (s === '1' && k !== 'view' ? UNIT[k].slice(0, -1) : UNIT[k]) + '</em></span>'; return '<span class="stt" style="--c:' + s.length + '">' + esc(s) + '</span>'; }
     return k === 'add' ? wWeek(V, w, h) : k === 'summary' ? wBars(V, h, h > 54) : wRows(V.F[k], w, h, k);
@@ -37039,7 +37392,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
 try {
 
 /* v156: real profit per job (Settings > App Behavior > Real Profit Per Job). In Job Earnings every job can hold its material
@@ -37164,7 +37517,7 @@ var n = 0, t = setInterval(function () { if (mount() || ++n > 100) clearInterval
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: RoofVision > Work Order Check. Every job whose work order lists its squares, next to what RoofVision measures
@@ -37380,7 +37733,7 @@ new MutationObserver(function () { if (document.body.getAttribute('data-pg') ===
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
 try {
 
 /* v157: JobNest: what each job shows (city or town, province, postal code, short dates), chosen for each kind of device in
@@ -37450,7 +37803,7 @@ document.addEventListener('incator:settings-applied', function () { paint(); });
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -37460,7 +37813,7 @@ try {
     'use strict';
     if (window.IncNavTip) return;
     var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Income Analytics', data: 'Backup & Data',
-        settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings', roofcalc: 'RoofVision', quotes: 'Quotes' };
+        settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings', mileage: 'Mileage', roofcalc: 'RoofVision', quotes: 'Quotes' };
     var tip = null, cur = null, hideT = 0;
     function nameOf(el) {
         var n = el.getAttribute('data-tooltip') || el.getAttribute('aria-label') || el.getAttribute('data-name') || '';
@@ -37544,7 +37897,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -37774,7 +38127,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -37789,7 +38142,7 @@ try {
     if (window.IncNavLook) return;
     var DEF = { style: 'modern', down: 1, icon: 1, size: 1 };
     var NAMES = { home: 'Home', add: 'Create', view: 'JobNest', projects: 'Projects', quotes: 'Quotes', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup', settings: 'Settings',
-        trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Earnings', roofcalc: 'RoofVision' };
+        trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Earnings', mileage: 'Mileage', roofcalc: 'RoofVision' };
     var edit = null;                                                   // which one Settings is changing: 'm' phone, 'd' computer
     function kind() { return innerWidth <= 700 ? 'm' : 'd'; }
     function ek() { return edit || kind(); }
@@ -37933,7 +38286,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -37995,7 +38348,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -38107,7 +38460,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -38276,7 +38629,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -38355,7 +38708,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -39994,7 +40347,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -42839,7 +43192,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 91, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87
