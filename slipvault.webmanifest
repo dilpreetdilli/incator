@@ -1,0 +1,25 @@
+{
+  "id": "./slipvault",
+  "name": "SlipVault",
+  "short_name": "SlipVault",
+  "description": "Scan receipts and keep them ready for tax time.",
+  "start_url": "./index.html?open=receipts",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a0b3d",
+  "theme_color": "#1a0b3d",
+  "icons": [
+    {
+      "src": "slipvault-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "slipvault-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

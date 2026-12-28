@@ -1,4 +1,4 @@
-/* IncAtor app.js · v165 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v166 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -315,6 +315,7 @@ function wrap() {
     };
     window.showPage._back = true;
     function note(p) {
+        if (window.IncAccess && IncAccess.stop && IncAccess.stop(p)) return;                 // v165
         var c = cur();
         if (!backing && p && p !== c && document.getElementById(p + '-page')) {
             stack.push(c); if (stack.length > MAX) stack.shift();
@@ -327,7 +328,7 @@ function canBack() { return (window.RcptNav && RcptNav.inSub && RcptNav.inSub())
 function back() {
     if (window.RcptNav && RcptNav.inSub && RcptNav.inSub()) { RcptNav.hub(); return 'receipts-list'; }
     var c = cur(), p = null;
-    while (stack.length) { var x = stack.pop(); if (x !== c && document.getElementById(x + '-page')) { p = x; break; } }
+    while (stack.length) { var x = stack.pop(); if (x !== c && document.getElementById(x + '-page') && !(window.IncAccess && IncAccess.may && !IncAccess.may(x))) { p = x; break; } }
     if (!p) { if (c === 'home') return ''; p = 'home'; }
     backing = true; try { window.showPage(p); } finally { backing = false; }
     return p;
@@ -493,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v165', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v166', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -2754,6 +2755,7 @@ bootstrap();
 
         function showPage(pageId) {
             setTimeout(function () { if (typeof syncSelDock === 'function') syncSelDock(); }, 420);
+            if (window.IncAccess && IncAccess.stop && IncAccess.stop(pageId)) return;      // v165: only the pages you have access to
             const currentPage = document.querySelector('.page.active');
             const targetPage = document.getElementById(pageId + '-page');
             
@@ -7054,7 +7056,8 @@ var OLD = 'navPinned', KO = 'navOrder', KC = 'navCount', DEF = ['home', 'add', '
 var NAMES = { home: 'Home', add: 'Create Job', view: 'JobNest', projects: 'Quotes & Projects', receipts: 'SlipVault', summary: 'Analytics', data: 'Backup & Data', settings: 'Settings', trash: 'Trash', account: 'Account', snapora: 'Snapora', earnings: 'Job Earnings', mileage: 'Mileage' };
 var nav = null, moreBtn = null, sheet = null, applying = false;
 function reduced() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
-function items() { return nav ? Array.prototype.filter.call(nav.querySelectorAll('.nav-item'), function (it) { return it !== moreBtn && it.getAttribute('data-page'); }) : []; }
+function mayBar(k) { try { return !window.IncAccess || !IncAccess.bar || IncAccess.bar(k); } catch (e) { return true; } }   // v165: with access to some parts only: Home, those pages and Settings
+function items() { return nav ? Array.prototype.filter.call(nav.querySelectorAll('.nav-item'), function (it) { return it !== moreBtn && it.getAttribute('data-page') && mayBar(it.getAttribute('data-page')); }) : []; }
 function allPages() { return items().map(function (it) { return it.getAttribute('data-page'); }); }
 function nameOf(pg) { var it = nav && nav.querySelector('.nav-item[data-page="' + pg + '"]'); return NAMES[pg] || (it && it.getAttribute('data-tooltip')) || pg; }
 function iconOf(pg) { var it = nav && nav.querySelector('.nav-item[data-page="' + pg + '"] i'); return it ? it.className : 'fas fa-circle'; }
@@ -7200,6 +7203,7 @@ function apply() {
     if (!nav || applying) return; applying = true;
     try {
         ensureMore();
+        Array.prototype.forEach.call(nav.querySelectorAll('.nav-item[data-page]'), function (it) { it.classList.toggle('acc-no', !mayBar(it.getAttribute('data-page'))); });   // v165
         var p = pinned(), spec = nav.querySelector('.lg-spec'), all = items();
         // order: pinned buttons first (in the chosen order), then the rest (hidden), then More
         var want = p.map(function (k) { return nav.querySelector('.nav-item[data-page="' + k + '"]'); }).filter(Boolean);
@@ -7207,7 +7211,7 @@ function apply() {
         want.push(moreBtn);
         var ask = nav.querySelector('.nav-ask');                     // Ask IncAtor's magic button sits just before More (phones)
         if (ask) want.splice(want.length - 1, 0, ask);
-        var now = Array.prototype.filter.call(nav.children, function (c) { return c.classList && c.classList.contains('nav-item'); });
+        var now = Array.prototype.filter.call(nav.children, function (c) { return want.indexOf(c) >= 0; });
         var same = now.length === want.length && now.every(function (c, i) { return c === want[i]; });
         if (!same) want.forEach(function (it) { nav.insertBefore(it, spec || null); });
         all.forEach(function (it) { it.classList.toggle('nm-off', p.indexOf(it.getAttribute('data-page')) < 0); });
@@ -20552,7 +20556,7 @@ var CSS = [
 
 function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 function rows() { return document.querySelectorAll('#settings-page .setting-item'); }
-function secs() { return document.querySelectorAll('#settings-page .acc-section'); }
+function secs() { return document.querySelectorAll('#settings-page .acc-section:not(.sv-na)'); }   // v165: settings of pages you don't have are not found either
 
 function textOf(el) {                                                 // what this setting is called and what it says it does
     var t = el.querySelector('.setting-title'), d = el.querySelector('.setting-description');
@@ -22798,6 +22802,7 @@ function fetchSess(hdr) {                                       // quietly, in t
     return getting;
 }
 async function api(path, body, raw, keep) {
+    if (window.IncAccess && IncAccess.shut && IncAccess.shut(path)) throw Object.assign(new Error('This is not part of your access. Ask the owner of IncAtor if you need it.'), { status: 403, nopart: true });   // v165
     var base = server(); if (!base) throw Object.assign(new Error('Add your IncAtor server address first (Settings > Work Orders > Work Order Email Integration).'), { noserver: true });
     var ses = path === '/hello' ? null : sess(), r, usedSess = false, hdr = {};
     async function send() {
@@ -23777,6 +23782,10 @@ try {
    in with Google waits for your OK, and you are notified. Settings > User Management (only you ever see it): let people
    in, remove them, or allow everyone. Each time IncAtor opens it asks the server again, so a removed person is locked
    out on their next open (and the server refuses their requests straight away).
+   v165: you also choose WHAT each person may use: the whole website or only some parts (RoofVision, SlipVault, Create Job and
+   JobNest together...). Someone with some parts sees Home, those pages and Settings, and in Settings only what belongs to
+   their pages (and Appearance). The server refuses everything else. Your Auto Delete numbers are used for the people you
+   let in: always on for them, and they can't change them.
    ================================================================================================================= */
 (function () {
 'use strict';
@@ -23812,6 +23821,122 @@ function post(url, body, hdr) {
     return fetch(url, { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr || {}), body: JSON.stringify(body || {}) });
 }
 function get(url, hdr) { return fetch(url, { headers: hdr || {} }); }
+
+/* ---------------------------------------------------------------- v165: the parts of IncAtor, and which of them you may use */
+var PARTS = [
+    { k: 'jobs', n: 'Create Job and JobNest', s: 'Jobs, work orders, invoices and payments', ic: 'layer-group', c: '#8b5cf6', pg: ['add', 'view'], g: 'Income' },
+    { k: 'summary', n: 'Analytics', s: 'Income, GST and totals of their jobs', ic: 'chart-bar', c: '#3b82f6', pg: ['summary'], need: 'jobs', g: 'Income' },
+    { k: 'earnings', n: 'Job Earnings', s: 'Hours, squares and pay for each job', ic: 'coins', c: '#ca8a04', pg: ['earnings'], need: 'jobs', g: 'Income' },
+    { k: 'receipts', n: 'SlipVault', s: 'Scan and keep receipts', ic: 'receipt', c: '#10b981', pg: ['receipts'], g: 'Tools' },
+    { k: 'roofcalc', n: 'RoofVision', s: 'Measure roofs, then make the quote and the project', ic: 'house-roof', c: '#ea580c', pg: ['roofcalc'], brings: 'quotes', g: 'Tools' },
+    { k: 'quotes', n: 'Quotes and Projects', s: 'Write quotes and run projects', ic: 'file-alt', c: '#ec4899', pg: ['quotes', 'projects', 'quote-edit'], g: 'Tools' },
+    { k: 'snapora', n: 'Snapora', s: 'Crew, shifts and site photos', ic: 'snapora', c: '#f97316', pg: ['snapora'], g: 'Tools' },
+    { k: 'mileage', n: 'Mileage', s: 'Their own drives, counted by their phone', ic: 'truck', c: '#0ea5e9', pg: ['mileage'], g: 'Tools' } ];
+var PN = { add: 'Create Job', view: 'JobNest', summary: 'Analytics', earnings: 'Job Earnings', receipts: 'SlipVault', roofcalc: 'RoofVision', quotes: 'Quotes', projects: 'Projects', 'quote-edit': 'Quotes', snapora: 'Snapora', mileage: 'Mileage' };
+var OF = {}; PARTS.forEach(function (p) { p.pg.forEach(function (g) { OF[g] = p.k; }); });
+function part(k) { return PARTS.filter(function (p) { return p.k === k; })[0]; }
+var cur, curSub;                                                       // undefined: not known yet; null: everything; a list: only these
+function mine() {
+    if (cur !== undefined) return cur;
+    var s = sess(); if (!s) return null;
+    var p = readPass(s.sub); cur = p && !p.owner && Array.isArray(p.parts) ? p.parts : null; curSub = s.sub; return cur;
+}
+function limited() { return !!mine(); }
+function has(k) { var m = mine(); return !m || m.indexOf(k) >= 0 || (k === 'quotes' && m.indexOf('roofcalc') >= 0); }
+function may(pg) { return !OF[pg] || has(OF[pg]); }                      // Home, Settings, Backup and Trash are for everyone
+function bar(pg) {                                                      // does this page get a button in the bar? With some parts only: Home, their pages, Settings
+    var m = mine(); if (!m) return true;
+    if (pg === 'home' || pg === 'settings') return true;
+    return !!OF[pg] && m.indexOf(OF[pg]) >= 0;
+}
+function tile(pg) { return limited() ? pg === 'settings' || (!!OF[pg] && has(OF[pg])) : true; }   // on Home, RoofVision's quotes and projects have their own tiles too
+var said = 0;
+function stop(pg) {                                                     // a page that is not yours does not open, whichever button asked for it
+    if (may(pg)) return false;
+    if (Date.now() - said > 1500) { said = Date.now(); toast((PN[pg] || 'That page') + ' is not part of your access. Ask the owner of IncAtor if you need it.', 'info'); }
+    return true;
+}
+var SHUT = [[/^\/(roof|wo)\//, ['roofcalc']], [/^\/gst\//, ['summary']], [/^\/trip\//, ['mileage']], [/^\/(gsend|mail)\//, ['jobs', 'quotes']], [/^\/(jobs|settings|check|checks|run|inbox|import|history|drafts|draft|file)$|^\/(gmail|filters|autoinv|pay|wx|remind|summary)\//, ['jobs']]];
+function shut(path) {                                                  // the same list the server has: nothing is asked that it would refuse
+    if (!limited()) return false; path = String(path || '').split('?')[0];
+    var r = SHUT.filter(function (x) { return x[0].test(path); })[0]; return !!r && !r[1].some(has);
+}
+function marks() {                                                     // <html class="acc-lim np-jobs ..."> hides links to pages that are not yours
+    var d = document.documentElement, m = mine(); d.classList.toggle('acc-lim', !!m);
+    PARTS.forEach(function (p) { d.classList.toggle('np-' + p.k, !has(p.k)); });
+}
+function rulerIcon() {                                                 // the ruler's drawing, borrowed from the icon set
+    if (!limited() || document.documentElement.style.getPropertyValue('--ic-ruler')) return; var i = document.createElement('i'); i.className = 'fas fa-ruler-combined'; i.style.cssText = 'position:absolute;visibility:hidden'; document.body.appendChild(i); var v = getComputedStyle(i).getPropertyValue('--ic'); i.remove(); if (v) document.documentElement.style.setProperty('--ic-ruler', v.trim());
+}
+function redraw() {
+    marks(); rulerIcon();
+    [function () { IncNavMore.apply(); }, function () { IncHomeTiles.apply(); IncHomeTiles.paint(); }, function () { IncHomeDesign.sync(true); }, function () { IncSetView.apply(); }, function () { IncAutoDel.paint(); }, function () { IncApMenu.refresh(); }, mineCard].forEach(function (f) { try { f(); } catch (e) { /* not there yet */ } });
+    var pg = document.body.getAttribute('data-pg'); if (pg && !may(pg)) { try { showPage('home'); } catch (e) { /* ignore */ } }
+}
+function setParts(p, quiet) {
+    var a = Array.isArray(p) ? p.slice() : null, was = cur === undefined ? mine() : cur; cur = a;
+    if (JSON.stringify(was) === JSON.stringify(a)) { marks(); rulerIcon(); return; }
+    redraw(); if (!quiet) toast(a ? 'Your access was updated: ' + words(a) : 'You can use the whole website now', 'info');
+}
+function words(a) {                                                    // "Create Job and JobNest, SlipVault"
+    if (!Array.isArray(a)) return 'Whole website';
+    return PARTS.filter(function (p) { return a.indexOf(p.k) >= 0; }).map(function (p) { return p.k === 'roofcalc' && a.indexOf('quotes') < 0 ? 'RoofVision (with quotes and projects)' : p.n; }).join(', ') || 'Nothing yet';
+}
+/* the owner's Auto Delete numbers, for the people who were let in (kept with the pass, so they also count offline) */
+var delNow;
+function rules() {
+    var s = sess(); if (!s || owner) return null;
+    if (delNow === undefined) { var p = readPass(s.sub); if (!p || p.owner || p.okAt == null) return null; delNow = p.del || {}; }
+    return delNow;
+}
+function age(d) {
+    function w(n, u) { return n + ' ' + u + (n === 1 ? '' : 's'); }
+    if (d >= 365) { var y = Math.floor(d / 365), m = Math.floor((d - y * 365) / 30); return w(y, 'year') + (m ? ' and ' + w(m, 'month') : ''); }
+    return d >= 90 && d % 30 === 0 ? w(d / 30, 'month') : w(d, 'day');
+}
+function ages(m) { var y = Math.floor(m / 12), k = m % 12; return [y ? y + (y === 1 ? ' year' : ' years') : '', k ? k + (k === 1 ? ' month' : ' months') : ''].filter(Boolean).join(' and '); }
+var SAY = {
+    photos: function (n) { return 'Job photos are deleted after ' + age(n) + '.'; },
+    wofiles: function (n, r) { return r && r.mode && r.mode() === 'jobs' ? 'Only the ' + r.count() + ' newest jobs keep their work order files.' : 'Work order files are deleted after ' + age(n) + '. The jobs stay.'; },
+    receipts: function (n) { return 'Receipts are deleted after ' + age(n) + '.'; },
+    rcphotos: function (n) { return 'Receipt photos are deleted after ' + age(n) + '. The receipts and their amounts stay.'; },
+    notifs: function (n) { return 'Notifications are deleted after ' + age(n) + '.'; },
+    drivebackups: function (n) { return 'Your newest ' + n + ' backups are kept in Google Drive. Older ones are deleted.'; },
+    mileage: function (n) { return 'Drives on the Mileage page are deleted after ' + ages(n) + '.'; },
+    trash: function (n) { return 'Anything in the Trash is deleted for good after ' + age(n) + '.'; },
+    oldrecords: function (n) { return 'Jobs, quotes, projects and receipts are deleted after ' + age(n) + '.'; }
+};
+function dues() { var R = []; try { R = IncAutoDel.rows(); } catch (e) { R = []; } return R; }
+function keepRules() {                                                 // people you let in: every Auto Delete row is on, with your numbers
+    var d = rules(); if (!d) return;
+    dues().forEach(function (r) {
+        try {
+            if (r.id === 'mileage') return;                                      // your server sees to that one
+            if (r.id === 'oldrecords' && !d.oldrecords) { if (d.trash && r.on()) r.setOn(false); return; }   // only when you turned it on yourself
+            if (!r.on()) r.setOn(true);
+            if (r.id === 'wofiles' && d.wojobs) { if (r.mode() !== 'jobs' || r.count() !== d.wojobs) r.setCount(d.wojobs); return; }
+            if (d[r.id] && (r.days() !== d[r.id] || (r.mode && r.mode() === 'jobs'))) r.setDays(d[r.id]);
+        } catch (e) { /* next time */ }
+    });
+}
+function ownRules() {                                                  // the owner: your own numbers (Settings > Auto Delete)
+    var R = dues(), o = {}; if (R.length < 8) return null;
+    R.forEach(function (r) {
+        if (r.id === 'oldrecords') { if (r.on()) o.oldrecords = r.days(); return; }
+        if (r.id === 'wofiles' && r.mode && r.mode() === 'jobs') { o.wojobs = r.count(); return; }
+        if (r.id === 'mileage' && !(window.IncMileage && IncMileage.state())) { if (srvDel && srvDel.mileage) o.mileage = srvDel.mileage; return; }   // not known on this device yet
+        o[r.id] = r.days();
+    });
+    return o;
+}
+function sig(o) { return JSON.stringify(Object.keys(o || {}).sort().map(function (k) { return [k, o[k]]; })); }
+var srvDel, pushing = 0;
+function pushRules() {
+    if (!owner || srvDel === undefined || Date.now() - pushing < 15000) return;   // an older server never says it has them
+    var o = ownRules(); if (!o || sig(o) === sig(srvDel)) return;
+    pushing = Date.now(); api('/access/set', { del: o }).then(function (j) { if ('del' in j) { srvDel = j.del; if (list) list.del = j.del; } else srvDel = undefined; paintPage(); }, function () { /* tried again later */ });
+}
+setInterval(function () { if (document.visibilityState === 'hidden') return; if (owner) pushRules(); else keepRules(); }, 5000);
 
 /* ---------------------------------------------------------------- the cards on the sign-in screen */
 function card(html, own) {                                            // own: a layer of its own that the app's start-up cannot hide
@@ -23854,8 +23979,9 @@ function gate(cred, info, go) {
             if (r.status === 404 || r.status === 401) { go(); return; }   // your server is not updated yet: it cannot check
             return r.json().catch(function () { return {}; }).then(function (j) {
                 if (r.ok && j.allowed) {
-                    var p = { s: j.session, exp: Date.now() + (j.days || 180) * 86400000 - 86400000, at: Date.now(), srv: base, owner: !!j.owner, okAt: Date.now() };
+                    var p = { s: j.session, exp: Date.now() + (j.days || 180) * 86400000 - 86400000, at: Date.now(), srv: base, owner: !!j.owner, okAt: Date.now(), parts: Array.isArray(j.parts) ? j.parts : null, del: j.del || null };
                     if (j.session) writePass(info.sub, p);
+                    cur = p.owner ? null : p.parts; curSub = info.sub; delNow = undefined; marks();
                     go(); return;
                 }
                 if (r.ok) { waiting(info.email, j.status, ask); return; }
@@ -23900,6 +24026,7 @@ function check(force) {
     var s = sess(), base = srv(); if (!s || !base || checking) return;
     if (!force && Date.now() - lastCheck < 5 * 60000) return;
     lastCheck = Date.now();
+    if (curSub && curSub !== s.sub) { cur = undefined; delNow = undefined; }
     var p = readPass(s.sub) || mailPass(base);
     if (!p) {
         checking = true;
@@ -23907,6 +24034,7 @@ function check(force) {
         return;
     }
     if (p.owner) setOwner(true);
+    marks();
     checking = true;
     get(base + '/access/me', { 'x-inc-session': p.s }).then(function (r) {
         if (r.status === 404) { checking = false; return; }              // your server is not updated yet
@@ -23914,8 +24042,9 @@ function check(force) {
         return r.json().catch(function () { return {}; }).then(function (j) {
             checking = false;
             if (r.ok && j.allowed) {
-                p.owner = !!j.owner; p.okAt = Date.now(); p.srv = base; writePass(s.sub, p); shareWithMail(p, base);
-                setOwner(p.owner); unlock(); return;
+                p.owner = !!j.owner; p.okAt = Date.now(); p.srv = base; p.parts = !p.owner && Array.isArray(j.parts) ? j.parts : null; p.del = j.del || null; writePass(s.sub, p); shareWithMail(p, base);
+                if (p.owner) srvDel = 'del' in j ? j.del || {} : undefined;
+                setOwner(p.owner); delNow = p.owner ? undefined : p.del || {}; setParts(p.parts); unlock(); mineCard(); if (p.owner) pushRules(); else { keepRules(); try { IncAutoDel.paint(); } catch (e) { /* not there yet */ } } return;
             }
             if (r.ok || r.status === 403) { setOwner(false); lock(s.email, j.status || 'removed'); }
         });
@@ -23962,7 +24091,7 @@ function paintSum() {
     el.innerHTML = (list.open ? '<b>Everyone can sign in right now.</b> ' : '') + (n ? n + ' other ' + (n === 1 ? 'person has' : 'people have') + ' access.' : 'Only you have access.') +
         (w ? ' <b class="um-wait">' + w + ' waiting for your OK.</b>' : '');
 }
-function load() { return api('/access/list').then(function (j) { list = { open: !!j.open, owner: j.owner || '', users: j.users || [] }; return list; }); }
+function load() { return api('/access/list').then(function (j) { list = { open: !!j.open, owner: j.owner || '', users: j.users || [], can: !!j.canParts, del: j.del || null }; return list; }); }
 
 var pg = null;
 function when(t) {
@@ -23990,30 +24119,80 @@ function paintPage() {
     var h = '';
     h += '<div class="um-card"><div class="um-line"><span class="um-lt"><b>Allow everyone</b><small>Anyone with a Google account can sign in and use IncAtor. You still get a notification for each new person, and people you removed stay out.</small></span>' +
         '<button type="button" class="um-sw' + (list.open ? ' on' : '') + '" data-um="open" role="switch" aria-checked="' + (list.open ? 'true' : 'false') + '" aria-label="Allow everyone"><i></i></button></div></div>';
-    h += '<div class="um-card"><h4 class="um-h"><i class="fas fa-plus"></i> Give someone access</h4><p class="um-p">Type their Google email. They can sign in straight away.</p>' +
+    h += '<div class="um-card"><h4 class="um-h"><i class="fas fa-plus"></i> Give someone access</h4><p class="um-p">Type their Google email, then choose what they can use: the whole website or only some parts.</p>' +
         '<div class="um-add"><input type="email" id="um-email" class="magic-input" placeholder="name@gmail.com" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="email"><button type="button" class="um-btn ok" data-um="add">Give access</button></div></div>';
     if (waitL.length) h += '<div class="um-card um-wait-card"><h4 class="um-h"><i class="fas fa-bell"></i> Waiting for your OK (' + waitL.length + ')</h4>' +
-        waitL.map(function (u) { return rowHtml(u, btn('allow', 'Allow', 'ok') + btn('deny', 'Deny', 'no'), 'Signed in ' + when(u.first)); }).join('') + '</div>';
+        waitL.map(function (u) { return rowHtml(u, btn('allow', 'Allow…', 'ok') + btn('deny', 'Deny', 'no'), 'Signed in ' + when(u.first)); }).join('') + '</div>';
     h += '<div class="um-card"><h4 class="um-h"><i class="fas fa-user"></i> People with access (' + (inL.length + 1) + ')</h4>' +
         rowHtml({ email: list.owner || (me && me.email) || '', name: (me && me.name) || '', picture: me && me.picture }, '<span class="um-badge">Owner</span>', 'You. Always has access.') +
-        inL.map(function (u) { return rowHtml(u, btn('remove', 'Remove access', 'no'), (u.last ? 'Last used ' + when(u.last) : 'Not signed in yet') + (u.saved !== 'allowed' && list.open ? ' · in through Allow everyone' : '')); }).join('') + '</div>';
+        inL.map(function (u) { return rowHtml(u, (list.can ? btn('change', 'Change', '') : '') + btn('remove', 'Remove', 'no'), '<span class="um-can' + (u.parts ? '' : ' all') + '"><i class="fas fa-' + (u.parts ? 'key' : 'home') + '"></i> ' + esc(words(u.parts)) + '</span>' + (u.last ? 'Last used ' + when(u.last) : 'Not signed in yet') + (u.saved !== 'allowed' && list.open ? ' · in through Allow everyone' : '')); }).join('') + '</div>';
+    h += delCard();
     if (outL.length) h += '<div class="um-card"><h4 class="um-h"><i class="fas fa-lock"></i> Removed (' + outL.length + ')</h4>' +
-        outL.map(function (u) { return rowHtml(u, btn('allow', 'Allow again', 'ok') + btn('forget', '<i class="fas fa-trash-alt"></i>', 'icon'), 'Removed ' + when(u.removed) + (u.last ? ' · last tried ' + when(u.last) : '')); }).join('') + '</div>';
+        outL.map(function (u) { return rowHtml(u, btn('allow', 'Allow again…', 'ok') + btn('forget', '<i class="fas fa-trash-alt"></i>', 'icon'), 'Removed ' + when(u.removed) + (u.last ? ' · last tried ' + when(u.last) : '')); }).join('') + '</div>';
     h += '<p class="um-foot"><i class="fas fa-info-circle"></i> The list is kept on your IncAtor server. Each person\'s own data stays in their own browser and Google Drive; they never see yours.</p>';
     b.innerHTML = h;
+}
+/* ------------------------------- v165: Auto Delete for the people you let in (your own numbers, always on for them) */
+function delCard() {
+    if (!list.can) return '';
+    var o = ownRules() || list.del || {}, R = dues(), t = ['receipts', 'rcphotos', 'photos', 'wofiles', 'mileage', 'trash', 'notifs', 'drivebackups', 'oldrecords'].map(function (k) {
+        var r = R.filter(function (x) { return x.id === k; })[0], n = o[k]; if (k === 'wofiles' && o.wojobs) return '<li>' + esc(SAY.wofiles(0, { mode: function () { return 'jobs'; }, count: function () { return o.wojobs; } })) + '</li>';
+        return n ? '<li>' + esc(SAY[k](n, null)).replace('Your newest', 'Their newest') + '</li>' : ''; }).join('');
+    return '<div class="um-card"><h4 class="um-h"><i class="fas fa-calendar-minus"></i> Auto Delete for these people</h4><p class="um-p">Always on for them, with your numbers. They see when things are deleted and can’t change it or turn it off.</p>' +
+        '<ul class="um-del">' + t + '</ul><button type="button" class="um-btn" data-um="numbers">Change my numbers</button></div>';
+}
+/* ------------------------------- v165: what may this person use? */
+var pk = null, pick = null;
+function openPick(email, first) {
+    var u = (list && list.users || []).filter(function (x) { return x.email === email; })[0] || { email: email };
+    pick = { email: email, first: first, all: !Array.isArray(u.parts), p: Array.isArray(u.parts) ? u.parts.slice() : [], name: u.name || email, u: u };
+    if (first && !Array.isArray(u.parts)) pick.all = null;             // someone new: you choose, nothing is chosen for you
+    if (!pk) { pk = document.createElement('div'); pk.className = 'um-pk'; pk.setAttribute('role', 'dialog'); pk.setAttribute('aria-modal', 'true'); pg.appendChild(pk); }
+    pk.setAttribute('aria-label', 'What can ' + pick.name + ' use?'); paintPick(); pk.classList.add('on'); var f = pk.querySelector('button'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+}
+function closePick() { if (pk) pk.classList.remove('on'); pick = null; }
+function onPick(k) { return pick.p.indexOf(k) >= 0; }
+function paintPick() {
+    if (!pick) return; var can = !!(list && list.can), g = '';
+    function radio(v, t, s, ic) { var on = pick.all === v; return '<button type="button" class="um-opt' + (on ? ' on' : '') + '" role="radio" aria-checked="' + on + '" data-um="' + (v ? 'pall' : 'psome') + '"' + (!v && !can ? ' disabled' : '') + '><i class="um-rd"></i><span><b>' + t + '</b><small>' + s + '</small></span><i class="fas fa-' + ic + '"></i></button>'; }
+    var rows = PARTS.map(function (p) {
+        var by = p.k === 'quotes' && onPick('roofcalc'), on = onPick(p.k) || by, h = p.g !== g ? '<h5>' + (g = p.g) + '</h5>' : '';
+        return h + '<button type="button" class="um-pt' + (on ? ' on' : '') + '" role="checkbox" aria-checked="' + on + '" data-um="part" data-k="' + p.k + '"' + (by ? ' disabled' : '') + '><i class="um-ck"><i class="fas fa-check"></i></i><span class="um-pi" style="background:' + p.c + '"><i class="fas fa-' + p.ic + '"></i></span><span><b>' + p.n + '</b><small>' + (by ? 'Comes with RoofVision' : p.need && !on ? p.s + '. Comes with the jobs' : p.s) + '</small></span></button>';
+    }).join('');
+    var ready = pick.all === true || (pick.all === false && pick.p.length > 0);
+    pk.innerHTML = '<div class="um-pb"><div class="um-ph">' + avatar(pick.u) + '<div><b>What can ' + esc(pick.name) + ' use?</b>' + (pick.name !== pick.email ? '<small>' + esc(pick.email) + '</small>' : '') + '</div></div>' +
+        '<div class="um-psc"><div role="radiogroup" aria-label="Access">' + radio(true, 'Whole website', 'Every page and every setting, except User Management', 'home') + radio(false, 'Only some parts', can ? 'You choose the pages below' : 'First update your IncAtor server to version 100', 'key') + '</div>' +
+        (pick.all === false ? '<div class="um-pts">' + rows + '</div><p class="um-p um-pn">They also get Home, Settings for these pages, and Appearance. Everyone works with their own jobs and receipts: they never see yours.</p>' : '') + '</div>' +
+        '<div class="um-pf"><button type="button" class="um-btn" data-um="pcancel">Cancel</button><button type="button" class="um-btn ok" data-um="psave"' + (ready ? '' : ' disabled') + '>' + (pick.first ? 'Give access' : 'Save') + '</button></div></div>';
+}
+function tick(k) {
+    var P = pick.p, i = P.indexOf(k);
+    if (i >= 0) { P.splice(i, 1); PARTS.forEach(function (p) { if (p.need === k && P.indexOf(p.k) >= 0) P.splice(P.indexOf(p.k), 1); }); }   // no jobs: no Analytics and no Job Earnings
+    else { P.push(k); var n = part(k).need; if (n && P.indexOf(n) < 0) P.push(n); if (k === 'roofcalc' && P.indexOf('quotes') >= 0) P.splice(P.indexOf('quotes'), 1); }
+}
+function savePick() {
+    var p = pick; if (!p || p.all === null || (!p.all && !p.p.length)) return;
+    var body = { email: p.email, status: 'allowed', parts: p.all ? null : PARTS.map(function (x) { return x.k; }).filter(function (k) { return p.p.indexOf(k) >= 0; }) };
+    if (!(list && list.can)) delete body.parts;
+    busy(true);
+    api('/access/set', body).then(load).then(function () { busy(false); closePick(); var i = pg.querySelector('#um-email'); if (i) i.value = ''; paintPage(); paintSum(); toast(p.name + (p.all ? ' can use the whole website' : ' can use: ' + words(body.parts)), 'success'); },
+        function (e) { busy(false); toast(e.message || 'Could not change it', 'error'); });
 }
 function busy(on) { if (pg) pg.classList.toggle('um-busy', !!on); }
 function act(a, email) {
     var body = null, done = '';
     if (a === 'open') { body = { open: !list.open }; done = body.open ? 'Everyone can sign in now' : 'Only the people you let in can sign in'; }
-    else if (a === 'allow') { body = { email: email, status: 'allowed' }; done = email + ' can use IncAtor'; }
+    else if (a === 'allow') { openPick(email, true); return; }
+    else if (a === 'change') { openPick(email, false); return; }
     else if (a === 'deny' || a === 'remove') { body = { email: email, status: 'removed' }; done = email + (a === 'deny' ? ' was not let in' : ' no longer has access'); }
     else if (a === 'forget') { body = { email: email, forget: true }; done = email + ' was deleted from the list'; }
     else if (a === 'add') {
         var inp = pg.querySelector('#um-email'), v = String(inp && inp.value || '').trim().toLowerCase();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { toast('Type their full Google email, e.g. name@gmail.com', 'error'); if (inp) inp.focus(); return; }
-        body = { email: v, status: 'allowed' }; done = v + ' can sign in now';
+        if (list && v === String(list.owner).toLowerCase()) { toast('That is you. You always have access.', 'info'); return; }
+        openPick(v, true); return;
     }
+    else if (a === 'numbers') { closePage(); showNumbers(); return; }
     if (!body) return;
     if (a === 'remove' && !window.confirm('Remove access for ' + email + '?\n\nThey are signed out of IncAtor the next time it checks (when they open it), and the server refuses them straight away.')) return;
     busy(true);
@@ -24031,10 +24210,14 @@ function buildPage() {
         var t = e.target.closest('[data-um]'); if (!t) return;
         var a = t.getAttribute('data-um'), row = t.closest('[data-email]');
         if (a === 'close') { closePage(); return; }
+        if (a === 'pall' || a === 'psome') { pick.all = a === 'pall'; paintPick(); return; }
+        if (a === 'part') { tick(t.getAttribute('data-k')); paintPick(); return; }
+        if (a === 'pcancel') { closePick(); return; }
+        if (a === 'psave') { savePick(); return; }
         if (a === 'refresh') { list = null; paintPage(); load().then(paintPage, function (er) { toast(er.message, 'error'); }); return; }
         act(a, row ? row.getAttribute('data-email') : '');
     });
-    pg.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'um-email') act('add'); if (e.key === 'Escape') closePage(); });
+    pg.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'um-email') act('add'); if (e.key === 'Escape') { if (pick) closePick(); else closePage(); } });
     return pg;
 }
 function openPage() {
@@ -24044,7 +24227,20 @@ function openPage() {
     load().then(function () { paintPage(); paintSum(); }, function (e) { pg.querySelector('#um-body').innerHTML = '<div class="um-card">' + esc(e.message) + '</div>'; });
     try { if (/^#users\b/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
 }
-function closePage() { if (!pg) return; pg.classList.remove('on'); document.documentElement.classList.remove('um-open'); }
+function showNumbers() {                                               // Settings > Auto Delete (or Trash, when Settings are grouped by page)
+    try { showPage('settings'); } catch (e) { return; }
+    setTimeout(function () { var x = document.getElementById('autodelete-settings-section'); if (x && window.IncSetView) x = IncSetView.real(x); var h = x && x.querySelector(':scope > .acc-head'); if (h && !x.classList.contains('acc-open')) h.click(); if (x) setTimeout(function () { x.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }, 700);
+}
+/* ------------------------------- v165: someone with only some parts: a small card at the top of Settings says what they have, with Sign out */
+function mineCard() {
+    var c = document.getElementById('acc-mine'), m = mine(); if (!m || owner) { if (c) c.remove(); return; }
+    var grid = document.querySelector('#settings-page .form-grid'); if (!grid) return; var s = sess() || {};
+    if (!c) { c = document.createElement('div'); c.id = 'acc-mine'; c.addEventListener('click', function (e) { if (e.target.closest('[data-am]')) { try { IncAtorCloud.signOut(); } catch (x) { signOutHere(); } } }); }
+    var h = '<div class="am-t">' + avatar({ name: s.name, email: s.email, picture: s.picture }) + '<span><b>' + esc(s.name || s.email || 'Your access') + '</b><small>' + esc(s.email || '') + '</small></span><button type="button" class="app-btn" data-am="out">Sign out</button></div><p><i class="fas fa-key"></i> You can use: <b>' + esc(words(m)) + '</b></p>';
+    if (c._h !== h) { c._h = h; c.innerHTML = h; }
+    var f = document.getElementById('set-find'), at = f && f.parentNode === grid ? f.nextSibling : grid.firstChild; if (c.parentNode !== grid) grid.insertBefore(c, at);
+}
+function closePage() { closePick(); if (!pg) return; pg.classList.remove('on'); document.documentElement.classList.remove('um-open'); }
 window.addEventListener('hashchange', function () { if (owner && /^#users\b/.test(location.hash)) openPage(); });
 
 var CSS = [
@@ -24074,17 +24270,42 @@ var CSS = [
 '.um-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.07); } .um-h + .um-row { border-top: 0; }',
 '.um-av { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; background: #334155; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; overflow: hidden; }',
 '.um-av img { width: 100%; height: 100%; object-fit: cover; }',
-'.um-who { flex: 1 1 auto; min-width: 0; } .um-who b, .um-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .um-who b { font-size: .9rem; } .um-who small { font-size: .74rem; opacity: .65; }',
+'.um-who { flex: 1 1 0; min-width: 0; } .um-who .um-can { display: block; } html.acc-lim .floating-nav .nav-item[data-page="roofcalc"] i, html.acc-lim #rg-nav [data-rgn="roofcalc"] i, html.acc-lim #rg-side [data-rgn="roofcalc"] i { --ic: var(--ic-ruler) !important; } .um-who b, .um-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .um-who b { font-size: .9rem; } .um-who small { font-size: .74rem; opacity: .65; }',
 '.um-acts { flex: 0 0 auto; display: flex; gap: 6px; align-items: center; }',
 '.um-btn { border-radius: 10px; padding: 8px 12px; min-height: 38px; font-size: .8rem; font-weight: 600; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: inherit; white-space: nowrap; }',
 '.um-btn.ok { background: #16a34a; border-color: #16a34a; color: #fff; } .um-btn.no { color: #fca5a5; border-color: rgba(248,113,113,.5); } .um-btn.icon { padding: 8px 10px; }',
 '.um-badge { font-size: .7rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(251,191,36,.18); color: #fbbf24; }',
+'.um-row .um-who small { white-space: normal; } .um-can { color: #c4b5fd; font-weight: 600; } .um-can.all { color: #86efac; } .um-can i { font-size: .72rem; margin-right: 3px; }',
+'.um-del { margin: 0 0 12px; padding: 0 0 0 18px; list-style: disc; font-size: .8rem; line-height: 1.55; opacity: .85; }',
+'.um-pk { position: absolute; inset: 0; z-index: 5; display: none; align-items: flex-end; justify-content: center; background: rgba(4,7,18,.66); } .um-pk.on { display: flex; animation: umFade .18s ease-out; } @keyframes umFade { from { opacity: 0; } to { opacity: 1; } }',
+'.um-pb { width: 100%; max-width: 560px; max-height: calc(100% - env(safe-area-inset-top, 0px) - 14px); display: flex; flex-direction: column; background: #141c33; border: 1px solid rgba(255,255,255,.12); border-bottom: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -20px 60px rgba(0,0,0,.5); animation: umIn .24s cubic-bezier(.2,.9,.3,1); }',
+'@media (min-width: 700px) { .um-pk { align-items: center; } .um-pb { max-height: min(780px, 92%); border-radius: 24px; border-bottom: 1px solid rgba(255,255,255,.12); } }',
+'.um-ph { display: flex; align-items: center; gap: 12px; padding: 18px 18px 12px; } .um-ph > div { min-width: 0; } .um-ph b { display: block; font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; } .um-ph small { display: block; font-size: .78rem; opacity: .65; overflow-wrap: anywhere; }',
+'.um-psc { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px 18px 10px; }',
+'.um-opt, .um-pt { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; font: inherit; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.04); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; min-height: 60px; } .um-opt > span, .um-pt > span:last-child { flex: 1 1 auto; min-width: 0; }',
+'.um-opt b, .um-pt b { display: block; font-size: .94rem; } .um-opt small, .um-pt small { display: block; font-size: .77rem; opacity: .7; line-height: 1.35; margin-top: 1px; } .um-opt > .fas { opacity: .6; }',
+'.um-opt.on, .um-pt.on { border-color: #22c55e; background: rgba(34,197,94,.13); } .um-opt[disabled] { opacity: .55; } .um-pt[disabled] { opacity: .75; }',
+'.um-rd { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.4); } .um-opt.on .um-rd { border: 7px solid #22c55e; background: #fff; }',
+'.um-ck { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px; border: 2px solid rgba(255,255,255,.4); display: grid; place-items: center; font-size: 12px; color: transparent; } .um-pt.on .um-ck { background: #22c55e; border-color: #22c55e; color: #fff; }',
+'.um-pi { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 15px; color: #fff; } #um-page .um-pi i, #um-page .um-pt.on .um-ck i { color: #fff !important; -webkit-text-fill-color: #fff !important; }',
+'.um-pts h5 { margin: 12px 2px 8px; font-size: .78rem; font-weight: 700; opacity: .7; } .um-pn { margin: 8px 2px 0; line-height: 1.45; }',
+'.um-pf { display: flex; gap: 10px; padding: 12px 18px calc(env(safe-area-inset-bottom, 0px) + 16px); border-top: 1px solid rgba(255,255,255,.09); } .um-pf .um-btn { flex: 1 1 0; min-height: 48px; font-size: .92rem; } .um-btn[disabled] { opacity: .4; }',
+'#acc-mine { margin: 4px 0 18px; padding: 14px; border-radius: 18px; background: rgba(var(--panel, 18,24,40), .55); border: 1px solid rgba(255,255,255,.14); } #acc-mine .am-t { display: flex; align-items: center; gap: 12px; } #acc-mine .am-t > span:nth-child(2) { flex: 1 1 auto; min-width: 0; } #acc-mine .am-t b, #acc-mine .am-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #acc-mine .am-t small { font-size: .76rem; opacity: .7; } #acc-mine p { margin: 12px 0 0; font-size: .86rem; line-height: 1.45; } #acc-mine p i { opacity: .7; margin-right: 6px; } #acc-mine .app-btn { flex: 0 0 auto; }',
+'html.lm #acc-mine { background: rgba(255,255,255,.85); border-color: rgba(29,23,51,.12); } #settings-page.sf-on #acc-mine, html.so-on #acc-mine { display: none; }',
+'.acc-no { display: none !important; }',
+'html.acc-lim #sv-btn, html.acc-lim .sv-na, html.acc-lim .sv-lab, html.acc-lim .nav-ask, html.acc-lim #ask-fab, html.acc-lim .ask-bar { display: none !important; }',
+'html.np-jobs .mh-cta-row .mh-cta, html.np-jobs #rf-wocheck, html.np-jobs .rgs-new, html.np-jobs [onclick*="BIZ.openEntry"], html.np-jobs [onclick*="showPage(\'add\')"], html.np-jobs [onclick*="showPage(\'view\')"] { display: none !important; }',
+'html.np-jobs .mh-cta-row { justify-content: flex-end; } html.np-jobs .mh-cta-row .mh-bell { width: 54px; min-height: 54px; }',
+'html.np-mileage .mi-tag, html.np-mileage .mi-mb, html.np-mileage .mi-earn { display: none !important; }',
+'html.np-roofcalc .bz-tab-rf, html.np-quotes #roofcalc-page .bz-tab:not(.bz-tab-rf), html.np-summary [onclick*="showPage(\'summary\')"], html.np-snapora [onclick*="showPage(\'snapora\')"], html.np-receipts [onclick*="showPage(\'receipts\')"], html.np-earnings [onclick*="showPage(\'earnings\')"] { display: none !important; }',
+'.ad-lock .ad-controls, .ad-lock .ad-by, .ad-lock .ad-desc { display: none !important; } .ad-lock .ad-note { opacity: 1; font-size: .92rem; } .ad-lock .ad-note em { display: block; font-style: normal; font-size: .8rem; opacity: .7; margin-top: 3px; }',
 '.um-foot { font-size: .74rem; opacity: .6; line-height: 1.45; margin: 4px 2px 0; } .um-foot i { margin-right: 4px; }',
 '@media (max-width: 420px) { .um-row { flex-wrap: wrap; } .um-acts { width: 100%; justify-content: flex-end; padding-left: 50px; } }'
 ].join('\n');
 (function () { var st = document.createElement('style'); st.id = 'incator-access-css'; st.textContent = CSS; document.head.appendChild(st); })();
 
-window.IncAccess = { gate: gate, check: function () { lastCheck = 0; check(true); }, owner: false, open: openPage, close: closePage, server: srv,
+marks();
+window.IncAccess = { parts: mine, limited: limited, has: has, may: may, bar: bar, tile: tile, stop: stop, shut: shut, words: words, say: function (r) { return SAY[r.id] ? SAY[r.id](r.days(), r) : ''; }, rules: rules, _set: function (p) { setParts(p, true); }, gate: gate, check: function () { lastCheck = 0; check(true); }, owner: false, open: openPage, close: closePage, server: srv,
     _list: function () { return list; } };
 /* first check once the app has loaded */
 function start() { setTimeout(function () { check(true); }, 400); }
@@ -24094,7 +24315,73 @@ if (document.readyState === 'complete') start(); else window.addEventListener('l
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 39, "attrs": " id=\"incator-notes\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 39, "attrs": " id=\"incator-homeicon\"", "body": true, "wrap": true}
+try {
+
+/* v165: your own icons on the phone's Home Screen. RoofVision and SlipVault each have a small page (roofvision.html, slipvault.html)
+   with their own name and picture. Added to the Home Screen from Safari, the icon opens IncAtor straight on that page; the whole
+   website is still there. Settings > Appearance > Home Screen icons shows how. */
+(function () {
+'use strict';
+if (window.IncHomeIcon) return;
+var ICONS = { roofcalc: { n: 'RoofVision', f: 'roofvision', s: 'Opens straight on the roof measuring page' }, receipts: { n: 'SlipVault', f: 'slipvault', s: 'Opens straight on your receipts' } };
+function $(id) { return document.getElementById(id); }
+function may(k) { try { return !window.IncAccess || !IncAccess.may || IncAccess.may(k); } catch (e) { return true; } }
+function link(k) { return new URL(ICONS[k].f + '.html', location.href.replace(/[?#].*$/, '')).href; }
+function app() { try { return !!(navigator.standalone || matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; } }
+function apple() { var u = navigator.userAgent || ''; return /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && (navigator.maxTouchPoints || 0) > 1); }
+
+/* ---------------- opened from such an icon: index.html?open=roofcalc */
+var want = (/[?&]open=([a-z-]+)/.exec(location.search) || [])[1] || '';
+if (want) {
+    var n = 0, t = setInterval(function () {
+        var c = window.IncAtorCloud, s = null; try { s = c && c.session && c.session(); } catch (e) { s = null; }
+        if (++n > 6000) { clearInterval(t); return; }
+        if (!document.body || !$(want + '-page') || !(s || (c && c.setupMode)) || document.documentElement.classList.contains('acc-locked')) return;   // still opening, or signing in first
+        clearInterval(t);
+        try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) { /* ignore */ }
+        try { showPage(want); } catch (e) { /* Home then */ }
+    }, 100);
+}
+
+/* ---------------- Settings > Appearance > Home Screen icons */
+var box = null;
+function html() {
+    var L = Object.keys(ICONS).filter(may), ios = apple(), inApp = app();
+    if (!L.length) return '<p class="hi-p">There is no separate icon for the pages you have. IncAtor’s own icon opens all of them.</p>';
+    return '<p class="hi-p">Put ' + (L.length > 1 ? 'RoofVision and SlipVault' : ICONS[L[0]].n) + ' on your phone’s Home Screen as ' + (L.length > 1 ? 'icons of their own' : 'an icon of its own') + '. The icon opens IncAtor on that page, and from there you can go anywhere else in IncAtor.</p>' +
+        L.map(function (k) { var i = ICONS[k]; return '<div class="hi-row"><img alt="" src="' + i.f + '-icon.png" width="52" height="52"><span><b>' + i.n + '</b><small>' + i.s + '</small></span><span class="hi-b"><button type="button" class="app-btn" data-hi="open" data-k="' + k + '">' + (ios && inApp ? 'Open in Safari' : 'Set it up') + '</button><button type="button" class="app-btn" data-hi="copy" data-k="' + k + '">Copy link</button></span></div>'; }).join('') +
+        '<ol class="hi-l"><li>' + (ios && inApp ? 'Tap <b>Open in Safari</b>. If nothing opens, tap <b>Copy link</b>, open Safari and paste it in the address bar.' : 'Tap <b>Set it up</b>' + (ios ? ' (in Safari).' : '.')) + '</li><li>Follow the short steps on that page: <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the new icon and sign in with Google once. Your jobs, receipts and settings come from your Google Drive backup.</li></ol>';
+}
+function paint() { if (box) box.innerHTML = html(); }
+function click(e) {
+    var b = e.target.closest('[data-hi]'); if (!b) return; var u = link(b.getAttribute('data-k'));
+    if (b.getAttribute('data-hi') === 'open') {
+        if (apple() && app()) location.href = 'x-safari-' + u;         // from the Home Screen app: Safari itself has to add the icon
+        else window.open(u, '_blank', 'noopener');
+        return;
+    }
+    var ok = function () { try { showToast('Link copied. Paste it in Safari’s address bar.', 'success'); } catch (x) { /* ignore */ } };
+    try { navigator.clipboard.writeText(u).then(ok, function () { window.prompt('Copy this link:', u); }); } catch (x) { window.prompt('Copy this link:', u); }
+}
+function boot() {
+    var n = 0, t = setInterval(function () {
+        if (++n > 160) { clearInterval(t); return; }
+        if (!window.IncApMenu || !IncApMenu.add) return; clearInterval(t);
+        box = document.createElement('div'); box.id = 'hi-box'; paint(); box.addEventListener('click', click);
+        IncApMenu.add(['homeicons', 'Home Screen icons', 'th-large', function () { paint(); return 'RoofVision and SlipVault as icons of their own'; }], box);
+    }, 250);
+    var st = document.createElement('style'); st.id = 'incator-homeicon-css';
+    st.textContent = '#hi-box .hi-p { margin: 2px 2px 12px; font-size: .86rem; line-height: 1.5; opacity: .85; } #hi-box .hi-row { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 8px; border-radius: 16px; border: 1px solid rgba(127,127,127,.24); background: rgba(127,127,127,.07); } #hi-box .hi-row img { border-radius: 13px; flex: 0 0 auto; } #hi-box .hi-row > span:nth-child(2) { flex: 1 1 auto; min-width: 0; } #hi-box .hi-row b { display: block; font-size: .95rem; } #hi-box .hi-row small { display: block; font-size: .78rem; opacity: .7; line-height: 1.35; } #hi-box .hi-b { display: flex; gap: 8px; flex: 0 0 auto; } #hi-box .hi-b .app-btn { min-height: 42px; white-space: nowrap; } #hi-box .hi-l { margin: 14px 0 2px; padding-left: 22px; list-style: decimal; font-size: .84rem; line-height: 1.55; } #hi-box .hi-l li { margin-bottom: 6px; } @media (max-width: 560px) { #hi-box .hi-row { flex-wrap: wrap; } #hi-box .hi-row > span:nth-child(2) { flex: 1 1 60%; } #hi-box .hi-b { width: 100%; } #hi-box .hi-b .app-btn { flex: 1 1 0; } }';
+    document.head.appendChild(st);
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+window.IncHomeIcon = { list: ICONS, link: link, paint: paint };
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 40, "attrs": " id=\"incator-notes\"", "body": true, "wrap": true}
 try {
 
 /* Notification Centre.
@@ -24140,7 +24427,7 @@ function sweep() {
     return a.length - keep.length;
 }
 function due() { if (!autoOn()) return 0; var c = cutoff(); return loadLocal().filter(function (n) { return Date.parse(n.at) < c; }).length + serverList.filter(function (n) { return Date.parse(n.at) < c; }).length; }
-var ICON = { 1: 'envelope', 2: 'sync-alt', 3: 'file-alt', 4: 'search', 5: 'check', 6: 'copy', 7: 'folder-open', 8: 'clipboard-list', 9: 'exclamation-circle', 10: 'copy', 11: 'refresh', 12: 'check-circle', 13: 'exclamation-triangle', 14: 'exclamation-triangle', 15: 'key', 21: 'snapora' };
+var ICON = { 1: 'envelope', 2: 'sync-alt', 3: 'file-alt', 4: 'search', 5: 'check', 6: 'copy', 7: 'folder-open', 8: 'clipboard-list', 9: 'exclamation-circle', 10: 'copy', 11: 'refresh', 12: 'check-circle', 13: 'exclamation-triangle', 14: 'exclamation-triangle', 15: 'key', 21: 'snapora', 30: 'truck' };
 async function loadServer(force) {
     if (!serverOn()) { serverList = []; serverErr = ''; return; }
     if (!force && Date.now() - serverAt < 60000) return;
@@ -24256,7 +24543,7 @@ async function onClick(e) {
     if (a === 'go' && id) {
         var m = all().filter(function (x) { return x.id === id; })[0]; if (!m) return;
         if (m.draft) { close(); if (window.IncMail && IncMail.openDrafts) { try { await IncMail.pullDrafts(); } catch (er) { /* ignore */ } IncMail.openDrafts(m.draft); } else openAttention(); return; }
-        if (m.go) { close(); try { showPage(m.go); } catch (er) { /* ignore */ } return; }
+        if (m.go) { close(); try { if (m.type === 30 && window.IncMileage) { IncMileage.limits(); return; } showPage(m.go); } catch (er) { /* ignore */ } return; }
         if (m.type === 15) { close(); try { showPage('settings'); } catch (er) { /* ignore */ } return; }
     }
 }
@@ -24379,7 +24666,7 @@ window.IncNotes = { open: open, close: close, add: add, all: all, unread: unread
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 40, "attrs": " id=\"incator-textsize\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 41, "attrs": " id=\"incator-textsize\"", "body": true, "wrap": true}
 try {
 
 /* Settings > Appearance > Fonts > Text size: 1% to 100%, where 30% is the size IncAtor has always had.
@@ -24491,7 +24778,7 @@ window.IncTextSize = { apply: apply, factor: factor, get: function () { return c
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 41, "attrs": " id=\"incator-searchicon\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 42, "attrs": " id=\"incator-searchicon\"", "body": true, "wrap": true}
 try {
 
 /* Search bars become a search icon (phone and iPad). Each search sits as a small magnifier on its page's button row
@@ -24611,7 +24898,7 @@ window.IncSearchIcon = { scan: scan, spots: SPOTS, close: function () { SPOTS.fo
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 42, "attrs": " id=\"incator-layout\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 43, "attrs": " id=\"incator-layout\"", "body": true, "wrap": true}
 try {
 
 /* Layout touches (v35):
@@ -24812,7 +25099,7 @@ window.IncLayout = { css: css, syncHead: sync };
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 43, "attrs": " id=\"incator-setview\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 44, "attrs": " id=\"incator-setview\"", "body": true, "wrap": true}
 try {
 
 /* v163: Settings, two ways to see them. "View by page" (left of Arrange sections) puts every setting under the page it
@@ -24827,7 +25114,10 @@ function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } cat
 function save(k, v) { try { if (v == null) delete appSettings[k]; else appSettings[k] = v; saveSettings(); } catch (e) { /* ignore */ } }
 function page() { return $('settings-page'); }
 function grid() { var p = page(); return p && p.querySelector('.form-grid'); }
-function on() { return S('setView', 'topic') === 'page'; }
+function lim() { try { return !!(window.IncAccess && IncAccess.limited && IncAccess.limited()); } catch (e) { return false; } }
+function on() { return S('setView', 'topic') === 'page' || lim(); }          // v165: with access to some parts only, Settings are always by page
+var NEED = { add: 'jobs', view: 'jobs', invoice: 'jobs', quotes: 'quotes', projects: 'quotes', receipts: 'receipts', summary: 'summary', earnings: 'earnings', roofcalc: 'roofcalc', snapora: 'snapora', mileage: 'mileage', notif: 'jobs', ask: '-', um: '-', reset: '-' };
+function mine(x) { var n = x && NEED[x.sec || x.k]; return !n || (n !== '-' && IncAccess.has(n)); }
 
 /* what lives where. sec: a new section; keep: a section that already is one page's settings. rows: the id of the setting,
    or of the switch or box inside it. '#x' moves x itself. {h:} is a small heading. */
@@ -24949,6 +25239,8 @@ function pages() {
         var known = ALL.some(function (x) { return find(x) === s; });
         s.classList.toggle('sv-off', !known && !s.querySelector('.setting-item'));
     });
+    var L = lim();
+    secs().forEach(function (s) { s.classList.toggle('sv-na', L && !mine(ALL.filter(function (x) { return find(x) === s; })[0] || { k: 'ask' })); });   // v165
     order(); notes(true);
     if (a && document.activeElement !== a && a.isConnected) try { a.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
 }
@@ -24960,7 +25252,7 @@ function topics() {
     });
     ALL.forEach(function (x) { var s = x.sec && $('sv-' + x.sec); if (s) { s.remove(); x.hEl = x.lEl = null; } });
     PLAN.forEach(function (p) { if (p.el) p.el.remove(); });
-    secs().forEach(function (s) { s.classList.remove('sv-off'); });
+    secs().forEach(function (s) { s.classList.remove('sv-off', 'sv-na'); });
     if (topic) { var L = topic.filter(function (s) { return s.isConnected; }), more = secs().filter(function (s) { return L.indexOf(s) < 0; }); L.concat(more).forEach(function (s) { g.appendChild(s); }); }
     topic = null; notes(false);
     if (window.IncSetOrder) IncSetOrder.apply();
@@ -25004,7 +25296,7 @@ var css = ['.sv-off { display: none !important; }',
     'html.so-on .sv-lab, html.so-on #sv-btn, #settings-page.sf-on .sv-lab, #settings-page.sf-on .sv-h, #settings-page.sf-on .sv-links { display: none !important; }',
     '.sv-h { margin: 26px 0 0; font-size: .95rem; font-weight: 700; } .sv-h small { display: block; margin-top: 3px; font-size: .78rem; font-weight: 400; opacity: .72; } .sv-box > .sv-h:first-child { margin-top: 0; } .sv-more { margin-top: 24px; }',
     '.sv-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.1); } .sv-links > span { font-size: .8rem; opacity: .72; margin-right: 2px; } .sv-links .sv-go { margin-left: auto; } .sv-links .so-btn { min-height: 38px; }',
-    'html.si-on #so-bar > #sv-btn { margin-left: auto; } #wxa-wrap .ir-l.sm-chk { white-space: normal; text-align: left; }',
+    '.sv-na { display: none !important; }', 'html.si-on #so-bar > #sv-btn { margin-left: auto; } #wxa-wrap .ir-l.sm-chk { white-space: normal; text-align: left; }',
     /* v164: on a phone a switch that sits beside its text keeps its own size, and a wide choice goes under the text (they squeezed the words into a thin strip) */
     '@media (max-width: 768px) { #settings-page .setting-header > .setting-control { width: auto !important; flex: 0 0 auto !important; margin-left: 10px !important; } #settings-page .setting-header > .setting-content { min-width: 0; flex: 1 1 0; } #settings-page .setting-header.sv-wrap { flex-wrap: wrap; } #settings-page .setting-header.sv-wrap > .setting-control { flex: 1 0 100% !important; margin: 10px 0 0 !important; } #settings-page .setting-header.sv-wrap select { width: 100% !important; margin: 0 !important; } }',
     'html.lm .sv-links { border-top-color: rgba(29,23,51,.1); }',
@@ -25024,7 +25316,7 @@ window.IncSetView = { on: function () { return isOn; }, set: set, apply: apply, 
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 44, "attrs": " id=\"incator-setorder\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 45, "attrs": " id=\"incator-setorder\"", "body": true, "wrap": true}
 try {
 
 /* Settings: move the sections up and down.
@@ -25164,7 +25456,7 @@ window.IncSetOrder = { apply: apply, keys: function () { return sections().map(k
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 45, "attrs": " id=\"incator-oldrec\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 46, "attrs": " id=\"incator-oldrec\"", "body": true, "wrap": true}
 try {
 
 /* Auto Delete > Old records: everything you saved (jobs, quotes, projects, receipts) that is older than N days,
@@ -25249,7 +25541,7 @@ window.IncOldRec = { sweep: sweep, counts: function () { return counts(cutoff())
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 46, "attrs": " id=\"incator-boy\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 47, "attrs": " id=\"incator-boy\"", "body": true, "wrap": true}
 try {
 
 /* The Auto Import office boy (Create New Job > Import Work Orders).
@@ -25739,7 +26031,7 @@ window.IncBoy = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 47, "attrs": " id=\"incator-trip\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 48, "attrs": " id=\"incator-trip\"", "body": true, "wrap": true}
 try {
 
 /* The helper's trip (Create New Job > Import Work Orders), when you press "Check Gmail" while he is asleep.
@@ -26027,7 +26319,7 @@ window.IncTrip = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 48, "attrs": " id=\"incator-house\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 49, "attrs": " id=\"incator-house\"", "body": true, "wrap": true}
 try {
 
 /* His life at home (Create New Job > Import Work Orders), when Auto Import is outside your schedule and it is not his bedtime.
@@ -27067,7 +27359,7 @@ window.IncHouse = {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 49, "attrs": " id=\"incator-autodel\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 50, "attrs": " id=\"incator-autodel\"", "body": true, "wrap": true}
 try {
 
 /* One place for everything IncAtor clears out on its own.
@@ -27114,7 +27406,7 @@ function rowHtml(r) {
     return '<div class="setting-item ad-row" id="ad-' + r.id + '" data-ad="' + r.id + '">' +
         '<div class="setting-header"><div class="setting-icon"><i class="fas ' + (r.icon || 'fa-calendar-minus') + '"></i></div>' +
         '<div class="setting-content"><h4 class="setting-title">' + r.title + '</h4>' +
-        '<p class="setting-description">' + r.desc + ' <span class="ad-note"></span></p></div></div>' +
+        '<p class="setting-description"><span class="ad-desc">' + r.desc + '</span> <span class="ad-note"></span></p></div></div>' +
         (r.setCount ? '<div class="ad-by" role="radiogroup" aria-label="Delete by">' +                       // v143: by age, or by number of jobs
             '<button type="button" role="radio" data-by="age">By age</button><button type="button" role="radio" data-by="jobs">By number of jobs</button></div>' : '') +
         '<div class="ad-controls">' +
@@ -27125,10 +27417,14 @@ function rowHtml(r) {
         '</div></div>';
 }
 
+function locked() { try { return !!(window.IncAccess && IncAccess.rules && IncAccess.rules()); } catch (e) { return false; } }
 function paint() {
     ROWS.forEach(function (r) {
         var el = document.getElementById('ad-' + r.id); if (!el) return;
-        var on = r.on();
+        var on = r.on(), lk = locked(), nt = el.querySelector('.ad-note');
+        el.classList.toggle('ad-lock', lk);
+        if (lk) { if (r.id === 'oldrecords') el.style.display = on ? '' : 'none'; if (nt) nt.innerHTML = '<b>' + IncAccess.say(r) + '</b><em>Always on. Set by the owner of IncAtor.</em>'; return; }   // v165
+        el.style.display = '';
         var t = el.querySelector('.ad-toggle'); if (t) t.classList.toggle('active', on);
         var age = el.querySelector('.ad-age'); if (age) { age.style.opacity = on ? '1' : '.4'; age.style.pointerEvents = on ? '' : 'none'; }
         if (r.ym) { var yy = el.querySelector('.ad-y'), mm = el.querySelector('.ad-m'), nn = el.querySelector('.ad-note'), af = document.activeElement; if (af !== yy && af !== mm) { yy.value = Math.floor(r.days() / 12); mm.value = r.days() % 12; } if (nn) nn.textContent = on ? (r.note ? r.note() : '') : r.offNote; return; }   // v165
@@ -27152,6 +27448,7 @@ function paint() {
 
 function wire(box) {
     box.addEventListener('click', function (e) {
+        if (locked()) return;                                              // v165
         var by = e.target.closest('.ad-by button');
         if (by) { var idb = by.closest('[data-ad]').getAttribute('data-ad'), want = by.getAttribute('data-by');
             ROWS.forEach(function (r) { if (r.id !== idb || !r.setCount || (want === 'jobs') === cnt(r)) return;
@@ -27170,6 +27467,7 @@ function wire(box) {
         });
     });
     box.addEventListener('change', function (e) {
+        if (locked()) return;                                              // v165
         var ym = e.target.closest('.ad-y, .ad-m');
         if (ym) {                                                          // v165: years and months together
             var wy = ym.closest('[data-ad]'), y0 = parseInt(wy.querySelector('.ad-y').value, 10) || 0, m0 = parseInt(wy.querySelector('.ad-m').value, 10) || 0, tot = Math.max(0, y0) * 12 + Math.max(0, m0);
@@ -27251,7 +27549,7 @@ window.IncAutoDel = { add: add, paint: paint, rows: function () { return ROWS.sl
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 50, "attrs": " id=\"incator-invpdf\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 51, "attrs": " id=\"incator-invpdf\"", "body": true, "wrap": true}
 try {
 
 /* Builds a real PDF of the invoice, by hand, with no outside library.
@@ -27914,7 +28212,7 @@ window.IncInvPdf = { coSize: coSize, mmw: mmw, blob: blob, file: file, name: nam
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 51, "attrs": " id=\"incator-invoice\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 52, "attrs": " id=\"incator-invoice\"", "body": true, "wrap": true}
 try {
 
 /* The invoice sheet: a full page of its own with a close button, drawn at real A4 size.
@@ -28873,7 +29171,7 @@ window.IncInvoice = { tplPaint: tplPaint, matchLogo: matchLogo, logoColours: log
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 52, "attrs": " id=\"incator-perf\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 53, "attrs": " id=\"incator-perf\"", "body": true, "wrap": true}
 try {
 
 /* Smooth scrolling: keeps the work the browser does while you scroll as small as possible.
@@ -28952,7 +29250,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.27 (v165)';
+var VERSION = '2026.12.27 (v166)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -28967,7 +29265,7 @@ window.IncVersion = VERSION;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 53, "attrs": " id=\"incator-hometap\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 54, "attrs": " id=\"incator-hometap\"", "body": true, "wrap": true}
 try {
 
 /* Home > SlipVault tile on a phone: tap the receipt icon (the top half of the tile) and the camera opens straight away to scan
@@ -29001,7 +29299,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 54, "attrs": " id=\"incator-backuplog\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 55, "attrs": " id=\"incator-backuplog\"", "body": true, "wrap": true}
 try {
 
 /* Data Management > Google Drive Backup > Last 30 days of backups (opens and closes), Restore Backup,
@@ -29087,7 +29385,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 55, "attrs": " id=\"incator-backupwarn\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 56, "attrs": " id=\"incator-backupwarn\"", "body": true, "wrap": true}
 try {
 
 /* "Backups have stopped" banner. Shows when IncAtor opens (and re-checks every 5 minutes while open) if Google Drive
@@ -29200,7 +29498,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 56, "attrs": " id=\"incator-driveauto\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 57, "attrs": " id=\"incator-driveauto\"", "body": true, "wrap": true}
 try {
 
 /* Fully automatic Google Drive backups (Data Management > Google Drive Backup, and the "Backups have stopped" banner).
@@ -29297,7 +29595,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 57, "attrs": " id=\"incator-regular-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-regular-nav\"", "body": true, "wrap": true}
 try {
 
 /* Regular theme, v70: its own navigation and look (nothing like Sleek's floating bar).
@@ -29328,11 +29626,12 @@ try {
         try { if (window.IncNavMore && IncNavMore.order) o = IncNavMore.order().slice(); } catch (e) { /* ignore */ }
         Array.prototype.forEach.call(document.querySelectorAll('.floating-nav .nav-item[data-page]'), function (it) { var k = it.getAttribute('data-page'); if (o.indexOf(k) < 0) o.push(k); });
         if (!o.length) o = ['home', 'add', 'view', 'projects', 'receipts', 'summary', 'data', 'settings', 'trash'];
-        return o.filter(function (k) { return !!document.getElementById(k + '-page') || k === 'home'; });
+        return o.filter(function (k) { return (!!document.getElementById(k + '-page') || k === 'home') && (!window.IncAccess || !IncAccess.bar || IncAccess.bar(k)); });
     }
+    function lim() { try { return !!(window.IncAccess && IncAccess.limited && IncAccess.limited()); } catch (e) { return false; } }
     function nm(k) { var it = document.querySelector('.floating-nav .nav-item[data-page="' + k + '"]'); return NAMES[k] || (it && it.getAttribute('data-tooltip')) || k; }
     function ic(k) { var it = document.querySelector('.floating-nav .nav-item[data-page="' + k + '"] i'); var m = it && /fa-([a-z0-9-]+)/.exec(it.className); return ICON[k] || (m ? m[1] : 'circle'); }
-    function askOn() { return S().askFab !== false && !!window.IncAsk; }
+    function askOn() { return S().askFab !== false && !!window.IncAsk && !lim(); }
     function askName() { try { return (window.IncAsk && IncAsk.name && IncAsk.name()) || 'Ask IncAtor'; } catch (e) { return 'Ask IncAtor'; } }
     function trashN() { var b = document.querySelector('.floating-nav .nav-item[data-page="trash"] .nav-badge'); return b ? String(b.textContent || '').trim() : ''; }
     function acct() { try { return (window.IncAtorCloud && IncAtorCloud.session && IncAtorCloud.session()) || null; } catch (e) { return null; } }
@@ -29388,7 +29687,10 @@ try {
     /* ------------------------------------------------ phone: the tab bar ------------------------------------------------ */
     var bar = null, side = null, menu = null, built = '';
     function tabs() {
-        var o = pages().filter(function (k) { return k !== 'add'; }), left = o.slice(0, 2), right = askOn() ? ['ask'] : o.slice(2, 3);
+        var o = pages(), J = o.indexOf('add') >= 0;
+        if (lim() && o.length <= 5) { o = o.filter(function (k) { return k !== 'add'; }); if (J) o.splice(Math.ceil(o.length / 2), 0, 'add'); return o; }   // v165: few pages: all of them, no menu
+        o = o.filter(function (k) { return k !== 'add'; }); if (!J) return o.slice(0, 4).concat(['menu']);
+        var left = o.slice(0, 2), right = askOn() ? ['ask'] : o.slice(2, 3);
         return left.concat(['add']).concat(right).concat(['menu']);
     }
     function tabHtml(k) {
@@ -29583,7 +29885,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 58, "attrs": " id=\"incator-hometiles\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-hometiles\"", "body": true, "wrap": true}
 try {
 
 /* Home tiles (phones and touch iPads) and Home cards (computers, v145): choose which pages Home shows and in what order.
@@ -29635,10 +29937,23 @@ try {
     function mode() { return desk() ? 'cards' : 'nine'; }   // v84: every theme shows 9 tiles on phones (3 rows of 3), like Sleek and Regular; v145: cards on computers
     function list(m) {
         var h = S().homeTiles || {}, l = Array.isArray(h[m]) ? h[m] : DEF[m], seen = {}, C = catOf(m);
-        l = l.filter(function (k) { if (!C[k] || seen[k]) return false; seen[k] = 1; return true; }).slice(0, MAX[m]);
+        l = l.filter(function (k) { if (!C[k] || seen[k]) return false; seen[k] = 1; return true; });
+        if (lim()) {                                                        // v165: access to some parts only: your pages and Settings (the ones you hid stay hidden)
+            var hid = Array.isArray(h[m]) ? (S().homeTilesOff || {})[m] || [] : [];
+            orderOf(m).filter(may).forEach(function (k) { if (!seen[k] && hid.indexOf(k) < 0) l.push(k); });
+            l = l.filter(may); var st = l.indexOf('settings'); if (st >= 0 && !Array.isArray(h[m])) l.push(l.splice(st, 1)[0]);
+            return (l.length ? l : ['settings']).slice(0, MAX[m]);
+        }
+        l = l.slice(0, MAX[m]);
         return l.length ? l : DEF[m].slice();
     }
-    function setList(m, l) { var h = Object.assign({}, S().homeTiles || {}); h[m] = l; save(h); apply(); paintBox(); }
+    function lim() { try { return !!(window.IncAccess && IncAccess.limited && IncAccess.limited()); } catch (e) { return false; } }
+    function may(k) { try { return !window.IncAccess || !IncAccess.tile || IncAccess.tile(k); } catch (e) { return true; } }
+    function setList(m, l) {
+        var h = Object.assign({}, S().homeTiles || {});
+        if (lim()) { try { var o = Object.assign({}, S().homeTilesOff || {}); o[m] = orderOf(m).filter(function (k) { return may(k) && l.indexOf(k) < 0; }); appSettings.homeTilesOff = o; } catch (e) { /* ignore */ } }
+        h[m] = l; save(h); apply(); paintBox();
+    }
     function toast(m, k) { try { showToast(m, k || 'info'); } catch (e) { /* ignore */ } }
     function trashN() { var b = document.querySelector('.floating-nav .nav-item[data-page="trash"] .nav-badge'); var t = b ? String(b.textContent || '').trim() : ''; return t && t !== '0' ? t : ''; }
     function tile(k) {
@@ -29715,7 +30030,7 @@ try {
     /* ---------------------------------- Settings > Appearance > Home tiles ---------------------------------- */
     var tab = null, box = null;
     function boxHtml() {
-        var m = tab || mode(), l = list(m), off = orderOf(m).filter(function (k) { return l.indexOf(k) < 0; }), C = catOf(m), what = m === 'cards' ? 'card' : 'tile';
+        var m = tab || mode(), l = list(m), off = orderOf(m).filter(function (k) { return l.indexOf(k) < 0 && may(k); }), C = catOf(m), what = m === 'cards' ? 'card' : 'tile';
         function row(k, on, i) {
             var c = C[k];
             return '<div class="ht-row' + (on ? ' on' : '') + '"><button type="button" class="ht-tg" role="checkbox" aria-checked="' + on + '" data-ht="tg" data-k="' + k + '"><span class="ht-ck"><i class="fas fa-check"></i></span>' +
@@ -29753,7 +30068,7 @@ try {
         if (it && th && th.nextSibling !== it) th.parentNode.insertBefore(it, th.nextSibling);
         return !!it;
     }
-    window.IncHomeTiles = { apply: apply, list: list, set: setList, mode: mode, open: function () { try { showPage('settings'); } catch (e) { /* ignore */ } setTimeout(function () { var sec = document.getElementById('theme-settings-section'), h = sec && sec.querySelector('.acc-head'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); setTimeout(function () { place(); try { IncApMenu.open('hometiles'); } catch (e) { /* ignore */ } setTimeout(function () { var b = document.getElementById('ht-box'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 450); }, 350); }, 450); } };
+    window.IncHomeTiles = { apply: apply, paint: paintBox, list: list, set: setList, mode: mode, open: function () { try { showPage('settings'); } catch (e) { /* ignore */ } setTimeout(function () { var sec = document.getElementById('theme-settings-section'), h = sec && sec.querySelector('.acc-head'); if (h && h.getAttribute('aria-expanded') !== 'true') h.click(); setTimeout(function () { place(); try { IncApMenu.open('hometiles'); } catch (e) { /* ignore */ } setTimeout(function () { var b = document.getElementById('ht-box'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 450); }, 350); }, 450); } };
     function boot() {
         var n = 0, tm = setInterval(function () { var a = apply(), b = mkBox(), c = place(); if ((a && b && c) || ++n > 160) clearInterval(tm); }, 250);
         new MutationObserver(function () { tab = null; apply(); paintBox(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -29811,7 +30126,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 59, "attrs": " id=\"incator-autoinv\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-autoinv\"", "body": true, "wrap": true}
 try {
 
 /* v147: Settings > Invoice Settings > Email invoices.
@@ -30752,7 +31067,7 @@ window.IncAutoInv = { run: run, plan: plan, stop: stop, send: sendJob, sendNow: 
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 60, "attrs": " id=\"incator-typehints\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-typehints\"", "body": true, "wrap": true}
 try {
 
 /* v146: every search bar shows what you can search for. While a search bar is empty, its grey hint types something you
@@ -30866,7 +31181,7 @@ window.IncTypeHints = { spots: SPOTS.map(function (s) { return s[0]; }), words: 
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 61, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-ask\"", "body": true, "wrap": true}
 try {
 
 /* =================================================================================================================
@@ -31059,7 +31374,7 @@ try {
         { sel: '#inv-tpl-item', pg: 'settings', t: 'Invoice template and colours', k: 'invoice template design builder waves colours match my logo colour theme' },
         { sel: '#sv-btn', pg: 'settings', t: 'View settings by page or by topic', k: 'view settings by page topic group sections each page create job jobnest old view new view arrange' },
         { sel: '#jns-item', pg: 'settings', t: 'What JobNest shows', k: 'jobnest city town province postal code short dates address date hide show' },
-        { sel: '#hx-box', pg: 'settings', t: 'Home Page designs', k: 'home page design studio silk companion sunny sun moon weather ember flame fire halo rings lava blob marbles balls bloom flower petals crystal river glass 3d face tide ink neon black hole liquid glass stardust orbit hive mirror deck bento alive living move moving animated still calm helper preview logo remove' },
+        { sel: '#hx-box', pg: 'settings', t: 'Home Page designs', k: 'home page design studio silk companion sunny sun moon weather home screen icon icons shortcut bookmark ember flame fire halo rings lava blob marbles balls bloom flower petals crystal river glass 3d face tide ink neon black hole liquid glass stardust orbit hive mirror deck bento alive living move moving animated still calm helper preview logo remove' },
         { sel: '#td-size', pg: 'settings', t: 'Size of the Today card', k: 'today card size bigger smaller width lines home' },
         { sel: '#nvl-size-row', pg: 'settings', t: 'Navigation bar size', k: 'navigation bar size bigger larger menu buttons' },
         { sel: '#rcs-cats', pg: 'settings', t: 'Which receipt categories are claimable', k: 'claimable not claimable ask me category categories slipvault tax' },
@@ -31848,7 +32163,7 @@ try {
             fabEl.addEventListener('click', function () { if (isOpen()) close(); else open(); });
             paintNames();
         }
-        var on = S().askFab !== false;
+        var on = S().askFab !== false && !(window.IncAccess && IncAccess.limited && IncAccess.limited());   // v165
         var show = on && !isPhone() && !tour && !document.querySelector('.rc-cam');
         fabEl.classList.toggle('show', show); fabEl.classList.toggle('is-open', isOpen());
         // phones: the magic button lives in the navigation bar, just before More
@@ -31974,7 +32289,7 @@ try {
     document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-askopen]')) open(); });
     function goHash(h) {
         h = String(h || '').replace(/^[^#]*/, '');
-        if (h !== '#week' && h !== '#ask') return;
+        if ((h !== '#week' && h !== '#ask') || (window.IncAccess && IncAccess.limited && IncAccess.limited())) return;
         setTimeout(function () { if (h === '#week') openWeek(); else open(); try { history.replaceState(null, '', location.href.replace(/#.*$/, '')); } catch (e) { /* ignore */ } }, 1200);
     }
     goHash(location.hash);
@@ -32101,7 +32416,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 62, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-ask-match\"", "body": true, "wrap": true}
 try {
 
 /* v71: Ask IncAtor (your assistant) matches the website. On phones the chat opens over the same background you see
@@ -32131,7 +32446,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 63, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-contrast\"", "body": true, "wrap": true}
 try {
 
 /* Light appearance with any theme: every text and icon stays easy to read.
@@ -32303,7 +32618,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 64, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-jobnest-phone\"", "body": true, "wrap": true}
 try {
 
 /* JobNest on a phone: the year and the number of entries sit on the left of a smaller "Select all", on their own row
@@ -32354,7 +32669,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 65, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-regular\"", "body": true, "wrap": true}
 try {
 
 /* Regular theme: colour icons by what they mean (money green, delete red, invoices blue...), the phone's top bar in the
@@ -32432,7 +32747,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 66, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-shiftora-log\"", "body": true, "wrap": true}
 try {
 
 /* Data Management > Shiftora check-ins: every time Shiftora asked IncAtor's server for the addresses of your latest work
@@ -32558,7 +32873,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 67, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-pull\"", "body": true, "wrap": true}
 try {
 
 /* Pull down to refresh, on every page (phones, tablets and computers; v81: with a mouse or trackpad too): at the top of a page, pull down and let go.
@@ -32749,7 +33064,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 68, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-snapora\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Snapora: your job photos from Shiftora, shown over IncAtor's own background.
@@ -32827,6 +33142,7 @@ try {
         } catch (e) { /* ignore */ }
     }
     function open() {
+        if (window.IncAccess && IncAccess.stop && IncAccess.stop('snapora')) return;   // v165
         if (navigator.onLine === false) { toast('Snapora needs the internet. Connect and try again.', 'error'); back(); return; }
         try { sessionStorage.setItem('snap.from', 'IncAtor'); sessionStorage.removeItem('snap.oauth'); } catch (e) { /* ignore */ }
         build();
@@ -33311,7 +33627,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 69, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-earnings\"", "body": true, "wrap": true}
 try {
 
 /* IncAtor - Job Earnings: every job with what it brought in and what it cost in wages.
@@ -34195,7 +34511,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 70, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-ern-align\"", "body": true, "wrap": true}
 try {
 
 /* v136: Job Earnings lines up like JobNest, in Cards and in List, on phones, tablets and computers. Each kind of chip under an
@@ -34317,10 +34633,10 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 71, "attrs": " id=\"incator-mileage\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-mileage\"", "body": true, "wrap": true}
 try {
 
-/* v165: Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
+/* v165, v166 (Google limits): Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
    with your private link). Your IncAtor server turns them into drives: every stop counts, home > shop > Tim Hortons > Home Depot >
    job is four drives, each with its distance by road. This page shows them by day, by job, by month and by year. A job shows its
    kilometres in JobNest and Job Earnings for your information only: no amount ever changes. Settings > Mileage has the switch,
@@ -34369,7 +34685,7 @@ function CK() { return 'mileCache'; }
 function cacheOut() { try { var m = today().slice(0, 7); appStore.setItem(CK(), JSON.stringify({ st: st, m: m, L: M[m] || [] })); } catch (e) { /* ignore */ } }
 function cacheIn() { if (st) return; try { var c = JSON.parse(appStore.getItem(CK()) || 'null'); if (c && c.st) { st = c.st; M[c.m] = c.L || []; } } catch (e) { /* ignore */ } }
 function api(p, b) { return IncMail.api(p, b || {}).then(function (j) { if (j && j.error) throw new Error(j.error); return j; }, function (e) { if (e && e.status === 404) e = Object.assign(new Error('Your IncAtor server needs the version 99 update for Mileage.'), { old: true }); throw e; }); }
-function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], use: j.use || {} }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
+function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], lim: j.lim || null, v: j.v }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
 function load(ms, quiet) {
     var want = ms.filter(function (m, i) { return ms.indexOf(m) === i; }); busy++; if (!quiet) paint();
     return api('/trip/list', { months: want }).then(function (j) { busy--; err = ''; state(j); want.forEach(function (m) { M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); }); cacheOut(); paint(); paintSet(); }, function (e) { busy--; err = e.old ? e.message : e.noserver ? 'Add your IncAtor server first (Settings > Work Orders).' : e.offline ? 'No connection right now. These are the drives this device knew.' : e.message; paint(); paintSet(); });
@@ -34443,6 +34759,8 @@ function yearView() {
 function alerts() {
     var h = ''; if (err) h += '<div class="mi-al">' + icon('exclamation-triangle') + '<span>' + esc(err) + '</span></div>';
     if (st && !st.on) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is off, so new drives are not counted.</span><button type="button" class="app-btn" data-mi="turnon">Turn on</button></div>';
+    var full = st && st.lim && st.lim.r.used >= st.lim.r.max;
+    if (st && (full || (st.gerr && st.gerr.e === 'cap'))) h += '<div class="mi-al">' + icon('chart-pie') + '<span>' + (full ? 'You reached your limit for road distances this month. ' : 'This month’s road distances are used up. ') + 'New drives still count, with a close estimate marked ~. They correct themselves from ' + (full ? until() : 'the 1st') + '.</span>' + (full ? '<button type="button" class="app-btn" data-mi="limits">Change the limit</button>' : '') + '</div>';
     if (st && st.gerr && st.gerr.e === 'routes') h += '<div class="mi-al">' + icon('exclamation-triangle') + '<span>Distances marked ~ are about right: Google’s road distances are not turned on for your key yet.</span><button type="button" class="app-btn" data-mi="setup">Show me how</button></div>';
     return h;
 }
@@ -34470,7 +34788,7 @@ function click(e) {
     else if (a === 'joboff') jobToggle(b.getAttribute('data-k'));
     else if (a === 'leg') openLeg(b.getAttribute('data-m'), b.getAttribute('data-id'));
     else if (a === 'add') addDrive();
-    else if (a === 'setup') openSet();
+    else if (a === 'setup') openSet(); else if (a === 'limits') openSet('mil-lim');
     else if (a === 'turnon') sendCfg({ on: true }).then(function () { toast('Mileage is on', 'success'); }, function () { /* said already */ });
 }
 function yearsIn() { var S0 = (st && st.months) || {}, n = Object.keys(S0).sort().reverse().filter(function (m) { return !got[m]; }).slice(0, 13); if (n.length) load(n, true); else fetchNeed(); }
@@ -34551,6 +34869,31 @@ function earn(e) { var m = kmOf(e && e.id); return m > 0 ? '<p class="ern-sline 
 function menu(e) { cacheIn(); if (!st || (!st.has && !kmOf(e.id))) return ''; var off = jobOff(e.id); return '<button role="menuitem" onclick="IncMileage.jobToggle(\'' + esc(e.id) + '\')" class="entry-action-btn mi-mb" aria-label="' + (off ? 'Count mileage again' : 'Stop mileage') + '">' + icon(off ? 'truck' : 'pause-circle') + '<span>' + (off ? 'Count mileage again' : 'Stop mileage') + '</span></button>'; }   // JobNest: the job's ••• menu
 function tags() { try { if (document.body.getAttribute('data-pg') === 'view' && typeof updateEntriesList === 'function') updateEntriesList(); } catch (e) { /* ignore */ } }
 /* ---------------------------------------------------------------- Settings > Mileage */
+/* v166: how much of Google's free monthly amount was used, and at which percentage IncAtor stops (the owner's Settings only) */
+var LIM = [['r', 'Road distances', 'Google works out the kilometres of a drive'], ['n', 'Store look-ups', 'Google tells the name of the store you stopped at']], limT = 0, limV = {};
+function cnt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+function until() { var t = st && st.lim && st.lim.resets; return t ? new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' }) : 'the 1st'; }
+function limPct(k) { return limV[k] != null ? limV[k] : st.lim[k].pct; }
+function limPaint(k) {
+    var x = st.lim[k], b = document.querySelector('.mil-u[data-k="' + k + '"]'); if (!b) return; var p = limPct(k), max = Math.floor(x.free * p / 100), left = Math.max(0, max - x.used), w = Math.min(100, x.used / x.free * 100);
+    b.querySelector('.mil-uh span').textContent = cnt(x.used) + ' used of ' + cnt(x.free) + ' free'; b.classList.toggle('stop', !left); b.classList.toggle('near', !!left && x.used >= x.free * .75);
+    b.querySelector('.mil-ub i').style.width = (x.used ? Math.max(1, w) : 0) + '%'; b.querySelector('.mil-ub u').style.left = p + '%';
+    var r = b.querySelector('input[type=range]'), n = b.querySelector('input[type=number]'); if (document.activeElement !== r) r.value = p; else if (+r.value !== p) r.value = p; if (document.activeElement !== n) n.value = p;
+    b.querySelector('.mil-ut').innerHTML = left ? '<b>' + cnt(left) + ' left</b> this month. ' + p + '% is ' + cnt(max) + '.' : '<b>0 left: stopped until ' + until() + '.</b> ' + p + '% is ' + cnt(max) + '. ' + (k === 'r' ? 'New drives get a close estimate, marked ~.' : 'New stops show the street instead of the store.');
+}
+function limSet(k, v, now) {
+    if (!st || !st.lim) return; if (v === '' || !isFinite(+v)) { if (now) { delete limV[k]; limPaint(k); } return; }
+    v = Math.max(1, Math.min(100, Math.round(+v))); limV[k] = v; limPaint(k); clearTimeout(limT); if (!now) return;
+    limT = setTimeout(function () { var o = limV, ch = Object.keys(o).filter(function (x) { return o[x] !== st.lim[x].pct; }); if (!ch.length) { limV = {}; return; }
+        sendCfg({ lim: o }).then(function () { if (limV === o) limV = {}; paintLim(); toast(ch.map(function (x) { return (x === 'r' ? 'Road distances' : 'Store look-ups') + ' stop at ' + cnt(st.lim[x].max) + ' (' + st.lim[x].pct + '%)'; }).join(', '), 'success'); }, function () { limV = {}; paintLim(); }); }, 500);
+}
+function paintLim() {
+    var it = $('mil-lim'); if (!it) return; var old = st && (st.v || 0) < 100 && !(window.IncAccess && IncAccess.limited && IncAccess.limited());
+    it.hidden = !(st && (st.lim || old)); it.style.display = it.hidden ? 'none' : ''; if (it.hidden) return;
+    $('mil-lims').hidden = !st.lim; $('mil-lold').hidden = !!st.lim; if (!st.lim) return;
+    LIM.forEach(function (x) { limPaint(x[0]); }); var t = $('mil-note'); t.classList.toggle('active', !!st.lim.note); t.setAttribute('aria-checked', !!st.lim.note);
+    $('mil-lres').textContent = 'Both start over on ' + until() + '. Up to 100% Google charges nothing.' + (st.lim.note && st.lim.push === false ? ' All notifications to your phone are off in Settings, Notifications, so these only show under the bell.' : '');
+}
 var link = '', waits = 0;
 function tg(id, on, lab) { return '<div class="magic-toggle' + (on ? ' active' : '') + '" id="' + id + '" role="switch" tabindex="0" aria-checked="' + !!on + '" aria-label="' + lab + '"><div class="toggle-orb"></div></div>'; }
 function item(id, ic, t, d, c) { return '<div class="setting-item" id="' + id + '"><div class="setting-header"><div class="setting-icon">' + icon(ic) + '</div><div class="setting-content"><h4 class="setting-title">' + t + '</h4><p class="setting-description">' + d + '</p></div></div><div class="setting-control">' + c + '</div></div>'; }
@@ -34563,12 +34906,17 @@ function section() {
         item('mil-every-item', 'check-circle', 'Count every drive', 'On: every drive counts as work, a coffee stop between jobs too. Off: only drives to or from a job, a building store, or a place you marked as a work place. You can change any drive with one tap. The CRA does not count personal drives.', tg('mil-every', true, 'Count every drive')) +
         item('mil-unit-item', 'sliders-h', 'Kilometres or miles', 'How distances are shown, everywhere in IncAtor and in the log.', '<select id="mil-unit" class="magic-input" aria-label="Kilometres or miles"><option value="km">Kilometres</option><option value="mi">Miles</option></select>') +
         '<div class="setting-item" id="mil-phone"><div class="setting-header"><div class="setting-icon">' + icon('cog') + '</div><div class="setting-content"><h4 class="setting-title">Set up my iPhone</h4><p class="setting-description" id="mil-st"></p></div></div><div id="mil-steps"></div></div>' +
+        '<div class="setting-item" id="mil-lim" style="display:none"><div class="setting-header"><div class="setting-icon">' + icon('chart-pie') + '</div><div class="setting-content"><h4 class="setting-title">Google usage this month</h4><p class="setting-description">Google gives these free every month. IncAtor stops by itself at the percentage you set here.</p></div></div>' +
+            '<p class="mi-note" id="mil-lold" hidden>Update your IncAtor server to version 100 to see and change this.</p><div id="mil-lims">' + LIM.map(function (x) { return '<div class="mil-u" data-k="' + x[0] + '"><div class="mil-uh"><b>' + x[1] + '</b><span></span></div><div class="mil-ub" aria-hidden="true"><i></i><u></u></div><div class="mil-us"><label for="mil-p-' + x[0] + '">Stop at</label><input type="range" min="1" max="100" step="1" aria-label="' + x[1] + ': stop at this percentage"><span><input type="number" class="magic-input" id="mil-p-' + x[0] + '" min="1" max="100" step="1" inputmode="numeric">%</span></div><p class="mil-ut" aria-live="polite"></p></div>'; }).join('') +
+            '<div class="mil-un"><span><b>Usage notifications</b><small>At 75%, 90% and 95%, and when it stops</small></span>' + tg('mil-note', true, 'Usage notifications') + '</div><p class="mi-note" id="mil-lres"></p></div></div>' +
         '<div class="setting-item" id="mil-off"><div class="setting-header"><div class="setting-icon">' + icon('pause-circle') + '</div><div class="setting-content"><h4 class="setting-title">Stop mileage for a day or a job</h4><p class="setting-description">Drives of a stopped day or job don’t count, and new ones are not added, until you count it again.</p></div></div><div class="mil-stop"><label class="mi-f"><span>Day</span><input type="date" class="magic-input" id="mil-offd"></label><button type="button" class="app-btn" data-ms="offday">Stop this day</button><label class="mi-f"><span>Job</span><select class="magic-input" id="mil-offj"></select></label><button type="button" class="app-btn" data-ms="offjob">Stop this job</button></div><div id="mil-offl"></div></div>' +
         '<div class="setting-item" id="mil-places"><div class="setting-header"><div class="setting-icon">' + icon('map-marker-alt') + '</div><div class="setting-content"><h4 class="setting-title">My places</h4><p class="setting-description">Names you gave to stops. To add one, open a drive on the Mileage page, tap Change and type its name.</p></div></div><div id="mil-pl"></div></div></div>';
     var ref = $('roof-settings-section'); if (ref && ref.parentNode === g) g.insertBefore(s, ref); else if (++waits < 60) return false; else g.appendChild(s);   // right before RoofVision
     var press = function (id, f) { var t = s.querySelector('#' + id); t.addEventListener('click', f); t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
     press('mil-on', function () { var v = !(st ? st.on : true); sendCfg({ on: v }).then(function () { toast(v ? 'Mileage is on' : 'Mileage is off: new drives are not counted', v ? 'success' : 'info'); }, function () { /* said already */ }); });
     press('mil-every', function () { save('mileEvery', !every()); paintSet(); paint(); toast(every() ? 'Every drive counts as work' : 'Only drives to or from work places count', 'success'); });
+    press('mil-note', function () { if (!st || !st.lim) return; var v = !st.lim.note; sendCfg({ note: v }).then(function () { toast(v ? 'You get a notification at 75%, 90% and 95%, and when it stops' : 'No more notifications about these limits', v ? 'success' : 'info'); }, function () { /* said already */ }); });
+    ['input', 'change'].forEach(function (ev) { s.querySelector('#mil-lims').addEventListener(ev, function (e) { var u = e.target.closest('.mil-u'); if (u) limSet(u.getAttribute('data-k'), e.target.value, ev === 'change'); }); });
     s.querySelector('#mil-unit').addEventListener('change', function (e) { save('mileUnit', e.target.value === 'mi' ? 'mi' : 'km'); lastH = ''; paint(); paintSet(); tags(); toast('Distances are in ' + (mi() ? 'miles' : 'kilometres'), 'success'); });
     s.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ms]'); if (!b) return; var a = b.getAttribute('data-ms');
@@ -34589,7 +34937,7 @@ function copy(u, msg) {
 }
 function paintSet() {
     if (!$('mil-section')) return; var on = st ? st.on : true, set = function (id, v) { var t = $(id); t.classList.toggle('active', v); t.setAttribute('aria-checked', v); };
-    set('mil-on', on); set('mil-every', every()); if (document.activeElement !== $('mil-unit')) $('mil-unit').value = unit();
+    set('mil-on', on); set('mil-every', every()); if (document.activeElement !== $('mil-unit')) $('mil-unit').value = unit(); paintLim();
     var l = st && st.last, bad = st && st.bad;
     $('mil-st').innerHTML = err && !st ? esc(err) : bad ? '<b class="mi-warn">Your Shortcut reached IncAtor ' + ago(bad) + ', but no location came with it.</b> Check step 4.' : l ? '<b class="mi-ok">' + icon('check-circle') + ' Working.</b> Last location: ' + ago(l) + '.' : 'Do this once in the Shortcuts app. Then it runs by itself.';
     var G = st && st.gerr && st.gerr.e === 'routes';
@@ -34603,7 +34951,7 @@ function paintSet() {
     var oh = ((st && st.offDays) || []).slice().sort().reverse().slice(0, 30).map(function (d) { return '<div class="mil-p"><span><b>' + fday(d) + ', ' + d.slice(0, 4) + '</b><small>Day stopped</small></span><button type="button" class="app-btn" data-ms="on" data-d="' + d + '">Count again</button></div>'; }).join('') + ((st && st.offJobs) || []).slice().reverse().map(function (k) { var e = job(k); return e ? '<div class="mil-p"><span><b>' + esc(street(e.address)) + '</b><small>Job stopped</small></span><button type="button" class="app-btn" data-ms="on" data-j="' + esc(k) + '">Count again</button></div>' : ''; }).join(''); if ($('mil-offl')._h !== oh) { $('mil-offl')._h = oh; $('mil-offl').innerHTML = oh; }
     var P = (st && st.places) || [], ph = P.length ? P.map(function (p) { return '<div class="mil-p"><span><b>' + esc(p.n) + '</b><small>' + esc([p.w ? 'Work place' : '', p.s].filter(Boolean).join(' · ') || 'Named by you') + '</small></span><button type="button" class="app-btn" data-ms="delpl" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">' + icon('trash') + '</button></div>'; }).join('') : '<p class="mi-note">None yet.</p>'; if ($('mil-pl')._h !== ph) { $('mil-pl')._h = ph; $('mil-pl').innerHTML = ph; }
 }
-function openSet() { showPage('settings'); var n = 0, t = setInterval(function () { var s = $('mil-section'); if (++n > 30) clearInterval(t); if (!s || document.body.getAttribute('data-pg') !== 'settings') return; var h = s.querySelector(':scope > .acc-head'); if (!h) return; clearInterval(t); if (!s.classList.contains('acc-open')) h.click(); setTimeout(function () { s.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 350); }, 200); if (!st || Date.now() - stAt > 20000) load([today().slice(0, 7)], true); }
+function openSet(to) { showPage('settings'); var n = 0, t = setInterval(function () { var s = $('mil-section'); if (++n > 30) clearInterval(t); if (!s || document.body.getAttribute('data-pg') !== 'settings') return; var h = s.querySelector(':scope > .acc-head'); if (!h) return; clearInterval(t); if (!s.classList.contains('acc-open')) h.click(); setTimeout(function () { var q = to && $(to); (q && q.offsetParent ? q : s).scrollIntoView({ behavior: 'smooth', block: q && q.offsetParent ? 'center' : 'start' }); }, 450); }, 200); if (!st || Date.now() - stAt > 20000) load([today().slice(0, 7)], true); }
 /* ---------------------------------------------------------------- Settings > Auto Delete > Old drives: years and months */
 function row() {
     if (!window.IncAutoDel) return false;
@@ -34635,6 +34983,10 @@ var css = [
 '.mil-ol { margin: 12px 0 4px; padding-left: 22px; list-style: decimal; font-size: .87rem; line-height: 1.6; } .mil-ol li { margin-bottom: 9px; } .mil-b { display: block; margin: 8px 0; } .mil-b .app-btn { min-height: 46px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; } .mi-lk { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; padding: 6px 2px; cursor: pointer; } .mi-ok { color: #4ade80; } .mi-warn { color: #fbbf24; } html.lm .mi-ok { color: #15803d; } html.lm .mi-warn { color: #b45309; } .mil-p { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(127,127,127,.18); } .mil-p > span { flex: 1 1 auto; min-width: 0; } .mil-p b, .mil-p small { display: block; } .mil-p small { font-size: .77rem; opacity: .7; } .mil-p .app-btn { min-width: 44px; min-height: 42px; }',
 'html.lm .mi-day, html.lm .mi-job, html.lm .mi-year, html.lm .mi-top, html.lm .mi-empty, html.lm .mi-mons button, html.lm .mi-nav button, html.lm .mi-job > div, html.lm .mil-p { border-color: rgba(29,23,51,.13) !important; } html.lm .mi-day, html.lm .mi-job, html.lm .mi-year, html.lm .mi-top { background: rgba(29,23,51,.035); } html.lm .mi-ln i { border-color: rgba(29,23,51,.35); } html.lm .mi-ln::before { background: rgba(29,23,51,.16); } html.lm .mi-ln i.e.k-job { background: #7c3aed; } html.lm .mi-ln i.e.k-store { background: #16a34a; } html.lm .mi-ln i.e.k-place { background: #0284c7; }',
 '#settings-page .ad-ym input.magic-input { padding: 8px 6px !important; font-size: 16px !important; min-height: 44px; } #settings-page #mil-section .mil-stop .magic-input { padding: 8px 10px 8px 14px !important; font-size: 16px !important; } #settings-page #mil-section #mil-unit { padding-left: 14px !important; font-size: 16px !important; min-height: 46px; }',
+'.mil-u { padding: 14px 0 12px; border-top: 1px solid rgba(127,127,127,.18); margin-top: 12px; } .mil-u + .mil-u { margin-top: 0; } .mil-uh { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; } .mil-uh b { font-size: .95rem; } .mil-uh span { font-size: .82rem; opacity: .85; font-variant-numeric: tabular-nums; }',
+'.mil-ub { position: relative; height: 10px; border-radius: 99px; background: rgba(127,127,127,.22); margin: 9px 0 6px; } .mil-ub i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: #22c55e; } .mil-ub u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -3px; border-radius: 3px; background: currentColor; opacity: .75; } .mil-u.near .mil-ub i { background: #f59e0b; } .mil-u.stop .mil-ub i { background: #ef4444; }',
+'.mil-us { display: flex; align-items: center; gap: 12px; } .mil-us label { font-size: .85rem; white-space: nowrap; } .mil-us input[type=range] { flex: 1 1 auto; min-width: 0; width: 100%; height: 44px; margin: 0; accent-color: rgb(var(--pr, 139,92,246)); background: transparent; touch-action: pan-y; } .mil-us > span { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; } #settings-page #mil-section .mil-us .magic-input { width: 72px !important; min-width: 0; text-align: center; padding: 8px 4px !important; font-size: 16px !important; min-height: 44px; -moz-appearance: textfield; appearance: textfield; } .mil-us input::-webkit-inner-spin-button { display: none; }',
+'.mil-ut { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; } .mil-ut b { font-variant-numeric: tabular-nums; } .mil-un { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0 4px; border-top: 1px solid rgba(127,127,127,.18); } .mil-un b, .mil-un small { display: block; } .mil-un b { font-size: .95rem; } .mil-un small { font-size: .8rem; opacity: .8; } .mil-un .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex: 0 0 auto; } html[data-theme="sleek"] .mil-u, html[data-theme="sleek"] .mil-un { border-color: var(--sk-line2) !important; }',
 '.ad-ym { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ad-ym label { display: inline-flex; align-items: center; gap: 7px; font-size: .88rem; } .ad-ym input { width: 72px !important; text-align: center; }',
 '@media (max-width: 480px) { .mi-leg { grid-template-columns: 56px 14px minmax(0, 1fr) auto; gap: 8px; padding-left: 12px; padding-right: 14px; } .mi-top { gap: 14px; padding: 14px 16px; } .mi-top strong { font-size: 1.85rem; } .mi-al { flex-wrap: wrap; } .mi-al > span { flex-basis: 70%; } }'
 ].join('\n');
@@ -34642,17 +34994,19 @@ function boot() {
     var s = document.createElement('style'); s.id = 'incator-mileage-css'; s.textContent = css; document.head.appendChild(s);
     var n = 0, a = false, b = false, c = false, t = setInterval(function () { a = a || shell(); b = b || section(); c = c || row(); if ((a && b && c) || ++n > 200) { clearInterval(t); if (b) { cacheIn(); paintSet(); } } }, 200);
     setTimeout(function () { cacheIn(); try { if (IncAtorCloud.session()) load([today().slice(0, 7)], true); } catch (e) { /* not signed in */ } }, 9000);          // so JobNest knows the kilometres
+    var hash = function (h) { if (!/#mileage\b/.test(String(h || ''))) return; setTimeout(function () { try { history.replaceState(null, '', location.href.replace(/#.*$/, '')); } catch (e) { /* ignore */ } openSet('mil-lim'); }, 1200); };   // a notification on the phone was tapped
+    hash(location.hash); window.addEventListener('hashchange', function () { hash(location.hash); }); try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'incator-open') hash(e.data.url); }); } catch (e) { /* ignore */ }
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage') fetchNeed(); });
     setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage' && view() === 'day' && cur.m === today().slice(0, 7)) fetchNeed(); }, 60000);
     document.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('#mil-section > .acc-head'); if (h && (!st || Date.now() - stAt > 15000)) load([today().slice(0, 7)], true); });
 }
-window.IncMileage = { menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, state: function () { return st; }, month: function () { cacheIn(); return M[today().slice(0, 7)] || []; }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
+window.IncMileage = { menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, limits: function () { openSet('mil-lim'); }, state: function () { return st; }, month: function () { cacheIn(); return M[today().slice(0, 7)] || []; }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
 try {
 
 /* v131: JobNest - every job shows Active or Completed.
@@ -34861,7 +35215,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
 try {
 
 /* v132: Settings > Reminders.
@@ -34878,7 +35232,7 @@ try {
     function saveS() { try { appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } }
     function toast(m, t) { try { showToast(m, t || 'info'); } catch (e) { /* ignore */ } }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-    function on() { return A().invRemOn !== false; }
+    function on() { try { if (window.IncAccess && IncAccess.may && !IncAccess.may('view')) return false; } catch (e) { /* not there yet */ } return A().invRemOn !== false; }
     function days() { var v = parseInt(A().invRemDays, 10); return isFinite(v) ? Math.max(0, Math.min(60, v)) : 1; }
     function time() { var v = String(A().invRemTime || ''); return /^\d{2}:\d{2}$/.test(v) ? v : '09:00'; }
     function t12(v) { var h = +v.slice(0, 2), m = v.slice(3); return (h % 12 || 12) + ':' + m + ' ' + (h < 12 ? 'AM' : 'PM'); }
@@ -35032,7 +35386,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
 try {
 
 /* v156: Payments on a job (JobNest > ••• > Partially paid / Payments).
@@ -35286,7 +35640,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
 try {
 
 /* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
@@ -35860,7 +36214,9 @@ var PICK = [
 function pickOn(k) { var o = A().todayPick, d = PICK.filter(function (x) { return x[0] === k; })[0]; return o && o[k] != null ? !!o[k] : !!(d && d[4]); }
 function street(a) { return window.jnStreet ? jnStreet(a) : String(a || 'A job').split(',')[0]; }
 function todayRows() { return allRows().filter(function (r) { return pickOn(r.k); }); }
-function allRows() {
+var ROWPG = { gst: 'summary', month: 'summary', quotes: 'quotes', rcpt: 'receipts' };   // v165: everything else is about jobs
+function allRows() { var R = everyRow(); return window.IncAccess && IncAccess.limited && IncAccess.limited() ? R.filter(function (r) { return IncAccess.may(ROWPG[r.k] || 'view') && (r.k !== 'woc' || IncAccess.may('roofcalc')); }) : R; }
+function everyRow() {
     var R = [], t = localDay();
     var ok = needOk();
     if (ok.length) R.push({ k: 'pay', ic: 'hand-holding-usd', tone: 'amber', txt: ok.length === 1 ? 'A payment of ' + money(ok[0].amount) + ' needs your OK' : ok.length + ' payments need your OK', go: 'pay' });
@@ -36074,7 +36430,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
 try {
 
 /* v156: every Settings section reads top to bottom: the name and what it does, then its setting under it. A lone on/off
@@ -36149,7 +36505,7 @@ document.head.appendChild(t);
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
 try {
 
 /* v157: the Today card's size on Home: how big it is, how wide, and how many lines it shows. Phone, iPad and computer each
@@ -36207,7 +36563,7 @@ document.addEventListener('incator:settings-applied', function () { apply(); pai
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: Home Page designs. Settings > Appearance > Home Page: Classic (as before) or one of 20 designs, a different one for
@@ -36253,7 +36609,7 @@ function save(p) { try { appSettings.homeDesign = Object.assign({}, conf(), p); 
 function noLogo() { return !!conf().noLogo; }
 function items(kind) {
     var L = []; try { L = IncHomeTiles.list(kind === 'd' ? 'cards' : 'nine'); } catch (e) { L = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts']; }
-    L = L.filter(function (k) { return CAT[k]; }); if (kind !== 'd' && L.indexOf('add') < 0) L.unshift('add');
+    L = L.filter(function (k) { return CAT[k]; }); if (kind !== 'd' && L.indexOf('add') < 0 && (!window.IncAccess || !IncAccess.may || IncAccess.may('add'))) L.unshift('add');
     return L.map(function (k) { return Object.assign({ k: k }, CAT[k]); });
 }
 function info() {                                                       // the live words and numbers some designs show
@@ -37392,7 +37748,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
 try {
 
 /* v156: real profit per job (Settings > App Behavior > Real Profit Per Job). In Job Earnings every job can hold its material
@@ -37517,7 +37873,7 @@ var n = 0, t = setInterval(function () { if (mount() || ++n > 100) clearInterval
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: RoofVision > Work Order Check. Every job whose work order lists its squares, next to what RoofVision measures
@@ -37733,7 +38089,7 @@ new MutationObserver(function () { if (document.body.getAttribute('data-pg') ===
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
 try {
 
 /* v157: JobNest: what each job shows (city or town, province, postal code, short dates), chosen for each kind of device in
@@ -37791,7 +38147,7 @@ s.textContent = [
     'html.si-on' + W.slice(4) + ' .filter-bar.filter-bar > .app-btn i { flex: 0 0 auto; margin-right: 7px !important; } html.si-on' + W.slice(4) + ' .filter-bar.filter-bar > .app-btn > span { overflow: hidden; text-overflow: ellipsis; }',
     'html.si-on' + W.slice(4) + ' .filter-bar.filter-bar > #view-filter-summary { flex: 0 0 100% !important; order: 9; } }',
     /* the “waiting for its invoice” reminder waits while a window is open */
-    'body:has(> .biz-modal) #ir-card, body:has(.biz-modal.show) #ir-card { visibility: hidden !important; pointer-events: none !important; }',
+    'body:has(> .biz-modal) #ir-card, body:has(.biz-modal.show) #ir-card, body:has(#um-page.on) #ir-card { visibility: hidden !important; pointer-events: none !important; }',
     '.jns-g .td-pk b, .jns-g .td-pk small { display: block; } .jns-g .td-pk b { font-size: .9rem; } .jns-g .td-pk small { font-size: .76rem; opacity: .75; } #jns-b { display: grid; gap: 12px; max-width: 860px; } .jns-g { display: grid; gap: 8px; } @media (min-width: 620px) { .jns-g { grid-template-columns: 1fr 1fr; } }',
     '.jns-pv { display: grid; gap: 7px; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(var(--pr), .45); background: rgba(var(--pr), .14); overflow-wrap: anywhere; } .jns-pv b { font-size: 1.02rem; } .jns-pv span { font-size: .85rem; opacity: .85; display: inline-flex; align-items: center; gap: 7px; }'
 ].join('\n');
@@ -37803,7 +38159,7 @@ document.addEventListener('incator:settings-applied', function () { paint(); });
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -37897,7 +38253,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -38127,7 +38483,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -38286,7 +38642,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -38348,7 +38704,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -38460,7 +38816,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -38629,7 +38985,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -38708,7 +39064,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -40347,7 +40703,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 91, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -40541,7 +40897,7 @@ async function guAlert(st) {
     const el = $('rm-gualert'); if (!el) return; const items = [];
     if (st && st.ready && st.cap) { const p = st.used / st.cap * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: s2 >= 100 ? `<b>Daily limit reached:</b> ${st.used} of ${st.cap} new measurements today. New ones stop until 4 PM; houses you measured before still open free.` : `<b>Daily limit ${s2}% used:</b> ${st.used} of ${st.cap} new measurements today. It starts over at 4 PM.` }); }
     const g = await guGet(false);
-    if (g && g.ok) (g.list || []).forEach((x) => { if (!x.free) return; const p = x.used / x.free * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: s2 >= 100 ? `<b>${h(x.name)}: free amount used up.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. Google now charges $${x.per1k.toFixed(2)} per 1,000 until ${guDay(g.resets)}.` : `<b>${h(x.name)}: ${s2}% of the free amount used.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. It starts over on ${guDay(g.resets)}.` }); });
+    if (g && g.ok) (g.list || []).forEach((x) => { if (!x.free || x.id === 'route' || x.id === 'near') return; const p = x.used / x.free * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: s2 >= 100 ? `<b>${h(x.name)}: free amount used up.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. Google now charges $${x.per1k.toFixed(2)} per 1,000 until ${guDay(g.resets)}.` : `<b>${h(x.name)}: ${s2}% of the free amount used.</b> ${guFmt(x.used)} of ${guFmt(x.free)} this month. It starts over on ${guDay(g.resets)}.` }); });
     if (!(g && g.ok) && st && st.month) [['use', 'New roof measurements', 1000], ['mt', 'Map Tiles', 100000], ['sv', 'Street View photos', 10000]].forEach(([k, name, free]) => { const u = st.month[k] || 0, p = u / free * 100, s2 = GU_STEPS.filter((t) => p >= t).pop(); if (s2) items.push({ p, html: `<b>${name}: ${s2 >= 100 ? 'this month’s free amount used up' : s2 + '% of this month’s free amount used'}.</b> ${guFmt(u)} of ${guFmt(free)} this month. It starts over on ${guDay(st.month.resets)}.` }); });   // v118: IncAtor’s own monthly count
     items.sort((a, b) => b.p - a.p);
     el.hidden = !items.length; el.innerHTML = items.length ? `<span class="rm-guic" aria-hidden="true">!</span><div>${items.map((x) => `<p>${x.html}</p>`).join('')}<small>Details: Settings › RoofVision › Google usage</small></div>` : '';
@@ -43148,7 +43504,7 @@ window.IncRoofMeasure = { _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: 
     _zoom: (z) => { if (z) { ZG = Object.assign({ s: 1, a: 0, tx: 0, ty: 0 }, z); zApply(); } return Object.assign({}, ZG); },
     _scr: (c, r) => { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
-    reopen: async (k) => { if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
+    reopen: async (k) => { if (window.IncAccess && IncAccess.stop('roofcalc')) return; if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
 window.IncRoofMeasure.woc = {                                            // v156: RoofVision > Work Order Check
     key: akey, pairs: learnStore, stats: (k) => learnStats(k),
     relearn: (e) => { const k = akey(e.address), L0 = learnStore().slice(), i = L0.findIndex((o) => o && o.k === k); if (i < 0) return false; L0[i] = Object.assign({}, L0[i], { real: Math.round((e.matCheck && +e.matCheck.used > 0 ? +e.matCheck.used : +e.squares) * 100) / 100 }); learnSave(L0); return true; },
@@ -43159,7 +43515,7 @@ window.IncRoofMeasure.woc = {                                            // v156
         const out = await teachOne(e); if (!out || !out.feat) return out && out.err ? out : { err: 'measure' };
         const j = Object.assign({}, e, { squares: +e.squares > 0 ? e.squares : (e.roofWo || {}).sq }); learnSave(learnStore().filter((o) => o && o.k !== k).concat([pairFrom(k, j, out.feat, had && had.how === 'you' ? 'you' : 'teach')])); return { ok: true };
     },
-    openAt: (a) => { if (document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); setTimeout(() => { open(); const i = $('rm-addr'); if (i) i.value = a; go(); }, 350); }
+    openAt: (a) => { if (window.IncAccess && IncAccess.stop('roofcalc')) return; if (document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); setTimeout(() => { open(); const i = $('rm-addr'); if (i) i.value = a; go(); }, 350); }
 };
 window.IncRoofMeasure.learnSoon = () => teachSoon(3000);   // v139: Job Earnings found new squares: teach from them
 window.IncRoofMeasure.teach = (m) => teachRun(!!m);
@@ -43192,7 +43548,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 91, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 92, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87

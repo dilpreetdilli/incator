@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoofVision</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RoofVision">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1a0b3d">
+<link rel="manifest" href="roofvision.webmanifest">
+<link rel="apple-touch-icon" href="roofvision-icon.png">
+<link rel="icon" type="image/png" href="roofvision-icon.png">
+<script>/* opened from the Home Screen icon: straight to RoofVision in IncAtor */
+var GO = './index.html?open=roofcalc';
+try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) location.replace(GO); } catch (e) { /* shows the steps */ }
+</script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; font: 400 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #f6f3ff; background: radial-gradient(90% 55% at 50% 0, #e8431f55, transparent 70%), linear-gradient(180deg, #1a0b3d, #0b0720); display: flex; justify-content: center; padding: calc(env(safe-area-inset-top) + 34px) 20px calc(env(safe-area-inset-bottom) + 40px); }
+main { width: 100%; max-width: 460px; }
+.top { text-align: center; }
+.top img { width: 116px; height: 116px; border-radius: 27px; box-shadow: 0 18px 46px #e8431f66; }
+h1 { font-size: 27px; line-height: 1.22; margin: 20px 0 8px; letter-spacing: -.01em; text-wrap: balance; }
+.top p { opacity: .78; }
+section { margin-top: 26px; }
+h2 { font-size: 16px; margin-bottom: 10px; }
+ol { list-style: none; padding: 0; counter-reset: n; }
+li { counter-increment: n; display: flex; gap: 13px; align-items: flex-start; padding: 13px 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.12); border-radius: 16px; margin-bottom: 8px; }
+li::before { content: counter(n); flex: 0 0 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 15px; background: #e8431f; }
+li small { display: block; opacity: .7; font-size: 14px; line-height: 1.4; margin-top: 2px; }
+b svg { width: 19px; height: 19px; vertical-align: -4px; margin: 0 1px; }
+.btn { display: block; width: 100%; padding: 15px; border: 0; border-radius: 16px; font: inherit; font-weight: 650; text-align: center; text-decoration: none; color: #fff; background: linear-gradient(135deg, #ff9d2e, #e8431f); }
+.ghost { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); }
+.note { margin-top: 18px; font-size: 15px; opacity: .8; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+<div class="top"><img src="roofvision-icon.png" alt=""><h1>Put RoofVision on your Home Screen</h1><p>Measure roofs from above, price them and make the quote.</p></div>
+<section id="ios">
+<h2>On your iPhone or iPad, in Safari</h2>
+<ol>
+<li><span>Tap <b>Share</b> <b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></b><small>If you don’t see it, tap the three dots <b>···</b> next to the address first.</small></span></li>
+<li><span>Scroll down and tap <b>Add to Home Screen</b></span></li>
+<li><span>Leave <b>Open as Web App</b> on, then tap <b>Add</b><small>The name is already RoofVision.</small></span></li>
+<li><span>Open the new icon and <b>sign in with Google</b> once<small>Your jobs, receipts and settings come from your Google Drive backup.</small></span></li>
+</ol>
+</section>
+<section id="other" hidden>
+<h2 id="oh">On this device</h2>
+<button type="button" class="btn" id="inst" hidden>Add RoofVision</button>
+<ol id="osteps">
+<li><span>Open your browser’s menu <b>⋮</b></span></li>
+<li><span>Tap <b>Add to Home screen</b> or <b>Install</b><small>In Safari on a Mac: File, then Add to Dock.</small></span></li>
+<li><span>Open the new icon<small>If it asks, sign in with Google once.</small></span></li>
+</ol>
+</section>
+<section><a class="btn ghost" id="now">Just open RoofVision</a>
+<p class="note">The icon opens IncAtor on RoofVision. The rest of IncAtor is still there: use the bar at the bottom.</p></section>
+</main>
+<script>
+(function () {
+var u = navigator.userAgent || '', ios = /iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
+document.getElementById('now').href = GO;
+document.getElementById('ios').hidden = !ios; document.getElementById('other').hidden = ios;
+var ask = null; window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); ask = e; document.getElementById('inst').hidden = false; document.getElementById('osteps').hidden = true; });
+document.getElementById('inst').addEventListener('click', function () { if (ask) { ask.prompt(); ask = null; } });
+})();
+</script>
+</body>
+</html>

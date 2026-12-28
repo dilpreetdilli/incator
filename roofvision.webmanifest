@@ -1,0 +1,25 @@
+{
+  "id": "./roofvision",
+  "name": "RoofVision",
+  "short_name": "RoofVision",
+  "description": "Measure roofs from above, price them and make the quote.",
+  "start_url": "./index.html?open=roofcalc",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1a0b3d",
+  "theme_color": "#1a0b3d",
+  "icons": [
+    {
+      "src": "roofvision-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "roofvision-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
