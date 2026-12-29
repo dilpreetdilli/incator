@@ -1,4 +1,4 @@
-/* IncAtor app.js · v177 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v178 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v177', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v178', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -2767,16 +2767,13 @@ bootstrap();
             const same = currentPage === targetPage, tapped = incPg.tap; incPg.tap = false;
             if (!same || tapped) incPg.n++; const go = incPg.n;   // v177: two quick taps: only the last one counts
             if (currentPage && !same) {
-                const genie = !!(window.IncGenie && IncGenie.out(currentPage, pageId));      // v177: pulled into its button, then the next page pours out
-                if (!genie) currentPage.classList.add('page-exit');
-                
-                setTimeout(() => {
+                const swap = genie => {
                     if (go !== incPg.n) return;
                     document.querySelectorAll('.page.active').forEach(p => { if (p !== targetPage) p.classList.remove('active', 'page-exit'); });
                     currentPage.classList.remove('active', 'page-exit');
                     
                     // Show new page with entrance animation
-                    targetPage.classList.add('active'); if (genie) IncGenie.into(targetPage, pageId); else targetPage.classList.add('page-enter');
+                    targetPage.classList.add('active'); if (genie) IncGenie.ready(targetPage); else targetPage.classList.add('page-enter');
                     
                     // Trigger staggered animations for content
                     setTimeout(() => {
@@ -2793,7 +2790,8 @@ bootstrap();
                         targetPage.classList.remove('page-enter');
                     }, 800);
                     
-                }, 300);
+                };
+                if (!(window.IncGenie && IncGenie.go(currentPage, pageId, () => swap(true)))) { currentPage.classList.add('page-exit'); setTimeout(() => swap(false), 300); }   // v178: the genie changes the page itself
             } else {
                 // First load or same page
                 if (tapped) { if (window.IncGenie) IncGenie.stop(); targetPage.classList.remove('page-exit'); }
@@ -7261,7 +7259,9 @@ function closeSheet(now) {
     var s = sheet; sheet = null; moreBtn.classList.remove('nm-open'); moreBtn.setAttribute('aria-expanded', 'false'); if (nav) nav.classList.remove('nm-dim');
     Array.prototype.forEach.call(document.querySelectorAll('.nm-bridge'), function (b) { b.remove(); });
     if (now || reduced()) { if (s.parentNode) s.parentNode.removeChild(s); return; }
-    s.classList.add('nm-out'); setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 260);
+    var gone = function () { if (s.parentNode) s.parentNode.removeChild(s); };
+    if (window.IncGenie && IncGenie.sheet(s, moreBtn, false, gone)) { s.style.pointerEvents = 'none'; setTimeout(gone, 700); return; }   // v178
+    s.classList.add('nm-out'); setTimeout(gone, 260);
 }
 function toggleSheet() { if (acct) { closeAccount(); return; } if (sheet) closeSheet(); else openSheet(); }
 function openSheet() {
@@ -7292,7 +7292,8 @@ function openSheet() {
     sheet.style.setProperty('--nm-ox', Math.round(mr.left + mr.width / 2 - left) + 'px');
     sheet.style.visibility = '';
     try { if (window.IncLiquid && IncLiquid.lensFor) IncLiquid.lensFor(sheet, 'lg-refract-more', rows > 1 ? 30 : 0); } catch (e) { /* plain frosted glass */ }
-    if (!reduced() && !document.body.classList.contains('battery-saver')) {   // a drop of liquid glass stretching up from the More button
+    var gen = !!(window.IncGenie && IncGenie.sheet(sheet, moreBtn, true));   // v178
+    if (!gen && !reduced() && !document.body.classList.contains('battery-saver')) {   // a drop of liquid glass stretching up from the More button
         var br = document.createElement('div'); br.className = 'nm-bridge'; br.setAttribute('aria-hidden', 'true');
         br.style.left = Math.round(mr.left + mr.width / 2 - 13) + 'px'; br.style.top = Math.round(top + h - 6) + 'px'; br.style.height = Math.max(8, Math.round(mr.top + mr.height / 2 - (top + h - 6))) + 'px';
         document.body.appendChild(br); setTimeout(function () { br.remove(); }, 520);
@@ -7300,7 +7301,7 @@ function openSheet() {
     moreBtn.classList.add('nm-open'); moreBtn.setAttribute('aria-expanded', 'true'); nav.classList.add('nm-dim');
     sheet.addEventListener('click', function (e) {
         var b = e.target.closest('[data-go]');
-        if (b) { var k = b.getAttribute('data-go'); if (k === 'account') { openAccount(b); return; } closeSheet(); if (typeof navigateToPage === 'function') navigateToPage(k); else showPage(k); return; }
+        if (b) { var k = b.getAttribute('data-go'); if (k === 'account') { openAccount(b); return; } var gl = !!(window.IncGenie && IncGenie.can()); if (!gl) closeSheet(); if (typeof navigateToPage === 'function') navigateToPage(k); else showPage(k); if (gl && !IncGenie._live()) closeSheet(); return; }   // v178: the genie takes the sheet along
         if (e.target.closest('[data-edit]')) { closeSheet(); openSettings(); }
     });
     try { if (window.IncTrash && IncTrash.badge) IncTrash.badge(); } catch (e) { /* ignore */ }
@@ -7340,6 +7341,7 @@ function closeAccount(now) {
     if (!acct) return;
     var a = acct; acct = null; if (acctBtn) acctBtn.classList.remove('nm-open'); if (nav) nav.classList.remove('nm-dim');
     if (now || reduced()) { a.remove(); return; }
+    if (window.IncGenie && IncGenie.sheet(a, acctBtn && acctBtn.offsetWidth ? acctBtn : moreBtn, false, function () { a.remove(); })) { a.style.pointerEvents = 'none'; setTimeout(function () { a.remove(); }, 700); return; }
     a.classList.add('nm-out'); setTimeout(function () { a.remove(); }, 260);
 }
 function fillAccount() {
@@ -7362,6 +7364,7 @@ function openAccount(from) {
     var h = acct.offsetHeight, left = Math.round(Math.max(12, Math.min(vw - w - 12, nr.left + nr.width / 2 - w / 2))), top = Math.round(Math.max(8, nr.top - h - 12));
     acct.style.left = left + 'px'; acct.style.top = top + 'px'; acct.style.setProperty('--nm-ox', Math.round(fr.left + fr.width / 2 - left) + 'px'); acct.style.visibility = '';
     try { if (window.IncLiquid && IncLiquid.lensFor) IncLiquid.lensFor(acct, 'lg-refract-acct', 28); } catch (e) { /* frosted only */ }
+    if (window.IncGenie) IncGenie.sheet(acct, acctBtn && acctBtn.offsetWidth ? acctBtn : moreBtn, true);
     if (acctBtn) acctBtn.classList.add('nm-open'); nav.classList.add('nm-dim');
     acct.addEventListener('click', function (e) {
         e.stopPropagation();
@@ -29282,7 +29285,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.29 (v177)';
+var VERSION = '2026.12.29 (v178)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29755,11 +29758,11 @@ try {
         menu.innerHTML = '<div class="rgm-back" data-rgn="close"></div><div class="rgm-sheet" role="dialog" aria-label="Menu"><div class="rgm-grab"></div>' +
             '<div class="rgm-grid">' + ps.map(function (k) { return '<button type="button" class="rgm-it' + (k === cur() ? ' on' : '') + '" data-rgn="' + k + '"><span class="rgm-ic" style="background:' + (TINT[k] || '#2563eb') + '"><i class="fas fa-' + ic(k) + '"></i>' + (k === 'trash' && n ? '<em>' + esc(n) + '</em>' : '') + '</span><span>' + esc(nm(k)) + '</span></button>'; }).join('') + '</div>' +
             '<button type="button" class="rgm-acct" data-rgn="account"><span class="rgs-av">' + esc(((a && (a.name || a.email)) || '?').charAt(0).toUpperCase()) + '</span><span class="rgs-who"><b>' + esc(a && a.name || 'Account') + '</b><small>' + esc(a && a.email || 'Sign-in, devices and sign out') + '</small></span><i class="fas fa-chevron-right"></i></button></div>';
-        requestAnimationFrame(function () { menu.classList.add('open'); });
+        requestAnimationFrame(function () { menu.classList.add('open'); if (window.IncGenie) IncGenie.sheet(menu.querySelector('.rgm-sheet'), bar && bar.querySelector('[data-rgn="menu"]'), true); });
         var mb = bar && bar.querySelector('[data-rgn="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'true');
         wireSwipe(menu.querySelector('.rgm-sheet'));
     }
-    function closeMenu() { if (menu && menu.classList.contains('open')) { menu.classList.remove('open'); var mb = bar && bar.querySelector('[data-rgn="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'false'); } }
+    function closeMenu() { if (menu && menu.classList.contains('open')) { var gs = menu.querySelector('.rgm-sheet'); if (window.IncGenie && gs) IncGenie.sheet(gs, bar && bar.querySelector('[data-rgn="menu"]'), false, function () { gs.getAnimations().forEach(function (x) { x.cancel(); }); }); menu.classList.remove('open'); var mb = bar && bar.querySelector('[data-rgn="menu"]'); if (mb) mb.setAttribute('aria-expanded', 'false'); } }
     function wireSwipe(sh) {                                         // pull the menu down to close it
         var y0 = null, dy = 0;
         sh.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none'; }, { passive: true });
@@ -38309,7 +38312,7 @@ function squares() {
     if (other) other.classList.remove('sq'); if (!box) return;
     if (!on) { box.classList.remove('sq'); return; }
     var n = Array.prototype.filter.call(box.children, function (c) { return c.offsetParent !== null || (!c.classList.contains('hc-off') && !c.classList.contains('mh-off')); }).filter(function (c) { return !c.classList.contains('hc-off') && !c.classList.contains('mh-off'); }).length; if (!n) return;
-    var cs = getComputedStyle(box), W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), g = ph ? 10 : 16, best = 0, bc = 3;
+    var cs = getComputedStyle(box), W = Math.max(box.clientWidth, ph && box.parentElement ? box.parentElement.clientWidth - (parseFloat(getComputedStyle(box.parentElement).paddingLeft) || 0) - (parseFloat(getComputedStyle(box.parentElement).paddingRight) || 0) : 0) - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), g = ph ? 10 : 16, best = 0, bc = 3;
     if (!ph) W = Math.min(hp.clientWidth - 24, 1140); if (H < 60 || W < 100) return;
     for (var c = ph ? 3 : 2; c <= (ph ? 4 : n); c++) { var r = Math.ceil(n / c), s = Math.min((W - g * (c - 1)) / c, (H - g * (r - 1)) / r); if (s > best + (ph ? 6 : .5)) { best = s; bc = c; } }
     best = Math.floor(Math.min(best, ph ? 150 : 240)); if (best < 56) { box.classList.remove('sq'); return; }
@@ -44793,14 +44796,17 @@ document.head.appendChild(c);
 //@@INC-CHUNK {"n": 95, "attrs": " id=\"incator-genie\"", "body": true, "wrap": true}
 try {
 
-/* v177: the genie effect. Going to another page pulls the page you are on down into its own button in the navigation bar, then
-   the new page pours out of its button, like windows on a Mac. The background and the bar stay where they are: only the page moves.
-   On by default; phone, iPad and computer each keep their own choice, like the rest of Appearance (Settings > Appearance > Navigation bar). It rests when the
-   phone's Reduce Motion or IncAtor's battery saver is on. */
+/* v178: the genie effect. Going to another page pulls the page you are on down into its own button in the navigation bar, then
+   the new page pours out of its button, like windows on a Mac. More does the same.
+   How it stays smooth: the phone takes a picture of the page and its graphics chip bends the picture (View Transitions: iPhone and
+   iPad on iOS 18 or newer, Mac, Chrome). Nothing is worked out while it moves, so it runs at the screen's own speed, and the real
+   page is never bent: whatever measures itself (the tiles on Home, the columns in JobNest) always measures the real page.
+   On by default; phone, iPad and computer each keep their own choice (Settings > Appearance > Navigation bar). It rests when the
+   phone's Reduce Motion or IncAtor's Battery Saver is on. A browser without View Transitions changes pages as before. */
 (function () {
 'use strict';
 if (window.IncGenie) return;
-var OUT = 300, IN = 440, next = null, tok = 0, raf = 0, guard = 0, R = document.documentElement;
+var OUT = 340, GAP = 40, IN = 440, live = null, R = document.documentElement;
 function $(id) { return document.getElementById(id); }
 function A() { try { return appSettings || {}; } catch (e) { return {}; } }
 function on() { return A().genie !== false; }
@@ -44808,6 +44814,7 @@ function set(v) { try { appSettings.genie = !!v; appStore.setItem('appSettings',
 function calm() {
     try { if (document.body.classList.contains('battery-saver') || R.classList.contains('big-calm')) return true; return matchMedia('(prefers-reduced-motion: reduce)').matches && A().motionAlways !== true; } catch (e) { return false; }
 }
+function can() { return on() && !calm() && !document.hidden && !!(R.animate && document.startViewTransition); }
 function shown(e) { if (!e) return null; var r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 4 && r.height > 4 && c.display !== 'none' && c.visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth ? r : null; }
 /* the page's own button; a page that lives under More goes to the More button */
 function spot(pg) {
@@ -44817,18 +44824,20 @@ function spot(pg) {
     var pin = []; try { pin = window.IncNavMore && IncNavMore.pinned ? IncNavMore.pinned() : []; } catch (x) { pin = []; } var k = pin.indexOf(pg);
     if (k >= 0) {
         var near = function (d) { for (var n = k + d; n >= 0 && n < pin.length; n += d) { var z = shown(document.querySelector('.floating-nav .nav-item[data-page="' + pin[n] + '"]')); if (z) return z; } return null; }, a = near(-1), b = near(1), m = a || b || shown(document.querySelector('.floating-nav .nav-item'));
-        if (m) return { x: a && b ? (a.right + b.left) / 2 : a ? a.right - a.width * 0.33 : m.left + m.width * 0.33, y: m.top + m.height / 2, w: Math.min(m.width, 60), el: null, own: true };
+        if (m) return { x: a && b ? (a.right + b.left) / 2 : a ? a.right - a.width * 0.33 : m.left + m.width * 0.33, y: m.top + m.height / 2, w: Math.min(m.width, 60), el: null };
     }
-    e = document.querySelector('.floating-nav .nav-more'); r = shown(e); if (r) return at(e, r);
-    e = document.querySelector('#rg-nav [data-rgn="menu"]'); r = shown(e); if (r) return at(e, r);
+    return more();
+}
+function more() {
+    var L = ['.floating-nav .nav-more', '#rg-nav [data-rgn="menu"]'], i, e, r; for (i = 0; i < L.length; i++) { e = document.querySelector(L[i]); r = shown(e); if (r) return at(e, r); }
     return { x: innerWidth / 2, y: innerHeight - 20, w: 44, el: null };
 }
-function at(e, r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, 60), el: e, own: !!(e.getAttribute('data-page') || e.getAttribute('data-rgn') && e.getAttribute('data-rgn') !== 'menu'), side: !!e.closest('#rg-side') }; }
+function at(e, r) { return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: Math.min(r.width, 60), el: e, side: !!e.closest('#rg-side') }; }
 
-/* ---------- the shape: p = 0 the whole page, p = 1 all of it in the button ---------- */
+/* ---------- the shape: p = 0 lies flat, p = 1 all of it in the button ---------- */
 function mix(a, b, t) { return a + (b - a) * t; }
 function clamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
-function smooth(t) { return t * t * (3 - 2 * t); }
+function smooth(t) { return t * t * t * (t * (6 * t - 15) + 10); }
 function solve(s, d) {                                               // the 3 x 3 map that takes the four corners s to d
     var M = [], i, j, k, f, t;
     for (i = 0; i < 4; i++) { var x = s[i][0], y = s[i][1], u = d[i][0], v = d[i][1]; M.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u], [0, 0, 0, x, y, 1, -v * x, -v * y, v]); }
@@ -44837,71 +44846,87 @@ function solve(s, d) {                                               // the 3 x 
         t = M[i]; M[i] = M[k]; M[k] = t; if (Math.abs(M[i][i]) < 1e-12) return null;
         for (j = 0; j < 8; j++) if (j !== i) { f = M[j][i] / M[i][i]; for (k = i; k < 9; k++) M[j][k] -= f * M[i][k]; }
     }
-    return M.map(function (r, n) { return r[8] / r[n]; });
+    var h = M.map(function (r, n) { return r[8] / r[n]; }); h.push(1); return h;
 }
-function shape(p, box, ic, W, H) {                                   // box = where the page element starts, and its zoom (phones show IncAtor a little smaller); on screen v goes towards the button, u across
-    var side = ic.side, up = !side && ic.y < H / 2, x0 = Math.max(0, box.x), x1 = W, y0 = 0, y1 = H, z = box.z;
-    var XY = side ? function (u, v) { return [-v, u]; } : up ? function (u, v) { return [u, -v]; } : function (u, v) { return [u, v]; };
-    var u0 = side ? y0 : x0, u1 = side ? y1 : x1, v0 = side ? -x1 : up ? -y1 : y0, v1 = side ? -x0 : up ? -y0 : y1, ui = side ? ic.y : ic.x, vi = side ? -ic.x : up ? -ic.y : ic.y;
-    var hu = (u1 - u0) / 2, cu = (u0 + u1) / 2, hi = Math.max(5, ic.w * 0.24);
-    var q = smooth(clamp(p / 0.56)), s = Math.pow(clamp((p - 0.14) / 0.86), 1.55);
-    var vf = mix(v0, vi - 1, s), vn = mix(v1, vi, q), hn = mix(hu, hi, q), un = mix(cu, ui, q);
-    var hf = mix(hu, hi + (hu - hi) * Math.pow(1 - s, 1.35), Math.min(1, q * 1.05)), uf = mix(cu, ui, s * q);
-    if (vn - vf < 3) return { end: true };
-    var hq = Math.max(hn, hf * 0.34), S = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], D = [[uf - hf, vf], [uf + hf, vf], [un + hq, vn], [un - hq, vn]];
-    var loc = function (a) { var o = XY(a[0], a[1]); return [(o[0] - box.x) / z, (o[1] - box.y) / z]; }, sl = S.map(loc), dl = D.map(loc), m = solve(sl, dl), inv = m && solve(dl, sl); if (!m || !inv) return null;
-    var pts = [], N = 12, i, w, half, back = function (a) { var o = loc(a), k = inv[6] * o[0] + inv[7] * o[1] + 1; return ((inv[0] * o[0] + inv[1] * o[1] + inv[2]) / k).toFixed(1) + 'px ' + ((inv[3] * o[0] + inv[4] * o[1] + inv[5]) / k).toFixed(1) + 'px'; }, L = [], Rr = [];
-    for (i = 0; i <= N; i++) { w = i / N; half = Math.min(mix(hf, hq, w), hn + (hf - hn) * Math.pow(1 - w, 1 + 1.25 * q)); var c = mix(uf, un, w), v = mix(vf, vn, w); L.push(back([c - half, v])); Rr.unshift(back([c + half, v])); }
-    pts = L.concat(Rr);
-    return { t: 'matrix3d(' + [m[0], m[3], 0, m[6], m[1], m[4], 0, m[7], 0, 0, 1, 0, m[2], m[5], 0, 1].map(function (n) { return +n.toFixed(8); }).join(',') + ')', c: 'polygon(' + pts.join(',') + ')', o: p > 0.88 ? clamp(1 - (p - 0.88) / 0.12) : 1 };
+function mul(a, b) { var o = [], i, j; for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) o.push(a[i * 3] * b[j] + a[i * 3 + 1] * b[j + 3] + a[i * 3 + 2] * b[j + 6]); return o; }
+function place(x, y, s) { return [s, 0, x, 0, s, y, 0, 0, 1]; }
+function bend(p, b, ic) {                                            // b = what bends, on the screen: x0 y0 x1 y1. v goes towards the button, u across
+    var side = ic.side, up = !side && ic.y < (b.y0 + b.y1) / 2;
+    var u0 = side ? b.y0 : b.x0, u1 = side ? b.y1 : b.x1, v0 = side ? -b.x1 : up ? -b.y1 : b.y0, v1 = side ? -b.x0 : up ? -b.y0 : b.y1, ui = side ? ic.y : ic.x, vi = side ? -ic.x : up ? -ic.y : ic.y;
+    var hu = (u1 - u0) / 2, cu = (u0 + u1) / 2, hi = Math.max(4, ic.w * 0.2), q = smooth(clamp(p / 0.62)), s = Math.pow(clamp((p - 0.1) / 0.9), 1.9);
+    var vf = mix(v0, vi - 5, s), vn = Math.max(vf + 5, mix(v1, vi, q)), hf = mix(hu, hi + (hu - hi) * Math.pow(1 - s, 1.5), q), uf = mix(cu, ui, Math.pow(s, 0.85) * q), hn = Math.max(mix(hu, hi, q), hf * 0.11), un = mix(cu, ui, q);
+    var XY = function (a) { return side ? [-a[1], a[0]] : up ? [a[0], -a[1]] : a; };
+    return solve([[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(XY), [[uf - hf, vf], [uf + hf, vf], [un + hn, vn], [un - hn, vn]].map(XY));
 }
+function css3(m) { var w = m[8]; m = m.map(function (n) { return n / w; }); return 'matrix3d(' + [m[0], m[3], 0, m[6], m[1], m[4], 0, m[7], 0, 0, 1, 0, m[2], m[5], 0, 1].map(function (n) { return +n.toFixed(9); }).join(',') + ')'; }
+/* every step worked out beforehand. A: from the picture to the screen; B: from the screen to where the picture is laid */
+function steps(b, ic, A1, B1, back) {
+    var K = [], N = 48, i; for (i = 0; i <= N; i++) { var t = i / N, p = back ? 1 - (1 - Math.pow(1 - t, 2.2)) : t, h = p ? bend(p, b, ic) : null; K.push({ offset: t, transform: css3(mul(B1, mul(h || place(0, 0, 1), A1))), opacity: p > 0.93 ? clamp((1 - p) / 0.07) : 1 }); }
+    if (back) K[N].transform = css3(mul(B1, A1)); return K;
+}
+function bump(e) { try { if (e && e.animate) (e.querySelector('i') || e).animate([{ scale: '1' }, { scale: '1.26' }, { scale: '1' }], { duration: 280, easing: 'ease-out' }); } catch (x) { /* older browser */ } }
+
+/* ---------- from one page to the next ---------- */
 function app() { return $('app'); }
-function zoom(e) { if (typeof e.currentCSSZoom === 'number') return e.currentCSSZoom || 1; var z = 1; for (; e && e.nodeType === 1; e = e.parentElement) z *= parseFloat(getComputedStyle(e).zoom) || 1; return z; }
-function paint(p, ic) {
-    var e = app(); if (!e) return; var g = shape(p, { x: org.x - scrollX, y: org.y - scrollY, z: zoom(e) }, ic, innerWidth, innerHeight);
-    if (!g) return;
-    if (g.end) { e.style.opacity = '0'; return; }
-    e.style.transform = g.t; e.style.clipPath = g.c; e.style.webkitClipPath = g.c; e.style.opacity = g.o === 1 ? '' : String(g.o);
+function name(e, n) { e.style.setProperty('view-transition-name', n); named.push(e); }
+var named = [], moves = [];
+function clean(vt) {
+    if (vt && live !== vt) return; live = null; named.forEach(function (e) { e.style.removeProperty('view-transition-name'); }); named = []; moves.forEach(function (a) { try { a.cancel(); } catch (e) { /* gone */ } }); moves = []; R.classList.remove('gn-run', 'gn-vt');
 }
-var org = { x: 0, y: 0 };
-function origin() { var r = app().getBoundingClientRect(); org = { x: r.left + scrollX, y: r.top + scrollY }; }          // where the page starts, measured while it lies flat (Regular has its menu beside it)
-function clean() {
-    cancelAnimationFrame(raf); clearTimeout(guard); var e = app(); R.classList.remove('gn-run');
-    if (e) ['transform', 'clip-path', '-webkit-clip-path', 'opacity', 'transform-origin'].forEach(function (k) { e.style.removeProperty(k); });
+function flat(sel) {                                                 // where the browser laid the picture: its place, and its scale against the real page
+    var c = getComputedStyle(R, sel), m = /matrix\(([^)]+)\)/.exec(c.transform || ''), n = m ? m[1].split(',').map(Number) : [1, 0, 0, 1, 0, 0];
+    return { x: n[4], y: n[5], s: n[0] || 1, w: parseFloat(c.width) || 0 };
 }
-function bump(e) { try { if (e && e.animate) (e.querySelector('i') || e).animate([{ scale: '1' }, { scale: '1.28' }, { scale: '1' }], { duration: 260, easing: 'ease-out' }); } catch (x) { /* older browser */ } }
-/* the page you leave: true when the genie takes it (it is gone after OUT milliseconds) */
-function out(cur, to) {
-    var my = ++tok; clean();
+function go(cur, to, swap) {                                         // true: the genie changes the page (swap) itself
     try {
-        if (!cur || !to || !on() || calm() || document.hidden || !app() || R.classList.contains('inc-splash') || R.classList.contains('ic-returning') || R.classList.contains('rm-open')) return false;
-        var from = cur.id.replace(/-page$/, ''), ic = spot(from), t0 = 0; next = spot(to); origin(); R.classList.add('gn-run'); app().style.transformOrigin = '0 0';               // next = the button you tapped, before the bar moves up
-        var step = function (t) { if (my !== tok) return; if (!t0) t0 = t; var p = clamp((t - t0) / (OUT - 34)); paint(p, ic); if (p < 1) raf = requestAnimationFrame(step); else bump(ic.el); };
-        raf = requestAnimationFrame(step); guard = setTimeout(function () { if (my === tok) clean(); }, OUT + 1500);                // whatever happens, the page is never left folded up
+        if (!cur || !to || !can() || !app() || R.classList.contains('inc-splash') || R.classList.contains('ic-returning') || R.classList.contains('rm-open')) return false;
+        if (live) { try { live.skipTransition(); } catch (x) { /* done already */ } clean(); }
+        var from = cur.id.replace(/-page$/, ''), f = spot(from), t = spot(to), r = app().getBoundingClientRect(), old = { x: r.left, y: r.top, w: r.width }, view = { x0: Math.max(0, r.left), y0: 0, x1: innerWidth, y1: innerHeight }, sh = $('nm-sheet'), sb = sh && shown(sh), mo = sb && more(), n = 0;
+        name(app(), 'inc-app'); if (sb) { sh.classList.add('gn-mv'); name(sh, 'inc-sheet'); }
+        [].forEach.call(document.body.children, function (e) {        // the bar and whatever floats above the page stay above it
+            if (e === app() || e === sh || n > 7 || e.classList.contains('lgx-lens')) return; var c = getComputedStyle(e); if (c.position !== 'fixed' || !(+c.zIndex > 1) || !(+c.opacity > 0.05) || !shown(e)) return; name(e, 'inc-f' + (n++));
+        });
+        R.classList.add('gn-run', 'gn-vt'); var done = false, change = function () { if (done) return; done = true; try { if (sb && window.IncNavMore) IncNavMore.close(true); } catch (x) { /* ignore */ } swap(); };
+        var vt = live = document.startViewTransition(function () { change(); return new Promise(function (ok) { setTimeout(ok, 0); }); });
+        vt.ready.then(function () {
+            if (live !== vt) return; var g = flat('::view-transition-group(inc-app)'), po = flat('::view-transition-old(inc-app)'), pn = flat('::view-transition-new(inc-app)'), nr = app().getBoundingClientRect(); if (!(po.w > 0) || !(pn.w > 0)) throw new Error('no picture');
+            var B = mul(place(0, 0, 1 / g.s), place(-g.x, -g.y, 1));
+            moves.push(R.animate(steps(view, f, place(old.x, old.y, old.w / po.w), B), { duration: OUT, easing: 'linear', fill: 'both', pseudoElement: '::view-transition-old(inc-app)' }));
+            moves.push(R.animate(steps(view, t, place(nr.left, nr.top, nr.width / pn.w), B, true), { duration: IN, delay: OUT + GAP, easing: 'linear', fill: 'both', pseudoElement: '::view-transition-new(inc-app)' }));
+            if (sb) { var sg = flat('::view-transition-group(inc-sheet)'); moves.push(R.animate(steps({ x0: sb.left, y0: sb.top, x1: sb.right, y1: sb.bottom }, mo, place(sb.left, sb.top, 1), place(-sg.x, -sg.y, 1)), { duration: 240, easing: 'linear', fill: 'both', pseudoElement: '::view-transition-old(inc-sheet)' })); }
+            setTimeout(function () { if (live === vt) bump(spot(from).el); }, OUT - 40); setTimeout(function () { if (live === vt) bump(t.el); }, OUT + GAP);
+        }).catch(function () { try { vt.skipTransition(); } catch (x) { /* done */ } });
+        vt.finished.then(function () { clean(vt); }, function () { change(); clean(vt); }); if (vt.updateCallbackDone) vt.updateCallbackDone.catch(function () { /* told above */ });
+        setTimeout(function () { change(); if (live === vt) { try { vt.skipTransition(); } catch (x) { /* done */ } setTimeout(function () { clean(vt); }, 60); } }, 3500);                     // whatever happens, the page is there
         return true;
     } catch (e) { clean(); return false; }
 }
-/* the page you open, out of its own button */
-function into(pg, to) {
-    var my = tok, t0 = 0, ic = null; if (!R.classList.contains('gn-run')) return;
+function ready(pg) { pg.querySelectorAll('.animate-item').forEach(function (x) { x.classList.add('show'); }); }                         // its text is there from the start
+function stop() { if (live) { try { live.skipTransition(); } catch (e) { /* done */ } } }
+/* a tap while the genie is at work: it finishes at once, and the tap still counts */
+var tap = 0;
+document.addEventListener('pointerdown', function () { if (live) { tap = Date.now(); stop(); } }, true);
+document.addEventListener('click', function (e) {
+    if (!tap || Date.now() - tap > 800 || !e.isTrusted) return; tap = 0; if (e.target !== R && e.target !== document.body) return;
+    var x = document.elementFromPoint(e.clientX, e.clientY); if (x && x !== R && x !== document.body) { e.stopPropagation(); e.preventDefault(); x.click(); }
+}, true);
+document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
+
+/* ---------- a small sheet out of its button and back (More, Account, Regular's Menu) ---------- */
+function sheet(el, btn, open, end) {
+    if (!el || !on() || calm() || !el.animate) return false;
     try {
-        pg.querySelectorAll('.animate-item').forEach(function (x) { x.classList.add('show'); }); var e = app(); cancelAnimationFrame(raf); e.style.transform = 'none'; e.style.clipPath = e.style.webkitClipPath = 'none'; e.style.opacity = '0'; origin();
-        var step = function (t) {
-            if (my !== tok) return;
-            if (!t0) { t0 = t; ic = next && next.own ? next : spot(to); bump(ic.el); }
-            var k = clamp((t - t0) / IN); if (k >= 1) { clean(); return; }
-            paint(1 - (1 - Math.pow(1 - k, 2.1)), ic); raf = requestAnimationFrame(step);
-        };
-        raf = requestAnimationFrame(step); clearTimeout(guard); guard = setTimeout(function () { if (my === tok) clean(); }, IN + 900);
-    } catch (x) { clean(); }
+        if (el._gn) { el._gn.cancel(); el._gn = null; } el.classList.add('gn-sh', 'gn-mv'); var r = el.getBoundingClientRect(), b = btn && shown(btn), ic = b ? at(btn, b) : more(); if (r.width < 8 || r.height < 8) return false;
+        var z = r.width / (el.offsetWidth || r.width), a = el._gn = el.animate(steps({ x0: r.left, y0: r.top, x1: r.right, y1: r.bottom }, ic, place(r.left, r.top, z), place(-r.left / z, -r.top / z, 1 / z), open), { duration: open ? 360 : 260, easing: 'linear', fill: open ? 'backwards' : 'both' });
+        a.onfinish = function () { if (el._gn === a) { el._gn = null; if (open) el.classList.remove('gn-mv'); } if (end) end(); }; bump(ic.el); return true;
+    } catch (e) { return false; }
 }
-function stop() { tok++; clean(); }
 
 /* ---------- Settings > Appearance > Navigation bar ---------- */
 function html() {
-    var v = on();
-    return '<button type="button" class="gn-b" role="switch" aria-checked="' + v + '"><span><b>Genie effect</b><small>The page you leave is pulled into its button in the bar, and the next one pours out of its own, like windows on a Mac. Your phone, iPad and computer each keep their own choice.</small></span><i class="gn-s"></i></button>' +
-        (calm() && v ? '<p class="gn-n">It is resting now, because ' + (document.body.classList.contains('battery-saver') ? 'Battery Saver is on.' : R.classList.contains('big-calm') ? 'Big numbers is resting the moving effects.' : 'Reduce Motion is on in this device’s own settings.') + '</p>' : '');
+    var v = on(), vt = !!document.startViewTransition;
+    return '<button type="button" class="gn-b" role="switch" aria-checked="' + v + '"><span><b>Genie effect</b><small>The page you leave is pulled into its button in the bar, and the next one pours out of its own, like windows on a Mac. More does it too. Your phone, iPad and computer each keep their own choice.</small></span><i class="gn-s"></i></button>' +
+        (v && !vt ? '<p class="gn-n">This device is too old for it. An iPhone or iPad needs iOS 18 or newer.</p>' : v && calm() ? '<p class="gn-n">It is resting now, because ' + (document.body.classList.contains('battery-saver') ? 'Battery Saver is on.' : R.classList.contains('big-calm') ? 'Big numbers is resting the moving effects.' : 'Reduce Motion is on in this device’s own settings.') + '</p>' : '');
 }
 function inject() {
     var host = $('nvl-box'); if (!host || !host.parentNode) return false; if ($('gn-box')) return true;
@@ -44913,12 +44938,11 @@ function inject() {
     return true;
 }
 (function wait(n) { if (!inject() && n < 90) setTimeout(function () { wait(n + 1); }, 700); })(0);
-document.addEventListener('visibilitychange', function () { if (document.hidden) stop(); });
 var css = document.createElement('style'); css.id = 'genie-css';
 css.textContent = [
-'html.gn-run #app { will-change: transform, clip-path; pointer-events: none; }',
 'html.gn-run #app .page { transition: none !important; animation: none !important; } html.gn-run #app .page.active { opacity: 1 !important; transform: none !important; }',
 'html.gn-run #app .animate-item { opacity: 1 !important; transform: none !important; transition: none !important; animation: none !important; }',
+'.nm-sheet.gn-sh, .rgm-sheet.gn-sh { transform-origin: 0 0 !important; animation: none !important; transition: box-shadow .2s ease !important; } html body .nm-sheet.gn-mv:not(#g1):not(#g2), html body .rgm-sheet.gn-mv:not(#g1):not(#g2) { box-shadow: none !important; filter: none !important; transition: none !important; } .nm-sheet.gn-sh .nm-it, .nm-sheet.gn-sh .nm-it *, .nm-sheet.gn-sh::before { animation: none !important; }',
 '#gn-box { --gn-k: #fff; --gn-t: rgba(127,127,137,.42); --gn-on: #22c55e; margin: 0 0 16px; padding: 12px 14px; border-radius: 18px; background: rgba(127,127,137,.1); }',
 '#gn-box .gn-b { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 48px; cursor: pointer; font-family: var(--font), sans-serif; -webkit-tap-highlight-color: transparent; } #gn-box .gn-b:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 10px; }',
 '#gn-box .gn-b b { display: block; font-size: .95rem; font-weight: 700; } #gn-box .gn-b small { display: block; margin-top: 3px; font-size: .8rem; line-height: 1.45; opacity: .72; }',
@@ -44927,7 +44951,19 @@ css.textContent = [
 '#gn-box .gn-n { margin: 8px 0 0; font-size: .8rem; opacity: .75; }'
 ].join('\n');
 document.head.appendChild(css);
-window.IncGenie = { out: out, into: into, stop: stop, on: on, set: set, _paint: function (f, i) { if (!app().style.transform) origin(); paint(f, i); }, _clean: clean, _spot: spot, OUT: OUT };
+/* the pictures: kept apart, as an older browser throws the whole sheet away over a word it does not know */
+var c2 = document.createElement('style'); c2.id = 'genie-vt-css';
+c2.textContent = [
+'html.gn-vt::view-transition { pointer-events: none; }',
+'html.gn-vt::view-transition-group(*), html.gn-vt::view-transition-old(*), html.gn-vt::view-transition-new(*) { animation: none; mix-blend-mode: normal; }',
+'html.gn-vt::view-transition-group(*) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }',          /* the glass blur would stay behind as a white box */
+'html.gn-vt::view-transition-image-pair(*) { isolation: auto; }',
+'html.gn-vt::view-transition-old(*) { display: none; }',
+'html.gn-vt::view-transition-old(inc-app), html.gn-vt::view-transition-old(inc-sheet) { display: block; transform-origin: 0 0; }',
+'html.gn-vt::view-transition-new(inc-app) { opacity: 0; transform-origin: 0 0; }'
+].join('\n');
+document.head.appendChild(c2);
+window.IncGenie = { go: go, ready: ready, stop: stop, on: on, can: can, set: set, sheet: sheet, _spot: spot, _live: function () { return live; }, OUT: OUT, IN: IN, GAP: GAP };
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
