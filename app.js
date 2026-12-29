@@ -1,4 +1,4 @@
-/* IncAtor app.js · v169 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v170 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v169', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v170', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -3540,6 +3540,7 @@ bootstrap();
                 <div style="margin-bottom: 20px;">
                     <h3 style="color: rgb(var(--pr2)); margin-bottom: 10px; font-size: 1.1rem;">Entry Details</h3>
                     <p style="margin-bottom: 5px;"><strong>Address:</strong> ${data.address}</p>
+                    ${data.exact ? `<p style="margin-bottom: 5px;"><strong>Second address:</strong> ${escapeHtml(data.exact)}</p>` : ''}
                     <p style="margin-bottom: 5px;"><strong>Date:</strong> ${formatDate(data.date)}</p>
                     ${data.woNumber ? `<p style="margin-bottom: 5px;"><strong>Work order #:</strong> ${escapeHtml(data.woNumber)}</p>` : ''}
                     ${data.notes ? `<p style="margin-bottom: 5px;"><strong>Notes:</strong> ${data.notes}</p>` : ''}
@@ -3832,6 +3833,7 @@ bootstrap();
                                     <button role="menuitem" onclick="IncJobPhotos.open('e:${entry.id}')" class="entry-action-btn photos-btn" aria-label="Job photos"><i class="fas fa-camera"></i><span>Job photos <span class="jp-count" data-job="e:${entry.id}"></span></span></button>
                                     ${entry.woFiles && entry.woFiles.length ? `<button role="menuitem" onclick="IncWO.openJob(${entry.id})" class="entry-action-btn wo-btn" aria-label="Work order file"><i class="fas fa-clipboard-list"></i><span>Work order file${entry.woFiles.length > 1 ? 's (' + entry.woFiles.length + ')' : ''}</span></button>` : ''}
                                     <button role="menuitem" onclick="viewEntryDetails(${entry.id})" class="entry-action-btn view-btn" aria-label="View Details"><i class="fas fa-eye"></i><span>View details</span></button>
+                                    ${window.IncAddr ? IncAddr.menu(entry) : ''}
                                     ${window.IncMileage ? IncMileage.menu(entry) : ''}
                                     <hr>
                                     <button role="menuitem" onclick="deleteEntry(${entry.id})" class="entry-action-btn delete-btn" aria-label="Delete Entry"><i class="fas fa-trash"></i><span>Delete</span></button>
@@ -4011,7 +4013,7 @@ bootstrap();
             const searchInput = document.getElementById('search-input');
             const term = searchInput ? searchInput.value.trim().toLowerCase() : '';
             const base = e => matchesStatus(e, viewInvoiceFilter) && (!viewFrom || e.date >= viewFrom) && (!viewTo || e.date <= viewTo);
-            const addr = e => (e.address || '').toLowerCase().includes(term) || String(e.woNumber || '').toLowerCase().includes(term);
+            const addr = e => (e.address || '').toLowerCase().includes(term) || (window.IncAddr && IncAddr.hit(e, term)) || String(e.woNumber || '').toLowerCase().includes(term);
             displayedEntries = entries.filter(e => inViewYear(e, viewYear) && base(e) && (term === '' || addr(e) || woHit(e, term)));
             // a work order number is looked for in every year (a job from last year is found too)
             if (term !== '' && viewYear !== 'all' && !displayedEntries.length) displayedEntries = entries.filter(e => base(e) && woHit(e, term));
@@ -5198,14 +5200,14 @@ bootstrap();
             group.forEach((e, i) => {
                 const list = (e.extrasList && e.extrasList.length) ? e.extrasList : (e.extras > 0 ? [e.extras] : []);
                 const svc = o.serviceDates && o.serviceDates[e.id] ? o.serviceDates[e.id] : (e.invoiceServiceDate || e.date);
-                rows.push(`<tr class="job">${multi ? `<td class="n">${i + 1}</td>` : ''}<td>Services at ${esc(e.address)}</td>${showSvc ? `<td class="date">${esc(formatDate(svc))}</td>` : ''}<td class="r">${money(e.amount)}</td></tr>`);
+                rows.push(`<tr class="job">${multi ? `<td class="n">${i + 1}</td>` : ''}<td>Services at ${esc(window.IncAddr ? IncAddr.inv(e) : e.address)}</td>${showSvc ? `<td class="date">${esc(formatDate(svc))}</td>` : ''}<td class="r">${money(e.amount)}</td></tr>`);
                 list.forEach((v, k) => rows.push(`<tr class="extra">${multi ? '<td></td>' : ''}<td class="desc">Additional service${list.length > 1 ? ' ' + (k + 1) : ''}</td>${showSvc ? '<td></td>' : ''}<td class="r">${money(v)}</td></tr>`));
             });
 
             const jobNotes = o.includeJobNotes ? group.filter(e => e.notes) : [];
             const hasMainNotes = !!(o.notes && o.notes.trim());
             const notesHtml = (hasMainNotes || jobNotes.length)
-                ? `<div class="notes"><div class="label">Notes</div>${hasMainNotes ? `<div class="body">${multiline(o.notes)}</div>` : ''}${jobNotes.map(e => `<div class="jobnote${hasMainNotes ? '' : ' first'}"><b>${esc(e.address)}:</b> ${multiline(e.notes)}</div>`).join('')}</div>`
+                ? `<div class="notes"><div class="label">Notes</div>${hasMainNotes ? `<div class="body">${multiline(o.notes)}</div>` : ''}${jobNotes.map(e => `<div class="jobnote${hasMainNotes ? '' : ' first'}"><b>${esc(window.IncAddr ? IncAddr.inv(e) : e.address)}:</b> ${multiline(e.notes)}</div>`).join('')}</div>`
                 : '';
             const fineParts = [];
             if (appSettings.gstNumber) fineParts.push(`GST # ${esc(appSettings.gstNumber)}`);
@@ -5784,6 +5786,7 @@ bootstrap();
             
             showCalculationPopup({
                 address: entry.address,
+                exact: entry.addr2 || '',
                 date: entry.date,
                 amount: entry.amount,
                 extras: entry.extras || 0,
@@ -12078,7 +12081,7 @@ html.lm .rc-yr { color: #1e1b4b; background: rgba(124,58,237,.06); }
 `;
 document.head.appendChild(st);
 const st2 = document.createElement('style'); st2.id = 'rc-css-v2';
-st2.textContent = '.fa-gas-pump { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M3%2022h12\'/%3E%3Cpath%20d=\'M4%209h10\'/%3E%3Cpath%20d=\'M14%2022V4a2%202%200%200%200-2-2H6a2%202%200%200%200-2%202v18\'/%3E%3Cpath%20d=\'M14%2013h2a2%202%200%200%201%202%202v2a2%202%200%200%200%204%200V9.8a2%202%200%200%200-.6-1.4L18%205\'/%3E%3C/svg%3E"); }\n.fa-hard-hat { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M2%2018a1%201%200%200%200%201%201h18a1%201%200%200%200%201-1v-2a1%201%200%200%200-1-1H3a1%201%200%200%200-1%201z\'/%3E%3Cpath%20d=\'M10%2010V5a1%201%200%200%201%201-1h2a1%201%200%200%201%201%201v5\'/%3E%3Cpath%20d=\'M4%2015v-3a6%206%200%200%201%206-6\'/%3E%3Cpath%20d=\'M14%206a6%206%200%200%201%206%206v3\'/%3E%3C/svg%3E"); }\n.fa-truck { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M10%2017h4V5H2v12h3\'/%3E%3Cpath%20d=\'M20%2017h2v-3.3a4%204%200%200%200-1.2-2.9L19%209h-5v8h1\'/%3E%3Ccircle%20cx=\'7.5\'%20cy=\'17.5\'%20r=\'2.5\'/%3E%3Ccircle%20cx=\'17.5\'%20cy=\'17.5\'%20r=\'2.5\'/%3E%3C/svg%3E"); }\n.fa-car { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M19%2017h2a1%201%200%200%200%201-1v-3a2%202%200%200%200-1.5-1.9C18.7%2010.6%2016%2010%2016%2010l-2.2-2.3A2.5%202.5%200%200%200%2012%207H5a1.6%201.6%200%200%200-1.4.9l-1.4%202.9A3.7%203.7%200%200%200%202%2012v4a1%201%200%200%200%201%201h2\'/%3E%3Ccircle%20cx=\'7\'%20cy=\'17\'%20r=\'2\'/%3E%3Cpath%20d=\'M9%2017h6\'/%3E%3Ccircle%20cx=\'17\'%20cy=\'17\'%20r=\'2\'/%3E%3C/svg%3E"); }\n.fa-shield { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M12%2022s8-4%208-10V5l-8-3-8%203v7c0%206%208%2010%208%2010z\'/%3E%3C/svg%3E"); }\n.fa-bullhorn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M3%2011l18-5v12L3%2014z\'/%3E%3Cpath%20d=\'M11.6%2016.8a3%203%200%201%201-5.8-1.6\'/%3E%3C/svg%3E"); }\n.fa-shopping-basket { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M5%2011l4-7\'/%3E%3Cpath%20d=\'M19%2011l-4-7\'/%3E%3Cpath%20d=\'M2%2011h20\'/%3E%3Cpath%20d=\'M3.5%2011l1.6%207.4a2%202%200%200%200%202%201.6h9.8a2%202%200%200%200%202-1.6l1.7-7.4\'/%3E%3Cpath%20d=\'M9%2011l1%209\'/%3E%3Cpath%20d=\'M15%2011l-1%209\'/%3E%3C/svg%3E"); }\n.fa-tag { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M20.6%2013.4l-7.2%207.2a2%202%200%200%201-2.8%200L2%2012V2h10l8.6%208.6a2%202%200%200%201%200%202.8z\'/%3E%3Cpath%20d=\'M7%207h.01\'/%3E%3C/svg%3E"); }\n/* ---- View Receipts: cards that read well on a phone ---- */\n.rc-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; grid-template-areas: "ic m a q" ". rv rv rv"; align-items: center; column-gap: 12px; row-gap: 0; padding: 10px 12px; }\n.rc-row.rc-hasrv { row-gap: 8px; }\n.rc-ck { grid-area: ic; justify-self: center; z-index: 2; }\n.rc-selmode .rc-ck { width: 26px; height: 26px; background: rgba(0,0,0,.28); }\n.rc-cic { grid-area: ic; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; background: linear-gradient(140deg, var(--c1), var(--c2)); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }\n.rc-cic.sm { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; flex: none; }\n.rc-selmode .rc-cic { opacity: .22; transform: scale(.9); }\n.rc-m { grid-area: m; } .rc-a { grid-area: a; } .rc-q { grid-area: q; } .rc-rv { grid-area: rv; }\n.rc-st { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; word-break: break-word; }\n.rc-m small.rc-d { color: rgba(255,255,255,.72); margin-top: 2px; }\n.rc-m small.rc-it { color: rgba(255,255,255,.52); }\n.rc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }\n.rc-tags:empty { display: none; }\n.rc-ti { font-size: .72rem; opacity: .7; } .rc-ti.warn { color: #fdba74; opacity: 1; }\n.rc-chip i { font-size: .6rem; margin-right: 1px; }\n.rc-chip.rv { color: #a5f3fc; border-color: rgba(34,211,238,.5); background: rgba(34,211,238,.12); }\n.rc-chip.tool { color: #fcd34d; border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.15); }\n.rc-chip.auto { color: #ddd6fe; border-color: rgba(167,139,250,.5); background: rgba(167,139,250,.14); }\n.rc-rv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 9px; border-top: 1px dashed rgba(255,255,255,.14); }\n.rc-rvl { font-size: .66rem; text-transform: uppercase; letter-spacing: .7px; color: rgba(255,255,255,.55); font-weight: 800; margin-right: 2px; }\n.rc-rvb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font: 700 .76rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; white-space: nowrap; transition: transform .15s, background .2s; }\n.rc-rvb.ok { border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.17); color: #bbf7d0; }\n.rc-rvb.tl { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.17); color: #fde68a; }\n.rc-rvb:hover { background: rgba(255,255,255,.14); } .rc-rvb:active { transform: scale(.94); }\n.rc-selmode .rc-rv { display: none; }\n.rc-gcl { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font: 700 .72rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; white-space: nowrap; }\n.rc-gcl.on { color: #86efac; border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.14); }\n.rc-selmode .rc-gcl { display: none; }\n.rc-gh b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; word-break: break-word; }\n#rcs-rulelist .rc-catrow { flex-wrap: nowrap !important; }\n#rcs-rulelist .rc-catrow select { flex: 0 0 150px !important; max-width: 150px !important; padding-left: 10px !important; padding-right: 22px !important; }\n#rcs-rulelist .rc-catn b { white-space: normal; line-height: 1.2; }\n.rc-tc { font-style: normal; font-size: .7em; font-weight: 600; opacity: .7; margin-right: 2px; }\n.cc-list { display: grid; gap: 10px; }\n.cc-row { display: flex; align-items: center; gap: 12px; }\n.cc-m { flex: 1; min-width: 0; }\n.cc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }\n.cc-top b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cc-amt { font-weight: 800; white-space: nowrap; }\n.cc-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 5px 0 4px; }\n.cc-bar i { display: block; height: 100%; border-radius: 3px; }\n.cc-m small { display: block; font-size: .74rem; color: rgba(255,255,255,.6); }\n.cc-tot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(34,197,94,.18), rgba(20,184,166,.12)); border: 1px solid rgba(34,197,94,.35); font-weight: 700; margin-top: 2px; }\n.cc-tot.sub { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); font-weight: 600; font-size: .9rem; }\n.rc-sumline small { font-size: inherit; color: inherit; }\n.rc-ftog { display: none; }\n.rc-taxseg { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.2); }\n.rc-taxseg > span { padding: 0 6px 0 8px; font-weight: 700; }\n.rc-taxseg button { -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; padding: 6px 11px; background: transparent; color: rgba(255,255,255,.75); font: 600 .74rem var(--font), sans-serif; cursor: pointer; }\n.rc-taxseg button[aria-pressed="true"] { background: linear-gradient(135deg, rgb(var(--pr4)), rgb(var(--acc2))); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }\n/* swipe back */\n#rc-subview { transition: transform .22s cubic-bezier(.2,.9,.3,1), opacity .22s; will-change: transform; }\n#rc-subview.rc-swiping { transition: none; }\n.rc-swhint { position: fixed; left: 0; top: 50%; z-index: 9000; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; pointer-events: none; opacity: 0; transform: translate(-30px, -50%) scale(.6); background: rgba(255,255,255,.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 8px 20px rgba(0,0,0,.35); transition: opacity .2s, background .2s; }\n.rc-swhint.go { background: linear-gradient(135deg, rgb(var(--pr4)), rgb(var(--acc2))); }\n#rc-hub.rc-back-in { animation: rcBackIn .34s cubic-bezier(.2,.9,.3,1) both; }\n@keyframes rcBackIn { from { transform: translateX(-28px); opacity: .25; } to { transform: none; opacity: 1; } }\n.rc-insub .rc-top .rc-tic, .rc-insub .rc-top h2 { cursor: pointer; }\n.rc-insub .rc-top .rc-tic { position: relative; transition: transform .2s; }\n.rc-insub .rc-top .rc-tic::after { content: ""; position: absolute; left: -9px; top: 50%; width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-50%) rotate(45deg); opacity: .75; }\n.rc-insub .rc-top .rc-tic:active { transform: scale(.9); }\n/* scan card: centred, the whole card opens the camera */\n.rc-srow.rc-center { flex-direction: column; align-items: center; text-align: center; gap: 10px; }\n.rc-center .rc-stx { flex: none; }\n.rc-center .rc-sact { justify-content: center; }\n.rc-scan .rc-sfoot { justify-content: center; text-align: center; }\n.rc-scan .rc-sl { justify-content: center; }\n.rc-ftog i { position: static !important; transform: none !important; opacity: 1 !important; font-size: 14px !important; }\n.rc-scan.rc-tapcam { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .18s, background .2s, border-color .2s; }\n.rc-scan.rc-tapcam:hover { border-color: rgb(var(--pr2)); }\n.rc-scan.rc-tapcam:active:not(:has(button:active, label:active, input:active)) { transform: scale(.985); background: rgba(255,255,255,.08); }\n.rc-scan.rc-tapcam:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 2px; }\n.rc-tapcam .rc-ic { box-shadow: 0 0 0 0 rgba(var(--acc2), .5); animation: rcCamPulse 2.6s ease-out infinite; }\n@keyframes rcCamPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc2), .45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(var(--acc2), 0); } }\nbody.battery-saver .rc-tapcam .rc-ic { animation: none; }\n/* editor */\n.rc-flag.tool { flex-wrap: wrap; align-items: center; background: rgba(245,158,11,.14); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }\n.rc-flag.tool > span { flex: 1 1 200px; }\n.rc-flag.auto { background: rgba(34,197,94,.12); color: #bbf7d0; }\n.rc-rvline { display: flex; align-items: center; gap: 8px; font-size: .8rem; padding: 8px 12px; margin: 0 0 10px; border-radius: 12px; background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); }\n.rc-rvline.done { background: rgba(34,211,238,.1); color: #a5f3fc; }\n.rc-rvline span { flex: 1; } .rc-rvline .rc-link { font-size: .78rem; }\n/* settings */\n.rc-tmopts { display: grid; gap: 8px; margin-top: 10px; }\n.rc-tmo { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }\n.rc-tmo:has(input:checked) { border-color: rgba(var(--acc), .7); background: rgba(var(--acc), .1); }\n.rc-tmo input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: rgb(var(--acc)); }\n.rc-tmo b { display: block; font-size: .9rem; } .rc-tmo small { display: block; font-size: .78rem; color: rgba(255,255,255,.68); line-height: 1.4; margin-top: 2px; }\n.rc-catlist { display: grid; gap: 6px; margin-top: 10px; }\n.rc-catrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.05); }\n.rc-catn { flex: 1; min-width: 0; } .rc-catn b { display: block; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rc-catn small { font-size: .74rem; color: rgba(255,255,255,.6); }\n.rc-catrow select { width: auto; max-width: 140px; padding: 6px 8px; font-size: .8rem; }\n.rc-hidcats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: .8rem; color: rgba(255,255,255,.7); } .rc-hidcats .rc-chip { cursor: pointer; }\n.rc-catadd { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }\n.rc-catadd input { flex: 1 1 160px; min-width: 0; } .rc-catadd select { flex: 0 1 150px; width: auto; }\n@media (max-width: 700px) {\n  .rc-row { grid-template-columns: 46px minmax(0, 1fr) auto; grid-template-areas: "ic m a" "ic m q" "rv rv rv"; align-items: start; column-gap: 12px; padding: 14px 14px; }\n  .rc-row.rc-hasrv { row-gap: 10px; }\n  .rc-cic { width: 46px; height: 46px; border-radius: 15px; font-size: 20px; }\n  .rc-ck { align-self: start; margin-top: 10px; }\n  .rc-st { font-size: 1.02rem; }\n  .rc-m small { white-space: nowrap; }\n  .rc-m small.rc-d { font-size: .84rem; margin-top: 3px; }\n  .rc-m small.rc-it { font-size: .8rem; margin-top: 1px; }\n  .rc-chip { font-size: .72rem; padding: 2px 9px; }\n  .rc-a { font-size: 1.05rem; align-self: start; padding-top: 1px; }\n  .rc-q { align-self: end; justify-self: end; margin-top: 10px; height: 36px; min-width: 36px; }\n  .rc-rv { padding-top: 10px; }\n  .rc-rvl { flex: 1 1 100%; }\n  .rc-rvb { flex: 1 1 0; padding: 10px 8px; font-size: .84rem; min-width: 0; }\n  .rc-rvb span { overflow: hidden; text-overflow: ellipsis; }\n  .rc-sumline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; background: none; }\n  .rc-sumline > span { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); min-width: 0; }\n  .rc-sumline small { font-size: .64rem; text-transform: uppercase; letter-spacing: .6px; color: rgba(255,255,255,.6); font-weight: 700; }\n  .rc-sumline b { font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n  .rc-sumline .rc-tot { grid-column: 1 / -1; background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35); }\n  .rc-filters { gap: 8px; }\n  .rc-search { display: flex; gap: 8px; }\n  .rc-search input { flex: 1; min-width: 0; }\n  .rc-ftog { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 .88rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; }\n  .rc-ftog em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgb(var(--acc)); color: #0b0720; font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }\n  .rc-ftog em:empty { display: none; }\n  .rc-filters:not(.open) > select { display: none; }\n  .rc-filters.open .rc-ftog { background: rgba(var(--pr), .32); border-color: rgba(var(--pr2), .7); }\n  .rc-filters .inv-input { padding: 11px 12px; }\n  .rc-vnote { flex-direction: column; align-items: stretch; }\n  .rc-vnote > span { flex: none; }\n  .rc-vnote .rc-sm, .rc-vnote .rc-taxseg { align-self: flex-start; }\n  .rc-catrow { flex-wrap: wrap; } .rc-catrow select { flex: 1 1 120px; max-width: none; }\n}\n@media (min-width: 1024px) {\n  .rc-row { grid-template-columns: 42px minmax(0, 1fr) auto auto; column-gap: 16px; }\n  .rc-cic { width: 42px; height: 42px; border-radius: 13px; font-size: 18px; }\n  .rc-rv { padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) { .rc-tapcam .rc-ic, #rc-hub.rc-back-in { animation: none; } }\n';
+st2.textContent = '.fa-mileage { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Ccircle%20cx=\'5.5\'%20cy=\'19\'%20r=\'2.5\'/%3E%3Cpath%20d=\'M8%2019h8.5a3.5%203.5%200%200%200%200-7h-9a3.5%203.5%200%200%201%200-7H13\'/%3E%3Cpath%20d=\'M18.5%209.200S21.700%206.300%2021.700%204.200a3.200%203.200%200%200%200-6.400%200c0%202.100%203.200%205%203.200%205z\'/%3E%3C/svg%3E"); }\n.fa-gas-pump { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M3%2022h12\'/%3E%3Cpath%20d=\'M4%209h10\'/%3E%3Cpath%20d=\'M14%2022V4a2%202%200%200%200-2-2H6a2%202%200%200%200-2%202v18\'/%3E%3Cpath%20d=\'M14%2013h2a2%202%200%200%201%202%202v2a2%202%200%200%200%204%200V9.8a2%202%200%200%200-.6-1.4L18%205\'/%3E%3C/svg%3E"); }\n.fa-hard-hat { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M2%2018a1%201%200%200%200%201%201h18a1%201%200%200%200%201-1v-2a1%201%200%200%200-1-1H3a1%201%200%200%200-1%201z\'/%3E%3Cpath%20d=\'M10%2010V5a1%201%200%200%201%201-1h2a1%201%200%200%201%201%201v5\'/%3E%3Cpath%20d=\'M4%2015v-3a6%206%200%200%201%206-6\'/%3E%3Cpath%20d=\'M14%206a6%206%200%200%201%206%206v3\'/%3E%3C/svg%3E"); }\n.fa-truck { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M10%2017h4V5H2v12h3\'/%3E%3Cpath%20d=\'M20%2017h2v-3.3a4%204%200%200%200-1.2-2.9L19%209h-5v8h1\'/%3E%3Ccircle%20cx=\'7.5\'%20cy=\'17.5\'%20r=\'2.5\'/%3E%3Ccircle%20cx=\'17.5\'%20cy=\'17.5\'%20r=\'2.5\'/%3E%3C/svg%3E"); }\n.fa-car { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M19%2017h2a1%201%200%200%200%201-1v-3a2%202%200%200%200-1.5-1.9C18.7%2010.6%2016%2010%2016%2010l-2.2-2.3A2.5%202.5%200%200%200%2012%207H5a1.6%201.6%200%200%200-1.4.9l-1.4%202.9A3.7%203.7%200%200%200%202%2012v4a1%201%200%200%200%201%201h2\'/%3E%3Ccircle%20cx=\'7\'%20cy=\'17\'%20r=\'2\'/%3E%3Cpath%20d=\'M9%2017h6\'/%3E%3Ccircle%20cx=\'17\'%20cy=\'17\'%20r=\'2\'/%3E%3C/svg%3E"); }\n.fa-shield { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M12%2022s8-4%208-10V5l-8-3-8%203v7c0%206%208%2010%208%2010z\'/%3E%3C/svg%3E"); }\n.fa-bullhorn { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M3%2011l18-5v12L3%2014z\'/%3E%3Cpath%20d=\'M11.6%2016.8a3%203%200%201%201-5.8-1.6\'/%3E%3C/svg%3E"); }\n.fa-shopping-basket { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M5%2011l4-7\'/%3E%3Cpath%20d=\'M19%2011l-4-7\'/%3E%3Cpath%20d=\'M2%2011h20\'/%3E%3Cpath%20d=\'M3.5%2011l1.6%207.4a2%202%200%200%200%202%201.6h9.8a2%202%200%200%200%202-1.6l1.7-7.4\'/%3E%3Cpath%20d=\'M9%2011l1%209\'/%3E%3Cpath%20d=\'M15%2011l-1%209\'/%3E%3C/svg%3E"); }\n.fa-tag { --ic: url("data:image/svg+xml,%3Csvg%20xmlns=\'http://www.w3.org/2000/svg\'%20viewBox=\'0%200%2024%2024\'%20fill=\'none\'%20stroke=\'%23000\'%20stroke-width=\'2\'%20stroke-linecap=\'round\'%20stroke-linejoin=\'round\'%3E%3Cpath%20d=\'M20.6%2013.4l-7.2%207.2a2%202%200%200%201-2.8%200L2%2012V2h10l8.6%208.6a2%202%200%200%201%200%202.8z\'/%3E%3Cpath%20d=\'M7%207h.01\'/%3E%3C/svg%3E"); }\n/* ---- View Receipts: cards that read well on a phone ---- */\n.rc-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto auto; grid-template-areas: "ic m a q" ". rv rv rv"; align-items: center; column-gap: 12px; row-gap: 0; padding: 10px 12px; }\n.rc-row.rc-hasrv { row-gap: 8px; }\n.rc-ck { grid-area: ic; justify-self: center; z-index: 2; }\n.rc-selmode .rc-ck { width: 26px; height: 26px; background: rgba(0,0,0,.28); }\n.rc-cic { grid-area: ic; width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; background: linear-gradient(140deg, var(--c1), var(--c2)); box-shadow: inset 0 1px 1px rgba(255,255,255,.45), inset 0 -2px 4px rgba(0,0,0,.18), 0 4px 10px rgba(0,0,0,.25); transition: opacity .2s, transform .2s; }\n.rc-cic.sm { width: 32px; height: 32px; border-radius: 10px; font-size: 14px; flex: none; }\n.rc-selmode .rc-cic { opacity: .22; transform: scale(.9); }\n.rc-m { grid-area: m; } .rc-a { grid-area: a; } .rc-q { grid-area: q; } .rc-rv { grid-area: rv; }\n.rc-st { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; word-break: break-word; }\n.rc-m small.rc-d { color: rgba(255,255,255,.72); margin-top: 2px; }\n.rc-m small.rc-it { color: rgba(255,255,255,.52); }\n.rc-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }\n.rc-tags:empty { display: none; }\n.rc-ti { font-size: .72rem; opacity: .7; } .rc-ti.warn { color: #fdba74; opacity: 1; }\n.rc-chip i { font-size: .6rem; margin-right: 1px; }\n.rc-chip.rv { color: #a5f3fc; border-color: rgba(34,211,238,.5); background: rgba(34,211,238,.12); }\n.rc-chip.tool { color: #fcd34d; border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.15); }\n.rc-chip.auto { color: #ddd6fe; border-color: rgba(167,139,250,.5); background: rgba(167,139,250,.14); }\n.rc-rv { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 9px; border-top: 1px dashed rgba(255,255,255,.14); }\n.rc-rvl { font-size: .66rem; text-transform: uppercase; letter-spacing: .7px; color: rgba(255,255,255,.55); font-weight: 800; margin-right: 2px; }\n.rc-rvb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font: 700 .76rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; white-space: nowrap; transition: transform .15s, background .2s; }\n.rc-rvb.ok { border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.17); color: #bbf7d0; }\n.rc-rvb.tl { border-color: rgba(245,158,11,.6); background: rgba(245,158,11,.17); color: #fde68a; }\n.rc-rvb:hover { background: rgba(255,255,255,.14); } .rc-rvb:active { transform: scale(.94); }\n.rc-selmode .rc-rv { display: none; }\n.rc-gcl { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font: 700 .72rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; white-space: nowrap; }\n.rc-gcl.on { color: #86efac; border-color: rgba(34,197,94,.55); background: rgba(34,197,94,.14); }\n.rc-selmode .rc-gcl { display: none; }\n.rc-gh b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; word-break: break-word; }\n#rcs-rulelist .rc-catrow { flex-wrap: nowrap !important; }\n#rcs-rulelist .rc-catrow select { flex: 0 0 150px !important; max-width: 150px !important; padding-left: 10px !important; padding-right: 22px !important; }\n#rcs-rulelist .rc-catn b { white-space: normal; line-height: 1.2; }\n.rc-tc { font-style: normal; font-size: .7em; font-weight: 600; opacity: .7; margin-right: 2px; }\n.cc-list { display: grid; gap: 10px; }\n.cc-row { display: flex; align-items: center; gap: 12px; }\n.cc-m { flex: 1; min-width: 0; }\n.cc-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }\n.cc-top b { font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n.cc-amt { font-weight: 800; white-space: nowrap; }\n.cc-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.08); overflow: hidden; margin: 5px 0 4px; }\n.cc-bar i { display: block; height: 100%; border-radius: 3px; }\n.cc-m small { display: block; font-size: .74rem; color: rgba(255,255,255,.6); }\n.cc-tot { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(34,197,94,.18), rgba(20,184,166,.12)); border: 1px solid rgba(34,197,94,.35); font-weight: 700; margin-top: 2px; }\n.cc-tot.sub { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.1); font-weight: 600; font-size: .9rem; }\n.rc-sumline small { font-size: inherit; color: inherit; }\n.rc-ftog { display: none; }\n.rc-taxseg { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.2); }\n.rc-taxseg > span { padding: 0 6px 0 8px; font-weight: 700; }\n.rc-taxseg button { -webkit-appearance: none; appearance: none; border: 0; border-radius: 999px; padding: 6px 11px; background: transparent; color: rgba(255,255,255,.75); font: 600 .74rem var(--font), sans-serif; cursor: pointer; }\n.rc-taxseg button[aria-pressed="true"] { background: linear-gradient(135deg, rgb(var(--pr4)), rgb(var(--acc2))); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.25); }\n/* swipe back */\n#rc-subview { transition: transform .22s cubic-bezier(.2,.9,.3,1), opacity .22s; will-change: transform; }\n#rc-subview.rc-swiping { transition: none; }\n.rc-swhint { position: fixed; left: 0; top: 50%; z-index: 9000; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 18px; pointer-events: none; opacity: 0; transform: translate(-30px, -50%) scale(.6); background: rgba(255,255,255,.14); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 1px 1px rgba(255,255,255,.6), 0 8px 20px rgba(0,0,0,.35); transition: opacity .2s, background .2s; }\n.rc-swhint.go { background: linear-gradient(135deg, rgb(var(--pr4)), rgb(var(--acc2))); }\n#rc-hub.rc-back-in { animation: rcBackIn .34s cubic-bezier(.2,.9,.3,1) both; }\n@keyframes rcBackIn { from { transform: translateX(-28px); opacity: .25; } to { transform: none; opacity: 1; } }\n.rc-insub .rc-top .rc-tic, .rc-insub .rc-top h2 { cursor: pointer; }\n.rc-insub .rc-top .rc-tic { position: relative; transition: transform .2s; }\n.rc-insub .rc-top .rc-tic::after { content: ""; position: absolute; left: -9px; top: 50%; width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-50%) rotate(45deg); opacity: .75; }\n.rc-insub .rc-top .rc-tic:active { transform: scale(.9); }\n/* scan card: centred, the whole card opens the camera */\n.rc-srow.rc-center { flex-direction: column; align-items: center; text-align: center; gap: 10px; }\n.rc-center .rc-stx { flex: none; }\n.rc-center .rc-sact { justify-content: center; }\n.rc-scan .rc-sfoot { justify-content: center; text-align: center; }\n.rc-scan .rc-sl { justify-content: center; }\n.rc-ftog i { position: static !important; transform: none !important; opacity: 1 !important; font-size: 14px !important; }\n.rc-scan.rc-tapcam { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .18s, background .2s, border-color .2s; }\n.rc-scan.rc-tapcam:hover { border-color: rgb(var(--pr2)); }\n.rc-scan.rc-tapcam:active:not(:has(button:active, label:active, input:active)) { transform: scale(.985); background: rgba(255,255,255,.08); }\n.rc-scan.rc-tapcam:focus-visible { outline: 2px solid rgb(var(--acc)); outline-offset: 2px; }\n.rc-tapcam .rc-ic { box-shadow: 0 0 0 0 rgba(var(--acc2), .5); animation: rcCamPulse 2.6s ease-out infinite; }\n@keyframes rcCamPulse { 0% { box-shadow: 0 0 0 0 rgba(var(--acc2), .45); } 70%, 100% { box-shadow: 0 0 0 14px rgba(var(--acc2), 0); } }\nbody.battery-saver .rc-tapcam .rc-ic { animation: none; }\n/* editor */\n.rc-flag.tool { flex-wrap: wrap; align-items: center; background: rgba(245,158,11,.14); color: #fde68a; border: 1px solid rgba(245,158,11,.4); }\n.rc-flag.tool > span { flex: 1 1 200px; }\n.rc-flag.auto { background: rgba(34,197,94,.12); color: #bbf7d0; }\n.rc-rvline { display: flex; align-items: center; gap: 8px; font-size: .8rem; padding: 8px 12px; margin: 0 0 10px; border-radius: 12px; background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); }\n.rc-rvline.done { background: rgba(34,211,238,.1); color: #a5f3fc; }\n.rc-rvline span { flex: 1; } .rc-rvline .rc-link { font-size: .78rem; }\n/* settings */\n.rc-tmopts { display: grid; gap: 8px; margin-top: 10px; }\n.rc-tmo { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); cursor: pointer; }\n.rc-tmo:has(input:checked) { border-color: rgba(var(--acc), .7); background: rgba(var(--acc), .1); }\n.rc-tmo input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: rgb(var(--acc)); }\n.rc-tmo b { display: block; font-size: .9rem; } .rc-tmo small { display: block; font-size: .78rem; color: rgba(255,255,255,.68); line-height: 1.4; margin-top: 2px; }\n.rc-catlist { display: grid; gap: 6px; margin-top: 10px; }\n.rc-catrow { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.05); }\n.rc-catn { flex: 1; min-width: 0; } .rc-catn b { display: block; font-size: .9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rc-catn small { font-size: .74rem; color: rgba(255,255,255,.6); }\n.rc-catrow select { width: auto; max-width: 140px; padding: 6px 8px; font-size: .8rem; }\n.rc-hidcats { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: .8rem; color: rgba(255,255,255,.7); } .rc-hidcats .rc-chip { cursor: pointer; }\n.rc-catadd { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }\n.rc-catadd input { flex: 1 1 160px; min-width: 0; } .rc-catadd select { flex: 0 1 150px; width: auto; }\n@media (max-width: 700px) {\n  .rc-row { grid-template-columns: 46px minmax(0, 1fr) auto; grid-template-areas: "ic m a" "ic m q" "rv rv rv"; align-items: start; column-gap: 12px; padding: 14px 14px; }\n  .rc-row.rc-hasrv { row-gap: 10px; }\n  .rc-cic { width: 46px; height: 46px; border-radius: 15px; font-size: 20px; }\n  .rc-ck { align-self: start; margin-top: 10px; }\n  .rc-st { font-size: 1.02rem; }\n  .rc-m small { white-space: nowrap; }\n  .rc-m small.rc-d { font-size: .84rem; margin-top: 3px; }\n  .rc-m small.rc-it { font-size: .8rem; margin-top: 1px; }\n  .rc-chip { font-size: .72rem; padding: 2px 9px; }\n  .rc-a { font-size: 1.05rem; align-self: start; padding-top: 1px; }\n  .rc-q { align-self: end; justify-self: end; margin-top: 10px; height: 36px; min-width: 36px; }\n  .rc-rv { padding-top: 10px; }\n  .rc-rvl { flex: 1 1 100%; }\n  .rc-rvb { flex: 1 1 0; padding: 10px 8px; font-size: .84rem; min-width: 0; }\n  .rc-rvb span { overflow: hidden; text-overflow: ellipsis; }\n  .rc-sumline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; background: none; }\n  .rc-sumline > span { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 6px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); min-width: 0; }\n  .rc-sumline small { font-size: .64rem; text-transform: uppercase; letter-spacing: .6px; color: rgba(255,255,255,.6); font-weight: 700; }\n  .rc-sumline b { font-size: 1.02rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n  .rc-sumline .rc-tot { grid-column: 1 / -1; background: rgba(34,197,94,.12); border-color: rgba(34,197,94,.35); }\n  .rc-filters { gap: 8px; }\n  .rc-search { display: flex; gap: 8px; }\n  .rc-search input { flex: 1; min-width: 0; }\n  .rc-ftog { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #fff; font: 600 .88rem var(--font), sans-serif; cursor: pointer; -webkit-appearance: none; appearance: none; }\n  .rc-ftog em { font-style: normal; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: rgb(var(--acc)); color: #0b0720; font-size: .7rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }\n  .rc-ftog em:empty { display: none; }\n  .rc-filters:not(.open) > select { display: none; }\n  .rc-filters.open .rc-ftog { background: rgba(var(--pr), .32); border-color: rgba(var(--pr2), .7); }\n  .rc-filters .inv-input { padding: 11px 12px; }\n  .rc-vnote { flex-direction: column; align-items: stretch; }\n  .rc-vnote > span { flex: none; }\n  .rc-vnote .rc-sm, .rc-vnote .rc-taxseg { align-self: flex-start; }\n  .rc-catrow { flex-wrap: wrap; } .rc-catrow select { flex: 1 1 120px; max-width: none; }\n}\n@media (min-width: 1024px) {\n  .rc-row { grid-template-columns: 42px minmax(0, 1fr) auto auto; column-gap: 16px; }\n  .rc-cic { width: 42px; height: 42px; border-radius: 13px; font-size: 18px; }\n  .rc-rv { padding-left: 0; }\n}\n@media (prefers-reduced-motion: reduce) { .rc-tapcam .rc-ic, #rc-hub.rc-back-in { animation: none; } }\n';
 document.head.appendChild(st2);
 
 /* ------------------------------------------------------------------ page ------------------------------------------------------------------ */
@@ -20660,7 +20663,7 @@ function build() {
     inp.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); inp.value = ''; clear(); inp.blur(); } });
     box.querySelector('#sf-clear').addEventListener('click', function () { inp.value = ''; clear(); inp.focus(); });
 }
-function refresh() { if (lastQ) run(lastQ); }                         // a section that loaded late still gets searched
+function refresh() { var q = inp ? norm(inp.value) : lastQ; if (q) run(q); else if (lastQ) clear(); }                         // a section that loaded late still gets searched
 function boot() {
     build();
     try {
@@ -20670,7 +20673,7 @@ function boot() {
     } catch (e) { /* ignore */ }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-window.IncSetFind = { run: run, clear: clear, build: build, query: function () { return lastQ; } };
+window.IncSetFind = { run: run, clear: function () { if (inp) inp.value = ''; if (box) box.classList.remove('has'); clear(); }, build: build, query: function () { return lastQ; } };
 })();
 
 
@@ -23494,7 +23497,7 @@ function hookResolve() {
    again when you leave IncAtor, so the server can hand the new address to Shiftora straight away. */
 var jobsT = 0, lastSig = '';
 function jobsBody() {
-    var list = (typeof entries !== 'undefined' ? entries : []).map(function (e) { return { id: e.id, w: e.woNumber || '', a: e.address || '', d: e.date || '', m: e.amount || 0 }; });
+    var list = (typeof entries !== 'undefined' ? entries : []).map(function (e) { return { id: e.id, w: e.woNumber || '', a: e.address || '', d: e.date || '', m: e.amount || 0, a2: e.addr2 || undefined }; });
     var wo = [];   // work orders uploaded on this device and not saved yet (the ones from Gmail are on the server already)
     try { wo = (JSON.parse(appStore.getItem('woDrafts') || '[]') || []).filter(function (d) { return d && d.wo && d.wo.address && !(d.src && d.src.server); }).slice(0, 30)
         .map(function (d) { return { id: String(d.id), a: String(d.wo.address).slice(0, 160), d: String(d.wo.date || '').slice(0, 10) }; }); } catch (e) { wo = []; }
@@ -23831,7 +23834,7 @@ var PARTS = [
     { k: 'roofcalc', n: 'RoofVision', s: 'Measure roofs, then make the quote and the project', ic: 'house-roof', c: '#ea580c', pg: ['roofcalc'], brings: 'quotes', g: 'Tools' },
     { k: 'quotes', n: 'Quotes and Projects', s: 'Write quotes and run projects', ic: 'file-alt', c: '#ec4899', pg: ['quotes', 'projects', 'quote-edit'], g: 'Tools' },
     { k: 'snapora', n: 'Snapora', s: 'Crew, shifts and site photos', ic: 'snapora', c: '#f97316', pg: ['snapora'], g: 'Tools' },
-    { k: 'mileage', n: 'Mileage', s: 'Their own drives, counted by their phone', ic: 'truck', c: '#0ea5e9', pg: ['mileage'], g: 'Tools' } ];
+    { k: 'mileage', n: 'Mileage', s: 'Their own drives, counted by their phone', ic: 'mileage', c: '#0ea5e9', pg: ['mileage'], g: 'Tools' } ];
 var PN = { add: 'Create Job', view: 'JobNest', summary: 'Analytics', earnings: 'Job Earnings', receipts: 'SlipVault', roofcalc: 'RoofVision', quotes: 'Quotes', projects: 'Projects', 'quote-edit': 'Quotes', snapora: 'Snapora', mileage: 'Mileage' };
 var OF = {}; PARTS.forEach(function (p) { p.pg.forEach(function (g) { OF[g] = p.k; }); });
 function part(k) { return PARTS.filter(function (p) { return p.k === k; })[0]; }
@@ -24427,7 +24430,7 @@ function sweep() {
     return a.length - keep.length;
 }
 function due() { if (!autoOn()) return 0; var c = cutoff(); return loadLocal().filter(function (n) { return Date.parse(n.at) < c; }).length + serverList.filter(function (n) { return Date.parse(n.at) < c; }).length; }
-var ICON = { 1: 'envelope', 2: 'sync-alt', 3: 'file-alt', 4: 'search', 5: 'check', 6: 'copy', 7: 'folder-open', 8: 'clipboard-list', 9: 'exclamation-circle', 10: 'copy', 11: 'refresh', 12: 'check-circle', 13: 'exclamation-triangle', 14: 'exclamation-triangle', 15: 'key', 21: 'snapora', 30: 'truck' };
+var ICON = { 1: 'envelope', 2: 'sync-alt', 3: 'file-alt', 4: 'search', 5: 'check', 6: 'copy', 7: 'folder-open', 8: 'clipboard-list', 9: 'exclamation-circle', 10: 'copy', 11: 'refresh', 12: 'check-circle', 13: 'exclamation-triangle', 14: 'exclamation-triangle', 15: 'key', 21: 'snapora', 30: 'mileage' };
 async function loadServer(force) {
     if (!serverOn()) { serverList = []; serverErr = ''; return; }
     if (!force && Date.now() - serverAt < 60000) return;
@@ -25158,7 +25161,7 @@ function find(x) {
     return x.el = secs().filter(function (s) { var h = h3(s); return h && !s.id && h.textContent.trim().toLowerCase() === x.keep; })[0] || null;
 }
 function make(x) {
-    var s = document.createElement('div'); s.className = 'magic-calc-display animate-item sv-sec'; s.id = 'sv-' + x.sec; s.style.cssText = 'margin: 20px 0; padding: 20px;';   // built like every other section, so it opens the same way and follows your theme
+    var s = document.createElement('div'); s.className = 'magic-calc-display animate-item show sv-sec'; s.id = 'sv-' + x.sec; s.style.cssText = 'margin: 20px 0; padding: 20px;';   // built like every other section, so it opens the same way and follows your theme
     s.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, ' + x.c + '33, ' + x.c + '55); color: ' + x.c + ';"><i class="fas fa-' + x.i + '"></i></div>' +
         '<div><h3 class="live-calc-title" style="color: ' + x.c + ';">' + x.t.replace('&', '&amp;') + '</h3><p class="text-gray-400 text-sm">' + x.s + '</p></div></div><div class="space-y-6 sv-box"></div>';
     return s;
@@ -25233,6 +25236,7 @@ function watch() { var p = page(); if (!p || !window.MutationObserver) return; i
 function busy() { var a = document.activeElement; return a && a.matches && a.matches('input,textarea,select') && page().contains(a) ? a : null; }
 function pages() {
     var g = grid(), a = busy();
+    if (page().classList.contains('active')) setTimeout(function () { secs().forEach(function (s) { s.classList.add('show'); }); }, 60);      // v170: a section that came later is seen too
     ALL.forEach(function (x) { if (x.sec && !$('sv-' + x.sec)) { x.hEl = x.lEl = null; g.appendChild(make(x)); } });
     ALL.forEach(function (x) { var s = find(x); if (!s) return; name(x, s, true); fill(x, s); });
     secs().forEach(function (s) {                                      // an old section steps aside once it is empty; one with a setting this list does not know stays
@@ -25272,7 +25276,7 @@ function set(v) {
     var q = $('sf-input'), had = q && q.value; if (window.IncSetFind) IncSetFind.clear();
     secs().forEach(function (s) { s.classList.remove('acc-open'); var h = s.querySelector(':scope > .acc-head'); if (h) h.setAttribute('aria-expanded', 'false'); });
     save('setView', v === 'page' ? 'page' : null); apply();
-    if (had && window.IncSetFind) IncSetFind.run(q.value);
+    if (had && window.IncSetFind) { q.value = had; IncSetFind.run(had); }
     try { showToast(v === 'page' ? 'Settings are now grouped by page' : 'Settings are now grouped by topic', 'info'); } catch (e) { /* ignore */ }
 }
 function real(el) {                                                    // a button elsewhere that opens an old section lands on the page that has it now
@@ -27662,13 +27666,13 @@ function read(group, o) {
     var rows = [];
     group.forEach(function (e) {
         var svc = (o.serviceDates && o.serviceDates[e.id]) || e.invoiceServiceDate || e.date;
-        rows.push({ desc: 'Services at ' + (e.address || ''), sub: o.showServiceDate ? dt(svc) : '', amount: +e.amount || 0 });
+        rows.push({ desc: 'Services at ' + (window.IncAddr ? IncAddr.inv(e) : e.address || ''), sub: o.showServiceDate ? dt(svc) : '', amount: +e.amount || 0 });
         var list = (e.extrasList && e.extrasList.length) ? e.extrasList : (e.extras > 0 ? [e.extras] : []);
         list.forEach(function (v, k) { rows.push({ desc: 'Additional service' + (list.length > 1 ? ' ' + (k + 1) : ''), sub: '', amount: +v || 0 }); });
     });
     var notes = [];
     if (o.notes && o.notes.trim()) notes.push({ who: '', body: o.notes.trim() });
-    if (o.includeJobNotes) group.forEach(function (e) { if (e.notes) notes.push({ who: e.address || '', body: e.notes }); });
+    if (o.includeJobNotes) group.forEach(function (e) { if (e.notes) notes.push({ who: window.IncAddr ? IncAddr.inv(e) : e.address || '', body: e.notes }); });
     var fine = [];
     if (S('gstNumber', '')) fine.push('GST # ' + S('gstNumber', ''));
     if (S('worksafeNumber', '')) fine.push('WorkSafe # ' + S('worksafeNumber', ''));
@@ -28276,7 +28280,7 @@ function wavesHtml(group, o) {
     };
     group.forEach(function (e) {
         var svc = (o.serviceDates && o.serviceDates[e.id]) || e.invoiceServiceDate || e.date;
-        row('Services at ' + esc(e.address), showSvc ? esc(dt(svc)) : '', e.amount);
+        row('Services at ' + esc(window.IncAddr ? IncAddr.inv(e) : e.address), showSvc ? esc(dt(svc)) : '', e.amount);
         var list = (e.extrasList && e.extrasList.length) ? e.extrasList : (e.extras > 0 ? [e.extras] : []);
         list.forEach(function (v, k) { row('Additional service' + (list.length > 1 ? ' ' + (k + 1) : ''), '', v); });
     });
@@ -28284,7 +28288,7 @@ function wavesHtml(group, o) {
     var jobNotes = o.includeJobNotes ? group.filter(function (e) { return e.notes; }) : [];
     var noteBody = '';
     if (o.notes && o.notes.trim()) noteBody += '<p>' + lines(o.notes) + '</p>';
-    jobNotes.forEach(function (e) { noteBody += '<p><b>' + esc(e.address) + ':</b> ' + lines(e.notes) + '</p>'; });
+    jobNotes.forEach(function (e) { noteBody += '<p><b>' + esc(window.IncAddr ? IncAddr.inv(e) : e.address) + ':</b> ' + lines(e.notes) + '</p>'; });
     var showNotes = o.showNotes !== false && !!noteBody;
 
     var logo = shownLogo(), wantLogo = o.showLogo !== false && !!logo, LG = geom(wantLogo), LGs = geomCss(LG);
@@ -28643,7 +28647,7 @@ function mailSubject() {                                              // "Invoic
     if (remindTxt) return remindTxt.s;
     try { if (window.IncInvMail && IncInvMail.custom()) return IncInvMail.subject(ctx && ctx.group || [], ctx && ctx.o || {}); } catch (e) { /* the wording below */ }   // v147: your own wording (Settings > Invoice Settings)
     var seen = {}, list = [];
-    (ctx && ctx.group || []).forEach(function (e) { var a = String(e && e.address || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; list.push(a); } });
+    (ctx && ctx.group || []).forEach(function (e) { var a = String(e && (window.IncAddr ? IncAddr.inv(e) : e.address) || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; list.push(a); } });
     if (!list.length) return subject();
     return 'Invoice for ' + (list.length === 1 ? list[0] : list.length === 2 ? list[0] + ' and ' + list[1] : list[0] + ' + ' + (list.length - 1) + ' more');
 }
@@ -29250,7 +29254,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.28 (v169)';
+var VERSION = '2026.12.28 (v170)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -29905,7 +29909,7 @@ try {
         settings: { n: 'Settings', ic: 'cog', sel: '.mh-tst', g: 'linear-gradient(135deg,#94a3b8,#475569)', cls: 'mh-tst' },
         snapora: { n: 'Snapora', ic: 'snapora', sel: '.mh-tsn', g: 'linear-gradient(135deg,#fb923c,#c2410c)', cls: 'mh-tsn' },
         earnings: { n: 'Earnings', ic: 'coins', sel: '.mh-tern', g: 'linear-gradient(135deg,#facc15,#ca8a04)', cls: 'mh-tern' },
-        mileage: { n: 'Mileage', ic: 'truck', sel: '.mh-tmil', g: 'linear-gradient(135deg,#38bdf8,#0369a1)', cls: 'mh-tmil' }
+        mileage: { n: 'Mileage', ic: 'mileage', sel: '.mh-tmil', g: 'linear-gradient(135deg,#38bdf8,#0369a1)', cls: 'mh-tmil' }
     };
     var ORDER = ['view', 'quotes', 'projects', 'summary', 'data', 'receipts', 'trash', 'roofcalc', 'settings', 'snapora', 'earnings', 'mileage'];
     var DEF = { six: ORDER.slice(0, 6), nine: ORDER.slice(0, 9) };   // the original tiles; Snapora can be added in Settings > Appearance > Home tiles
@@ -29918,7 +29922,7 @@ try {
         summary: { n: 'Analytics', s: 'Insights \u2022 Growth \u2022 Success', ic: 'chart-bar', g: 'linear-gradient(135deg,#06b6d4,#3b82f6)' },
         receipts: { n: 'SlipVault', s: 'Scan \u2022 Sort \u2022 Claim', ic: 'receipt', g: 'linear-gradient(135deg,#10b981,#059669)' },
         earnings: { n: 'Job Earnings', s: 'Hours \u2022 Squares \u2022 Pay', ic: 'coins', g: 'linear-gradient(135deg,#facc15,#ca8a04)' },
-        mileage: { n: 'Mileage', s: 'Drive \u2022 Count \u2022 Claim', ic: 'truck', g: 'linear-gradient(135deg,#38bdf8,#0369a1)' },
+        mileage: { n: 'Mileage', s: 'Drive \u2022 Count \u2022 Claim', ic: 'mileage', g: 'linear-gradient(135deg,#38bdf8,#0369a1)' },
         roofcalc: { n: 'RoofVision', s: 'Measure \u2022 Plan \u2022 Quote', ic: 'house-roof', g: 'linear-gradient(135deg,#f59e0b,#b45309)' },
         snapora: { n: 'Snapora', s: 'Shifts \u2022 Crew \u2022 Hours', ic: 'snapora', g: 'linear-gradient(135deg,#fb923c,#c2410c)' },
         data: { n: 'Backup & Data', s: 'Save \u2022 Sync \u2022 Restore', ic: 'cloud', g: 'linear-gradient(135deg,#f59e0b,#ef4444)' },
@@ -30190,7 +30194,7 @@ var WORDS = [['address', 'the job address'], ['invoice', 'invoice number'], ['to
 function tplS() { var t = A().invMailSubject; return typeof t === 'string' && t.trim() ? t : DEF_SUBJ; }
 function tplB() { var t = A().invMailBody; return typeof t === 'string' && t.trim() ? t : DEF_BODY; }
 function custom() { return tplS() !== DEF_SUBJ || tplB() !== DEF_BODY; }
-function addrs(group) { var seen = {}, l = []; (group || []).forEach(function (e) { var a = String(e && e.address || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; l.push(a); } }); return l; }
+function addrs(group) { var seen = {}, l = []; (group || []).forEach(function (e) { var a = String(e && (window.IncAddr ? IncAddr.inv(e) : e.address) || '').trim(); if (a && !seen[a.toLowerCase()]) { seen[a.toLowerCase()] = 1; l.push(a); } }); return l; }
 function addrText(group) { var l = addrs(group); return !l.length ? '' : l.length === 1 ? l[0] : l.length === 2 ? l[0] + ' and ' + l[1] : l[0] + ' + ' + (l.length - 1) + ' more'; }
 function fields(group, o) {
     o = o || {}; group = group || [];
@@ -30286,9 +30290,9 @@ function kitOf() {
     KIT_SET.forEach(function (k) { var v = a[k]; if (v !== undefined && v !== null && typeof v !== 'object') s[k] = v; });
     try { map = window.IncJobStatus ? IncJobStatus.map() || {} : {}; } catch (e) { map = {}; }
     var open = jobs().filter(function (j) { return j && j.id != null && !j.invoiced && !j.paid; }).sort(byDate).slice(0, 450).map(function (j) {
-        var r = map[j.id], c = 0;
+        var r = map[j.id], c = 0, ia = window.IncAddr ? IncAddr.inv(j) : ''; if (ia === (j.address || '')) ia = '';
         if (r && r.s === 'done' && r.due) c = Date.parse(r.when || '') || (r.cd ? new Date(r.cd + 'T00:00:00').getTime() : 0);
-        return { id: String(j.id), address: j.address || '', date: j.date || '', amount: +j.amount || 0, baseAmount: +j.baseAmount || 0, extras: +j.extras || 0, extrasList: Array.isArray(j.extrasList) ? j.extrasList : [],
+        return { id: String(j.id), address: ia && !(SRV && SRV.ia) ? ia : j.address || '', ia: ia || undefined, date: j.date || '', amount: +j.amount || 0, baseAmount: +j.baseAmount || 0, extras: +j.extras || 0, extrasList: Array.isArray(j.extrasList) ? j.extrasList : [],
             gst: +j.gst || 0, total: +j.total || 0, payments: jobPart(j) ? j.payments.map(function (p) { return { amount: +p.amount || 0 }; }) : undefined, woNumber: j.woNumber || '', stop: !!j.autoInvStop || !!(schedOf(j) && SRV && SRV.v === 92), back: j.autoInvBack || null, js: j.jobState && j.jobState.s ? j.jobState : null, c: c,   // a v92 server can't keep a scheduled time: it must not send that job at the daily time
             sched: (function (sc) { return sc ? { at: new Date(sc.at).toISOString(), to: sc.to } : null; })(schedOf(j)) };
     });
@@ -30313,7 +30317,7 @@ function kitSend(why, force) {                                        // hands t
             if (r && r.needLogo) { var L = await logoKit(); if (L) r = await IncMail.api('/autoinv/kit', { kit: k, logo: L, quiet: why === 'now' }); }
             if (r && r.ok && r.v >= 92) {
                 kitSig = sig;
-                srvSet({ v: r.v, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null });
+                srvSet({ v: r.v, ia: r.ia || 0, at: Date.now(), shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null });
                 try { localStorage.setItem('ai.kitOn', k.on ? '1' : '0'); } catch (e) { /* ignore */ }
                 apply(r.sent || []);
             }
@@ -30329,7 +30333,7 @@ function poll() {                                                     // what th
     if (!srvOn() || document.hidden) return Promise.resolve(0);
     return IncMail.api('/autoinv/state', {}).then(function (r) {
         if (!r || !r.ok) return 0;
-        srvSet(Object.assign({}, SRV, { v: r.v || SRV.v, shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null, polled: Date.now() }));
+        srvSet(Object.assign({}, SRV, { v: r.v || SRV.v, ia: r.ia || 0, shf: r.shf || '', look: r.look || null, fails: r.fails || {}, tick: r.tick || null, day: r.day || null, polled: Date.now() }));
         var n = apply(r.sent || []); paint(); return n;
     }, function () { return 0; });
 }
@@ -34636,7 +34640,7 @@ try {
 //@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-mileage\"", "body": true, "wrap": true}
 try {
 
-/* v165, v166 (Google limits), v167 (Add a stop, live following), v168 (stop times in minutes and seconds, quick stops, places), v169 (the car, All/Work/Personal, any year): Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
+/* v165, v166 (Google limits), v167 (Add a stop, live following), v168 (stop times in minutes and seconds, quick stops, places), v169 (the car, All/Work/Personal, any year), v170 (vehicles with a name and a link each, whole drives): Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
    with your private link). Your IncAtor server turns them into drives: every stop counts, home > shop > Tim Hortons > Home Depot >
    job is four drives, each with its distance by road. This page shows them by day, by job, by month and by year. A job shows its
    kilometres in JobNest and Job Earnings for your information only: no amount ever changes. Settings > Mileage has the switch,
@@ -34663,20 +34667,42 @@ function unit() { return mi() ? 'mi' : 'km'; }
 function num(m) { var v = (m || 0) / (mi() ? 1609.344 : 1000); return v >= 100 ? Math.round(v).toLocaleString('en-CA') : (Math.round(v * 10) / 10).toFixed(1).replace(/\.0$/, ''); }
 function dist(m) { return num(m) + ' ' + unit(); }
 function toM(v) { return Math.round(v * (mi() ? 1609.344 : 1000)); }
-/* ---------------------------------------------------------------- which drives count */
-function every() { return S('mileEvery', true) !== false; }
-function work(p) { return p && (p.k === 'job' || p.w); }
+/* ---------------------------------------------------------------- which drives count: all of them for work, until you mark one personal (or its vehicle is personal) */
 /* mileage you stopped for a day or for a job: those drives are not counted and new ones are not added */
 function dayOff(d) { return !!(st && (st.offDays || []).indexOf(d) >= 0); }
 function jobOff(id) { return !!(id && st && (st.offJobs || []).indexOf(String(id)) >= 0); }
-function stopped(x) { return dayOff(x.d) || jobOff(jobOf(x)); }
-function counts(x) { if (stopped(x)) return false; return typeof x.p === 'boolean' ? !x.p : x.v === 'car' ? false : every() || !!(work(x.a) || work(x.b)); }
-function jobOf(x) { return x.jo !== undefined ? x.jo : x.j || ''; }
+function stopped(x) { return dayOff(x.d) || (x.L ? x.L.every(function (y) { return jobOff(jobOf(y)); }) : jobOff(jobOf(x))); }
+/* v170: vehicles. A drive without x.v is the truck's; x.vp says if its vehicle was personal when it was driven */
+var VDEF = [{ id: 'truck', n: 'My truck', per: false, lab: 'truck' }, { id: 'car', n: 'My car', per: true, lab: 'car' }];
+function vehs(all) { var L = (st && st.vehicles) || VDEF; return all ? L : L.filter(function (v) { return !v.gone; }); }
+function veh(id) { id = id || 'truck'; return vehs(true).filter(function (v) { return v.id === id; })[0] || { id: id, n: 'Removed vehicle', per: false }; }
+function vper(x) { return x.vp != null ? !!x.vp : x.v === 'car'; }
+function vic(v) { return v.id === 'car' || (v.per && v.id !== 'truck') ? 'car' : 'truck'; }
+function many() { return veh('truck').n !== 'My truck' || vehs(true).filter(function (v) { return v.at; }).length > 1 || Object.keys(M).some(function (m) { return (M[m] || []).some(function (x) { return x.v; }); }); }      // names are shown as soon as they tell you something
+function vchip(x, c) { return '<em class="mi-car">' + icon(vic(veh(x.v))) + '<span>' + esc(veh(x.v).n) + (c ? vper(x) ? ' · Work' : '' : ' · Personal') + '</span></em>'; }
+function per(x) { return typeof x.p === 'boolean' ? x.p : vper(x) && !jobOf(x); }      // your own car to a JobNest job is work, and stays the car's drive
+function counts(x) { return !stopped(x) && !per(x); }
+function jobOf(x) { return x.jo !== undefined ? x.jo : x.j || x.tj || ''; }
+/* v170: whole drives. Your phone records a part each time you stop; the server says which drive a part belongs to (tr): it goes
+   on until you stay somewhere longer than an hour (Settings, "When a drive ends"). whole() makes one drive of its parts. */
+function key(x) { return x.tr || x.id; }
+function late(a, b) { return String(a.t1).localeCompare(String(b.t1)); }
+function uniq(L) { return L.filter(function (v, i) { return v && L.indexOf(v) === i; }); }
+function whole(G) {
+    var f = G[0], l = G[G.length - 1], how = function (h) { return G.some(function (x) { return x.how === h; }); }; if (G.length === 1) return f;
+    var js = uniq(G.map(function (x) { return String(jobOf(x) || ''); }));
+    return Object.assign({}, f, { L: G, b: l.b, t1: l.t1, m: G.reduce(function (t, x) { return t + x.m; }, 0), how: how('line') ? 'line' : how('live') ? 'live' : how('road') ? 'road' : 'you', js: js, jo: js[js.length - 1] || '', note: uniq(G.map(function (x) { return x.note || ''; })).join(' · ') });
+}
+function trips(L) { var o = {}, R = []; L.slice().sort(late).forEach(function (x) { var k = key(x); if (!o[k]) R.push(o[k] = []); o[k].push(x); }); return R.map(whole); }
+function parts(x) { return x.L || [x]; }
+function mids(x) { return parts(x).slice(0, -1).map(function (y) { return y.b; }); }
 function E() { try { return entries || []; } catch (e) { return []; } }
 function job(id) { return id && E().filter(function (e) { return String(e.id) === String(id); })[0]; }
 function street(a) { try { return jnStreet(a) || a; } catch (e) { return String(a || '').split(',')[0]; } }
 function why(x) {                                                       // the reason for a drive, the way a logbook wants it
-    if (x.note) return x.note; var j = job(jobOf(x)); if (x.b.k === 'job' || (j && x.b.k !== 'store')) return j ? 'Job: ' + street(j.address) : 'Job';
+    if (x.note) return x.note;
+    if (x.L) { var js = x.js.map(job).filter(Boolean), sp = x.L.filter(function (y) { return y.b.k === 'store'; }); return js.length ? (js.length > 1 ? 'Jobs: ' : 'Job: ') + js.map(function (e) { return street(e.address); }).join(', ') : sp.length ? why(Object.assign({}, sp.filter(function (y) { return y.b.w; })[0] || sp[0], { note: '' })) : 'Drive'; }
+    var j = job(jobOf(x)); if (x.b.k === 'job' || (j && x.b.k !== 'store')) return j ? 'Job: ' + street(j.address) : 'Job';
     if (x.b.k === 'store') return (x.b.w ? 'Supplies: ' : 'Stop: ') + x.b.n; return x.a.k === 'job' ? 'Back from job' : 'Drive';
 }
 /* ---------------------------------------------------------------- the server */
@@ -34685,7 +34711,7 @@ function CK() { return 'mileCache'; }
 function cacheOut() { try { var m = today().slice(0, 7); appStore.setItem(CK(), JSON.stringify({ st: st, m: m, L: M[m] || [] })); } catch (e) { /* ignore */ } }
 function cacheIn() { if (st) return; try { var c = JSON.parse(appStore.getItem(CK()) || 'null'); if (c && c.st) { st = c.st; M[c.m] = c.L || []; } } catch (e) { /* ignore */ } }
 function api(p, b) { return IncMail.api(p, b || {}).then(function (j) { if (j && j.error) throw new Error(j.error); return j; }, function (e) { if (e && e.status === 404) e = Object.assign(new Error('Your IncAtor server needs the version 99 update for Mileage.'), { old: true }); throw e; }); }
-function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], lim: j.lim || null, live: j.live || null, car: j.car || null, v: j.v }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
+function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], lim: j.lim || null, live: j.live || null, car: j.car || null, vehicles: j.vehicles || null, stay: j.stay || 0, v: j.v }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
 function load(ms, quiet) {
     var want = ms.filter(function (m, i) { return ms.indexOf(m) === i; }); busy++; if (!quiet) paint();
     return api('/trip/list', { months: want }).then(function (j) { busy--; err = ''; state(j); want.forEach(function (m) { M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); }); cacheOut(); paint(); paintSet(); }, function (e) { busy--; err = e.old ? e.message : e.noserver ? 'Add your IncAtor server first (Settings > Work Orders).' : e.offline ? 'No connection right now. These are the drives this device knew.' : e.message; paint(); paintSet(); });
@@ -34696,10 +34722,13 @@ var VIEWS = [['day', 'Day'], ['job', 'Job'], ['month', 'Month'], ['year', 'Year'
 function view() { var v = S('mileView', 'day'); return VIEWS.some(function (x) { return x[0] === v; }) ? v : 'day'; }   // the one you chose last
 /* v169: which drives you look at, next to Day, Job, Month and Year */
 var KINDS = [['all', 'All drives'], ['work', 'Work drives'], ['per', 'Personal drives']];
-function kind() { var v = S('mileKind', 'all'); return KINDS.some(function (x) { return x[0] === v; }) ? v : 'all'; }
-function only(L) { var k = kind(); return k === 'all' ? L : L.filter(function (x) { return !stopped(x) && counts(x) === (k === 'work'); }); }
-function kword() { var k = kind(); return k === 'work' ? 'work drives' : k === 'per' ? 'personal drives' : 'drives'; }
-function none(L, when) { return '<div class="mi-empty">' + icon('truck') + '<b>No ' + kword() + ' in ' + when + '</b>' + (L.length && kind() !== 'all' ? '<p>There ' + (L.length === 1 ? 'is 1 other drive' : 'are ' + L.length + ' other drives') + '.</p><button type="button" class="app-btn" data-mi="kindall">Show all drives</button>' : '') + '</div>'; }
+function kinds() { return KINDS.concat(vehs().map(function (v) { return ['v:' + v.id, v.n]; })); }
+function kind() { var v = S('mileKind', 'all'); return kinds().some(function (x) { return x[0] === v; }) ? v : 'all'; }
+function vkind() { var k = kind(); return k.slice(0, 2) === 'v:' ? k.slice(2) : ''; }          // only one vehicle
+var manyV = false;
+function only(L) { var k = kind(), q = vkind(); return k === 'all' ? L : q ? L.filter(function (x) { return (x.v || 'truck') === q; }) : L.filter(function (x) { return !stopped(x) && counts(x) === (k === 'work'); }); }
+function kword() { var k = kind(); return k === 'work' ? 'work drives' : k === 'per' ? 'personal drives' : vkind() ? 'drives with ' + esc(veh(vkind()).n) : 'drives'; }
+function none(L, when) { var n = trips(L).length, k = kind(), al = n === 1 ? 'The only drive' : 'All ' + n + ' drives'; return '<div class="mi-empty">' + icon('mileage') + '<b>No ' + kword() + ' in ' + when + '</b>' + (n && k !== 'all' ? '<p>' + (k === 'work' && L.every(per) ? al + (n === 1 ? ' is' : ' are') + ' marked personal.' : k === 'per' && !L.some(per) ? al + (n === 1 ? ' is' : ' are') + ' for work.' : k === 'work' || k === 'per' ? 'Mileage is stopped for the rest.' : al + (n === 1 ? ' was' : ' were') + ' with another vehicle.') + '</p><button type="button" class="app-btn" data-mi="kindall">Show all drives</button>' : '') + '</div>'; }
 function now0() { return { m: today().slice(0, 7), y: +today().slice(0, 4), all: false }; }                  // every view opens on this year
 /* any year: this one, the six before it, and older ones that have drives */
 function years() { var Y = +today().slice(0, 4), ys = Object.keys((st && st.months) || {}).map(function (m) { return +m.slice(0, 4); }), lo = Math.min.apply(null, ys.concat([Y - 6])), L = []; for (var y = Y; y >= lo; y--) L.push(y); return L; }
@@ -34709,11 +34738,11 @@ function months(y) { var L = [], n = y === +today().slice(0, 4) ? +today().slice
 function need() { var v = view(), t = Date.now(), old = function (m) { return !got[m] || t - got[m] > (m === today().slice(0, 7) ? 45000 : 900000); }; if (v === 'day') return [cur.m].filter(old); if (v === 'year' && cur.all) return []; return months(cur.y).filter(function (m) { return (!st || (st.months || {})[m]) && old(m); }); }
 function fetchNeed() { var n = need(); if (n.length) load(n, !!st); else if (!st || Date.now() - stAt > 45000) load([today().slice(0, 7)], !!st); }
 function yearLegs(y) { var L = []; months(y).forEach(function (m) { L = L.concat(M[m] || []); }); return L; }
-function sum(L) { var o = { all: 0, biz: 0, n: 0, nb: 0 }; L.forEach(function (x) { if (stopped(x)) return; o.all += x.m; o.n++; if (counts(x)) { o.biz += x.m; o.nb++; } }); return o; }
+function sum(L) { var o = { all: 0, biz: 0, n: 0 }, k = {}; L.forEach(function (w) { parts(w).forEach(function (x) { if (stopped(x)) return; o.all += x.m; if (!k[key(x)]) { k[key(x)] = 1; o.n++; } if (!per(x)) o.biz += x.m; }); }); return o; }
 function shell() {
     var settings = $('settings-page'); if (!settings || $('mileage-page')) return !!$('mileage-page');
     settings.parentNode.insertAdjacentHTML('beforeend', '<div id="mileage-page" class="page"><div class="back-btn animate-item" onclick="showPage(\'home\')">' + icon('arrow-left') + ' Back to Home</div>' +
-        '<div class="stunning-form-container animate-item"><div class="magical-header"><div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div><div class="floating-orb orb-3"></div><div class="header-content"><div class="magic-icon">' + icon('truck') + '<div class="icon-glow"></div></div>' +
+        '<div class="stunning-form-container animate-item"><div class="magical-header"><div class="floating-orb orb-1"></div><div class="floating-orb orb-2"></div><div class="floating-orb orb-3"></div><div class="header-content"><div class="magic-icon">' + icon('mileage') + '<div class="icon-glow"></div></div>' +
         '<h2 class="magic-title">Mileage</h2><p class="magic-subtitle">Every drive, counted by itself</p></div></div><div class="form-grid mi-wrap"><div class="mi-row1"><div class="mi-seg" role="tablist" aria-label="View by">' +
         VIEWS.map(function (v) { return '<button type="button" role="tab" data-mi="view" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div><label class="mi-kind"><span></span>' + icon('chevron-down') + '<select id="mi-kind" aria-label="Which drives">' + KINDS.map(function (k) { return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join('') + '</select></label></div><div id="mi-body"></div></div></div></div>');
     var pg = $('mileage-page'); pg.addEventListener('click', click);
@@ -34728,23 +34757,26 @@ function shell() {
     try { new MutationObserver(function () { var on = pg.classList.contains('active'); if (on && !pg._on) { pg._on = 1; cur = now0(); openJob = null; moreDays = false; paint(); fetchNeed(); } else if (!on) pg._on = 0; }).observe(pg, { attributes: true, attributeFilter: ['class'] }); } catch (e) { /* ignore */ }
     var nav = document.querySelector('.floating-nav');                  // under "More" until you put it on the bar (Settings > Appearance > Navigation bar)
     if (nav && !nav.querySelector('[data-page="mileage"]')) {
-        var it = document.createElement('div'); it.className = 'nav-item'; it.setAttribute('data-tooltip', 'Mileage'); it.setAttribute('data-page', 'mileage'); it.setAttribute('onclick', "navigateToPage('mileage')"); it.innerHTML = icon('truck');
+        var it = document.createElement('div'); it.className = 'nav-item'; it.setAttribute('data-tooltip', 'Mileage'); it.setAttribute('data-page', 'mileage'); it.setAttribute('onclick', "navigateToPage('mileage')"); it.innerHTML = icon('mileage');
         var ref = nav.querySelector('[data-page="data"]'); if (ref) nav.insertBefore(it, ref); else nav.appendChild(it);
         try { IncNavMore.apply(); } catch (e) { /* ignore */ }
     }
     return true;
 }
-function steps(small) { return '<div class="mi-empty">' + icon('truck') + '<b>' + (small ? 'No drives here yet' : 'Set it up once, then it runs by itself') + '</b><p>' + (small ? 'Drives show up when your iPhone connects to your truck and disconnects again.' : 'Your iPhone tells IncAtor where you are when it connects to your truck, and again when it disconnects. IncAtor works out every drive from that.') + '</p>' + (small ? '' : '<button type="button" class="app-btn mi-main" data-mi="setup">' + icon('cog') + ' Set up my iPhone</button>') + '</div>'; }
+function steps(small) { return '<div class="mi-empty">' + icon('mileage') + '<b>' + (small ? 'No drives here yet' : 'Set it up once, then it runs by itself') + '</b><p>' + (small ? 'Drives show up when your iPhone connects to your truck and disconnects again.' : 'Your iPhone tells IncAtor where you are when it connects to your truck, and again when it disconnects. IncAtor works out every drive from that.') + '</p>' + (small ? '' : '<button type="button" class="app-btn mi-main" data-mi="setup">' + icon('cog') + ' Set up my iPhone</button>') + '</div>'; }
 function navBar(lab, prev, next, k) { return '<div class="mi-nav"><button type="button" data-mi="' + k + '" data-d="-1" aria-label="Earlier"' + (prev ? '' : ' disabled') + '>' + icon('chevron-left') + '</button><b>' + lab + '</b><button type="button" data-mi="' + k + '" data-d="1" aria-label="Later"' + (next ? '' : ' disabled') + '>' + icon('chevron-right') + '</button></div>'; }
-function top(s, when) { var k = kind(), lab = (k === 'work' ? 'work drives in ' : k === 'per' ? 'personal drives in ' : 'for work in ') + when; return '<div class="mi-top"><div><strong>' + num(k === 'per' ? s.all : s.biz) + '<small>' + unit() + '</small></strong><span>' + lab + '</span></div>' + (k === 'all' && s.all > s.biz ? '<div class="mi-per"><b>' + dist(s.all - s.biz) + '</b><span>personal</span></div>' : '') + '<div class="mi-per"><b>' + s.n + '</b><span>' + (s.n === 1 ? 'drive' : 'drives') + '</span></div></div>'; }
+function top(s, when) {
+    var k = kind(), q = vkind(), one = function (b, t) { return '<div class="mi-per"><b>' + b + '</b><span>' + t + '</span></div>'; }, lab = (k === 'work' ? 'work drives in ' : k === 'per' ? 'personal drives in ' : q ? esc(veh(q).n) + ' in ' : 'for work in ') + when + (!q || !s.all ? '' : !s.biz ? ', personal' : s.all > s.biz ? '' : ', for work');
+    return '<div class="mi-top"><div><strong>' + num(k === 'per' || q ? s.all : s.biz) + '<small>' + unit() + '</small></strong><span>' + lab + '</span></div>' + (q && s.biz && s.all > s.biz ? one(dist(s.biz), 'work') : '') + ((k === 'all' || (q && s.biz)) && s.all > s.biz ? one(dist(s.all - s.biz), 'personal') : '') + one(s.n, s.n === 1 ? 'drive' : 'drives') + '</div>';
+}
 function leg(x, date) {
-    var j = job(jobOf(x)), c = counts(x);
-    return '<button type="button" class="mi-leg' + (c || kind() === 'per' ? '' : ' per') + '" data-mi="leg" data-id="' + esc(x.id) + '" data-m="' + x.d.slice(0, 7) + '"><span class="mi-tm">' + (date ? dt(x.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : ftime(x.t0) || (x.hand ? 'Added' : '')) + '</span><span class="mi-ln" aria-hidden="true"><i></i><i class="e k-' + esc(x.b.k || 'addr') + '"></i></span>' +
-        '<span class="mi-pl"><span>' + esc(x.a.n || 'Finding the name…') + '</span><b>' + esc(x.b.n || 'Finding the name…') + '</b>' + (j && !date && String(x.a.j || '') !== String(j.id) && String(x.b.j || '') !== String(j.id) ? '<em class="mi-j">' + icon('layer-group') + esc(street(j.address)) + '</em>' : '') + (stopped(x) ? '<em>Not counted</em>' : x.v === 'car' ? '<em class="mi-car">' + icon('car') + (c ? 'Car, for work' : 'Personal') + '</em>' : c ? '' : '<em>Personal</em>') + (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span><span class="mi-km"><b>' + (x.how === 'line' ? '~' : '') + num(x.m) + '</b><small>' + unit() + '</small></span></button>';
+    var js = uniq(x.js || [String(jobOf(x) || '')]).filter(function (k) { return job(k) && !parts(x).some(function (y) { return String(y.a.j || '') === k || String(y.b.j || '') === k; }); }), c = counts(x), M1 = mids(x);
+    return '<button type="button" class="mi-leg' + (c || kind() !== 'all' ? '' : ' per') + '" data-mi="leg" data-id="' + esc(key(x)) + '" data-m="' + x.d.slice(0, 7) + '"><span class="mi-tm">' + (date ? dt(x.d).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : ftime(x.t0) || (x.hand ? 'Added' : '')) + '</span><span class="mi-ln" aria-hidden="true"><i></i>' + (M1.length < 7 ? M1.map(function (q, i) { return '<i class="s k-' + esc(q.k || 'addr') + '" style="top:' + ((i + 1) / (M1.length + 1) * 100).toFixed(1) + '%"></i>'; }).join('') : '') + '<i class="e k-' + esc(x.b.k || 'addr') + '"></i></span>' +
+        '<span class="mi-pl"><span>' + esc(x.a.n || 'Finding the name…') + '</span>' + (M1.length ? '<span class="mi-via">' + plural(M1.length, 'stop') + ': ' + esc(M1.map(function (q) { return q.n || '…'; }).join(', ')) + '</span>' : '') + '<b>' + esc(x.b.n || 'Finding the name…') + '</b>' + (js.length && !date ? '<em class="mi-j">' + icon('layer-group') + esc(js.map(function (k) { return street(job(k).address); }).join(', ')) + '</em>' : '') + (stopped(x) ? '<em>Not counted</em>' : x.v || manyV ? vchip(x, c) : c ? '' : '<em>Personal</em>') + (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span><span class="mi-km"><span><b>' + (x.how === 'line' ? '~' : '') + num(x.m) + '</b><small>' + unit() + '</small></span><span class="mi-ed">' + icon('edit') + ' Edit</span></span></button>';
 }
 function byDay(L) { var o = {}; L.forEach(function (x) { (o[x.d] = o[x.d] || []).push(x); }); return Object.keys(o).sort().reverse().map(function (d) { return [d, o[d].sort(function (a, b) { return String(a.t1).localeCompare(String(b.t1)); })]; }); }
 function dayView() {
-    var L0 = M[cur.m] || [], L = only(L0), D = byDay(L), ks = Object.keys((st && st.months) || {}).sort(), t = today().slice(0, 7);
+    var L0 = M[cur.m] || [], L = only(L0), D = byDay(trips(L)), ks = Object.keys((st && st.months) || {}).sort(), t = today().slice(0, 7);
     var h = navBar(fmon(cur.m).split(' ')[0] + ' ' + yearSel(+cur.m.slice(0, 4)), ks.some(function (k) { return k < cur.m; }), cur.m < t, 'mon') + (L.length ? top(sum(L), fmon(cur.m).split(' ')[0]) : '');
     if (dayOff(today()) && cur.m === t && !D.some(function (d) { return d[0] === today(); })) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for today.</span><button type="button" class="app-btn" data-mi="undayoff" data-d="' + today() + '">Count today</button></div>';
     if (!L.length) return h + (busy && !got[cur.m] ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : L0.length || cur.m !== t || (st && st.has && st.last) ? none(L0, fmon(cur.m)) : steps(false));
@@ -34753,31 +34785,31 @@ function dayView() {
 function yearNav() { var Y = +today().slice(0, 4); return navBar(yearSel(cur.y), cur.y > years().pop(), cur.y < Y, 'yr'); }
 function jobView() {
     var L0 = yearLegs(cur.y), L = only(L0), J = {}, O = [], h = yearNav();
-    L.forEach(function (x) { var k = counts(x) || jobOff(jobOf(x)) ? jobOf(x) : ''; if (k && job(k)) (J[k] = J[k] || []).push(x); else O.push(x); });
+    L.forEach(function (x) { var k = per(x) ? '' : jobOf(x); if (k && job(k)) (J[k] = J[k] || []).push(x); else O.push(x); });
     var R = Object.keys(J).map(function (k) { var e = job(k), s = sum(J[k]).all; return { k: k, off: jobOff(k), t: street(e.address), s: String(e.address).split(',').slice(1, 2).join('').trim(), m: s, L: J[k], d: J[k].map(function (x) { return x.d; }).sort().pop() }; }).sort(function (a, b) { return a.d < b.d ? 1 : -1; });
     if (!L.length) return h + empty(L0);
-    if (O.length) R.push({ k: '-', t: kind() === 'per' ? 'Personal drives' : 'Other drives', s: kind() === 'per' ? 'Not counted on a job' : 'Not to or from a job', m: sum(O).all, L: O });
-    var jm = R.filter(function (r) { return r.k !== '-'; }); h += top(sum(L), cur.y);
-    return h + (jm.length || kind() === 'per' ? '' : '<p class="mi-note">No drive has reached a JobNest address yet.</p>') + R.map(function (r) { var on = openJob === r.k; return '<section class="mi-job' + (on ? ' on' : '') + '"><button type="button" data-mi="job" data-k="' + esc(r.k) + '" aria-expanded="' + on + '"><span class="mi-ji">' + icon(r.k === '-' ? 'truck' : 'layer-group') + '</span><span><b>' + esc(r.t) + '</b><small>' + (r.k === '-' ? r.s : esc([r.s, plural(r.L.length, 'drive')].filter(Boolean).join(' · '))) + '</small></span><strong>' + (r.off ? 'Stopped' : dist(r.m)) + '</strong>' + icon('chevron-down') + '</button>' +
-        (on ? '<div>' + r.L.slice().sort(function (a, b) { return String(b.t1).localeCompare(String(a.t1)); }).slice(0, 80).map(function (x) { return leg(x, true); }).join('') + (r.k === '-' ? '' : '<div class="mi-btns"><button type="button" class="app-btn" data-mi="joboff" data-k="' + esc(r.k) + '">' + icon(r.off ? 'truck' : 'pause-circle') + (r.off ? ' Count mileage again' : ' Stop mileage') + '</button><button type="button" class="app-btn" data-mi="nest" data-k="' + esc(r.k) + '">Open in JobNest</button></div>') + '</div>' : '') + '</section>'; }).join('') + '<p class="mi-note">A drive belongs to the job you drove to, or came from. These kilometres are for your information: nothing is taken off a job’s amount or earnings.</p>';
+    [['-w', 'Work drives', 'No job on the way', false], ['-p', 'Personal drives', 'Not counted on a job', true]].forEach(function (g) { var P = O.filter(function (x) { return per(x) === g[3]; }); if (P.length) R.push({ k: g[0], t: g[1], s: plural(trips(P).length, 'drive') + ' · ' + g[2], m: sum(P).all, L: P }); });
+    var jm = R.filter(function (r) { return r.k.charAt(0) !== '-'; }); h += top(sum(L), cur.y);
+    return h + (jm.length || kind() === 'per' ? '' : '<p class="mi-note">No drive has reached a JobNest address yet.</p>') + R.map(function (r) { var on = openJob === r.k; return '<section class="mi-job' + (on ? ' on' : '') + '"><button type="button" data-mi="job" data-k="' + esc(r.k) + '" aria-expanded="' + on + '"><span class="mi-ji">' + icon(r.k.charAt(0) === '-' ? 'mileage' : 'layer-group') + '</span><span><b>' + esc(r.t) + '</b><small>' + (r.k.charAt(0) === '-' ? r.s : esc([r.s, plural(trips(r.L).length, 'drive')].filter(Boolean).join(' · '))) + '</small></span><strong>' + (r.off ? 'Stopped' : dist(r.m)) + '</strong>' + icon('chevron-down') + '</button>' +
+        (on ? '<div>' + trips(r.L).sort(function (a, b) { return late(b, a); }).slice(0, 80).map(function (x) { return leg(x, true); }).join('') + (r.k.charAt(0) === '-' ? '' : '<div class="mi-btns"><button type="button" class="app-btn" data-mi="joboff" data-k="' + esc(r.k) + '">' + icon(r.off ? 'mileage' : 'pause-circle') + (r.off ? ' Count mileage again' : ' Stop mileage') + '</button><button type="button" class="app-btn" data-mi="nest" data-k="' + esc(r.k) + '">Open in JobNest</button></div>') + '</div>' : '') + '</section>'; }).join('') + '<p class="mi-note">A drive belongs to the job you drove to, or came from, with the stops on the way. These kilometres are for your information: nothing is taken off a job’s amount or earnings.</p>';
 }
 function empty(L0) { return busy && months(cur.y).some(function (m) { return !got[m] && (!st || (st.months || {})[m]); }) ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : L0.length || cur.y !== +today().slice(0, 4) || (st && st.has && st.last) ? none(L0, cur.y) : steps(false); }
 function monthView() {
     var L0 = yearLegs(cur.y), L = only(L0), by = {}, mx = 1; L.forEach(function (x) { var o = by[x.d.slice(0, 7)] = by[x.d.slice(0, 7)] || []; o.push(x); });
     var ms = months(cur.y).reverse(); ms.forEach(function (m) { if (by[m]) mx = Math.max(mx, sum(by[m]).all); });
     if (!L.length) return yearNav() + empty(L0);
-    return yearNav() + top(sum(L), cur.y) + '<div class="mi-mons">' + ms.map(function (m) { var s = sum(by[m] || []); return '<button type="button" data-mi="tomon" data-m="' + m + '"' + (s.n ? '' : ' disabled') + '><b>' + fmon(m, 1) + '</b><span class="mi-bar"><i style="width:' + (s.biz / mx * 100).toFixed(1) + '%"></i><i class="p" style="width:' + ((s.all - s.biz) / mx * 100).toFixed(1) + '%"></i></span><strong>' + (s.n ? dist(kind() === 'per' ? s.all : s.biz) : '–') + '</strong></button>'; }).join('') + '</div>';
+    return yearNav() + top(sum(L), cur.y) + '<div class="mi-mons">' + ms.map(function (m) { var s = sum(by[m] || []); return '<button type="button" data-mi="tomon" data-m="' + m + '"' + (s.n ? '' : ' disabled') + '><b>' + fmon(m, 1) + '</b><span class="mi-bar"><i style="width:' + (s.biz / mx * 100).toFixed(1) + '%"></i><i class="p" style="width:' + ((s.all - s.biz) / mx * 100).toFixed(1) + '%"></i></span><strong>' + (s.n ? dist(kind() === 'per' || vkind() ? s.all : s.biz) : '–') + '</strong></button>'; }).join('') + '</div>';
 }
 function yearView() {
-    var ys = {}, S0 = (st && st.months) || {}; Object.keys(S0).forEach(function (m) { var y = m.slice(0, 4); ys[y] = ys[y] || { m: 0, n: 0 }; ys[y].m += S0[m].m; ys[y].n += S0[m].n; });
+    var ys = {}, S0 = (st && st.months) || {}; Object.keys(S0).forEach(function (m) { var y = m.slice(0, 4); ys[y] = ys[y] || { m: 0, n: 0 }; ys[y].m += S0[m].m; ys[y].n += S0[m].t || S0[m].n; });
     var k = kind(), K = cur.all ? Object.keys(ys).sort().reverse() : [String(cur.y)], bar = cur.all ? '<div class="mi-nav mi-mid">' + yearSel('all', true) + '</div>' : navBar(yearSel(cur.y, true), cur.y > years().pop(), cur.y < +today().slice(0, 4), 'yr');
     if (!cur.all) { var L1 = yearLegs(cur.y); if (!ys[cur.y] || (!only(L1).length && months(cur.y).every(function (m) { return !S0[m] || got[m]; }))) return bar + empty(L1); }
     if (!K.length) return busy ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && st.has && st.last));
-    return bar + K.map(function (y) { var full = months(+y).every(function (m) { return !S0[m] || got[m]; }), s = full ? sum(only(yearLegs(+y))) : null; return '<section class="mi-year"><header><b>' + y + '</b><strong>' + (s ? dist(k === 'per' ? s.all : s.biz) : k === 'all' ? dist(ys[y].m) : '…') + '</strong></header><p>' + (k === 'all' ? plural(s ? s.n : ys[y].n, 'drive') + (s ? s.all > s.biz ? ' · ' + dist(s.all - s.biz) + ' personal, not counted' : ' · all for work' : '') : s ? s.n + (k === 'per' ? ' personal ' : ' work ') + (s.n === 1 ? 'drive' : 'drives') : 'Loading your drives…') + '</p><div class="mi-btns"><button type="button" class="app-btn" data-mi="csv" data-y="' + y + '">' + icon('download') + ' Download the log</button><button type="button" class="app-btn" data-mi="toyear" data-y="' + y + '">See the months</button></div></section>'; }).join('') +
+    return bar + K.map(function (y) { var full = months(+y).every(function (m) { return !S0[m] || got[m]; }), s = full ? sum(only(yearLegs(+y))) : null; return '<section class="mi-year"><header><b>' + y + '</b><strong>' + (s ? dist(k === 'per' || vkind() ? s.all : s.biz) : k === 'all' ? dist(ys[y].m) : '…') + '</strong></header><p>' + (k === 'all' ? plural(s ? s.n : ys[y].n, 'drive') + (s ? s.all > s.biz ? ' · ' + dist(s.all - s.biz) + ' personal, not counted' : ' · all for work' : '') : s ? vkind() ? plural(s.n, 'drive') + ' with ' + esc(veh(vkind()).n) + (s.biz && s.all > s.biz ? ' · ' + dist(s.biz) + ' for work' : s.biz ? ' · all for work' : ' · personal') : s.n + (k === 'per' ? ' personal ' : ' work ') + (s.n === 1 ? 'drive' : 'drives') : 'Loading your drives…') + '</p><div class="mi-btns"><button type="button" class="app-btn" data-mi="csv" data-y="' + y + '">' + icon('download') + ' Download the log</button><button type="button" class="app-btn" data-mi="toyear" data-y="' + y + '">See the months</button></div></section>'; }).join('') +
         '<p class="mi-note">The log lists every drive: date, times, from, to, the reason, distance, and work or personal. It opens in Excel, Numbers or Google Sheets, ready for your accountant. The CRA also asks for your odometer at the start and end of the year.</p>';
 }
 function alerts() {
-    var h = '', lv = st && st.live; if (lv && lv.on) h += '<div class="mi-now" role="status"><span class="mi-dot"></span><span><b>' + (lv.still ? 'Standing still' : 'On the road now') + (lv.v === 'car' ? ' · personal' : '') + '</b>' + dist(lv.m) + ' since ' + ftime(lv.since) + '</span>' + icon(lv.v === 'car' ? 'car' : 'truck') + '</div>';
+    var h = '', lv = st && st.live; if (lv && lv.on) h += '<div class="mi-now" role="status"><span class="mi-dot"></span><span><b>' + (lv.still ? 'Standing still' : 'On the road now') + (many() ? ' · ' + esc(veh(lv.v).n) : '') + (veh(lv.v).per ? ', personal' : '') + '</b>' + dist(lv.m) + ' since ' + ftime(lv.since) + '</span>' + icon(vic(veh(lv.v))) + '</div>';
     if (err) h += '<div class="mi-al">' + icon('exclamation-triangle') + '<span>' + esc(err) + '</span></div>';
     if (st && !st.on) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is off, so new drives are not counted.</span><button type="button" class="app-btn" data-mi="turnon">Turn on</button></div>';
     var full = st && st.lim && st.lim.r.used >= st.lim.r.max;
@@ -34788,7 +34820,7 @@ function alerts() {
 var lastH = '';
 function paint() {
     var b = $('mi-body'); if (!b) return; cacheIn(); var v = view(), ae = document.activeElement; if (ae && ae.tagName === 'SELECT' && b.contains(ae)) return;       // the year list is open: paint when it closes
-    var ks = $('mi-kind'), kl = ks && ks.closest('.mi-kind'); if (kl) { if (ae !== ks) ks.value = kind(); kl.querySelector('span').textContent = KINDS.filter(function (x) { return x[0] === kind(); })[0][1]; kl.classList.toggle('on', kind() !== 'all'); }
+    var ks = $('mi-kind'), kl = ks && ks.closest('.mi-kind'); manyV = many(); if (kl) { var kh = KINDS.map(function (k) { return '<option value="' + k[0] + '">' + k[1] + '</option>'; }).join('') + '<optgroup label="Only one vehicle">' + vehs().map(function (v) { return '<option value="v:' + esc(v.id) + '">' + esc(v.n) + '</option>'; }).join('') + '</optgroup>'; if (ae !== ks) { if (ks._h !== kh) { ks._h = kh; ks.innerHTML = kh; } ks.value = kind(); } kl.querySelector('span').textContent = kinds().filter(function (x) { return x[0] === kind(); })[0][1]; kl.classList.toggle('on', kind() !== 'all'); }
     document.querySelectorAll('.mi-seg [data-v]').forEach(function (x) { var on = x.getAttribute('data-v') === v; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     var h = alerts() + (v === 'day' ? dayView() : v === 'job' ? jobView() : v === 'month' ? monthView() : yearView()) + '<div class="mi-foot"><button type="button" class="app-btn" data-mi="add">' + icon('plus') + ' Add a drive</button><button type="button" class="app-btn" data-mi="setup">' + icon('cog') + ' Settings</button></div>';
     if (h !== lastH || !b.firstChild) { lastH = h; b.innerHTML = h; }
@@ -34809,7 +34841,7 @@ function click(e) {
     else if (a === 'day') dayMenu(b.getAttribute('data-d'));
     else if (a === 'undayoff') stop({ day: b.getAttribute('data-d'), stop: false });
     else if (a === 'joboff') jobToggle(b.getAttribute('data-k'));
-    else if (a === 'leg') openLeg(b.getAttribute('data-m'), b.getAttribute('data-id'));
+    else if (a === 'leg') openTrip(b.getAttribute('data-m'), b.getAttribute('data-id'));
     else if (a === 'add') addDrive();
     else if (a === 'setup') openSet(); else if (a === 'limits') openSet('mil-lim');
     else if (a === 'turnon') sendCfg({ on: true }).then(function () { toast('Mileage is on', 'success'); }, function () { /* said already */ });
@@ -34821,9 +34853,9 @@ function csv(y) {
     var miss = months(y).filter(function (m) { return ((st && st.months) || {})[m] && !got[m]; });
     (miss.length ? load(miss, true) : Promise.resolve()).then(function () {
         if (err) { toast(err, 'error'); return; } var L = yearLegs(y).sort(function (a, b) { return String(a.d + a.t1).localeCompare(String(b.d + b.t1)); }), s = sum(L), u = unit(), who = S('invoiceName', '') || S('userName', '');
-        L = L.filter(function (x) { return !stopped(x); }); var two = L.some(function (x) { return x.v === 'car'; }), f = function (m) { return (m / (mi() ? 1609.344 : 1000)).toFixed(1); }, R = [['Mileage log ' + y], who ? [who] : null, [], ['Date', 'Left', 'Arrived', 'From', 'To', 'Reason', 'Job address', 'Distance (' + u + ')', 'Work or personal'].concat(two ? ['Vehicle'] : [])].filter(Boolean);
-        L.forEach(function (x) { var j = job(jobOf(x)); R.push([x.d, x.hand ? '' : ftime(x.t0), x.hand ? '' : ftime(x.t1), [x.a.n, x.a.s && x.a.s !== x.a.n ? x.a.s : ''].filter(Boolean).join(', '), [x.b.n, x.b.s && x.b.s !== x.b.n ? x.b.s : ''].filter(Boolean).join(', '), counts(x) ? why(x) : 'Personal', j ? j.address : '', f(x.m), counts(x) ? 'Work' : 'Personal'].concat(two ? [x.v === 'car' ? 'Car' : 'Truck'] : [])); });
-        R.push([], ['', '', '', '', '', '', 'Work', f(s.biz)], ['', '', '', '', '', '', 'Personal', f(s.all - s.biz)], ['', '', '', '', '', '', 'All drives', f(s.all)], [], ['Distances are by road between stops (Google Maps). Odometer on January 1: ________  Odometer on December 31: ________']);
+        L = trips(L.filter(function (x) { return !stopped(x); })); var two = veh('truck').n !== 'My truck' || L.some(function (x) { return x.v; }), f = function (m) { return (m / (mi() ? 1609.344 : 1000)).toFixed(1); }, R = [['Mileage log ' + y], who ? [who] : null, [], ['Date', 'Left', 'Arrived', 'From', 'Stops on the way', 'To', 'Reason', 'Job address', 'Distance (' + u + ')', 'Work or personal'].concat(two ? ['Vehicle'] : [])].filter(Boolean);
+        L.forEach(function (x) { var j = uniq(x.js || [String(jobOf(x) || '')]).map(job).filter(Boolean); R.push([x.d, x.hand ? '' : ftime(x.t0), x.hand ? '' : ftime(x.t1), [x.a.n, x.a.s && x.a.s !== x.a.n ? x.a.s : ''].filter(Boolean).join(', '), mids(x).map(function (q) { return q.n; }).filter(Boolean).join('; '), [x.b.n, x.b.s && x.b.s !== x.b.n ? x.b.s : ''].filter(Boolean).join(', '), counts(x) ? why(x) : 'Personal', j.map(function (e) { return e.address; }).join('; '), f(x.m), counts(x) ? 'Work' : 'Personal'].concat(two ? [veh(x.v).n] : [])); });
+        R.push([], ['', '', '', '', '', '', '', 'Work', f(s.biz)], ['', '', '', '', '', '', '', 'Personal', f(s.all - s.biz)], ['', '', '', '', '', '', '', 'All drives', f(s.all)], [], ['Distances are by road between stops (Google Maps). Odometer on January 1: ________  Odometer on December 31: ________']);
         var blob = new Blob(['\ufeff' + R.map(function (r) { return r.map(cell).join(','); }).join('\r\n')], { type: 'text/csv;charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Mileage-' + y + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 20000); toast('Mileage log for ' + y + ' downloaded', 'success');
     });
 }
@@ -34831,15 +34863,60 @@ function csv(y) {
 function stop(o) { return api('/trip/stop', o).then(function (j) { state(j); cacheOut(); paint(); paintSet(); tags(); toast(o.day ? (o.stop === false ? 'Mileage counts again for ' : 'Mileage is stopped for ') + fday(o.day) : (o.stop === false ? 'Mileage counts again for this job' : 'Mileage is stopped for this job'), 'success'); }, function (e) { toast(e.message, 'error'); }); }
 function jobToggle(id) { return stop({ job: String(id), stop: !jobOff(id) }); }
 function dayMenu(d) {
-    var off = dayOff(d), L = (M[d.slice(0, 7)] || []).filter(function (x) { return x.d === d; }), m = d.slice(0, 7), hid = L.length - only(L).length;
-    var w = BIZ.modal({ title: fday(d), html: '<div class="mi-box"><button type="button" class="app-btn mi-opt" data-md="stop">' + icon(off ? 'truck' : 'pause-circle') + '<span><b>' + (off ? 'Count this day again' : 'Stop mileage for this day') + '</b><small>' + (off ? 'Its drives count again, and new ones are added.' : 'Its drives stay in the list but don’t count, and no new ones are added this day.') + '</small></span></button><button type="button" class="app-btn mi-opt" data-md="del">' + icon('trash') + '<span><b>Delete this day’s drives</b><small>' + plural(L.length, 'drive') + ', ' + dist(L.reduce(function (t, x) { return t + x.m; }, 0)) + '. ' + (hid ? 'That includes ' + plural(hid, 'drive') + ' you don’t see now. ' : '') + 'You can undo it right after.</small></span></button></div>' });
+    var off = dayOff(d), L = (M[d.slice(0, 7)] || []).filter(function (x) { return x.d === d; }), m = d.slice(0, 7), nT = trips(L).length, hid = nT - trips(only(L)).length;
+    var w = BIZ.modal({ title: fday(d), html: '<div class="mi-box"><button type="button" class="app-btn mi-opt" data-md="stop">' + icon(off ? 'mileage' : 'pause-circle') + '<span><b>' + (off ? 'Count this day again' : 'Stop mileage for this day') + '</b><small>' + (off ? 'Its drives count again, and new ones are added.' : 'Its drives stay in the list but don’t count, and no new ones are added this day.') + '</small></span></button><button type="button" class="app-btn mi-opt" data-md="del">' + icon('trash') + '<span><b>Delete this day’s drives</b><small>' + plural(nT, 'drive') + ', ' + dist(L.reduce(function (t, x) { return t + x.m; }, 0)) + '. ' + (hid ? 'That includes ' + plural(hid, 'drive') + ' you don’t see now. ' : '') + 'You can undo it right after.</small></span></button></div>' });
     w.el.addEventListener('click', function (e) {
         var b = e.target.closest('[data-md]'); if (!b) return; w.close(); if (b.getAttribute('data-md') === 'stop') { stop({ day: d, stop: !off }); return; }
-        api('/trip/edit', { m: m, day: d, del: true }).then(function () { M[m] = (M[m] || []).filter(function (x) { return x.d !== d; }); again(); paint(); undo(plural(L.length, 'drive') + ' deleted', function () { api('/trip/edit', { m: m, puts: L }).then(function () { M[m] = M[m].concat(L); again(); paint(); }, function (er) { toast(er.message, 'error'); }); }); }, function (er) { toast(er.message, 'error'); });
+        api('/trip/edit', { m: m, day: d, del: true }).then(function () { M[m] = (M[m] || []).filter(function (x) { return x.d !== d; }); again(); paint(); undo(plural(nT, 'drive') + ' deleted', function () { api('/trip/edit', { m: m, puts: L }).then(function () { M[m] = M[m].concat(L); again(); paint(); }, function (er) { toast(er.message, 'error'); }); }); }, function (er) { toast(er.message, 'error'); });
     });
 }
 function undo(txt, f) { var u = document.createElement('div'); u.className = 'mi-undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span>' + esc(txt) + '</span><button type="button">Undo</button>'; document.body.appendChild(u); var T = setTimeout(function () { u.remove(); }, 8000); u.querySelector('button').addEventListener('click', function () { clearTimeout(T); u.remove(); f(); }); }
 /* ---------------------------------------------------------------- one drive */
+function legsOf(m, k) { return (M[m] || []).filter(function (x) { return key(x) === k; }).sort(late); }
+function ed(m, b) { return api('/trip/edit', Object.assign({ m: m, full: true }, b)).then(function (j) { if (j.list) { M[m] = j.list; cacheOut(); paint(); } else if (j.leg) put(m, j.leg); again(); return j; }); }
+function bad(e) { toast(e.message, 'error'); }
+/* the drive before or after this one, the same day and vehicle: they can be made one */
+function beside(m, k, step) { var L = trips((M[m] || []).filter(function (x) { return !x.hand; })), me = L.filter(function (x) { return key(x) === k; })[0]; if (!me || !st || !st.stay) return null; L = L.filter(function (x) { return x.d === me.d && (x.v || '') === (me.v || ''); }); return L[L.indexOf(me) + step] || null; }
+function joinBtns(m, k) { return [[-1, 'before'], [1, 'after']].map(function (z) { var x = beside(m, k, z[0]); return x ? '<button type="button" class="app-btn mi-jb" data-mt="join" data-w="' + z[0] + '">' + icon('compress-alt') + '<span><b>Join with the drive ' + z[1] + '</b><small>' + esc((x.a.n || '…') + ' to ' + (x.b.n || '…')) + ', ' + dist(x.m) + '</small></span></button>' : ''; }).join(''); }
+function joinTo(m, k, step, close) {
+    var o = beside(m, k, step); if (!o) return; var G = step < 0 ? legsOf(m, k) : parts(o), was = G.map(function (x) { return Object.assign({}, x); });
+    ed(m, { ids: G.map(function (x) { return x.id; }), join: true }).then(function () { close(); var x = find(m, G[0].id); if (x) openTrip(m, key(x)); undo('Now one drive', function () { shut(); ed(m, { puts: was }).catch(bad); }); }, bad);
+}
+var openW = null; function shut() { if (openW) { try { openW.close(); } catch (e) { /* closed already */ } openW = null; } }
+function stay(a, b) { var n = Math.round((Date.parse(b.t0) - Date.parse(a.t1)) / 60000); return !(n > 0) || b.hand ? '' : n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : ''); }
+/* a drive with stops: every part can be changed, or the whole drive at once */
+function openTrip(m, k) {
+    var G = legsOf(m, k); if (!G.length) return; if (G.length === 1) { openLeg(m, G[0].id); return; }
+    var x = whole(G), ids = G.map(function (y) { return y.id; }), jb = uniq(G.map(function (y) { return String(jobOf(y) || '-'); })), many1 = jb.length > 1;
+    var pt = function (q, i) { var a = G[i - 1], b = G[i], w = a && b ? stay(a, b) : ''; return '<div class="mi-tp k-' + esc(q.k || 'addr') + (a && b ? '' : ' x') + '"><span><b>' + esc(q.n || 'Finding the name…') + '</b><small>' + [a && !a.hand ? 'Arrived ' + ftime(a.t1) : '', w ? 'stayed ' + w : '', !a && b && b.t0 ? 'Left ' + ftime(b.t0) : ''].filter(Boolean).join(', ') + '</small></span>' + (a && b ? '<button type="button" class="app-btn" data-mt="cut" data-id="' + esc(b.id) + '" aria-label="Make it two drives at ' + esc(q.n || 'this stop') + '">' + icon('cut') + ' Split</button>' : '') + '</div>' + (b ? '<div class="mi-tg"><span>' + (b.how === 'line' ? '~' : '') + dist(b.m) + '</span><button type="button" class="app-btn" data-mt="part" data-id="' + esc(b.id) + '" aria-label="Edit the part from ' + esc(q.n || 'here') + '">' + icon('edit') + ' Edit</button></div>' : ''); };
+    var w = BIZ.modal({ title: fday(x.d), html: '<div class="mi-box"><div class="mi-th"><strong>' + dist(x.m) + '</strong><span>One drive with ' + plural(G.length - 1, 'stop') + '</span></div><div class="mi-tl">' + G.map(function (y, i) { return pt(y.a, i); }).join('') + pt(x.b, G.length) + '</div>' +
+        '<div class="mi-two" role="radiogroup" aria-label="Work or personal"><button type="button" role="radio" data-mt="biz" aria-checked="' + !per(x) + '">Work drive</button><button type="button" role="radio" data-mt="per" aria-checked="' + per(x) + '">Personal drive</button></div>' +
+        '<div class="mi-row mi-r2">' + (st && st.vehicles && vehs().length > 1 ? '<label class="mi-f"><span>Vehicle</span><select class="inv-input" data-mt="veh">' + vopts(x.v || 'truck') + '</select></label>' : '') + '<label class="mi-f"><span>Day</span><input type="date" class="inv-input" data-mt="day" max="' + today() + '" value="' + x.d + '"></label></div>' +
+        '<label class="mi-f"><span>Job</span><select class="inv-input" data-mt="job">' + (many1 ? '<option value="*" selected>Each part has its own</option>' + jobOpts({ d: x.d, jo: '' }).replace('value=""', 'value="" ') : jobOpts({ d: x.d, jo: jb[0] === '-' ? '' : jb[0] })) + '</select></label><label class="mi-f"><span>Note</span><input class="inv-input" data-mt="note" maxlength="160" placeholder="' + esc(why(Object.assign({}, x, { note: '' }))) + '" value="' + esc(x.note || '') + '"></label>' + joinBtns(m, k) + '</div>',
+        actions: [{ label: 'Delete', icon: 'trash', left: true, run: function (a) { a.close(); ed(m, { ids: ids, del: true }).then(function () { undo('Drive deleted', function () { ed(m, { puts: G }).catch(bad); }); }, bad); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
+    openW = w; var el = w.el, moving = Promise.resolve(); if (many1) el.querySelector('[data-mt=job]').value = '*'; function all(set) { return ed(m, { ids: ids, set: set }).then(function () { G = ids.map(function (i) { return find(m, i); }).filter(Boolean); }); }
+    function marks() { el.querySelectorAll('[data-mt=biz],[data-mt=per]').forEach(function (z) { z.setAttribute('aria-checked', per(G[0]) === (z.getAttribute('data-mt') === 'per')); }); }
+    el.addEventListener('click', function (e) {
+        var b = e.target.closest('button[data-mt]'); if (!b) return; var a = b.getAttribute('data-mt'), id = b.getAttribute('data-id');
+        if (a === 'biz' || a === 'per') all({ p: a === 'per' }).then(function () { marks(); toast('Now a ' + (a === 'per' ? 'personal' : 'work') + ' drive', 'success'); }, bad);
+        else if (a === 'part') { w.close(); openLeg(m, id, true); }
+        else if (a === 'join') joinTo(m, k, +b.getAttribute('data-w'), function () { w.close(); });
+        else if (a === 'cut') { var y = find(m, id), was = y && y.tb; ed(m, { id: id, tb: 1 }).then(function () { w.close(); undo('Now two drives', function () { shut(); ed(m, { id: id, tb: was === undefined ? null : was }).catch(bad); }); }, bad); }
+    });
+    el.addEventListener('change', function (e) {
+        var a = e.target.getAttribute('data-mt'), v = e.target.value;
+        if (a === 'veh') all({ v: v }).then(function () { marks(); toast('Now a drive with ' + veh(v).n + (per(G[0]) ? ', personal' : ''), 'success'); }, bad);
+        else if (a === 'job') { if (v !== '*') all({ jo: v.trim() }).catch(bad); } else if (a === 'note') all({ note: v.trim() }).catch(bad);
+        else if (a === 'day') {
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > today()) { toast('Choose a day up to today', 'error'); e.target.value = x.d; return; }
+            moving = moving.then(function () {
+                if (v !== e.target.value || v === x.d) return; var off = dt(v) - dt(x.d), sh = function (d) { var q = new Date(+dt(d) + off); return q.getFullYear() + '-' + p2(q.getMonth() + 1) + '-' + p2(q.getDate()); }, mv = function (t) { return t && t.length > 10 ? new Date(Date.parse(t) + off).toISOString() : t; }, N = G.map(function (y) { return Object.assign({}, y, { d: sh(y.d), t0: mv(y.t0), t1: mv(y.t1) }); }), m2 = v.slice(0, 7), m1 = m;
+                if (N[N.length - 1].d.slice(0, 7) !== m2) { toast('This drive went past midnight at the end of a month. Move its parts one by one.', 'error'); e.target.value = x.d; return; }
+                return ed(m2, { puts: N }).then(function () { return m2 === m1 ? null : ed(m1, { ids: ids, del: true }); }).then(function () { m = m2; G = ids.map(function (i) { return find(m, i); }).filter(Boolean); x = whole(G); k = key(G[0]); el.querySelector('.print-modal-head h3').textContent = fday(v); el.querySelectorAll('.mi-jb').forEach(function (z) { z.remove(); }); el.querySelector('.mi-box').insertAdjacentHTML('beforeend', joinBtns(m, k)); toast('Moved to ' + fday(v), 'success'); }, bad);
+            });
+        }
+    });
+}
 function find(m, id) { return (M[m] || []).filter(function (x) { return x.id === id; })[0]; }
 function put(m, x) { var L = M[m] = M[m] || [], i = L.findIndex(function (y) { return y.id === x.id; }); if (i >= 0) L[i] = x; else L.push(x); cacheOut(); paint(); }
 function jobOpts(x) {
@@ -34847,26 +34924,30 @@ function jobOpts(x) {
     if (s && L.indexOf(s) < 0) L.unshift(s); return '<option value="">No job</option>' + L.map(function (e) { return '<option value="' + esc(e.id) + '"' + (String(e.id) === sel ? ' selected' : '') + '>' + esc(street(e.address)) + ' (' + dt(String(e.date).slice(0, 10)).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + ')</option>'; }).join('');
 }
 function stopRow(x, e, lab) { var p = x[e]; return '<div class="mi-st"><span><small>' + lab + (ftime(e === 'a' ? x.t0 : x.t1) && !x.hand ? ', ' + ftime(e === 'a' ? x.t0 : x.t1) : '') + '</small><b>' + esc(p.n || 'Finding the name…') + '</b>' + (p.s && p.s !== p.n ? '<em>' + esc(p.s) + '</em>' : '') + '</span>' + '<button type="button" class="app-btn" data-ml="name" data-e="' + e + '" aria-label="Change ' + lab + '">' + icon('edit') + ' Change</button>' + '</div>'; }
-function carNote(x) { return icon('car') + (counts(x) ? ' A car drive, for work. It counts with your work drives.' : ' A car drive, so it is personal by itself. Tap Work drive if it was for work.'); }
-function openLeg(m, id) {
-    var x = find(m, id); if (!x) return; var per = !counts(x);
-    var w = BIZ.modal({ title: fday(x.d), html: '<div class="mi-box">' + stopRow(x, 'a', 'From') + '<button type="button" class="mi-adds" data-ml="stop">' + icon('plus') + ' Add a stop</button>' + stopRow(x, 'b', 'To') + '<div class="mi-nm" hidden></div>' +
-        '<div class="mi-two" role="radiogroup" aria-label="Work or personal"><button type="button" role="radio" data-ml="biz" aria-checked="' + !per + '">Work drive</button><button type="button" role="radio" data-ml="per" aria-checked="' + per + '">Personal drive</button></div>' + (x.v === 'car' ? '<p class="mi-note mi-cn">' + carNote(x) + '</p>' : '') +
+function vnote(x) { var n = esc(veh(x.v).n), i = icon(vic(veh(x.v))); return !vper(x) ? '' : per(x) ? i + (x.p === true && jobOf(x) ? ' Driven with ' + n + ' to a job, but you marked it as personal.' : ' Driven with ' + n + ', so it is personal by itself. Tap Work drive if it was for work.') : i + ' Driven with ' + n + (typeof x.p === 'boolean' ? ', and you marked it as work.' : ' for a job, so it counts as work by itself.') + ' It counts with your work drives and stays with ' + n + '.'; }
+function vopts(id) { return vehs(true).filter(function (v) { return !v.gone || v.id === id; }).map(function (v) { return '<option value="' + esc(v.id) + '"' + (v.id === id ? ' selected' : '') + '>' + esc(v.n) + '</option>'; }).join(''); }
+function openLeg(m, id, part) {
+    var x = find(m, id); if (!x) return; var pr = per(x);
+    var w = BIZ.modal({ title: part ? 'One part of a drive' : fday(x.d), html: '<div class="mi-box">' + (part ? '<button type="button" class="app-btn mi-back" data-ml="back">' + icon('arrow-left') + ' The whole drive</button>' : '') + stopRow(x, 'a', 'From') + '<button type="button" class="mi-adds" data-ml="stop">' + icon('plus') + ' Add a stop</button>' + stopRow(x, 'b', 'To') + '<div class="mi-nm" hidden></div>' +
+        '<div class="mi-two" role="radiogroup" aria-label="Work or personal"><button type="button" role="radio" data-ml="biz" aria-checked="' + !pr + '">Work drive</button><button type="button" role="radio" data-ml="per" aria-checked="' + pr + '">Personal drive</button></div>' + '<p class="mi-note mi-cn"' + (vper(x) ? '' : ' hidden') + '>' + vnote(x) + '</p>' + (st && st.vehicles && vehs().length > 1 ? '<label class="mi-f"><span>Vehicle</span><select class="inv-input" data-ml="veh">' + vopts(x.v || 'truck') + '</select></label>' : '') +
         '<div class="mi-row mi-r2"><label class="mi-f"><span>Day</span><input type="date" class="inv-input" data-ml="day" max="' + today() + '" value="' + x.d + '"></label><label class="mi-f"><span>Job</span><select class="inv-input" data-ml="job">' + jobOpts(x) + '</select></label></div><div class="mi-row"><label class="mi-f"><span>Distance (' + unit() + ')</span><input class="inv-input" data-ml="km" inputmode="decimal" value="' + num(x.m).replace(/,/g, '') + '"></label><label class="mi-f"><span>Note</span><input class="inv-input" data-ml="note" maxlength="160" placeholder="' + esc(why(x)) + '" value="' + esc(x.note || '') + '"></label></div>' +
-        '<p class="mi-note">' + (x.how === 'line' ? 'About this far: the road distance from Google is still missing.' : x.how === 'road' ? 'The usual way by road, from Google Maps.' : x.how === 'live' ? 'The real way you drove, followed by your iPhone.' : 'You set this distance.') + '</p></div>',
-        actions: [{ label: 'Delete', icon: 'trash', left: true, run: function (a) { a.close(); del(m, x); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
-    var el = w.el; function set(s) { return api('/trip/edit', { m: m, id: id, set: s }).then(function (j) { x = j.leg; put(m, x); again(); }, function (e) { toast(e.message, 'error'); }); }
+        '<p class="mi-note">' + (x.how === 'line' ? 'About this far: the road distance from Google is still missing.' : x.how === 'road' ? 'The usual way by road, from Google Maps.' : x.how === 'live' ? 'The real way you drove, followed by your iPhone.' : 'You set this distance.') + '</p>' + (part ? '' : joinBtns(m, key(x))) + '</div>',
+        actions: [{ label: part ? 'Delete this part' : 'Delete', icon: 'trash', left: true, run: function (a) { a.close(); del(m, x); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
+    openW = w; var el = w.el; function set(s) { return ed(m, { id: id, set: s }).then(function (j) { x = find(m, id) || j.leg; }, bad); }
+    function marks() { var cn = el.querySelector('.mi-cn'), c = !per(x); cn.innerHTML = vnote(x); cn.hidden = !vper(x); el.querySelector('[data-ml=biz]').setAttribute('aria-checked', c); el.querySelector('[data-ml=per]').setAttribute('aria-checked', !c); }
     el.addEventListener('click', function (e) {
+        var jb = e.target.closest('[data-mt=join]'); if (jb) { joinTo(m, key(x), +jb.getAttribute('data-w'), function () { w.close(); }); return; }
         var b = e.target.closest('[data-ml]'); if (!b) return; var a = b.getAttribute('data-ml');
-        if (a === 'biz' || a === 'per') { el.querySelectorAll('[data-ml=biz],[data-ml=per]').forEach(function (z) { z.setAttribute('aria-checked', z === b); }); set({ p: a === 'per' }).then(function () { var cn = el.querySelector('.mi-cn'); if (cn) cn.innerHTML = carNote(x); if (counts(x) === (a === 'biz')) toast(a === 'biz' ? x.v === 'car' ? 'Now a work drive. It is still marked as your car' : 'Now a work drive' : 'Now a personal drive', 'success'); }); }
+        if (a === 'back') { w.close(); openTrip(m, key(x)); return; }
+        if (a === 'biz' || a === 'per') { el.querySelectorAll('[data-ml=biz],[data-ml=per]').forEach(function (z) { z.setAttribute('aria-checked', z === b); }); set({ p: a === 'per' }).then(function () { marks(); if (per(x) === (a === 'per')) toast((part && legsOf(m, key(x)).length < 2 ? 'This part is a drive of its own now. ' : '') + (a === 'biz' ? vper(x) ? 'Now a work drive. It stays with ' + veh(x.v).n : 'Now a work drive' : 'Now a personal drive'), 'success'); }); }
         else if (a === 'name') { var p = x[b.getAttribute('data-e')], n = el.querySelector('.mi-nm'); n.hidden = false; var spot = p.la != null && p.k !== 'job'; n.innerHTML = '<label class="mi-f"><span>' + (b.getAttribute('data-e') === 'a' ? 'From' : 'To') + '</span><input class="inv-input" data-ml="nm" maxlength="90" placeholder="Shop, Home, Yard…" value="' + esc(p.n || '') + '"></label>' + (spot ? '<label class="mi-ck"><input type="checkbox" data-ml="alw" checked> Always call this place that</label><label class="mi-ck"><input type="checkbox" data-ml="wk"' + (p.w ? ' checked' : '') + '> It is a work place (shop, yard, office)</label>' : '') + '<button type="button" class="app-btn mi-main" data-ml="nmok">Save</button>'; n._p = p; n._e = b.getAttribute('data-e'); var i = n.querySelector('input'); i.focus(); i.select(); }
         else if (a === 'stop') { if (st && (st.v || 0) < 101) { toast('Update your IncAtor server to version 101 first', 'error'); return; }
-            var n3 = el.querySelector('.mi-nm'); n3.hidden = false; n3.innerHTML = '<label class="mi-f"><span>Where did you stop?</span><input class="inv-input" data-ml="sp" list="mi-sl" maxlength="160" autocomplete="off" placeholder="A place you named, or an address with the town"></label><datalist id="mi-sl">' + spots() + '</datalist><p class="mi-note">This drive becomes two: from ' + esc(x.a.n || 'the start') + ' to your stop, and from there to ' + esc(x.b.n || 'the end') + '. IncAtor works out both distances.</p><button type="button" class="app-btn mi-main" data-ml="spok">' + icon('plus') + ' Add this stop</button>'; var i3 = n3.querySelector('input'); i3.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); n3.querySelector('[data-ml=spok]').click(); } }); i3.focus(); }
+            var n3 = el.querySelector('.mi-nm'); n3.hidden = false; n3.innerHTML = '<label class="mi-f"><span>Where did you stop?</span><input class="inv-input" data-ml="sp" list="mi-sl" maxlength="160" autocomplete="off" placeholder="A place you named, or an address with the town"></label><datalist id="mi-sl">' + spots() + '</datalist><p class="mi-note">It stays one drive, with this stop between ' + esc(x.a.n || 'the start') + ' and ' + esc(x.b.n || 'the end') + '. IncAtor works out both distances.</p><button type="button" class="app-btn mi-main" data-ml="spok">' + icon('plus') + ' Add this stop</button>'; var i3 = n3.querySelector('input'); i3.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); n3.querySelector('[data-ml=spok]').click(); } }); i3.focus(); }
         else if (a === 'spok') { var q = el.querySelector('[data-ml=sp]').value.trim(); if (!q) { toast('Type where you stopped', 'error'); return; } b.disabled = true; var was = Object.assign({}, x);
-            api('/trip/edit', { m: m, id: id, split: q }).then(function (j) { w.close(); var y = j.legs[1]; M[m] = M[m] || []; put(m, j.legs[0]); put(m, y); M[m].sort(function (g, h) { return String(g.t1).localeCompare(String(h.t1)); }); lastH = ''; again();
-                undo('Now two drives: ' + dist(j.legs[0].m) + ' and ' + dist(y.m), function () { api('/trip/edit', { m: m, id: y.id, del: true }).then(function () { return api('/trip/edit', { m: m, id: id, put: was }); }).then(function (k) { M[m] = (M[m] || []).filter(function (z) { return z.id !== y.id; }); put(m, k.leg); again(); }, function (e2) { toast(e2.message, 'error'); }); }); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
+            ed(m, { id: id, split: q }).then(function (j) { w.close(); var y = j.legs[1]; if (!j.list) { M[m] = M[m] || []; put(m, j.legs[0]); put(m, y); M[m].sort(late); } lastH = ''; paint();
+                undo('Stop added: ' + dist(j.legs[0].m) + ' and ' + dist(y.m), function () { ed(m, { id: y.id, del: true }).then(function () { return ed(m, { id: id, put: was }); }).then(function () { M[m] = (M[m] || []).filter(function (z) { return z.id !== y.id; }); paint(); }, bad); }); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
         else if (a === 'nmok') { var n2 = el.querySelector('.mi-nm'), v = n2.querySelector('[data-ml=nm]').value.trim(); if (!v) { toast('Type a name first', 'error'); return; } b.disabled = true;
-            var al = n2.querySelector('[data-ml=alw]'); if (!al || !al.checked) { var o = {}; o[n2._e + 'n'] = v; set(o).then(function () { w.close(); openLeg(m, id); }); return; }
+            var al = n2.querySelector('[data-ml=alw]'); if (!al || !al.checked) { var o = {}; o[n2._e + 'n'] = v; set(o).then(function () { w.close(); openLeg(m, id, part); }); return; }
             api('/trip/place', { n: v, la: n2._p.la, lo: n2._p.lo, s: n2._p.s, w: n2.querySelector('[data-ml=wk]').checked }).then(function (j) { state(j); w.close(); got = {}; toast(v + ' is saved. IncAtor uses this name from now on.', 'success'); load([m], true).then(function () { if (view() !== 'day') fetchNeed(); }); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
     });
     el.addEventListener('change', function (e) {
@@ -34874,28 +34955,26 @@ function openLeg(m, id) {
         if (a === 'day') {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || v > today()) { toast('Choose a day up to today', 'error'); e.target.value = x.d; return; }
             var mv = function (t) { return t && t.length > 10 ? new Date(Date.parse(t) + (dt(v) - dt(x.d))).toISOString() : t; }, nx = Object.assign({}, x, { d: v, t0: mv(x.t0), t1: mv(x.t1) }), m2 = v.slice(0, 7);
-            api('/trip/edit', { m: m2, id: id, put: nx }).then(function (j) { return (m2 === m ? Promise.resolve() : api('/trip/edit', { m: m, id: id, del: true })).then(function () { if (m2 !== m) M[m] = (M[m] || []).filter(function (y) { return y.id !== id; }); m = m2; x = j.leg; put(m, x); again(); toast('Moved to ' + fday(v), 'success'); }); }, function (er) { toast(er.message, 'error'); });
-        } else if (a === 'job') set({ jo: v }); else if (a === 'note') set({ note: v.trim() }); else if (a === 'km') { var n = parseFloat(String(v).replace(',', '.')); if (!(n > 0 && n < 3000)) { toast('Type the distance, for example 12.5', 'error'); e.target.value = num(x.m); return; } set({ m: toM(n) }); }
+            ed(m2, { id: id, put: nx }).then(function (j) { return (m2 === m ? Promise.resolve() : ed(m, { id: id, del: true })).then(function () { if (m2 !== m) M[m] = (M[m] || []).filter(function (y) { return y.id !== id; }); m = m2; x = find(m, id) || j.leg; paint(); toast('Moved to ' + fday(v), 'success'); }); }, function (er) { toast(er.message, 'error'); });
+        } else if (a === 'veh') set({ v: v }).then(function () { if ((x.v || 'truck') === v) { marks(); toast('Now a drive with ' + veh(v).n + (per(x) ? ', personal' : ''), 'success'); } }); else if (a === 'job') set({ jo: v }); else if (a === 'note') set({ note: v.trim() }); else if (a === 'km') { var n = parseFloat(String(v).replace(',', '.')); if (!(n > 0 && n < 3000)) { toast('Type the distance, for example 12.5', 'error'); e.target.value = num(x.m); return; } set({ m: toM(n) }); }
     });
 }
 function again() { api('/trip/state').then(function (j) { state(j); cacheOut(); paint(); }, function () { /* next time */ }); }
 function del(m, x) {
-    api('/trip/edit', { m: m, id: x.id, del: true }).then(function () {
-        M[m] = (M[m] || []).filter(function (y) { return y.id !== x.id; }); again(); paint(); undo('Drive deleted', function () { api('/trip/edit', { m: m, id: x.id, put: x }).then(function (j) { put(m, j.leg); again(); }, function (e) { toast(e.message, 'error'); }); });
-    }, function (e) { toast(e.message, 'error'); });
+    ed(m, { id: x.id, del: true }).then(function () { M[m] = (M[m] || []).filter(function (y) { return y.id !== x.id; }); paint(); undo('Drive deleted', function () { ed(m, { id: x.id, put: x }).catch(bad); }); }, bad);
 }
 function spots() { return ((st && st.places) || []).map(function (p) { return p.n; }).concat(E().slice().sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); }).slice(0, 40).map(function (e) { return e.address; })).filter(Boolean).map(function (p) { return '<option value="' + esc(p) + '">'; }).join(''); }
 function addDrive() {
-    var w = BIZ.modal({ title: 'Add a drive', html: '<div class="mi-box"><p class="mi-note">For a drive your phone missed. IncAtor works out the distance by road.</p><label class="mi-f"><span>Day</span><input type="date" class="inv-input" id="mi-ad" max="' + today() + '" value="' + today() + '"></label><label class="mi-f"><span>From</span><input class="inv-input" id="mi-af" list="mi-dl" maxlength="160" placeholder="A place you named, or an address with the town"></label><label class="mi-f"><span>To</span><input class="inv-input" id="mi-at" list="mi-dl" maxlength="160" placeholder="An address with the town"></label><datalist id="mi-dl">' + spots() + '</datalist><label class="mi-ck"><input type="checkbox" id="mi-ab"> And back again</label></div>',
+    var w = BIZ.modal({ title: 'Add a drive', html: '<div class="mi-box"><p class="mi-note">For a drive your phone missed. IncAtor works out the distance by road.</p><label class="mi-f"><span>Day</span><input type="date" class="inv-input" id="mi-ad" max="' + today() + '" value="' + today() + '"></label><label class="mi-f"><span>From</span><input class="inv-input" id="mi-af" list="mi-dl" maxlength="160" placeholder="A place you named, or an address with the town"></label><label class="mi-f"><span>To</span><input class="inv-input" id="mi-at" list="mi-dl" maxlength="160" placeholder="An address with the town"></label><datalist id="mi-dl">' + spots() + '</datalist>' + (st && st.vehicles && vehs().length > 1 ? '<label class="mi-f"><span>Vehicle</span><select class="inv-input" id="mi-av">' + vopts('truck') + '</select></label>' : '') + '<label class="mi-ck"><input type="checkbox" id="mi-ab"> And back again</label></div>',
         actions: [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Add', icon: 'plus', run: function (a, b) {
-            var d = a.$('#mi-ad').value; b.disabled = true; api('/trip/add', { d: d, from: a.$('#mi-af').value.trim(), to: a.$('#mi-at').value.trim(), back: a.$('#mi-ab').checked }).then(function (j) { a.close(); got = {}; cur.m = d.slice(0, 7); cur.y = +d.slice(0, 4); toast(plural(j.legs.length, 'drive') + ' added: ' + dist(j.legs.reduce(function (t, x) { return t + x.m; }, 0)), 'success'); load([cur.m], true).then(function () { if (view() !== 'day') fetchNeed(); }); }, function (e) { b.disabled = false; toast(e.message, 'error'); });
+            var d = a.$('#mi-ad').value; b.disabled = true; api('/trip/add', { d: d, from: a.$('#mi-af').value.trim(), to: a.$('#mi-at').value.trim(), back: a.$('#mi-ab').checked, v: a.$('#mi-av') ? a.$('#mi-av').value : '' }).then(function (j) { a.close(); got = {}; cur.m = d.slice(0, 7); cur.y = +d.slice(0, 4); toast(plural(j.legs.length, 'drive') + ' added: ' + dist(j.legs.reduce(function (t, x) { return t + x.m; }, 0)), 'success'); load([cur.m], true).then(function () { if (view() !== 'day') fetchNeed(); }); }, function (e) { b.disabled = false; toast(e.message, 'error'); });
         } }] }); var f = w.$('#mi-af'); if (f) f.focus();
 }
 /* ---------------------------------------------------------------- on the job, for your information only */
 function kmOf(id) { cacheIn(); if (jobOff(id)) return 0; return (st && st.jobs && st.jobs[String(id)]) || 0; }
-function tag(e) { var m = kmOf(e && e.id); return m > 0 ? '<span class="mi-tag" title="' + esc(dist(m)) + ' driven for this job (for your information, nothing is taken off)">' + icon('truck') + dist(m) + '</span>' : ''; }
-function earn(e) { var m = kmOf(e && e.id); return m > 0 ? '<p class="ern-sline mi-earn">' + icon('truck') + '<span><b>' + dist(m) + ' driven</b> for this job. For your information only: it is not taken off what you earned.</span></p>' : ''; }
-function menu(e) { cacheIn(); if (!st || (!st.has && !kmOf(e.id))) return ''; var off = jobOff(e.id); return '<button role="menuitem" onclick="IncMileage.jobToggle(\'' + esc(e.id) + '\')" class="entry-action-btn mi-mb" aria-label="' + (off ? 'Count mileage again' : 'Stop mileage') + '">' + icon(off ? 'truck' : 'pause-circle') + '<span>' + (off ? 'Count mileage again' : 'Stop mileage') + '</span></button>'; }   // JobNest: the job's ••• menu
+function tag(e) { var m = kmOf(e && e.id); return m > 0 ? '<span class="mi-tag" title="' + esc(dist(m)) + ' driven for this job (for your information, nothing is taken off)">' + icon('mileage') + dist(m) + '</span>' : ''; }
+function earn(e) { var m = kmOf(e && e.id); return m > 0 ? '<p class="ern-sline mi-earn">' + icon('mileage') + '<span><b>' + dist(m) + ' driven</b> for this job. For your information only: it is not taken off what you earned.</span></p>' : ''; }
+function menu(e) { cacheIn(); if (!st || (!st.has && !kmOf(e.id))) return ''; var off = jobOff(e.id); return '<button role="menuitem" onclick="IncMileage.jobToggle(\'' + esc(e.id) + '\')" class="entry-action-btn mi-mb" aria-label="' + (off ? 'Count mileage again' : 'Stop mileage') + '">' + icon(off ? 'mileage' : 'pause-circle') + '<span>' + (off ? 'Count mileage again' : 'Stop mileage') + '</span></button>'; }   // JobNest: the job's ••• menu
 function tags() { try { if (document.body.getAttribute('data-pg') === 'view' && typeof updateEntriesList === 'function') updateEntriesList(); } catch (e) { /* ignore */ } }
 /* ---------------------------------------------------------------- Settings > Mileage */
 /* v166: how much of Google's free monthly amount was used, and at which percentage IncAtor stops (the owner's Settings only) */
@@ -34930,12 +35009,12 @@ function ago(t) { var m = Math.round((Date.now() - Date.parse(t)) / 60000); retu
 function section() {
     if ($('mil-section')) return true; var g = document.querySelector('#settings-page .form-grid'); if (!g || !$('live-calc-item')) return false;
     var s = document.createElement('div'); s.className = 'magic-calc-display animate-item'; s.id = 'mil-section'; s.style.cssText = 'margin: 20px 0; padding: 20px;';
-    s.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(56,189,248,.34)); color: #38bdf8;">' + icon('truck') + '</div><div><h3 class="live-calc-title" style="color: #38bdf8;">Mileage</h3><p class="text-gray-400 text-sm">Your drives, counted by your iPhone and your truck</p></div></div><div class="space-y-6">' +
-        item('mil-on-item', 'truck', 'Mileage tracking', 'Counts a drive each time your iPhone connects to your truck and disconnects again.', tg('mil-on', true, 'Mileage tracking')) +
-        item('mil-every-item', 'check-circle', 'Count every drive', 'On: every drive counts as work, a coffee stop between jobs too. Off: only drives to or from a job, a building store, or a place you marked as a work place. You can change any drive with one tap. The CRA does not count personal drives.', tg('mil-every', true, 'Count every drive')) +
+    s.innerHTML = '<div class="live-calc-header" style="margin-bottom: 16px;"><div class="live-calc-icon" style="background: linear-gradient(135deg, rgba(56,189,248,.2), rgba(56,189,248,.34)); color: #38bdf8;">' + icon('mileage') + '</div><div><h3 class="live-calc-title" style="color: #38bdf8;">Mileage</h3><p class="text-gray-400 text-sm">Your drives, counted by your iPhone and your truck</p></div></div><div class="space-y-6">' +
+        item('mil-on-item', 'mileage', 'Mileage tracking', 'Counts a drive each time your iPhone connects to one of your vehicles and disconnects again.', tg('mil-on', true, 'Mileage tracking')) +
+        item('mil-end-item', 'clock', 'When a drive ends', 'Shorter stops stay in the same drive: from A to B to C is one drive. When you stay somewhere longer than this, the drive is complete, and driving on starts a new one. Your older drives follow too.', '<select id="mil-end" class="magic-input" aria-label="A drive ends when you stay longer than"></select><p class="mi-note" id="mil-eold" hidden>Update your IncAtor server to version 104 to use this.</p>') +
         item('mil-unit-item', 'sliders-h', 'Kilometres or miles', 'How distances are shown, everywhere in IncAtor and in the log.', '<select id="mil-unit" class="magic-input" aria-label="Kilometres or miles"><option value="km">Kilometres</option><option value="mi">Miles</option></select>') +
+        '<div class="setting-item" id="mil-cars"><div class="setting-header"><div class="setting-icon">' + icon('truck') + '</div><div class="setting-content"><h4 class="setting-title">My vehicles</h4><p class="setting-description">Give each vehicle a name. IncAtor makes its own link from that name, so it knows which one you are driving.</p></div></div><p class="mil-lst" id="mil-vold" hidden>Update your IncAtor server to version 104 to use this.</p><div id="mil-vwrap"><div id="mil-vl"></div><button type="button" class="app-btn mil-addp" data-ms="vadd">' + icon('plus') + ' Add a vehicle</button><details id="mil-vdet"><summary>How to set one up</summary><ol class="mil-ol"><li>Tap <b>Copy link</b> next to the vehicle. Its label is already in the link, so you type nothing.</li><li>In <b>Shortcuts</b>, make an automation with that vehicle’s <b>Bluetooth</b> (or CarPlay) for <b>Connected</b>, and a second one for <b>Disconnected</b>.</li><li>In both, add <b>Get current location</b>, then <b>Get contents of URL</b>. Paste the link as the URL. Right behind it, add <b>Latitude</b>, a comma and <b>Longitude</b>.</li><li>If you use Overland, add <b>Start Trip</b> under it on Connected, and <b>End Trip</b> and <b>Send Data Now</b> on Disconnected. Keep the location above them: it tells IncAtor which vehicle the trip belongs to.</li></ol><p class="mi-note">When you change a name, the link gets a new label. Automations with the old link keep working, so you don’t have to change them.</p></details></div></div>' +
         '<div class="setting-item" id="mil-phone"><div class="setting-header"><div class="setting-icon">' + icon('cog') + '</div><div class="setting-content"><h4 class="setting-title">Set up my iPhone</h4><p class="setting-description" id="mil-st"></p></div></div><div id="mil-steps"></div></div>' +
-        '<div class="setting-item" id="mil-car"><div class="setting-header"><div class="setting-icon">' + icon('car') + '</div><div class="setting-content"><h4 class="setting-title">My car</h4><p class="setting-description">Give your car its own link. Every drive in it is marked Personal by itself and stays out of your work kilometres. You can switch one to work with a tap.</p></div></div><p class="mil-lst" id="mil-cst" role="status"></p><details id="mil-cdet"><summary>How to set it up</summary><ol class="mil-ol"><li>In <b>Shortcuts</b>, make automations for your car the way you did for your truck, and choose your <b>car’s Bluetooth</b> (or CarPlay). It needs <b>Connected</b> and <b>Disconnected</b> too.</li><li>Add the same actions: <b>Get current location</b>, then <b>Get contents of URL</b>.</li><li>As the URL, paste your car’s link. The car’s label, <b>v=car</b>, is already in it.<span class="mil-b"><button type="button" class="app-btn mi-main" data-ms="copycar">' + icon('copy') + ' Copy my car’s link</button></span>Right behind it, add <b>Latitude</b>, a comma and <b>Longitude</b>, the same as for the truck.</li><li>If you use Overland, add <b>Start Trip</b> under it on Connected, and <b>End Trip</b> and <b>Send Data Now</b> on Disconnected. Keep the location above them: it tells IncAtor that this trip is the car’s.</li></ol><p class="mi-note">The truck’s link has <b>v=truck</b> in it. A link you copied before, without a label, counts as the truck too, so your truck’s automations can stay as they are.</p></details></div>' +
         '<div class="setting-item" id="mil-live"><div class="setting-header"><div class="setting-icon">' + icon('map-marker-alt') + '</div><div class="setting-content"><h4 class="setting-title">Follow the whole drive</h4><p class="setting-description">Shares your live location with IncAtor while you are connected to the truck. It counts the real road you drove, detours too, and finds your stops by itself, even when the truck stays connected.</p></div></div>' +
             '<p class="mil-lst" id="mil-lst" role="status"></p><div id="mil-lwrap"><details id="mil-ldet"><summary>How to set it up</summary><div id="mil-lsteps"></div></details><div class="mil-un mil-tm"><span><b>Count it as a stop after</b><small>Standing in one spot, anywhere</small></span>' + pick('ws', 'Count it as a stop after') + '</div><p class="mi-note mi-warn" id="mil-red" hidden>Under 2 minutes, red lights can show up as stops too.</p>' +
             '<div class="mil-un"><span><b>Quick stops</b><small>Shorter stops count at your JobNest jobs and places you named</small></span>' + tg('mil-qon', true, 'Quick stops') + '</div><div class="mil-un mil-tm" id="mil-qrow"><span><b>Quick stop after</b><small>Only at a job or a place you named</small></span>' + pick('qs', 'Quick stop after') + '</div><p class="mi-note" id="mil-t102" hidden>Update your IncAtor server to version 102 to change these times.</p></div></div>' +
@@ -34947,7 +35026,7 @@ function section() {
     var ref = $('roof-settings-section'); if (ref && ref.parentNode === g) g.insertBefore(s, ref); else if (++waits < 60) return false; else g.appendChild(s);   // right before RoofVision
     var press = function (id, f) { var t = s.querySelector('#' + id); t.addEventListener('click', f); t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f(); } }); };
     press('mil-on', function () { var v = !(st ? st.on : true); sendCfg({ on: v }).then(function () { toast(v ? 'Mileage is on' : 'Mileage is off: new drives are not counted', v ? 'success' : 'info'); }, function () { /* said already */ }); });
-    press('mil-every', function () { save('mileEvery', !every()); paintSet(); paint(); toast(every() ? 'Every drive counts as work' : 'Only drives to or from work places count', 'success'); });
+    s.querySelector('#mil-end').addEventListener('change', function (e) { var v = +e.target.value; e.target.blur(); sendCfg({ stay: v }).then(function () { got = {}; toast('A drive ends when you stay longer than ' + long(v), 'success'); load([today().slice(0, 7)], true); }, function () { /* said already */ }); });
     press('mil-note', function () { if (!st || !st.lim) return; var v = !st.lim.note; sendCfg({ note: v }).then(function () { toast(v ? 'You get a notification at 75%, 90% and 95%, and when it stops' : 'No more notifications about these limits', v ? 'success' : 'info'); }, function () { /* said already */ }); });
     ['input', 'change'].forEach(function (ev) { s.querySelector('#mil-lims').addEventListener(ev, function (e) { var u = e.target.closest('.mil-u'); if (u) limSet(u.getAttribute('data-k'), e.target.value, ev === 'change'); }); });
     s.querySelector('#mil-lwrap').addEventListener('change', function (e) { var b = e.target.closest('.mil-pk'); if (b) pickSet(b, e); });
@@ -34956,8 +35035,9 @@ function section() {
     s.querySelector('#mil-unit').addEventListener('change', function (e) { save('mileUnit', e.target.value === 'mi' ? 'mi' : 'km'); lastH = ''; paint(); paintSet(); tags(); toast('Distances are in ' + (mi() ? 'miles' : 'kilometres'), 'success'); });
     s.addEventListener('click', function (e) {
         var b = e.target.closest('[data-ms]'); if (!b) return; var a = b.getAttribute('data-ms');
-        if (a === 'copycar') { if (st && (st.v || 0) < 103) { toast('Update your IncAtor server to version 103 first', 'error'); return; } b.disabled = true; getLink(false).then(function (u) { b.disabled = false; copy(u.replace(/([?&])at=$/, '$1v=car&at='), 'Your car’s link is copied. Paste it in the car’s automation.'); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); return; }
-        if (a === 'copy') { b.disabled = true; getLink(false).then(function (u) { b.disabled = false; copy(u.replace(/([?&])at=$/, '$1v=truck&at='), 'Your truck’s link is copied. Paste it in the truck’s automation.'); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
+        if (a === 'vadd') { vehBox(null); return; } if (a === 'ved') { vehBox(veh(b.getAttribute('data-id'))); return; }
+        if (a === 'vcopy') { copyVeh(veh(b.getAttribute('data-id')), b); return; }
+        if (a === 'copy') { copyVeh(veh('truck'), b); return; }
         else if (a === 'fresh') { var go = function () { getLink(true).then(function (u) { copy(u, 'New link copied. Put it in your Shortcut: the old one stopped working.'); }, function (er) { toast(er.message, 'error'); }); }; try { showConfirmation({ title: 'Make a new link?', message: 'The link in your Shortcut stops working until you paste the new one there. Do this if someone else got your link.', type: 'warning', confirmText: 'Make a new link' }).then(function (ok) { if (ok) go(); }); } catch (x) { if (confirm('Make a new link? The old one stops working.')) go(); } }
         else if (a === 'check') { b.disabled = true; load([today().slice(0, 7)], true).then(function () { b.disabled = false; toast(st && st.last ? 'Last location: ' + ago(st.last) : 'No location yet', st && st.last ? 'success' : 'info'); }); }
         else if (a === 'overland') { sendCfg({ liveSet: true }).catch(function () { /* the settings come with the next answer */ }); if (b.getAttribute('href')) return; e.preventDefault(); getLink(false).then(function () { paintLive(); location.href = overland(); }, function (er) { toast(er.message, 'error'); }); }
@@ -35011,19 +35091,34 @@ function paintLive() {
         '<li>In <b>Shortcuts</b>, open the automation for <b>Connected</b>. Under your other actions, add <b>Start Trip</b> from Overland and choose <b>Car</b>.</li><li>Open the one for <b>Disconnected</b>. Under your other actions, add <b>End Trip</b>, then <b>Send Data Now</b>, both from Overland.</li></ol><p class="mi-note">You need two automations for this: one for Connected and one for Disconnected. Keep the location part in both: it steps in when Overland can’t follow a drive.</p><p class="mi-note">IncAtor keeps your stops and the distance, not the route. Following uses some battery, so plug the phone in on long days.</p>';
     if ($('mil-lsteps')._h !== h) { $('mil-lsteps')._h = h; $('mil-lsteps').innerHTML = h; }
 }
-function paintCar() {
-    if (!$('mil-car')) return; var k = st && st.car, old = st && (st.v || 0) < 103; $('mil-cdet').hidden = !!old;
-    $('mil-cst').innerHTML = old ? 'Update your IncAtor server to version 103 to use this.' : !k ? '' : k.bad ? '<b class="mi-warn">Your car’s automation ran, but no location came with it.</b> Add Latitude, a comma and Longitude after the link.' : k.at ? '<b class="mi-ok">' + icon('check-circle') + ' Working.</b> Last location from your car: ' + ago(k.at) + '.' : 'Not set up yet.';
+/* v170: name a vehicle, and get its link */
+function copyVeh(v, b) { b.disabled = true; getLink(false).then(function (u) { b.disabled = false; copy(u.replace(/([?&])at=$/, '$1v=' + encodeURIComponent(v.lab || v.id) + '&at='), 'The link of ' + v.n + ' is copied. Paste it in its automation.'); }, function (er) { b.disabled = false; toast(er.message, 'error'); }); }
+function vehBox(v) {
+    if (!st || (st.v || 0) < 104) { toast('Update your IncAtor server to version 104 first', 'error'); return; } var per = v ? !!v.per : false;
+    var acts = [{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Save', icon: 'check', run: function (a, b) {
+        var n = a.$('#mi-vn').value.trim(), o = { n: n, per: per }; if (!n) { toast('Type a name first', 'error'); a.$('#mi-vn').focus(); return; } if (v) o.id = v.id; else o.add = true; if (v && per !== !!v.per && a.$('#mi-vp').checked) o.past = true;
+        b.disabled = true; api('/trip/vehicle', o).then(function (j) { state(j); cacheOut(); a.close(); if (o.past) got = {}; paint(); paintSet(); var w = veh(j.id); toast(v ? w.n + ' is saved' + (w.lab !== v.lab ? '. Its link has a new label, and the old link keeps working' : '') : w.n + ' is added. Tap Copy link to use it in Shortcuts', 'success'); if (o.past) load([today().slice(0, 7)], true); }, function (e) { b.disabled = false; toast(e.message, 'error'); });
+    } }];
+    if (v && v.id !== 'truck') acts.unshift({ label: 'Remove', icon: 'trash', left: true, run: function (a) { api('/trip/vehicle', { id: v.id, del: true }).then(function (j) { state(j); cacheOut(); a.close(); paint(); paintSet(); undo(v.n + ' is removed. Its drives stay', function () { api('/trip/vehicle', { add: true, n: v.n, per: !!v.per }).then(function (k) { state(k); cacheOut(); paint(); paintSet(); }, function (e) { toast(e.message, 'error'); }); }); }, function (e) { toast(e.message, 'error'); }); } });
+    var w = BIZ.modal({ title: v ? 'Change this vehicle' : 'Add a vehicle', html: '<div class="mi-box"><label class="mi-f"><span>Name</span><input class="inv-input" id="mi-vn" maxlength="30" autocomplete="off" placeholder="Ford F-150, Honda Civic, Work van…" value="' + esc(v ? v.n : '') + '"></label><p class="mi-note" id="mi-vs"></p><div class="mi-f"><span>Its drives are</span></div><div class="mi-two" role="radiogroup" aria-label="Its drives are"><button type="button" role="radio" data-p="0">Work</button><button type="button" role="radio" data-p="1">Personal</button></div><label class="mi-ck" id="mi-vpl" hidden><input type="checkbox" id="mi-vp"> Also change this year’s drives, except the ones you marked yourself</label><p class="mi-note">Drives to and from a JobNest job count as work by themselves, also with a personal vehicle. You can always change one drive on the Mileage page.</p></div>', actions: acts });
+    var pn = w.$('#mi-vn'), slug = function (t) { try { t = t.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''); } catch (e) { /* as it is */ } return t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24).replace(/-+$/, ''); };
+    function show() { var t = pn.value.trim(); w.$('#mi-vs').innerHTML = !t ? 'IncAtor makes its link from this name.' : v && t === v.n ? 'Label in its link: <b>' + esc(v.lab || '') + '</b>' : 'Label in its link: <b>' + esc(slug(t) || 'vehicle') + '</b>' + (v ? '. Automations with the old link keep working.' : ''); w.el.querySelectorAll('.mi-two [data-p]').forEach(function (z) { z.setAttribute('aria-checked', (z.getAttribute('data-p') === '1') === per); }); w.$('#mi-vpl').hidden = !v || per === !!v.per; }
+    pn.addEventListener('input', show); w.el.querySelector('.mi-two').addEventListener('click', function (e) { var z = e.target.closest('[data-p]'); if (z) { per = z.getAttribute('data-p') === '1'; show(); } }); show(); if (!v) pn.focus();
+}
+function paintVehs() {
+    if (!$('mil-cars')) return; var old = st && (st.v || 0) < 104; $('mil-vold').hidden = !old; $('mil-vwrap').hidden = !!old; if (old) return;
+    var h = vehs().map(function (v) { return '<div class="mil-p mil-v"><span class="mil-vi">' + icon(vic(v)) + '</span><span class="mil-vt"><b>' + esc(v.n) + '</b><small>' + (v.per ? 'Personal' : 'Work') + ' · ' + (v.bad ? '<b class="mi-warn">its automation ran, but no location came with it</b>' : v.at ? 'last location ' + ago(v.at) : 'not set up yet') + '</small><small>Label: ' + esc(v.lab || '') + '</small></span><span class="mil-vb"><button type="button" class="app-btn" data-ms="vcopy" data-id="' + esc(v.id) + '" aria-label="Copy the link of ' + esc(v.n) + '">' + icon('copy') + ' Copy link</button><button type="button" class="app-btn" data-ms="ved" data-id="' + esc(v.id) + '" aria-label="Change ' + esc(v.n) + '">' + icon('edit') + '</button></span></div>'; }).join('');
+    if ($('mil-vl')._h !== h) { $('mil-vl')._h = h; $('mil-vl').innerHTML = h; }
 }
 function paintSet() {
     if (!$('mil-section')) return; var on = st ? st.on : true, set = function (id, v) { var t = $(id); t.classList.toggle('active', v); t.setAttribute('aria-checked', v); };
-    set('mil-on', on); set('mil-every', every()); if (document.activeElement !== $('mil-unit')) $('mil-unit').value = unit(); paintLim(); paintLive(); paintCar();
+    set('mil-on', on); paintEnd(); if (document.activeElement !== $('mil-unit')) $('mil-unit').value = unit(); paintLim(); paintLive(); paintVehs();
     var l = st && st.last, bad = st && st.bad;
     $('mil-st').innerHTML = err && !st ? esc(err) : bad ? '<b class="mi-warn">Your Shortcut reached IncAtor ' + ago(bad) + ', but no location came with it.</b> Check step 4.' : l ? '<b class="mi-ok">' + icon('check-circle') + ' Working.</b> Last location: ' + ago(l) + '.' : 'Do this once in the Shortcuts app. Then it runs by itself.';
     var G = st && st.gerr && st.gerr.e === 'routes';
     var h = '<ol class="mil-ol"><li>Open <b>Shortcuts</b>, tap <b>Automation</b>, then <b>+</b>, then <b>Bluetooth</b>. Choose your truck, and pick <b>Connected</b> and <b>Disconnected</b>. If it only lets you pick one, make a second one for the other later.</li><li>Choose <b>Run Immediately</b>, so it never asks.</li><li>Add <b>Get current location</b>. Then add <b>Get contents of URL</b>.</li>' +
-        '<li>Copy your truck’s link here and paste it as the URL.<span class="mil-b"><button type="button" class="app-btn mi-main" data-ms="copy">' + icon('copy') + ' Copy my truck’s link</button></span>The truck’s label, <b>v=truck</b>, is in it. The link ends with <b>at=</b>. Right behind it, add <b>Current Location</b> (above the keyboard), tap it and choose <b>Latitude</b>. Type a comma. Add <b>Current Location</b> again and choose <b>Longitude</b>.</li><li>Tap <b>Play</b> ▶ and allow what your iPhone asks. Then check here:<span class="mil-b"><button type="button" class="app-btn" data-ms="check">' + icon('sync-alt') + ' Did it arrive?</button></span></li></ol>' +
-        '<p class="mi-note">The link is private, like a password. It can only send a location, nobody can read your drives with it. Don’t share it or put it in a screenshot. <button type="button" class="mi-lk" data-ms="fresh">Make a new link</button></p>' +
+        '<li>Copy the link of ' + esc(veh('truck').n) + ' here and paste it as the URL.<span class="mil-b"><button type="button" class="app-btn mi-main" data-ms="copy">' + icon('copy') + ' Copy link</button></span>For another vehicle, use <b>Copy link</b> under My vehicles. The link ends with <b>at=</b>. Right behind it, add <b>Current Location</b> (above the keyboard), tap it and choose <b>Latitude</b>. Type a comma. Add <b>Current Location</b> again and choose <b>Longitude</b>.</li><li>Tap <b>Play</b> ▶ and allow what your iPhone asks. Then check here:<span class="mil-b"><button type="button" class="app-btn" data-ms="check">' + icon('sync-alt') + ' Did it arrive?</button></span></li></ol>' +
+        '<p class="mi-note">The link is private, like a password. It can only send a location, nobody can read your drives with it. Don’t share it or put it in a screenshot. A new link is for all your vehicles, so their automations need it too. <button type="button" class="mi-lk" data-ms="fresh">Make a new link</button></p>' +
         (G ? '<div class="mi-al mi-al2">' + icon('exclamation-triangle') + '<span><b>Turn on road distances (once).</b> Open <b>console.cloud.google.com</b>, choose the project of your Google Maps key, search for <b>Routes API</b> and tap <b>Enable</b>. Do the same for <b>Places API (New)</b>, which names the stores. If your key only allows some APIs (Credentials, your key, API restrictions), tick both there too. Your drives then correct themselves.' + (st.gerr.why ? '<small>Google said: ' + esc(st.gerr.why) + '</small>' : '') + '</span></div>' : '');
     if ($('mil-steps')._h !== h) { $('mil-steps')._h = h; $('mil-steps').innerHTML = h; }
     var od = $('mil-offd'), oj = $('mil-offj'); if (!od.value) od.value = today();
@@ -35031,17 +35126,24 @@ function paintSet() {
     var oh = ((st && st.offDays) || []).slice().sort().reverse().slice(0, 30).map(function (d) { return '<div class="mil-p"><span><b>' + fday(d) + ', ' + d.slice(0, 4) + '</b><small>Day stopped</small></span><button type="button" class="app-btn" data-ms="on" data-d="' + d + '">Count again</button></div>'; }).join('') + ((st && st.offJobs) || []).slice().reverse().map(function (k) { var e = job(k); return e ? '<div class="mil-p"><span><b>' + esc(street(e.address)) + '</b><small>Job stopped</small></span><button type="button" class="app-btn" data-ms="on" data-j="' + esc(k) + '">Count again</button></div>' : ''; }).join(''); if ($('mil-offl')._h !== oh) { $('mil-offl')._h = oh; $('mil-offl').innerHTML = oh; }
     var P = (st && st.places) || [], ph = P.length ? P.map(function (p) { return '<div class="mil-p"><span><b>' + esc(p.n) + '</b><small>' + esc([p.w ? 'Work place' : '', p.s].filter(Boolean).join(' · ') || 'Named by you') + '</small></span><button type="button" class="app-btn" data-ms="edpl" data-id="' + esc(p.id) + '" aria-label="Change ' + esc(p.n) + '">' + icon('edit') + '</button><button type="button" class="app-btn" data-ms="delpl" data-id="' + esc(p.id) + '" aria-label="Remove ' + esc(p.n) + '">' + icon('trash') + '</button></div>'; }).join('') : '<p class="mi-note">None yet.</p>'; if ($('mil-pl')._h !== ph) { $('mil-pl')._h = ph; $('mil-pl').innerHTML = ph; }
 }
+function long(n) { return n < 60 ? n + ' minutes' : n === 60 ? '1 hour' : (n / 60).toFixed(n % 60 ? 1 : 0) + ' hours'; }
+function paintEnd() {
+    var e = $('mil-end'), v = (st && st.stay) || 0; if (!e) return; e.hidden = !v; $('mil-eold').hidden = !(st && !v); if (!v || document.activeElement === e) return;
+    var L = [15, 30, 45, 60, 90, 120, 180, 240]; if (L.indexOf(v) < 0) L = L.concat([v]).sort(function (a, b) { return a - b; }); var h = L.map(function (n) { return '<option value="' + n + '">Longer than ' + long(n) + '</option>'; }).join(''); if (e._h !== h) { e._h = h; e.innerHTML = h; } e.value = v;
+}
 function openSet(to) { showPage('settings'); var n = 0, t = setInterval(function () { var s = $('mil-section'); if (++n > 30) clearInterval(t); if (!s || document.body.getAttribute('data-pg') !== 'settings') return; var h = s.querySelector(':scope > .acc-head'); if (!h) return; clearInterval(t); if (!s.classList.contains('acc-open')) h.click(); setTimeout(function () { var q = to && $(to); (q && q.offsetParent ? q : s).scrollIntoView({ behavior: 'smooth', block: q && q.offsetParent ? 'center' : 'start' }); }, 450); }, 200); if (!st || Date.now() - stAt > 20000) load([today().slice(0, 7)], true); }
 /* ---------------------------------------------------------------- Settings > Auto Delete > Old drives: years and months */
 function row() {
     if (!window.IncAutoDel) return false;
-    IncAutoDel.add({ id: 'mileage', icon: 'fa-truck', title: 'Old mileage', ym: true, desc: 'Drives older than this are deleted for good from your IncAtor server. The CRA asks you to keep a mileage log for 6 years after the end of the year it is about, so from 6 years on IncAtor counts from the end of that year.',
+    IncAutoDel.add({ id: 'mileage', icon: 'fa-mileage', title: 'Old mileage', ym: true, desc: 'Drives older than this are deleted for good from your IncAtor server. The CRA asks you to keep a mileage log for 6 years after the end of the year it is about, so from 6 years on IncAtor counts from the end of that year.',
         on: function () { return st ? st.keepOn : true; }, setOn: function (v) { if (st) st.keepOn = !!v; sendCfg({ keepOn: !!v }).catch(function () { /* said already */ }); },
         days: function () { return st ? st.keep : 72; }, setDays: function (n) { n = Math.max(1, Math.min(1200, Math.round(n) || 72)); if (st) st.keep = n; sendCfg({ keep: n }).catch(function () { /* said already */ }); return n; },
         due: function () { return 0; }, note: function () { var c = st && st.cut; return c ? 'Now that keeps every drive from ' + dt(c).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' }) + ' on.' : ''; }, offNote: 'Off: your drives are kept for ever.' });
     return true;
 }
 var css = [
+'html:not([data-theme="sleek"]) #pg-head[data-for="mileage"] .ph-ic, html:not([data-theme="sleek"]) #mil-section > .acc-head > .live-calc-icon, html:not([data-theme="sleek"]) #mil-section > .live-calc-header > .live-calc-icon, html:not([data-theme="sleek"]) #mileage-page .magic-icon { background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Cdefs%3E%3ClinearGradient id=%27s%27 x1=%270%27 y1=%270%27 x2=%270%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%234a2fb0%27/%3E%3Cstop offset=%27.4%27 stop-color=%27%239a35d6%27/%3E%3Cstop offset=%27.62%27 stop-color=%27%23ff5c8a%27/%3E%3Cstop offset=%271%27 stop-color=%27%23ffb347%27/%3E%3C/linearGradient%3E%3CradialGradient id=%27o%27%3E%3Cstop offset=%270%27 stop-color=%27%23fff6c9%27/%3E%3Cstop offset=%27.6%27 stop-color=%27%23ffd24a%27/%3E%3Cstop offset=%271%27 stop-color=%27%23ff9a3c%27/%3E%3C/radialGradient%3E%3CradialGradient id=%27g%27%3E%3Cstop offset=%270%27 stop-color=%27%23ffd98a%27 stop-opacity=%27.75%27/%3E%3Cstop offset=%271%27 stop-color=%27%23ff7bd0%27 stop-opacity=%270%27/%3E%3C/radialGradient%3E%3ClinearGradient id=%27w%27 x1=%270%27 y1=%270%27 x2=%270%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%23fff%27 stop-opacity=%27.3%27/%3E%3Cstop offset=%271%27 stop-color=%27%23fff%27 stop-opacity=%270%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%27100%27 height=%27100%27 fill=%27url%28%23s%29%27/%3E%3Ccircle cx=%2750%27 cy=%2748%27 r=%2734%27 fill=%27url%28%23g%29%27/%3E%3Ccircle cx=%2750%27 cy=%2747%27 r=%2718%27 fill=%27url%28%23o%29%27/%3E%3Cpath d=%27M0 54l17-11 14 8 13-6 14 6 17-10 25 12v47H0z%27 fill=%27%232f1470%27/%3E%3Cpath d=%27M44.500 54h11L90 100H10z%27 fill=%27%23150833%27/%3E%3Cpath d=%27M44.500 54L10 100M55.500 54L90 100%27 stroke=%27%23ff4fc0%27 stroke-opacity=%27.4%27 stroke-width=%277%27 fill=%27none%27/%3E%3Cpath d=%27M44.500 54L10 100M55.500 54L90 100%27 stroke=%27%23ff9be0%27 stroke-width=%272.600%27 fill=%27none%27/%3E%3Cpath d=%27M50 57v5M50 67v8M50 81v15%27 stroke=%27%23ffe08a%27 stroke-width=%274.400%27 stroke-linecap=%27round%27/%3E%3Crect width=%27100%27 height=%2744%27 fill=%27url%28%23w%29%27/%3E%3C/svg%3E") center / 100% 100% no-repeat !important; } html:not([data-theme="sleek"]) #pg-head[data-for="mileage"] .ph-ic i, html:not([data-theme="sleek"]) #mil-section .acc-head > .live-calc-icon i, html:not([data-theme="sleek"]) #mil-section > .live-calc-header > .live-calc-icon i, html:not([data-theme="sleek"]) #mileage-page .magic-icon i { visibility: hidden; animation: none; }',
+'html:not([data-theme="sleek"]) #mileage-page .magic-icon { width: 64px; height: 64px; border-radius: 19px; box-shadow: 0 10px 26px rgba(255,92,138,.35), inset 0 0 0 1px rgba(255,255,255,.3); } html:not([data-theme="sleek"]) #mileage-page .magic-icon .icon-glow { display: none; }',
 '#mileage-page { --mi: rgb(var(--pr2, 167,139,250)); --mi-bg: rgba(127,127,127,.10); --mi-bd: rgba(127,127,127,.24); } html[data-theme="regular"] #mileage-page { --mi: var(--rg-acc, #2563eb); } html[data-theme="sleek"] #mileage-page { --mi: var(--sk-fg, currentColor); }',
 '.mi-wrap { display: block !important; max-width: 760px; margin: 0 auto; }',
 '.mi-row1 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } .mi-row1 .mi-seg { flex: 1 1 204px; min-width: 0; margin: 0; } .mi-row1 .mi-seg button { padding: 0 2px; font-size: .84rem; } .mi-kind { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 50px; padding: 0 12px; border-radius: 14px; border: 1px solid transparent; background: var(--mi-bg); font-size: .84rem; font-weight: 600; white-space: nowrap; cursor: pointer; box-sizing: border-box; } .mi-kind.on { border-color: rgba(var(--pr, 139,92,246), .75); background: rgba(var(--pr, 139,92,246), .22); } .mi-kind i { font-size: .7rem; opacity: .8; } .mi-kind select, .mi-ys select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; border: 0; font-size: 16px; cursor: pointer; } .mi-kind:focus-within, .mi-ys:focus-within { outline: 2px solid rgb(var(--pr, 139,92,246)); outline-offset: 2px; } @media (max-width: 359px) { .mi-kind { flex: 1 1 100%; } } @media (min-width: 700px) { .mi-row1 .mi-seg button, .mi-kind { font-size: .92rem; } .mi-kind { min-width: 170px; } }',
@@ -35069,11 +35171,15 @@ var css = [
 '.mil-ub { position: relative; height: 10px; border-radius: 99px; background: rgba(127,127,127,.22); margin: 9px 0 6px; } .mil-ub i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: #22c55e; } .mil-ub u { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -3px; border-radius: 3px; background: currentColor; opacity: .75; } .mil-u.near .mil-ub i { background: #f59e0b; } .mil-u.stop .mil-ub i { background: #ef4444; }',
 '.mil-us { display: flex; align-items: center; gap: 12px; } .mil-us label { font-size: .85rem; white-space: nowrap; } .mil-us input[type=range] { flex: 1 1 auto; min-width: 0; width: 100%; height: 44px; margin: 0; accent-color: rgb(var(--pr, 139,92,246)); background: transparent; touch-action: pan-y; } .mil-us > span { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; } #settings-page #mil-section .mil-us .magic-input { width: 72px !important; min-width: 0; text-align: center; padding: 8px 4px !important; font-size: 16px !important; min-height: 44px; -moz-appearance: textfield; appearance: textfield; } .mil-us input::-webkit-inner-spin-button { display: none; }',
 '.mil-ut { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; } .mil-ut b { font-variant-numeric: tabular-nums; } .mil-un { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0 4px; border-top: 1px solid rgba(127,127,127,.18); } .mil-un b, .mil-un small { display: block; } .mil-un b { font-size: .95rem; } .mil-un small { font-size: .8rem; opacity: .8; } .mil-un .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex: 0 0 auto; } html[data-theme="sleek"] .mil-u, html[data-theme="sleek"] .mil-un, html[data-theme="sleek"] .mil-p { border-color: var(--sk-line2) !important; }',
+'.mi-ck[hidden], .mi-note[hidden] { display: none !important; } .mil-v { flex-wrap: wrap; padding: 12px 0; } .mil-v .mil-vi { flex: 0 0 auto; width: 24px; text-align: center; opacity: .85; } .mil-v .mil-vt { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; } .mil-v .mil-vt small + small { opacity: .7; } .mil-v .mil-vb { flex: 0 0 auto; display: flex; gap: 8px; margin-left: auto; } .mil-vb .app-btn { min-height: 44px; } .mi-kind > span { max-width: 124px; overflow: hidden; text-overflow: ellipsis; } .mi-leg .mi-car span { overflow-wrap: anywhere; }',
+'.mi-ln i.s { width: 6px; height: 6px; left: 4px; margin-top: -3px; border: 0; background: #94a3b8; } .mi-pl > .mi-via { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .78rem; padding: 2px 0; } .mi-km { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; } .mi-ed { display: inline-flex; align-items: center; gap: 5px; font-size: .73rem; font-weight: 600; padding: 4px 9px; border-radius: 99px; border: 1px solid var(--mi-bd); background: rgba(127,127,127,.12); } .mi-ed i { font-size: .68rem; }',
+'.mi-th { display: flex; align-items: baseline; gap: 10px; } .mi-th strong { font-size: 1.55rem; font-variant-numeric: tabular-nums; } .mi-th span { font-size: .84rem; opacity: .75; } .mi-tl { position: relative; padding: 2px 0; } .mi-tl::before { content: ""; position: absolute; left: 6px; top: 20px; bottom: 26px; width: 2px; background: rgba(127,127,127,.4); } .mi-tp, .mi-tg { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-left: 26px; } .mi-tp > span { min-width: 0; } .mi-tp b, .mi-tp small { display: block; overflow-wrap: anywhere; line-height: 1.35; } .mi-tp small { font-size: .77rem; opacity: .75; } .mi-tp::before { content: ""; position: absolute; left: 1px; top: 50%; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: #94a3b8; } .mi-tp.k-job::before { background: #8b5cf6; } .mi-tp.k-store::before { background: #22c55e; } .mi-tp.k-place::before { background: #38bdf8; } .mi-tp { min-height: 46px; } .mi-tg { min-height: 44px; font-size: .84rem; opacity: .95; } .mi-tg > span { opacity: .8; font-variant-numeric: tabular-nums; } .mi-tl .app-btn { flex: 0 0 auto; min-height: 40px; min-width: 88px; padding: 6px 12px !important; font-size: .8rem !important; justify-content: center; }',
+'.mi-jb { display: flex !important; align-items: center; gap: 12px; width: 100%; text-align: left; min-height: 54px; padding: 8px 14px !important; } .mi-jb span { min-width: 0; } .mi-jb b, .mi-jb small { display: block; white-space: normal; overflow-wrap: anywhere; } .mi-jb small { font-size: .77rem; font-weight: 400; opacity: .75; } .mi-back { justify-self: start; min-height: 42px; }',
 '.mi-leg .mi-car { display: inline-flex; align-items: center; gap: 6px; } .mi-cn { margin: 8px 0 0; } .mi-cn i { margin-right: 4px; }',
 '.mil-addp { width: 100%; min-height: 46px; margin: 12px 0 4px; display: flex; align-items: center; justify-content: center; gap: 8px; } .mil-p > span { flex: 1 1 auto; min-width: 0; }',
 '.mi-adds { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 42px; margin: 8px 0; border: 1px dashed var(--mi-bd, rgba(127,127,127,.45)); border-radius: 12px; background: transparent; color: inherit; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; } .mi-adds:hover { background: rgba(127,127,127,.12); }',
 '.mi-now { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 12px; border-radius: 14px; border: 1px solid rgba(34,197,94,.45); background: rgba(34,197,94,.13); } .mi-now > span:nth-child(2) { flex: 1 1 auto; font-variant-numeric: tabular-nums; } .mi-now b { display: block; } .mi-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: #22c55e; animation: mi-dot 1.8s ease-in-out infinite; } @keyframes mi-dot { 50% { opacity: .35; } } @media (prefers-reduced-motion: reduce) { .mi-dot { animation: none; } }',
-'.mil-lst { margin: 10px 0 0; font-size: .9rem; line-height: 1.45; } #mil-live details, #mil-car details { margin: 10px 0 12px; } #mil-live summary, #mil-car summary { min-height: 44px; display: flex; align-items: center; font-weight: 650; cursor: pointer; list-style: none; } #mil-live summary::-webkit-details-marker, #mil-car summary::-webkit-details-marker { display: none; } #mil-live summary::after, #mil-car summary::after { content: "\\203A"; margin-left: 8px; font-size: 1.25em; line-height: 1; transition: transform .2s; } #mil-live details[open] summary::after, #mil-car details[open] summary::after { transform: rotate(90deg); } #mil-live a.app-btn { text-decoration: none; } .mil-pk { display: flex; gap: 8px; flex: 0 0 auto; } #settings-page #mil-section .mil-pk select { width: 118px !important; min-width: 0 !important; max-width: 118px !important; min-height: 44px; padding: 8px 10px 8px 14px !important; font-size: 16px !important; background-position: right 7px center !important; } .mil-tm { flex-wrap: wrap; } .mil-tm > span:first-child { flex: 1 1 150px; min-width: 0; } #mil-qrow { border-top: 0; padding-top: 4px; } #mil-red { margin: 2px 0 8px; }',
+'.mil-lst { margin: 10px 0 0; font-size: .9rem; line-height: 1.45; } #mil-live details, #mil-cars details { margin: 10px 0 12px; } #mil-live summary, #mil-cars summary { min-height: 44px; display: flex; align-items: center; font-weight: 650; cursor: pointer; list-style: none; } #mil-live summary::-webkit-details-marker, #mil-cars summary::-webkit-details-marker { display: none; } #mil-live summary::after, #mil-cars summary::after { content: "\\203A"; margin-left: 8px; font-size: 1.25em; line-height: 1; transition: transform .2s; } #mil-live details[open] summary::after, #mil-cars details[open] summary::after { transform: rotate(90deg); } #mil-live a.app-btn { text-decoration: none; } .mil-pk { display: flex; gap: 8px; flex: 0 0 auto; } #settings-page #mil-section .mil-pk select { width: 118px !important; min-width: 0 !important; max-width: 118px !important; min-height: 44px; padding: 8px 10px 8px 14px !important; font-size: 16px !important; background-position: right 7px center !important; } .mil-tm { flex-wrap: wrap; } .mil-tm > span:first-child { flex: 1 1 150px; min-width: 0; } #mil-qrow { border-top: 0; padding-top: 4px; } #mil-red { margin: 2px 0 8px; }',
 '.ad-ym { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ad-ym label { display: inline-flex; align-items: center; gap: 7px; font-size: .88rem; } .ad-ym input { width: 72px !important; text-align: center; }',
 '@media (max-width: 480px) { .mi-leg { grid-template-columns: 56px 14px minmax(0, 1fr) auto; gap: 8px; padding-left: 12px; padding-right: 14px; } .mi-top { gap: 14px; padding: 14px 16px; } .mi-top strong { font-size: 1.85rem; } .mi-al { flex-wrap: wrap; } .mi-al > span { flex-basis: 70%; } }'
 ].join('\n');
@@ -35087,13 +35193,69 @@ function boot() {
     setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage' && view() === 'day' && cur.m === today().slice(0, 7)) fetchNeed(); }, 60000);
     document.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('#mil-section > .acc-head'); if (h && (!st || Date.now() - stAt > 15000)) load([today().slice(0, 7)], true); });
 }
-window.IncMileage = { menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, limits: function () { openSet('mil-lim'); }, state: function () { return st; }, month: function () { cacheIn(); return M[today().slice(0, 7)] || []; }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
+window.IncMileage = { menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, limits: function () { openSet('mil-lim'); }, state: function () { return st; }, uses: function () { cacheIn(); return !!(st && (st.has || Object.keys(st.months || {}).length)); }, month: function () { cacheIn(); return trips(M[today().slice(0, 7)] || []); }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 73, "attrs": " id=\"incator-addr2\"", "body": true, "wrap": true}
+try {
+
+/* v170: a second address for a job. A work order sometimes has the area's name instead of the real street. The three dots on a
+   job > Second address: type the exact one. Mileage uses it to know when you are at that job. JobNest keeps showing the work
+   order's address, and you choose which of the two goes on the invoice (also when auto invoice sends it by itself).
+   A job keeps it in addr2; addrInv is 'exact' when the invoice shows that one. */
+(function () {
+'use strict';
+if (window.IncAddr) return;
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function toast(m, t) { try { showToast(m, t || 'success'); } catch (e) { /* ignore */ } }
+function list() { try { return entries || []; } catch (e) { return []; } }
+function find(id) { return list().filter(function (e) { return e && String(e.id) === String(id); })[0]; }
+function exact(e) { return String(e && e.addr2 || '').trim(); }
+function inv(e) { var x = exact(e); return x && e.addrInv === 'exact' ? x : String(e && e.address || ''); }      // the address on the invoice, its PDF and its email
+function hit(e, q) { return !!q && exact(e).toLowerCase().indexOf(q) >= 0; }                                      // JobNest finds a job by both
+function menu(e) {
+    var x = exact(e), t = x ? 'Second address: ' + x.split(',')[0] : 'Add a second address';
+    return '<button role="menuitem" type="button" onclick="IncAddr.open(\'' + esc(e.id) + '\')" class="entry-action-btn ad2-btn" aria-label="' + esc(t) + '"><i class="fas fa-map-marker-alt"></i><span>' + esc(t) + '</span></button>';
+}
+function mileage() { try { return !!(window.IncMileage && IncMileage.uses()); } catch (e) { return false; } }
+function tell(j, was) {                                                // Mileage looks the address up and gives the job the drives that already went there
+    var a = exact(j), end = a ? 'Saved. The invoice shows ' + (inv(j) === a ? 'the exact address' : 'the work order address') + '.' : 'The second address is gone.';
+    if (!mileage() || (!a && !was)) { toast(end); return; }
+    IncMail.api('/trip/job', { id: String(j.id), a: j.address || '', a2: a }).then(function (r) {
+        if (r && r.ok) { toast(!a ? end : end + ' Mileage knows this job now' + (r.n ? ', and ' + (r.n === 1 ? '1 earlier part of a drive belongs' : r.n + ' earlier parts of drives belong') + ' to it' : '') + '.'); try { IncMileage.refresh(); } catch (e) { /* ignore */ } return; }
+        var w = r && r.why; toast(w === 'none' ? 'Saved, but Google Maps doesn’t know this address. Check the spelling and add the town, so Mileage can use it.' : w === 'rough' ? 'Saved, but Google Maps only finds the area. Add the house number and the town, so Mileage can use it.' : end + ' Mileage looks it up at your next drive.', w === 'none' || w === 'rough' ? 'error' : 'success');
+    }, function (e) { toast(e && e.status === 404 ? end + ' Update your IncAtor server to version 104 so Mileage can use it.' : end + ' Mileage looks it up at your next drive.'); });
+}
+function open(id) {
+    var j = find(id); if (!j) return; var x = exact(j), wo = String(j.address || '').trim() || 'No address';
+    var w = BIZ.modal({ title: 'Second address', html: '<div class="mi-box ad2"><div class="ad2-wo"><small>' + (j.woNumber || (j.woFiles && j.woFiles.length) ? 'On the work order' : 'On this job') + '</small><b>' + esc(wo) + '</b><em>JobNest keeps showing this one.</em></div>' +
+        '<label class="mi-f"><span>Exact address</span><input class="inv-input" id="ad2-a" maxlength="160" autocomplete="off" placeholder="House number, street and town" value="' + esc(x) + '"></label><p class="mi-note">Mileage uses this one to know when you are at the job.</p>' +
+        '<fieldset class="ad2-q" id="ad2-q"' + (x ? '' : ' hidden') + '><legend>Which address goes on the invoice?</legend>' + [['wo', 'The work order address', wo], ['exact', 'The exact address', x]].map(function (r) { return '<label class="ad2-r"><input type="radio" name="ad2-i" value="' + r[0] + '"' + ((j.addrInv === 'exact') === (r[0] === 'exact') ? ' checked' : '') + '><span><b>' + r[1] + '</b><small id="ad2-' + r[0] + '">' + esc(r[2]) + '</small></span></label>'; }).join('') + '<p class="mi-note">The invoice, its PDF and its email use this one, also when auto invoice sends it by itself.</p></fieldset></div>',
+        actions: (x ? [{ label: 'Remove', icon: 'trash', left: true, run: function (a) { save('', 'wo'); a.close(); } }] : []).concat([{ label: 'Cancel', run: function (a) { a.close(); } }, { label: 'Save', icon: 'check', run: function (a) {
+            var v = a.$('#ad2-a').value.replace(/\s+/g, ' ').trim(), r = a.el.querySelector('[name=ad2-i]:checked'); if (!v) { if (x) { save('', 'wo'); a.close(); return; } toast('Type the exact address first', 'error'); a.$('#ad2-a').focus(); return; }
+            save(v, r ? r.value : 'wo'); a.close();
+        } }]) });
+    var i = w.$('#ad2-a'); i.addEventListener('input', function () { var v = i.value.trim(); w.$('#ad2-q').hidden = !v; w.$('#ad2-exact').textContent = v; }); i.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }); if (!x) i.focus();
+    function save(v, on) {
+        var e = find(id); if (!e) return; var was = exact(e); if (v) e.addr2 = v; else delete e.addr2; if (v && on === 'exact') e.addrInv = 'exact'; else delete e.addrInv;
+        try { appStore.setItem('incomeEntries', JSON.stringify(entries)); } catch (er) { toast('This device has no room left to save it', 'error'); return; }
+        try { if (typeof rerenderEntriesKeepSelection === 'function') rerenderEntriesKeepSelection(); } catch (er) { /* not on screen */ } try { if (window.IncJobStatus) IncJobStatus.paint(); } catch (er) { /* ignore */ }
+        tell(e, was);
+    }
+}
+var st = document.createElement('style'); st.id = 'incator-addr2-css';
+st.textContent = '.ad2-wo { padding: 12px 14px; border-radius: 14px; background: rgba(127,127,127,.12); } .ad2-wo small, .ad2-wo b, .ad2-wo em { display: block; overflow-wrap: anywhere; } .ad2-wo small, .ad2-wo em { font-size: .78rem; font-style: normal; opacity: .75; } .ad2-q { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; } .ad2-q[hidden] { display: none; } .ad2-q legend { padding: 0; margin-bottom: 8px; font-weight: 700; font-size: .95rem; }' +
+    ' .ad2-r { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 9px 14px; border-radius: 14px; border: 1px solid rgba(127,127,127,.32); cursor: pointer; } .ad2-r:has(input:checked) { border-color: rgba(var(--pr, 139,92,246), .85); background: rgba(var(--pr, 139,92,246), .16); } .ad2-r input { width: 20px; height: 20px; flex: 0 0 auto; margin: 0; accent-color: rgb(var(--pr, 139,92,246)); } .ad2-r span { min-width: 0; } .ad2-r b, .ad2-r small { display: block; overflow-wrap: anywhere; line-height: 1.35; } .ad2-r small { font-size: .8rem; opacity: .78; } html[data-theme="sleek"] .ad2-r { border-color: var(--sk-line2, rgba(127,127,127,.4)) !important; } html[data-theme="sleek"] .ad2-r:has(input:checked) { border-color: var(--sk-fg, currentColor) !important; } .entry-menu .ad2-btn span { white-space: normal; text-align: left; overflow-wrap: anywhere; }';
+document.head.appendChild(st);
+window.IncAddr = { inv: inv, exact: exact, menu: menu, open: open, hit: hit };
+})();
+
+} catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
+//@@INC-END
+//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-jobstatus\"", "body": true, "wrap": true}
 try {
 
 /* v131: JobNest - every job shows Active or Completed.
@@ -35302,7 +35464,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 74, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-invrem\"", "body": true, "wrap": true}
 try {
 
 /* v132: Settings > Reminders.
@@ -35473,7 +35635,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 75, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-pay\"", "body": true, "wrap": true}
 try {
 
 /* v156: Payments on a job (JobNest > ••• > Partially paid / Payments).
@@ -35727,7 +35889,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 76, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-smart\"", "body": true, "wrap": true}
 try {
 
 /* v155: a smarter IncAtor. Needs IncAtor server v96 for the parts that work while IncAtor is closed.
@@ -36517,7 +36679,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 77, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-set156\"", "body": true, "wrap": true}
 try {
 
 /* v156: every Settings section reads top to bottom: the name and what it does, then its setting under it. A lone on/off
@@ -36592,7 +36754,7 @@ document.head.appendChild(t);
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 78, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-todaysize\"", "body": true, "wrap": true}
 try {
 
 /* v157: the Today card's size on Home: how big it is, how wide, and how many lines it shows. Phone, iPad and computer each
@@ -36650,7 +36812,7 @@ document.addEventListener('incator:settings-applied', function () { apply(); pai
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 79, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-homedesign\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: Home Page designs. Settings > Appearance > Home Page: Classic (as before) or one of 20 designs, a different one for
@@ -36664,12 +36826,13 @@ var CAT = {
     add: { n: 'Create Job', s: 'Start a new job', c: ['#a855f7', '#ec4899'], ic: 'plus' }, view: { n: 'JobNest', s: 'All your jobs', c: ['#8b5cf6', '#6366f1'], ic: 'layers' },
     quotes: { n: 'Quotes', s: 'Propose and win', c: ['#ec4899', '#f43f5e'], ic: 'file' }, projects: { n: 'Projects', s: 'Plan and build', c: ['#14b8a6', '#0ea5e9'], ic: 'brief' },
     summary: { n: 'Analytics', s: 'Income and GST', c: ['#22d3ee', '#3b82f6'], ic: 'bars' }, receipts: { n: 'SlipVault', s: 'Scan receipts', c: ['#4ade80', '#059669'], ic: 'slip' },
-    mileage: { n: 'Mileage', s: 'Every drive counted', c: ['#38bdf8', '#0369a1'], ic: 'truck' },
+    mileage: { n: 'Mileage', s: 'Every drive counted', c: ['#38bdf8', '#0369a1'], ic: 'mroute' },
     earnings: { n: 'Job Earnings', s: 'Hours and pay', c: ['#fde047', '#ca8a04'], ic: 'coins' }, roofcalc: { n: 'RoofVision', s: 'Measure roofs', c: ['#fbbf24', '#b45309'], ic: 'roof' },
     snapora: { n: 'Snapora', s: 'Crew and shifts', c: ['#fb923c', '#ea580c'], ic: 'shut' }, data: { n: 'Backup', s: 'Save and restore', c: ['#fbbf24', '#ef4444'], ic: 'cloud' },
     trash: { n: 'Trash', s: 'Restore or empty', c: ['#fb7185', '#dc2626'], ic: 'trash' }, settings: { n: 'Settings', s: 'Make it yours', c: ['#a5b4cf', '#475569'], ic: 'cog' }
 };
 var IC = {
+    mroute: '<circle cx="5.500" cy="19" r="2.500"/><path d="M8 19h8.500a3.500 3.500 0 0 0 0-7h-9a3.500 3.500 0 0 1 0-7H13" fill="none"/><path d="M18.500 9.200S21.700 6.300 21.700 4.200a3.200 3.200 0 0 0-6.400 0c0 2.100 3.200 5 3.200 5z"/>',
     truck: '<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8z"/><circle cx="7" cy="18" r="2.200"/><circle cx="17.500" cy="18" r="2.200"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', layers: '<path d="m12 2 9 5-9 5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5"/>', file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/>',
     brief: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16M2 13h20"/>', bars: '<path d="M3 21h18M6 17v-5M11 17V6M16 17v-8M20.500 17V4"/>',
@@ -36782,6 +36945,7 @@ function ring(n, cx, cy, rx, ry, a0) {                                  // n pla
 /* ---------------------------------------------------------------- v160: living icons, drawn for IncAtor. .s lines, .f soft fill; parts move when the card is .act */
 function gearPath() { var P = [], n = 8; for (var i = 0; i < n; i++) { var a = i / n * 6.28319; [[-.24, 19], [-.15, 25], [.15, 25], [.24, 19]].forEach(function (q) { var g = a + q[0]; P.push(f1(32 + Math.cos(g) * q[1]) + ' ' + f1(32 + Math.sin(g) * q[1])); }); } return 'M' + P.join('L') + 'Z'; }
 var LI = {
+    mroute: '<circle class="ks kf" cx="14.700" cy="50.700" r="6.700"/><path class="ks" d="M21.300 50.700H44a9.300 9.300 0 0 0 0-18.700H20a9.300 9.300 0 0 1 0-18.700h14.700"/><path class="ks kf" d="M49.300 24.500S57.900 16.800 57.900 11.200a8.500 8.500 0 0 0-17.100 0c0 5.600 8.500 13.300 8.500 13.300z"/>',
     truck: '<path class="ks kf" d="M6 17h31v29H6z"/><path class="ks kf" d="M37 26h10.500L58 36.500V46H37z"/><circle class="ks kf" cx="18.500" cy="48" r="6"/><circle class="ks kf" cx="46" cy="48" r="6"/>',
     plus: '<g class="a-turn"><path class="ks kh" d="M32 13v38M13 32h38"/></g>',
     plusc: '<circle class="ks kf" cx="32" cy="32" r="24"/><g class="a-turn"><path class="ks" d="M32 21v22M21 32h22"/></g>',
@@ -37835,7 +37999,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 80, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-profit\"", "body": true, "wrap": true}
 try {
 
 /* v156: real profit per job (Settings > App Behavior > Real Profit Per Job). In Job Earnings every job can hold its material
@@ -37960,7 +38124,7 @@ var n = 0, t = setInterval(function () { if (mount() || ++n > 100) clearInterval
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 81, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-wocheck\"", "body": true, "wrap": true}
 try {
 
 /* v156, v157: RoofVision > Work Order Check. Every job whose work order lists its squares, next to what RoofVision measures
@@ -38176,7 +38340,7 @@ new MutationObserver(function () { if (document.body.getAttribute('data-pg') ===
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 82, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-jnshow\"", "body": true, "wrap": true}
 try {
 
 /* v157: JobNest: what each job shows (city or town, province, postal code, short dates), chosen for each kind of device in
@@ -38246,7 +38410,7 @@ document.addEventListener('incator:settings-applied', function () { paint(); });
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 83, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v80-look\"", "body": true, "wrap": true}
 try {
 
 /* v80: (1) the page name shows when you hover over a navigation bar icon (computer or iPad with a mouse), in every theme;
@@ -38340,7 +38504,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 84, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v80-settings\"", "body": true, "wrap": true}
 try {
 
 /* v80: two new sections in Settings.
@@ -38570,7 +38734,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 85, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v81-nav\"", "body": true, "wrap": true}
 try {
 
 /* v81: Settings > Appearance > Navigation bar: three more choices, saved on this device.
@@ -38729,7 +38893,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 86, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v81-list\"", "body": true, "wrap": true}
 try {
 
 /* v81: JobNest > List view (the button right of Select All). Each job becomes one tidy line: address, date, work order
@@ -38791,7 +38955,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 87, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-v82-select\"", "body": true, "wrap": true}
 try {
 
 /* v82: JobNest > Select. The tick boxes on each job stay hidden until you tap Select; then the button becomes
@@ -38903,7 +39067,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 88, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-jn-align\"", "body": true, "wrap": true}
 try {
 
 /* v133: JobNest lines up, in Cards and in List, on phones, tablets and computers.
@@ -38954,7 +39118,7 @@ try {
         });
         var types = ORDER.concat(extra);
         // natural widths
-        de.classList.add('jm-measure');
+        de.classList.add('jm-still', 'jm-measure');
         var W = {}, tot = 0, tw = [];
         cards.forEach(function (c) {
             var m = c.querySelector('.entry-meta');
@@ -38995,22 +39159,27 @@ try {
         var css = [P + ' .iconic-entry-card .entry-meta{grid-template-columns:' + cs.w.map(function (w) { return w + 'px'; }).join(' ') + '!important;column-gap:' + gap + 'px!important}'];
         on.forEach(function (t, i) { css.push(P + ' .iconic-entry-card .entry-meta>[data-jm="' + t + '"]{grid-row:' + (Math.floor(i / k) + 1) + '!important;grid-column:' + (i % k + 1) + '!important}'); });
         css.push(P + ' .iconic-entry-card .entry-compact-total{min-width:' + tot + 'px!important}');
+        var adr = 0; if (L && mode === 'one') {
+            var free = full - one.sum - right, lng = (tw[tw.length - 1] || 200) + 2, cg = free - 60 >= lng ? 30 : 22; adr = Math.max(140, Math.min(lng, Math.floor(free - 2 * cg)));
+            css.push('html.jm-on.jn-list.jm-one body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card .entry-header-content{grid-template-columns:' + adr + 'px auto minmax(0,1fr)!important;column-gap:' + cg + 'px!important}');
+        }
         css = css.join('\n');
         ['jm-one', 'jm-two', 'jm-stack', 'jm-side'].forEach(function (x) { de.classList.toggle(x, x === 'jm-' + mode); });
         if (css !== lastCss) {
             if (!dyn) { dyn = document.createElement('style'); dyn.id = 'jm-dyn'; document.head.appendChild(dyn); }
             dyn.textContent = css; lastCss = css;
         }
-        de.classList.add('jm-on');
-        window.__jm = { mode: mode, k: k, cols: cs.w };
+        de.classList.add('jm-on'); if (cards[0].offsetWidth) de.classList.remove('jm-still');
+        window.__jm = { mode: mode, k: k, cols: cs.w, adr: adr };
         setTimeout(function () { busy = false; }, 0);
     }
-    var T = 0, raf = 0;
+    var T = 0, raf = 0, T2 = 0;
     function soon(ms) { clearTimeout(T); T = setTimeout(function () { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }, ms == null ? 60 : ms); }
     var css = document.createElement('style'); css.id = 'jn-align-css';
     var C = P + ' .iconic-entry-card', CL = 'html.jn-list body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card', CC = 'html:not(.jn-list) body #view-page.page:not(#jm0):not(#jm1) .iconic-entry-card';
     css.textContent = [
         /* measuring: every badge at its own size, on one line */
+        'html.jm-still body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .iconic-entry-card,html.jm-still body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .iconic-entry-card .entry-card-header,html.jm-still body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .iconic-entry-card .entry-icon-section{transition-property:transform,opacity!important}html.jm-still body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .iconic-entry-card .entry-header-content,html.jm-still body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .iconic-entry-card .entry-header-content *{transition:none!important}',      // v170: not halfway through the change from Cards to List
         'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta{display:flex!important;flex-wrap:nowrap!important;overflow:visible!important}',
         'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta>*{width:auto!important;min-width:0!important;max-width:none!important;flex:none!important;white-space:nowrap!important}',
         'html.jm-measure body #view-page.page:not(#jm0):not(#jm1):not(#jm2) .entry-meta>* *{white-space:nowrap!important}',
@@ -39057,7 +39226,7 @@ try {
         new MutationObserver(function () { soon(); }).observe(box, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'style', 'class'] });   // (data-jm, set here, is not watched)
         var strip = function (v) { return String(v || '').split(/\s+/).filter(function (x) { return x && x.indexOf('jm-') !== 0; }).sort().join(' '); };
         new MutationObserver(function (ms) {                       // a theme, font, Light/Dark or Cards/List change (not the jm- classes set here)
-            for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.attributeName !== 'class' || strip(m.oldValue) !== strip(document.documentElement.className)) { soon(30); return; } }
+            for (var i = 0; i < ms.length; i++) { var m = ms[i]; if (m.attributeName !== 'class' || strip(m.oldValue) !== strip(document.documentElement.className)) { soon(30); clearTimeout(T2); T2 = setTimeout(function () { soon(0); }, 480); return; } }
         }).observe(document.documentElement, { attributes: true, attributeOldValue: true, attributeFilter: ['class', 'data-theme', 'data-font'] });
         var pg = document.getElementById('view-page');
         if (pg) new MutationObserver(function () { soon(30); }).observe(pg, { attributes: true, attributeFilter: ['class'] });
@@ -39072,7 +39241,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 89, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-v84-look\"", "body": true, "wrap": true}
 try {
 
 /* v84:
@@ -39151,7 +39320,7 @@ try {
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 90, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 91, "attrs": " id=\"incator-roofsat-core\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the maths (no screen here).
@@ -40790,7 +40959,7 @@ window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM,
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 91, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 92, "attrs": " id=\"incator-roofsat-ui\"", "body": true, "wrap": true}
 try {
 
 /* RoofVision > Measure from satellite: the screen.
@@ -43635,7 +43804,7 @@ window.IncRoofMeasure.forget = forgetAll;
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
 //@@INC-END
-//@@INC-CHUNK {"n": 92, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
+//@@INC-CHUNK {"n": 93, "attrs": " id=\"incator-v87\"", "body": true, "wrap": true}
 try {
 
 /* v87
