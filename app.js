@@ -1,4 +1,4 @@
-/* IncAtor app.js · v172 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v173 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v172', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v173', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -14324,9 +14324,9 @@ try {
 if (window.IncTrash) return;
 var KEY = 'incomeTrash', DAY = 86400000;
 var WATCH = { incomeEntries: 'entry', incomeQuotes: 'quote', incomeProjects: 'project', incomeReceipts: 'receipt' };
-var LABEL = { entry: 'Income entry', quote: 'Quote', project: 'Project', receipt: 'Receipt', photo: 'Job photo', wofile: 'Work order file' };
-var ICON = { entry: 'home', quote: 'file-alt', project: 'briefcase', receipt: 'receipt', photo: 'camera', wofile: 'clipboard-list' };
-var PLURAL = { entry: 'Entries', quote: 'Quotes', project: 'Projects', receipt: 'SlipVault', photo: 'Photos', wofile: 'Work orders' };
+var LABEL = { entry: 'Income entry', quote: 'Quote', project: 'Project', receipt: 'Receipt', photo: 'Job photo', wofile: 'Work order file', drive: 'Drive' };
+var ICON = { entry: 'home', quote: 'file-alt', project: 'briefcase', receipt: 'receipt', photo: 'camera', wofile: 'clipboard-list', drive: 'mileage' };
+var PLURAL = { entry: 'Entries', quote: 'Quotes', project: 'Projects', receipt: 'SlipVault', photo: 'Photos', wofile: 'Work orders', drive: 'Drives' };
 var muteUntil = 0, busy = false;
 function S(k, d) { try { var v = appSettings[k]; return v == null ? d : v; } catch (e) { return d; } }
 function days() { var v = parseInt(S('trashDays', 7), 10); return isFinite(v) && v > 0 ? v : 7; }
@@ -14343,10 +14343,12 @@ function describe(type, o) {
     if (type === 'receipt') return { title: o.store || 'Receipt', sub: [fdate(o.date), money(o.total), (o.photos || []).length ? (o.photos.length + ' photo' + (o.photos.length === 1 ? '' : 's')) : ''].filter(Boolean).join(' · ') };
     if (type === 'photo') return { title: 'Job photo' + (o.tag ? ' (' + o.tag + ')' : ''), sub: o.jobTitle || '' };
     if (type === 'wofile') return { title: 'Work order file', sub: (o.meta && o.meta.name) || o.jobTitle || '' };
+    if (type === 'drive') return { title: o.name || 'Drive', sub: [fdate(o.d), o.info].filter(Boolean).join(' · ') };
     return { title: 'Item', sub: '' };
 }
 function add(type, id, data, extra) {
     var a = load(), key = type + ':' + id;
+    if (type === 'drive') a = a.filter(function (x) { return x.key !== key; });         // deleted again after a change: the newest one counts
     if (a.some(function (x) { return x.key === key; })) return;
     var d = describe(type, Object.assign({}, data, extra || {}));
     a.unshift({ key: key, type: type, id: id, data: data, title: d.title, sub: d.sub, deletedAt: new Date().toISOString() });
@@ -14408,6 +14410,7 @@ async function restoreOne(it) {
     else if (it.type === 'receipt') { if (window.RcptStore) { if (RcptStore.restore) RcptStore.restore(o); else await RcptStore.importFrom({ receipts: [o] }, 'merge'); } }
     else if (it.type === 'photo') { if (window.IncJobPhotos) IncJobPhotos.restore(o); }
     else if (it.type === 'wofile') { if (window.IncWO) IncWO.restoreFile(o); }
+    else if (it.type === 'drive') { if (!window.IncMileage || !IncMileage.putBack) throw new Error('Mileage isn’t ready yet. Try again in a moment.'); await IncMileage.putBack(o); }      // on your server; it stays in the Trash if that fails
     drop([it.key]);
 }
 async function purgeOne(it) {
@@ -14428,8 +14431,8 @@ function reconcile() {                                      // something both in
         (projects || []).forEach(function (o) { live.add('project:' + o.id); });
         if (window.RcptStore) RcptStore.all().forEach(function (o) { live.add('receipt:' + o.id); });
         if (window.IncJobPhotos) { var x = {}; try { x = JSON.parse(appStore.getItem('jobPhotos') || '{}') || {}; } catch (e) { x = {}; } Object.keys(x.jobs || {}).forEach(function (j) { (x.jobs[j] || []).forEach(function (m) { live.add('photo:' + m.id); }); }); }
-        var both = load().filter(function (it) { return live.has(it.key); }).map(function (it) { return it.key; });
-        if (both.length) drop(both);
+        var both = load().filter(function (it) { return live.has(it.key) || (it.type === 'drive' && window.IncMileage && IncMileage.isBack && IncMileage.isBack(it.data, it.deletedAt)); }).map(function (it) { return it.key; });
+        if (both.length) { drop(both); if (document.body.getAttribute('data-pg') === 'trash') render(); }
     } catch (e) { /* data not loaded yet */ }
 }
 function left(it) { return new Date(it.deletedAt).getTime() + days() * DAY - Date.now(); }
@@ -14463,14 +14466,15 @@ function ensurePage() {
         var b = e.target.closest('[data-tr]');
         if (b) {
             var key = b.closest('[data-key]').getAttribute('data-key'), it = load().find(function (x) { return x.key === key; }); if (!it) { render(); return; }
-            if (b.getAttribute('data-tr') === 'restore') { await restoreOne(it); refreshAll(); toast(LABEL[it.type] + ' restored', 'success'); }
+            if (b.getAttribute('data-tr') === 'restore') { if (b.disabled) return; b.disabled = true; try { await restoreOne(it); } catch (er) { toast(er && er.message || 'That didn’t work. It is still in the Trash.', 'error'); render(); return; } refreshAll(); toast(LABEL[it.type] + ' restored', 'success'); }
             else { var ok = await ask('Delete for good?', '"' + it.title + '" will be deleted permanently, here and in your Google Drive backup. This cannot be undone.', 'Delete forever'); if (!ok) return; await purgeOne(it); toast('Deleted for good', 'info'); }
             render(); return;
         }
         if (e.target.closest('#tr-restore-all')) {
             var all = shown(); if (!all.length) return;
-            for (var i = 0; i < all.length; i++) await restoreOne(all[i]);
-            refreshAll(); render(); toast(all.length + ' item' + (all.length === 1 ? '' : 's') + ' restored', 'success'); return;
+            var ra = document.getElementById('tr-restore-all'), okN = 0, why = ''; if (ra.disabled) return; ra.disabled = true;
+            for (var i = 0; i < all.length; i++) { try { await restoreOne(all[i]); okN++; } catch (er2) { why = er2 && er2.message || 'Try again in a minute.'; } }
+            ra.disabled = false; refreshAll(); render(); if (okN) toast(okN + ' item' + (okN === 1 ? '' : 's') + ' restored', 'success'); if (why) toast((all.length - okN) + ' still in the Trash. ' + why, 'error'); return;
         }
         if (e.target.closest('#tr-empty')) {
             var list = shown(); if (!list.length) return;
@@ -14486,7 +14490,7 @@ function shown() { var a = load(); return filter === 'all' ? a : a.filter(functi
 async function thumb(el, it) { try { var u = await IncJobPhotos.url(it.data.id, true); if (u) el.innerHTML = '<img alt="" src="' + u + '">'; } catch (e) { /* ignore */ } }
 function render() {
     if (!ensurePage()) return;
-    var a = load(), list = shown(), types = ['entry', 'quote', 'project', 'receipt', 'photo'].filter(function (t) { return a.some(function (x) { return x.type === t; }); });
+    var a = load(), list = shown(), types = ['entry', 'quote', 'project', 'receipt', 'drive', 'photo', 'wofile'].filter(function (t) { return a.some(function (x) { return x.type === t; }); });
     if (filter !== 'all' && types.indexOf(filter) < 0) { filter = 'all'; list = a; }
     var sub = document.getElementById('tr-sub'); if (sub) sub.textContent = 'Deleted items are kept for ' + days() + ' day' + (days() === 1 ? '' : 's') + ', then deleted for good';
     document.getElementById('tr-chips').innerHTML = a.length ? '<button type="button" class="es-chip' + (filter === 'all' ? ' total' : '') + '" data-tf="all">All <b>' + a.length + '</b></button>' + types.map(function (t) { var n = a.filter(function (x) { return x.type === t; }).length; return '<button type="button" class="es-chip' + (filter === t ? ' total' : '') + '" data-tf="' + t + '">' + PLURAL[t] + ' <b>' + n + '</b></button>'; }).join('') : '';
@@ -14521,7 +14525,7 @@ function injectSettings() {                                   // lives in Settin
     if (!window.IncAutoDel) return false;
     if (injectSettings.done) return true;
     IncAutoDel.add({ id: 'trash', icon: 'fa-trash', title: 'Empty the Trash',
-        desc: 'Deleted entries, quotes, projects, receipts, job photos and work order files wait in the Trash this long, then are deleted for good.',
+        desc: 'Deleted entries, quotes, projects, receipts, drives, job photos and work order files wait in the Trash this long, then are deleted for good.',
         units: ['days'], max: 365,
         on: autoOn,
         setOn: function (v) { try { appSettings.trashAutoEmpty = !!v; appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* ignore */ } if (v) sweep(); },
@@ -14553,12 +14557,12 @@ var css = [
 '@media (max-width: 480px) { .tr-row { flex-wrap: wrap; } .tr-btns { width: 100%; justify-content: flex-end; } }'
 ].join('\n');
 
-window.IncTrash = { autoOn: autoOn, list: load, add: add, restore: function (key) { var it = load().find(function (x) { return x.key === key; }); return it ? restoreOne(it).then(refreshAll) : Promise.resolve(); },
+window.IncTrash = { autoOn: autoOn, list: load, add: add, drop: drop, restore: function (key) { var it = load().find(function (x) { return x.key === key; }); return it ? restoreOne(it).then(refreshAll) : Promise.resolve(); },
     purge: function (key) { var it = load().find(function (x) { return x.key === key; }); return it ? purgeOne(it) : Promise.resolve(); }, sweep: sweep, render: render, reconcile: reconcile, badge: paintBadge, days: days, mute: function (ms) { muteUntil = Date.now() + (ms || 5000); } };
 function boot() {
     var st = document.createElement('style'); st.id = 'incator-trash-css'; st.textContent = css; document.head.appendChild(st);
     var n = 0, tm = setInterval(function () { var a = wrapStore(), b = ensureNav(), c = ensurePage(), d = injectSettings(); if ((a && b && c && d) || ++n > 80) { clearInterval(tm); reconcile(); render(); } }, 200);
-    try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'trash') { sweep(); render(); } paintBadge(); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
+    try { new MutationObserver(function () { if (document.body.getAttribute('data-pg') === 'trash') { sweep(); render(); try { IncMileage.binCheck(); } catch (e) { /* no mileage here */ } } paintBadge(); }).observe(document.body, { attributes: true, attributeFilter: ['data-pg'] }); } catch (e) { /* ignore */ }
     setTimeout(sweep, 5000); setInterval(function () { sweep(); if (document.body.getAttribute('data-pg') === 'trash') render(); }, 60 * 60 * 1000);
     try { new MutationObserver(paintBadge).observe(document.body, { childList: true }); } catch (e) { /* ignore */ }
 }
@@ -29254,7 +29258,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.28 (v172)';
+var VERSION = '2026.12.28 (v173)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -34640,7 +34644,7 @@ try {
 //@@INC-CHUNK {"n": 72, "attrs": " id=\"incator-mileage\"", "body": true, "wrap": true}
 try {
 
-/* v165, v166 (Google limits), v167 (Add a stop, live following), v168 (stop times in minutes and seconds, quick stops, places), v169 (the car, All/Work/Personal, any year), v170 (vehicles with a name and a link each, whole drives), v171 (times, one job's drives), v172 (one Edit for the whole drive): Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
+/* v165, v166 (Google limits), v167 (Add a stop, live following), v168 (stop times in minutes and seconds, quick stops, places), v169 (the car, All/Work/Personal, any year), v170 (vehicles with a name and a link each, whole drives), v171 (times, one job's drives), v172 (one Edit for the whole drive), v173 (one Manage button on every card, deleted drives go to the Trash): Mileage. Your iPhone sends one location when it connects to your truck and one when it disconnects (a Shortcuts automation
    with your private link). Your IncAtor server turns them into drives: every stop counts, home > shop > Tim Hortons > Home Depot >
    job is four drives, each with its distance by road. This page shows them by day, by job, by month and by year. A job shows its
    kilometres in JobNest and Job Earnings for your information only: no amount ever changes. Settings > Mileage has the switch,
@@ -34714,7 +34718,7 @@ function api(p, b) { return IncMail.api(p, b || {}).then(function (j) { if (j &&
 function state(j) { if (!j || j.v == null) return; var o = st && JSON.stringify(st.jobs); st = { on: j.on, keepOn: j.keepOn, keep: j.keep, cut: j.cut, places: j.places || [], has: j.has, last: j.last, bad: j.bad, gerr: j.gerr, key: j.key, months: j.months || {}, jobs: j.jobs || {}, offDays: j.offDays || [], offJobs: j.offJobs || [], lim: j.lim || null, live: j.live || null, car: j.car || null, vehicles: j.vehicles || null, stay: j.stay || 0, v: j.v }; stAt = Date.now(); if (JSON.stringify(st.jobs) !== o) tags(); }
 function load(ms, quiet) {
     var want = ms.filter(function (m, i) { return ms.indexOf(m) === i; }); busy++; if (!quiet) paint();
-    return api('/trip/list', { months: want }).then(function (j) { busy--; err = ''; state(j); want.forEach(function (m) { M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); }); cacheOut(); paint(); paintSet(); }, function (e) { busy--; err = e.old ? e.message : e.noserver ? 'Add your IncAtor server first (Settings > Work Orders).' : e.offline ? 'No connection right now. These are the drives this device knew.' : e.message; paint(); paintSet(); });
+    return api('/trip/list', { months: want }).then(function (j) { busy--; err = ''; state(j); want.forEach(function (m) { M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); }); cacheOut(); paint(); paintSet(); try { if (IncTrash.list().some(function (x) { return x.type === 'drive'; })) IncTrash.reconcile(); } catch (e) { /* no Trash */ } }, function (e) { busy--; err = e.old ? e.message : e.noserver ? 'Add your IncAtor server first (Settings > Work Orders).' : e.offline ? 'No connection right now. These are the drives this device knew.' : e.message; paint(); paintSet(); });
 }
 function sendCfg(o) { return api('/trip/cfg', Object.assign({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '' }, o)).then(function (j) { state(j); cacheOut(); paint(); paintSet(); try { IncAutoDel.paint(); } catch (e) { /* ignore */ } return j; }, function (e) { toast(e.message, 'error'); paintSet(); throw e; }); }
 /* ---------------------------------------------------------------- the page */
@@ -34773,13 +34777,20 @@ function top(s, when) {
 function leg(x, date) {      // date: with the day (more than one day in the list)
     var js = uniq(x.js || [String(jobOf(x) || '')]).filter(function (k) { return job(k) && !parts(x).some(function (y) { return String(y.a.j || '') === k || String(y.b.j || '') === k; }); }), c = counts(x), M1 = mids(x);
     /* v171: a time beside every place: when you left, when you got to each stop and how long you stayed, when you arrived */
-    var G = parts(x), z = G[G.length - 1], row = function (cl, t, k, h) { return '<span class="mi-pt ' + cl + '"><span class="mi-tm">' + t + '</span><span class="mi-pd" aria-hidden="true"><i class="k-' + esc(k || 'addr') + '"></i></span>' + h + '</span>'; }, nn = function (q) { return esc(q.n || 'Finding the name…'); }, cut = M1.length > 7;
+    var G = parts(x), z = G[G.length - 1], row = function (cl, t, k, h) { return '<span class="mi-pt ' + cl + '"><span class="mi-tm">' + t + '</span><span class="mi-pd" aria-hidden="true"><i class="k-' + esc(k || 'addr') + '"></i></span>' + h + '</span>'; }, nn = function (q) { return esc(brief(q.n) || 'Finding the name…'); }, cut = M1.length > 7;
     return '<button type="button" class="mi-leg' + (c || peek || (kind() !== 'all' && !sq) ? '' : ' per') + '" data-mi="leg" data-id="' + esc(key(x)) + '" data-m="' + x.d.slice(0, 7) + '"><span class="mi-pl">' + (date ? '<span class="mi-dt">' + dt(x.d).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }) + '</span>' : '') +
         row('a', G[0].hand ? 'Added' : (left(G[0])[1] ? '~' : '') + ftime(left(G[0])[0]), '', '<span class="mi-nn">' + nn(x.a) + '</span>') +
         M1.map(function (q, i) { if (cut && i > 5) return i === 6 ? row('s', '', '', '<span class="mi-nn">and ' + (M1.length - 6) + ' more stops</span>') : ''; var w = stay(G[i], G[i + 1]); return row('s', at(G[i], G[i + 1]), q.k, '<span class="mi-nn">' + nn(q) + (w ? '<small>' + w + '</small>' : '') + '</span>'); }).join('') +
-        row('e', z.hand ? '' : ftime(z.t1), x.b.k, '<b>' + nn(x.b) + '</b>') + '<span class="mi-chips">' + (js.length && !date ? '<em class="mi-j">' + icon('layer-group') + esc(js.map(function (k) { return street(job(k).address); }).join(', ')) + '</em>' : '') + (stopped(x) ? '<em>Not counted</em>' : x.v || manyV ? vchip(x, c) : c ? '' : '<em>Personal</em>') + (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span></span><span class="mi-km"><span><b>' + (x.how === 'line' ? '~' : '') + num(x.m) + '</b><small>' + unit() + '</small></span><span class="mi-ed">' + icon('edit') + ' Edit</span></span></button>';
+        row('e', z.hand ? '' : ftime(z.t1), x.b.k, '<b>' + nn(x.b) + '</b>') + '<span class="mi-chips">' + (js.length && !date ? '<em class="mi-j">' + icon('layer-group') + esc(js.map(function (k) { return street(job(k).address); }).join(', ')) + '</em>' : '') + (stopped(x) ? '<em>Not counted</em>' : x.v || manyV ? vchip(x, c) : c ? '' : '<em>Personal</em>') + (x.note ? '<em>' + esc(x.note) + '</em>' : '') + '</span></span><span class="mi-km"><span><b>' + (x.how === 'line' ? '~' : '') + num(x.m) + '</b><small>' + unit() + '</small></span></span></button>';
 }
 /* when you got to a stop; one you added by hand has an estimated time, shown with ~ */
+var homeT = null;
+function town() {                                                       // the town most of your addresses are in
+    var n = 0, c = {}, sig; Object.keys(M).forEach(function (m) { n += (M[m] || []).length; }); sig = n + '|' + lastHays; if (homeT && homeT.sig === sig) return homeT.t;
+    Object.keys(M).forEach(function (m) { (M[m] || []).forEach(function (y) { [y.a.n, y.b.n].forEach(function (s) { var r = /^\d.*,\s*([^,\d]+)$/.exec(s || ''); if (r) c[r[1]] = (c[r[1]] || 0) + 1; }); }); });
+    homeT = { sig: sig, t: Object.keys(c).sort(function (a, b) { return c[b] - c[a]; })[0] || '' }; return homeT.t;
+}
+function brief(s) { var t = town(); s = String(s || ''); return t && /^\d/.test(s) && s.slice(-t.length - 2) === ', ' + t ? s.slice(0, -t.length - 2) : s; }
 function left(x) {                                                       // [the time, estimated or not]
     var a = Date.parse(x.t0), b = Date.parse(x.t1), n = (x.m / 11 + 180) * 1000; if (x.how === 'live' || !(b - a > n * 2 + 9e5)) return [x.t0, false];
     var m = String(x.d).slice(0, 7), L = (M[m] || []).concat(M[shift(m, -1)] || []), miss = b - a > 216e5 || L.some(function (y) { return y !== x && (y.v || '') === (x.v || '') && Math.abs(Date.parse(y.t1) - a) < 1500; });
@@ -34788,12 +34799,13 @@ function left(x) {                                                       // [the
 function guess(a, b) { return !!(a && b && a.sp && b.sp && Math.abs(Date.parse(b.t0) - Date.parse(a.t1)) < 1000); }
 function at(a, b) { return a.hand ? '' : (guess(a, b) ? '~' : '') + ftime(a.t1); }
 function byDay(L) { var o = {}; L.forEach(function (x) { (o[x.d] = o[x.d] || []).push(x); }); return Object.keys(o).sort().reverse().map(function (d) { return [d, o[d].sort(function (a, b) { return String(a.t1).localeCompare(String(b.t1)); })]; }); }
+function mbtn(a, v, t, more) { return '<div class="mi-ft">' + (more || '') + '<button type="button" class="app-btn" data-mi="manage" data-' + a + '="' + esc(v) + '" aria-label="Manage the drives: ' + esc(t) + '">' + icon('sliders-h') + ' Manage</button></div>'; }
 function dayView() {
     var L0 = M[cur.m] || [], L = only(L0), D = byDay(trips(L)), ks = Object.keys((st && st.months) || {}).sort(), t = today().slice(0, 7);
     var h = navBar(fmon(cur.m).split(' ')[0] + ' ' + yearSel(+cur.m.slice(0, 4)), ks.some(function (k) { return k < cur.m; }), cur.m < t, 'mon') + (L.length ? top(sum(L), fmon(cur.m).split(' ')[0]) : '');
     if (dayOff(today()) && cur.m === t && !D.some(function (d) { return d[0] === today(); })) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for today.</span><button type="button" class="app-btn" data-mi="undayoff" data-d="' + today() + '">Count today</button></div>';
     if (!L.length) return h + (busy && !got[cur.m] ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : L0.length || cur.m !== t || (st && st.has && st.last) ? none(L0, fmon(cur.m)) : steps(false));
-    return h + (moreDays ? D : D.slice(0, 14)).map(function (d) { var s = sum(d[1]); return '<section class="mi-day' + (dayOff(d[0]) ? ' off' : '') + '"><header><b>' + fday(d[0]) + '</b><span>' + (dayOff(d[0]) ? 'Stopped' : dist(s.all)) + '</span><button type="button" data-mi="day" data-d="' + d[0] + '" aria-label="Options for ' + fday(d[0]) + '">' + icon('ellipsis-h') + '</button></header>' + d[1].map(function (x) { return leg(x); }).join('') + '</section>'; }).join('') + (D.length > 14 && !moreDays ? '<button type="button" class="app-btn mi-wide" data-mi="more">Show ' + (D.length - 14) + ' more days</button>' : '');
+    return h + (moreDays ? D : D.slice(0, 14)).map(function (d) { var s = sum(d[1]); return '<section class="mi-day' + (dayOff(d[0]) ? ' off' : '') + '"><header><b>' + fday(d[0]) + '</b><span>' + (dayOff(d[0]) ? 'Stopped' : dist(s.all)) + '</span></header>' + d[1].map(function (x) { return leg(x); }).join('') + mbtn('d', d[0], fday(d[0])) + '</section>'; }).join('') + (D.length > 14 && !moreDays ? '<button type="button" class="app-btn mi-wide" data-mi="more">Show ' + (D.length - 14) + ' more days</button>' : '');
 }
 function yearNav() { var Y = +today().slice(0, 4); return navBar(yearSel(cur.y), cur.y > years().pop(), cur.y < Y, 'yr'); }
 function jobView() {
@@ -34804,7 +34816,7 @@ function jobView() {
     [['-w', 'Work drives', 'No job on the way', false], ['-p', 'Personal drives', 'Not counted on a job', true]].forEach(function (g) { var P = O.filter(function (x) { return per(x) === g[3]; }); if (P.length) R.push({ k: g[0], t: g[1], s: plural(trips(P).length, 'drive') + ' · ' + g[2], m: sum(P).all, L: P }); });
     var jm = R.filter(function (r) { return r.k.charAt(0) !== '-'; }); h += top(sum(L), cur.y);
     return h + (jm.length || kind() === 'per' ? '' : '<p class="mi-note">No drive has reached a JobNest address yet.</p>') + R.map(function (r) { var on = openJob === r.k; return '<section class="mi-job' + (on ? ' on' : '') + '"><button type="button" data-mi="job" data-k="' + esc(r.k) + '" aria-expanded="' + on + '"><span class="mi-ji">' + icon(r.k.charAt(0) === '-' ? 'mileage' : 'layer-group') + '</span><span><b>' + esc(r.t) + '</b><small>' + (r.k.charAt(0) === '-' ? r.s : esc([r.s, plural(trips(r.L).length, 'drive')].filter(Boolean).join(' · '))) + '</small></span><strong>' + (r.off ? 'Stopped' : dist(r.m)) + '</strong>' + icon('chevron-down') + '</button>' +
-        (on ? '<div>' + trips(r.L).sort(function (a, b) { return late(b, a); }).slice(0, 80).map(function (x) { return leg(x, true); }).join('') + (r.k.charAt(0) === '-' ? '' : '<div class="mi-btns"><button type="button" class="app-btn" data-mi="joboff" data-k="' + esc(r.k) + '">' + icon(r.off ? 'mileage' : 'pause-circle') + (r.off ? ' Count mileage again' : ' Stop mileage') + '</button><button type="button" class="app-btn" data-mi="nest" data-k="' + esc(r.k) + '">Open in JobNest</button></div>') + '</div>' : '') + '</section>'; }).join('') + '<p class="mi-note">A drive belongs to the job you drove to, or came from, with the stops on the way. These kilometres are for your information: nothing is taken off a job’s amount or earnings.</p>';
+        (on ? '<div>' + trips(r.L).sort(function (a, b) { return late(b, a); }).slice(0, 80).map(function (x) { return leg(x, true); }).join('') + mbtn('j', r.k, r.t, r.k.charAt(0) === '-' ? '' : '<button type="button" class="app-btn" data-mi="nest" data-k="' + esc(r.k) + '">Open in JobNest</button>') + '</div>' : '') + '</section>'; }).join('') + '<p class="mi-note">A drive belongs to the job you drove to, or came from, with the stops on the way. These kilometres are for your information: nothing is taken off a job’s amount or earnings.</p>';
 }
 function empty(L0) { return busy && months(cur.y).some(function (m) { return !got[m] && (!st || (st.months || {})[m]); }) ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : L0.length || cur.y !== +today().slice(0, 4) || (st && st.has && st.last) ? none(L0, cur.y) : steps(false); }
 function monthView() {
@@ -34884,7 +34896,7 @@ function searchView() {
     var T = found(sq), wait = !allIn(), n = T.length, s = sum(T), D = byDay(T), lim = moreFound ? D.length : 25, Y = today().slice(0, 4);
     if (!n) return wait ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Looking through your drives…</div>' : '<div class="mi-empty">' + icon('search') + '<b>No drive matches “' + esc(sq) + '”</b><p>Try a place, a job, a date like Dec 28, a month or a year.</p></div>';
     return '<div class="mi-top"><div><strong>' + num(s.all) + '<small>' + unit() + '</small></strong><span>found for “' + esc(sq) + '”</span></div>' + (s.all > s.biz && s.biz ? '<div class="mi-per"><b>' + dist(s.biz) + '</b><span>for work</span></div>' : '') + '<div class="mi-per"><b>' + n + '</b><span>' + (n === 1 ? 'drive' : 'drives') + '</span></div></div>' +
-        D.slice(0, lim).map(function (d) { return '<section class="mi-day"><header><b>' + fday(d[0]) + (d[0].slice(0, 4) === Y ? '' : ', ' + d[0].slice(0, 4)) + '</b><span>' + dist(sum(d[1]).all) + '</span></header>' + d[1].map(function (x) { return leg(x); }).join('') + '</section>'; }).join('') + (D.length > lim ? '<button type="button" class="app-btn mi-wide" data-mi="morefound">Show ' + (D.length - lim) + ' more days</button>' : '') + (wait ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Still looking through older drives…</div>' : '');
+        D.slice(0, lim).map(function (d) { return '<section class="mi-day"><header><b>' + fday(d[0]) + (d[0].slice(0, 4) === Y ? '' : ', ' + d[0].slice(0, 4)) + '</b><span>' + dist(sum(d[1]).all) + '</span></header>' + d[1].map(function (x) { return leg(x); }).join('') + mbtn('d', d[0], fday(d[0])) + '</section>'; }).join('') + (D.length > lim ? '<button type="button" class="app-btn mi-wide" data-mi="morefound">Show ' + (D.length - lim) + ' more days</button>' : '') + (wait ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Still looking through older drives…</div>' : '');
 }
 /* v171: one job's drives, opened from its kilometres in JobNest (your last view and filter stay as they were) */
 var peek = null;
@@ -34900,7 +34912,7 @@ function peekView() {
     var e = job(peek), L = peekLegs(), s = sum(L), off = jobOff(peek), T = trips(L).sort(function (a, b) { return late(b, a); }), wait = busy && (!L.length || s.all < ((st && st.jobs) || {})[peek] - 1);
     return '<div class="mi-pk"><button type="button" class="app-btn" data-mi="nest" data-k="' + esc(peek) + '">' + icon('arrow-left') + ' Back to the job</button><button type="button" class="app-btn" data-mi="unpeek">All drives</button></div>' +
         '<div class="mi-top"><div><strong>' + num(s.all) + '<small>' + unit() + '</small></strong><span>' + esc(e ? street(e.address) : 'This job') + '</span></div><div class="mi-per"><b>' + s.n + '</b><span>' + (s.n === 1 ? 'drive' : 'drives') + '</span></div></div>' + (off ? '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for this job.</span><button type="button" class="app-btn" data-mi="joboff" data-k="' + esc(peek) + '">Count again</button></div>' : '') +
-        (T.length ? '<section class="mi-day">' + T.map(function (x) { return leg(x, true); }).join('') + '</section>' : '') + (wait ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading its drives…</div>' : T.length ? '' : '<div class="mi-empty">' + icon('mileage') + '<b>No drives for this job</b></div>');
+        (T.length ? '<section class="mi-day">' + T.map(function (x) { return leg(x, true); }).join('') + mbtn('j', peek, scName({ j: peek })) + '</section>' : '') + (wait ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading its drives…</div>' : T.length ? '' : '<div class="mi-empty">' + icon('mileage') + '<b>No drives for this job</b></div>');
 }
 var lastH = '';
 function paint() {
@@ -34927,10 +34939,10 @@ function click(e) {
     else if (a === 'tomon') { cur.m = b.getAttribute('data-m'); save('mileView', 'day'); paint(); fetchNeed(); }
     else if (a === 'toyear') { cur.y = +b.getAttribute('data-y'); save('mileView', 'month'); paint(); fetchNeed(); }
     else if (a === 'csv') csv(+b.getAttribute('data-y'));
-    else if (a === 'day') dayMenu(b.getAttribute('data-d'));
+    else if (a === 'manage') openManage(b.hasAttribute('data-d') ? { d: b.getAttribute('data-d') } : { j: b.getAttribute('data-j') });
     else if (a === 'undayoff') stop({ day: b.getAttribute('data-d'), stop: false });
     else if (a === 'joboff') jobToggle(b.getAttribute('data-k'));
-    else if (a === 'leg') (e.target.closest('.mi-ed') ? openAsk : openTrip)(b.getAttribute('data-m'), b.getAttribute('data-id'));      // the word Edit goes straight to editing
+    else if (a === 'leg') openTrip(b.getAttribute('data-m'), b.getAttribute('data-id'));
     else if (a === 'add') addDrive();
     else if (a === 'setup') openSet(); else if (a === 'limits') openSet('mil-lim');
     else if (a === 'turnon') sendCfg({ on: true }).then(function () { toast('Mileage is on', 'success'); }, function () { /* said already */ });
@@ -34951,14 +34963,6 @@ function csv(y) {
 /* ---------------------------------------------------------------- stop mileage for a day or a job, and count it again */
 function stop(o) { return api('/trip/stop', o).then(function (j) { state(j); cacheOut(); paint(); paintSet(); tags(); toast(o.day ? (o.stop === false ? 'Mileage counts again for ' : 'Mileage is stopped for ') + fday(o.day) : (o.stop === false ? 'Mileage counts again for this job' : 'Mileage is stopped for this job'), 'success'); }, function (e) { toast(e.message, 'error'); }); }
 function jobToggle(id) { return stop({ job: String(id), stop: !jobOff(id) }); }
-function dayMenu(d) {
-    var off = dayOff(d), L = (M[d.slice(0, 7)] || []).filter(function (x) { return x.d === d; }), m = d.slice(0, 7), nT = trips(L).length, hid = nT - trips(only(L)).length;
-    var w = BIZ.modal({ title: fday(d), html: '<div class="mi-box"><button type="button" class="app-btn mi-opt" data-md="stop">' + icon(off ? 'mileage' : 'pause-circle') + '<span><b>' + (off ? 'Count this day again' : 'Stop mileage for this day') + '</b><small>' + (off ? 'Its drives count again, and new ones are added.' : 'Its drives stay in the list but don’t count, and no new ones are added this day.') + '</small></span></button><button type="button" class="app-btn mi-opt" data-md="del">' + icon('trash') + '<span><b>Delete this day’s drives</b><small>' + plural(nT, 'drive') + ', ' + dist(L.reduce(function (t, x) { return t + x.m; }, 0)) + '. ' + (hid ? 'That includes ' + plural(hid, 'drive') + ' you don’t see now. ' : '') + 'You can undo it right after.</small></span></button></div>' });
-    w.el.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-md]'); if (!b) return; w.close(); if (b.getAttribute('data-md') === 'stop') { stop({ day: d, stop: !off }); return; }
-        api('/trip/edit', { m: m, day: d, del: true }).then(function () { M[m] = (M[m] || []).filter(function (x) { return x.d !== d; }); again(); paint(); undo(plural(nT, 'drive') + ' deleted', function () { api('/trip/edit', { m: m, puts: L }).then(function () { M[m] = M[m].concat(L); again(); paint(); }, function (er) { toast(er.message, 'error'); }); }); }, function (er) { toast(er.message, 'error'); });
-    });
-}
 function undo(txt, f) { var u = document.createElement('div'); u.className = 'mi-undo'; u.setAttribute('role', 'status'); u.innerHTML = '<span>' + esc(txt) + '</span><button type="button">Undo</button>'; document.body.appendChild(u); var T = setTimeout(function () { u.remove(); }, 15000); u.querySelector('button').addEventListener('click', function () { clearTimeout(T); u.remove(); f(); }); }
 /* ---------------------------------------------------------------- one drive */
 function legsOf(m, k) { return (M[m] || []).filter(function (x) { return key(x) === k; }).sort(late); }
@@ -35011,21 +35015,17 @@ function openTrip(m, k) {
     var w = BIZ.modal({ title: fday(x.d), html: '<div class="mi-box mi-view">' + (un ? '<div class="mi-ur"><span>' + esc(un[0]) + '</span><button type="button" class="app-btn" data-mv="undo">Undo</button></div>' : '') +
         '<div class="mi-th"><strong>' + (x.how === 'line' ? '~' : '') + dist(x.m) + '</strong><span>' + (n ? 'One drive with ' + plural(n, 'stop') : 'One drive') + '</span></div><div class="mi-tl">' + G.map(function (y, i) { return pt(y.a, i); }).join('') + pt(x.b, G.length) + '</div><div class="mi-vi">' +
         row(vic(veh(x.v)), '<b>' + (per(x) ? 'Personal drive' : 'Work drive') + '</b>' + (many() ? ' with ' + esc(veh(x.v).n) : '')) + (vper(x) ? '<p class="mi-note mi-cn">' + vnote(x) + '</p>' : '') + (js.length ? row('layer-group', (js.length > 1 ? 'Jobs: ' : 'Job: ') + esc(js.map(function (e) { return street(e.address); }).join(', '))) : '') + (x.note ? row('file-alt', esc(x.note)) : '') + (stopped(x) ? row('pause-circle', 'Not counted: mileage is stopped for this day or job.') : '') + (ht ? '<p class="mi-note">' + ht + '</p>' : '') + '</div></div>',
-        actions: [{ label: 'Edit', icon: 'edit', left: true, run: function (a) { a.close(); openAsk(m, k); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
+        actions: [{ label: 'Manage', icon: 'sliders-h', left: true, run: function (a) { a.close(); openAsk(m, k); } }, { label: 'Done', icon: 'check', run: function (a) { a.close(); } }] });
     openW = w; if (un) w.el.querySelector('[data-mv=undo]').addEventListener('click', function () { this.disabled = true; undoNow(m, un[1], un[2], G[0].id); });
 }
 /* Edit asks first: edit it, merge it or delete it */
 function openAsk(m, k) {
-    var G = legsOf(m, k); if (!G.length) return; var x = whole(G), opt = function (a, ic, t, d) { return '<button type="button" class="app-btn mi-opt" data-mq="' + a + '">' + icon(ic) + '<span><b>' + t + '</b><small>' + d + '</small></span></button>'; };
-    var w = BIZ.modal({ title: 'What do you want to do?', html: '<div class="mi-box"><p class="mi-qd"><b>' + esc((x.a.n || '…') + ' to ' + (x.b.n || '…')) + '</b><span>' + fday(x.d) + ', ' + dist(x.m) + (G.length > 1 ? ', ' + plural(G.length - 1, 'stop') : '') + '</span></p>' +
-        opt('edit', 'edit', 'Edit it', 'Places, times, stops, distance, job, work or personal. You can also split it.') + (st && st.stay ? opt('merge', 'compress-alt', 'Merge it', 'Choose drives and stops from the list and make them one drive.') : '') + opt('del', 'trash', 'Delete it', 'Take this drive out of your mileage.') + '</div>', actions: [{ label: 'Back', run: function (a) { a.close(); openTrip(m, k); } }] });
-    openW = w; w.el.addEventListener('click', function (e) { var b = e.target.closest('[data-mq]'); if (!b) return; w.close(); ({ edit: openEdit, merge: openMerge, del: openDel })[b.getAttribute('data-mq')](m, k); });
-}
-function openDel(m, k) {
     var G = legsOf(m, k); if (!G.length) return; var x = whole(G);
-    openW = BIZ.modal({ title: 'Delete this drive?', html: '<div class="mi-box"><p class="mi-qd"><b>' + esc((x.a.n || '…') + ' to ' + (x.b.n || '…')) + '</b><span>' + fday(x.d) + ', ' + dist(x.m) + (G.length > 1 ? ', with ' + plural(G.length - 1, 'stop') : '') + '</span></p><p class="mi-note">You can undo it right after.</p></div>',
-        actions: [{ label: 'Keep it', run: function (a) { a.close(); openTrip(m, k); } }, { label: 'Delete', icon: 'trash', run: function (a) { a.close(); delDrive(m, G); } }] });
+    var w = BIZ.modal({ title: 'What do you want to do?', html: '<div class="mi-box"><p class="mi-qd"><b>' + esc((x.a.n || '…') + ' to ' + (x.b.n || '…')) + '</b><span>' + fday(x.d) + ', ' + dist(x.m) + (G.length > 1 ? ', ' + plural(G.length - 1, 'stop') : '') + '</span></p>' +
+        opt('edit', 'edit', 'Edit it', 'Places, times, stops, distance, job, work or personal. You can also split it.') + (st && st.stay ? opt('merge', 'compress-alt', 'Merge it', 'Choose drives and stops from the list and make them one drive.') : '') + opt('del', 'trash', 'Delete it', binNote(1)) + '</div>', actions: [{ label: 'Back', run: function (a) { a.close(); openTrip(m, k); } }] });
+    openW = w; w.el.addEventListener('click', function (e) { var b = e.target.closest('[data-mq]'); if (!b) return; w.close(); var a = b.getAttribute('data-mq'); if (a === 'edit') openEdit(m, k); else if (a === 'merge') openMerge({ m: m, k: k }); else openDel(m, k); });
 }
+function openDel(m, k) { openDelete({ m: m, k: k }); }
 /* parts without a stop between them become one part: its kilometres stay the ones you drove */
 function collapse(L, drop) {
     var keep = [], gone = []; L.forEach(function (y, i) {
@@ -35034,38 +35034,104 @@ function collapse(L, drop) {
     return { keep: keep, gone: gone };
 }
 function dels(m, L) { return L.reduce(function (p, id) { return p.then(function () { return ed(m, { id: id, del: true }).then(function () { M[m] = (M[m] || []).filter(function (y) { return y.id !== id; }); }); }); }, Promise.resolve()); }
-function putAll(m, L) { return ed(m, { puts: L }).then(function (j) { if (!j.list) L.forEach(function (y) { put(m, y); }); }); }
-/* Merge: the list of drives with that vehicle; tick drives, or places one by one. The first ticked place is the start, the last one the end */
-function openMerge(m, k) {
-    var G0 = legsOf(m, k); if (!G0.length) return; var x0 = whole(G0), v = G0[0].v || '', all = trips((M[m] || []).filter(function (y) { return (y.v || '') === v; })), sameDay = all.filter(function (x) { return x.d === x0.d; }), whole0 = sameDay.length < 2, tick = {};
-    if (all.length < 2 && G0.length < 2) { toast('There is no other drive with ' + veh(v).n + ' in ' + fmon(m) + ' to merge it with', 'info'); openTrip(m, k); return; }
-    var A = [], N = []; all.forEach(function (x, di) { parts(x).forEach(function (y, pi) { if (!pi) N.push({ i: A.length, e: 'a', q: y.a, t: when([y], 0), d: di }); A.push(y); N.push({ i: A.length - 1, e: 'b', q: y.b, t: y.hand ? '' : ftime(y.t1), d: di }); }); });
-    N.forEach(function (n, j) { if (key(A[n.i]) === k) tick[j] = 1; });
+function putAll(m, L) { return lots(L, function (c) { return ed(m, { puts: c }).then(function (j) { if (!j.list) c.forEach(function (y) { put(m, y); }); }); }); }
+/* v173: one button on every card, Manage. It asks what you want to do with the drives of that day (or that job): edit, merge, delete,
+   or stop counting. Each one shows all the drives of the card and you choose from them.
+   sc says which drives: { d: day }, { j: job } or { m: month, k: drive } */
+function jobLegs(k) { if (peek && peek === k) return peekLegs(); return only(yearLegs(cur.y)).filter(function (x) { var j = per(x) ? '' : String(jobOf(x) || ''); return k.charAt(0) === '-' ? !(j && job(j)) && per(x) === (k === '-p') : j === k; }); }
+function inScope(sc) {
+    if (sc.k) { var G = legsOf(sc.m, sc.k); return G.length ? [whole(G)] : []; }
+    if (sc.d) return trips(M[sc.d.slice(0, 7)] || []).filter(function (x) { return x.d === sc.d; });
+    var seen = {}, R = []; jobLegs(sc.j).forEach(function (y) { var m = y.d.slice(0, 7), k = key(y); if (seen[m + k]) return; seen[m + k] = 1; var G = legsOf(m, k); if (G.length) R.push(whole(G)); });
+    return byDay(R).reduce(function (L, d) { return L.concat(d[1]); }, []);
+}
+function scName(sc) { return sc.d ? fday(sc.d) : sc.j === '-w' ? 'Work drives' : sc.j === '-p' ? 'Personal drives' : street((job(sc.j) || {}).address) || 'This job'; }
+function ofIt(sc) { return sc.d ? ' of this day' : sc.j && sc.j.charAt(0) !== '-' ? ' of this job' : ''; }
+function opt(a, ic, t, d) { return '<button type="button" class="app-btn mi-opt" data-mq="' + a + '">' + icon(ic) + '<span><b>' + t + '</b><small>' + d + '</small></span></button>'; }
+function openManage(sc) {
+    var T = inScope(sc), n = T.length; if (!n) return; var off = sc.d ? dayOff(sc.d) : jobOff(sc.j), grp = sc.j && sc.j.charAt(0) === '-', it = n === 1, hid = sc.d && !sq ? n - trips(only(M[sc.d.slice(0, 7)] || [])).filter(function (x) { return x.d === sc.d; }).length : 0;
+    var w = BIZ.modal({ title: esc(scName(sc)), html: '<div class="mi-box"><p class="mi-qd"><b>What do you want to do?</b><span>' + plural(n, 'drive') + ', ' + dist(T.reduce(function (t, x) { return t + x.m; }, 0)) + (hid ? '. That includes ' + plural(hid, 'drive') + ' you don’t see now.' : '') + '</span></p>' +
+        opt('edit', 'edit', 'Edit', it ? 'Places, times, stops, distance, job, work or personal. You can also split it.' : 'Choose a drive or a stop, then change what you want or split it.') +
+        (st && st.stay ? opt('merge', 'compress-alt', 'Merge', 'Choose drives and stops from the list and make them one drive.') : '') +
+        opt('del', 'trash', 'Delete', (it ? '' : 'Choose drives, or all of them. ') + binNote(it ? 1 : 2)) +
+        (grp ? '' : opt('stop', off ? 'mileage' : 'pause-circle', sc.d ? (off ? 'Count this day again' : 'Stop mileage for this day') : off ? 'Count this job again' : 'Stop mileage for this job', off ? 'Its drives count again, and new ones are added.' : 'Its drives stay in the list but don’t count, and no new ones are added.')) + '</div>',
+        actions: [{ label: 'Close', run: function (a) { a.close(); } }] });
+    openW = w; w.el.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-mq]'); if (!b) return; var a = b.getAttribute('data-mq'); w.close();
+        if (a === 'edit') openPick(sc); else if (a === 'merge') openMerge(sc); else if (a === 'del') openDelete(sc); else stop(sc.d ? { day: sc.d, stop: !off } : { job: String(sc.j), stop: !off });
+    });
+}
+function mhead(x, extra) { return '<b>' + dist(x.m) + '</b><small>' + (per(x) ? 'Personal' : 'Work') + (many() ? ' · ' + esc(veh(x.v).n) : '') + (extra || '') + '</small>'; }
+/* Edit: which one? Tap a drive, or straight on the place you want to change */
+function openPick(sc) {
+    var T = inScope(sc), back = function () { openManage(sc); }; if (!T.length) return; if (T.length === 1) { openEdit(T[0].d.slice(0, 7), key(T[0]), null, back); return; }
+    var lastD = '', w = BIZ.modal({ title: 'What do you want to edit?', html: '<div class="mi-box mi-mg"><p class="mi-note">Tap a drive, or the place in it that you want to change.</p><div class="mi-ml">' + T.map(function (x, n) {
+        var G = parts(x), h = x.d !== lastD ? '<h4>' + fday(lastD = x.d) + '</h4>' : '', row = function (q, i, t) { return '<button type="button" class="mi-mp" data-n="' + n + '" data-i="' + i + '"><span class="mi-tm">' + (t || '') + '</span><span class="mi-mn">' + esc(brief(q.n) || 'Finding the name…') + '</span>' + icon('chevron-right') + '</button>'; };
+        return h + '<section class="mi-md mi-pk2"><button type="button" class="mi-mh" data-n="' + n + '"><span>' + mhead(x) + '</span><em>' + icon('edit') + ' Whole drive</em></button>' + G.map(function (y, i) { return row(y.a, i, when(G, i)); }).join('') + row(x.b, G.length, when(G, G.length)) + '</section>'; }).join('') + '</div></div>',
+        actions: [{ label: 'Back', left: true, run: function (a) { a.close(); back(); } }] });
+    openW = w; w.el.addEventListener('click', function (e) { var b = e.target.closest('[data-n]'); if (!b) return; var x = T[+b.getAttribute('data-n')], i = b.getAttribute('data-i'); w.close(); openEdit(x.d.slice(0, 7), key(x), i == null ? null : +i, function () { openPick(sc); }); });
+}
+/* Delete: tick the drives, or all of them. They go to the Trash together */
+function openDelete(sc) {
+    var T = inScope(sc), n = T.length, on = {}, lastD = ''; if (!n) return; if (n === 1) on[0] = 1;
+    var w = BIZ.modal({ title: n === 1 ? 'Delete this drive?' : 'Delete drives', sticky: true, html: '<div class="mi-box mi-mg"><p class="mi-note">' + (n === 1 ? '' : 'Tick the drives you want to delete. ') + binNote(n === 1 ? 1 : 2) + '</p><div class="mi-ml">' + (n > 1 ? '<label class="mi-md mi-da"><input type="checkbox" data-dx="all"><b>All ' + n + ' drives' + ofIt(sc) + '</b></label>' : '') + T.map(function (x, i) {
+        var G = parts(x), t0 = when(G, 0), t1 = when(G, G.length), h = sc.j && x.d !== lastD ? '<h4>' + fday(lastD = x.d) + '</h4>' : '';
+        return h + '<label class="mi-md mi-dd"><input type="checkbox" data-dx="' + i + '"><span><span class="mi-dh">' + mhead(x) + '</span><span class="mi-dr">' + esc((brief(x.a.n) || '…') + ' to ' + (brief(x.b.n) || '…')) + '</span><small>' + [t0 && t1 ? t0 + ' to ' + t1 : t1, G.length > 1 ? plural(G.length - 1, 'stop') : ''].filter(Boolean).join(', ') + '</small></span></label>'; }).join('') + '</div></div>',
+        actions: [{ label: n === 1 ? 'Keep it' : 'Back', left: true, run: function (a) { a.close(); if (sc.k) openTrip(sc.m, sc.k); else if (n > 1) openManage(sc); } }, { label: 'Delete', icon: 'trash', id: 'mi-del', run: function (a) { var S1 = T.filter(function (x, i) { return on[i]; }); if (!S1.length) return; a.close(); delMany(S1); } }] });
+    openW = w; var el = w.el;
+    function draw() {
+        var c = Object.keys(on).length, b = $('mi-del'), al = el.querySelector('[data-dx=all]'); T.forEach(function (x, i) { var q = el.querySelector('[data-dx="' + i + '"]'); q.checked = !!on[i]; q.closest('.mi-md').classList.toggle('on', !!on[i]); });
+        if (al) { al.checked = c === n; al.indeterminate = c > 0 && c < n; al.closest('.mi-md').classList.toggle('on', c === n); } b.disabled = !c; b.innerHTML = icon('trash') + ' ' + (n === 1 || !c ? 'Delete' : c === n ? 'Delete all ' + n + ' drives' : 'Delete ' + plural(c, 'drive'));
+    }
+    el.addEventListener('change', function (e) { var d = e.target.getAttribute('data-dx'); if (d == null) return; if (d === 'all') { on = {}; if (e.target.checked) T.forEach(function (x, i) { on[i] = 1; }); } else if (e.target.checked) on[d] = 1; else delete on[d]; draw(); }); draw();
+}
+function lots(L, f) { var p = Promise.resolve(), i = 0; for (; i < L.length; i += 150) (function (c) { p = p.then(function () { return f(c); }); })(L.slice(i, i + 150)); return p; }      // the server takes 200 at once
+function delMany(T) {
+    var by = {}, done = [], n = 0; T.forEach(function (x) { var m = x.d.slice(0, 7); (by[m] = by[m] || []).push(x); });
+    return Object.keys(by).reduce(function (p, m) { return p.then(function () {
+        var L = copyOf(by[m].reduce(function (a, x) { return a.concat(parts(x)); }, [])), ids = L.map(function (y) { return y.id; }), bin = binIn(m, by[m]);
+        return (st && st.stay ? lots(ids, function (c) { return ed(m, { ids: c, del: true }); }) : dels(m, ids)).then(function () { M[m] = (M[m] || []).filter(function (y) { return ids.indexOf(y.id) < 0; }); done.push([m, L, bin]); n += by[m].length; }, function (e) { binFail(m, bin, e); });
+    }); }, Promise.resolve()).then(function () {
+        lastH = ''; paint(); if (!n) return; var B = window.IncTrash ? ' moved to the Trash' : ' deleted';
+        undo((n === 1 ? 'Drive' : plural(n, 'drive')) + B, function () { done.reduce(function (p, d) { return p.then(function () { return putAll(d[0], d[1]).then(function () { binOut(d[2]); }); }); }, Promise.resolve()).then(function () { lastH = ''; paint(); }, bad); });
+    });
+}
+function delDrive(m, G) { return delMany([whole(G)]); }
+/* Merge: tick drives, or places one by one. The first ticked place is the start, the last one the end */
+function openMerge(sc) {
+    var T0 = inScope(sc), one = sc.k; if (!T0.length) return; var d0 = one ? T0[0].d : sc.d, v0 = T0[0].v || '', mine = {}, tick = {}, A = [], B = [], N = [], all = [], more = false, ms = uniq(T0.map(function (x) { return x.d.slice(0, 7); }));
+    T0.forEach(function (x) { mine[key(x)] = 1; });
+    /* A: every part, vehicle by vehicle, so that what lies between two places is what that vehicle drove between them */
+    ms.forEach(function (m) { var V = {}; (M[m] || []).forEach(function (y) { var v = y.v || ''; if (one && v !== v0) return; (V[v] = V[v] || []).push(y); }); Object.keys(V).forEach(function (v) { trips(V[v]).forEach(function (x) {
+        var di = all.length, G = parts(x); all.push(x); G.forEach(function (y, pi) { if (!pi) N.push({ i: A.length, e: 'a', q: y.a, t: when(G, 0), d: di }); A.push(y); B.push(m + '|' + v); N.push({ i: A.length - 1, e: 'b', q: y.b, t: y.hand ? '' : when(G, pi + 1), d: di }); }); }); }); });
+    var base = function (x) { return sc.j ? mine[key(x)] : x.d === d0; }, seen = function () { var L = []; all.forEach(function (x, di) { if (more || base(x)) L.push(di); }); return byDay(L.map(function (di) { return Object.assign({ di: di }, all[di]); })).sort(function (a, b) { return (a[0] < b[0] ? -1 : 1) * (sc.j ? -1 : 1); }); };
+    if (all.filter(base).length < 2) more = true; if (all.length < 2 && parts(T0[0]).length < 2) { toast('There is no other drive in ' + fmon(ms[0]) + ' to merge it with', 'info'); if (one) openTrip(sc.m, one); else openManage(sc); return; }
+    if (one) N.forEach(function (n, j) { if (key(A[n.i]) === one) tick[j] = 1; });
     var w = BIZ.modal({ title: 'Merge drives', sticky: true, wide: false, html: '<div class="mi-box mi-mg"><p class="mi-note">Tick the drives you want together. You can also tick places one by one: the first one is the start, the last one is the end, and what you leave out in between is not a stop.</p><div class="mi-ml"></div><div class="mi-ms" role="status"></div></div>',
-        actions: [{ label: 'Cancel', left: true, run: function (a) { a.close(); openTrip(m, k); } }, { label: 'Merge', icon: 'compress-alt', id: 'mi-merge', run: function (a, b) { go(b); } }] }); openW = w; var el = w.el; el.querySelector('.print-modal-foot').before(el.querySelector('.mi-ms'));
+        actions: [{ label: one ? 'Cancel' : 'Back', left: true, run: function (a) { a.close(); if (one) openTrip(sc.m, one); else openManage(sc); } }, { label: 'Merge', icon: 'compress-alt', id: 'mi-merge', run: function (a, b) { go(b); } }] }); openW = w; var el = w.el; el.querySelector('.print-modal-foot').before(el.querySelector('.mi-ms'));
     function calc() {
         var on = N.map(function (n, j) { return tick[j] ? j : -1; }).filter(function (j) { return j >= 0; }), f = on[0], l = on[on.length - 1]; if (on.length < 2) return null;
+        var b0 = B[N[f].i].split('|'), b1 = B[N[l].i].split('|'); if (b0.join() !== b1.join()) return { bad: b0[1] !== b1[1] ? 'These drives are with ' + veh(b0[1]).n + ' and ' + veh(b1[1]).n + ', so they can’t be one drive. Change the vehicle first, with Edit.' : 'These drives are in different months, so they can’t be one drive.' };
         var r0 = N[f].e === 'a' ? N[f].i : N[f].i + 1, r1 = N[l].e === 'b' ? N[l].i : N[l].i - 1; if (r1 < r0) return null; var R0 = A.slice(r0, r1 + 1), ds = uniq(R0.map(key)), stops = 0, drop = {};
         for (var i = r0 + 1; i <= r1; i++) { var hit = N.some(function (n, j) { return tick[j] && ((n.i === i - 1 && n.e === 'b') || (n.i === i && n.e === 'a')); }); if (hit) stops++; else drop[i - r0] = 1; }
         var tk = {}; on.forEach(function (j) { tk[key(A[N[j].i])] = 1; });
-        return { r0: r0, r1: r1, L: R0, f: f, l: l, ds: ds, stops: stops, drop: drop, m: R0.reduce(function (t, y) { return t + y.m; }, 0), extra: ds.filter(function (d) { return !tk[d]; }).length, ok: ds.length > 1 || Object.keys(drop).length > 0 };
+        return { m0: b0[0], r0: r0, r1: r1, L: R0, f: f, l: l, ds: ds, stops: stops, drop: drop, m: R0.reduce(function (t, y) { return t + y.m; }, 0), extra: ds.filter(function (d) { return !tk[d]; }).length, ok: ds.length > 1 || Object.keys(drop).length > 0 };
     }
     function draw() {
-        var c = calc(), h = '', lastD = ''; all.forEach(function (x, di) {
-            if (!whole0 && x.d !== x0.d) return; if (x.d !== lastD) { lastD = x.d; h += '<h4>' + fday(x.d) + '</h4>'; }
-            var js = N.map(function (n, j) { return n.d === di ? j : -1; }).filter(function (j) { return j >= 0; }), full = js.every(function (j) { return tick[j]; }), some = js.some(function (j) { return tick[j]; });
-            h += '<section class="mi-md' + (some ? ' on' : '') + '"><label class="mi-mh"><input type="checkbox" data-dr="' + di + '"' + (full ? ' checked' : '') + '><span><b>' + dist(x.m) + '</b><small>' + (per(x) ? 'Personal' : 'Work') + (key(x) === k ? ' · this drive' : '') + '</small></span></label>' + js.map(function (j) { var n = N[j], tag = !c || !tick[j] ? '' : j === c.f ? 'Start' : j === c.l ? 'End' : j > c.f && j < c.l ? 'Stop' : ''; return '<label class="mi-mp"><input type="checkbox" data-pl="' + j + '"' + (tick[j] ? ' checked' : '') + '><span class="mi-tm">' + (n.t || '') + '</span><span class="mi-mn">' + esc(n.q.n || 'Finding the name…') + '</span>' + (tag ? '<em class="t-' + tag.toLowerCase() + '">' + tag + '</em>' : '') + '</label>'; }).join('') + '</section>';
-        });
-        if (!whole0 && all.length > sameDay.length) h += '<button type="button" class="app-btn mi-wide" data-mm="all">Show the other days of ' + fmon(m).split(' ')[0] + '</button>';
+        var c = calc(), h = '', any = Object.keys(tick).length, good = c && !c.bad; seen().forEach(function (D) { h += '<h4>' + fday(D[0]) + '</h4>'; D[1].forEach(function (x) {
+            var di = x.di, js = N.map(function (n, j) { return n.d === di ? j : -1; }).filter(function (j) { return j >= 0; }), full = js.every(function (j) { return tick[j]; }), some = js.some(function (j) { return tick[j]; });
+            h += '<section class="mi-md' + (some ? ' on' : '') + '"><label class="mi-mh"><input type="checkbox" data-dr="' + di + '"' + (full ? ' checked' : '') + '><span>' + mhead(x, one && key(x) === one ? ' · this drive' : '') + '</span></label>' + js.map(function (j) { var n = N[j], tag = !good || !tick[j] ? '' : j === c.f ? 'Start' : j === c.l ? 'End' : j > c.f && j < c.l ? 'Stop' : ''; return '<label class="mi-mp"><input type="checkbox" data-pl="' + j + '"' + (tick[j] ? ' checked' : '') + '><span class="mi-tm">' + (n.t || '') + '</span><span class="mi-mn">' + esc(brief(n.q.n) || 'Finding the name…') + '</span>' + (tag ? '<em class="t-' + tag.toLowerCase() + '">' + tag + '</em>' : '') + '</label>'; }).join('') + '</section>';
+        }); });
+        if (!more && all.length > all.filter(base).length) h += '<button type="button" class="app-btn mi-wide" data-mm="all">' + (sc.j ? 'Show my other drives too' : 'Show the other days of ' + fmon(ms[0]).split(' ')[0]) + '</button>';
         el.querySelector('.mi-ml').innerHTML = h; el.querySelectorAll('[data-dr]').forEach(function (b) { var di = +b.getAttribute('data-dr'), js = N.map(function (n, j) { return n.d === di ? j : -1; }).filter(function (j) { return j >= 0; }), t = js.filter(function (j) { return tick[j]; }).length; b.indeterminate = t > 0 && t < js.length; });
-        el.querySelector('.mi-ms').innerHTML = !c ? 'Tick a start and an end.' : !c.ok ? 'Tick another drive to merge this one with.' : '<b>One drive: ' + esc(N[c.f].q.n || '…') + ' to ' + esc(N[c.l].q.n || '…') + '</b><span>' + [dist(c.m), plural(c.stops, 'stop')].join(', ') + (c.extra ? '. It includes ' + plural(c.extra, 'drive') + ' you didn’t tick, because ' + (c.extra === 1 ? 'it lies' : 'they lie') + ' in between' : '') + '</span>';
-        $('mi-merge').disabled = !(c && c.ok);
+        el.querySelector('.mi-ms').innerHTML = c && c.bad ? esc(c.bad) : !any ? 'Tick the drives you want to merge.' : !c ? 'Tick a start and an end.' : !c.ok ? 'Tick another drive to merge this one with.' : '<b>One drive: ' + esc(brief(N[c.f].q.n) || '…') + ' to ' + esc(brief(N[c.l].q.n) || '…') + '</b><span>' + [dist(c.m), plural(c.stops, 'stop')].join(', ') + (c.extra ? '. It includes ' + plural(c.extra, 'drive') + ' you didn’t tick, because ' + (c.extra === 1 ? 'it lies' : 'they lie') + ' in between' : '') + '</span>';
+        $('mi-merge').disabled = !(good && c.ok);
     }
-    el.addEventListener('change', function (e) { var d = e.target.getAttribute('data-dr'), p = e.target.getAttribute('data-pl'), on = e.target.checked; if (d != null) N.forEach(function (n, j) { if (n.d === +d) { if (on) tick[j] = 1; else delete tick[j]; } }); else if (p != null) { if (on) tick[p] = 1; else delete tick[p]; } else return; var sc = el.querySelector('.filter-body'), y = sc ? sc.scrollTop : 0; draw(); if (sc) sc.scrollTop = y; var f = el.querySelector(d != null ? '[data-dr="' + d + '"]' : '[data-pl="' + p + '"]'); if (f) f.focus({ preventScroll: true }); });
-    el.addEventListener('click', function (e) { if (e.target.closest('[data-mm=all]')) { whole0 = true; draw(); } });
+    el.addEventListener('change', function (e) { var d = e.target.getAttribute('data-dr'), p = e.target.getAttribute('data-pl'), on = e.target.checked; if (d != null) N.forEach(function (n, j) { if (n.d === +d) { if (on) tick[j] = 1; else delete tick[j]; } }); else if (p != null) { if (on) tick[p] = 1; else delete tick[p]; } else return; var bx = el.querySelector('.filter-body'), y = bx ? bx.scrollTop : 0; draw(); if (bx) bx.scrollTop = y; var f = el.querySelector(d != null ? '[data-dr="' + d + '"]' : '[data-pl="' + p + '"]'); if (f) f.focus({ preventScroll: true }); });
+    el.addEventListener('click', function (e) { if (e.target.closest('[data-mm=all]')) { more = true; draw(); } });
     function go(btn) {
         var c = calc(); if (!c || !c.ok) return; if (c.L.some(function (y) { return !y.a.n || !y.b.n; })) { toast('IncAtor is still finding the names of these places. Try again in a minute.', 'error'); return; }
-        btn.disabled = true; var touched = A.filter(function (y) { return c.ds.indexOf(key(y)) >= 0; }), was = copyOf(touched), N2 = copyOf(c.L), p0 = typeof c.L[0].p === 'boolean' ? c.L[0].p : vper(c.L[0]), after = A[c.r1 + 1];
+        var m = c.m0; btn.disabled = true; var touched = A.filter(function (y, i) { return B[i] === B[c.r0] && c.ds.indexOf(key(y)) >= 0; }), was = copyOf(touched), N2 = copyOf(c.L), p0 = typeof c.L[0].p === 'boolean' ? c.L[0].p : vper(c.L[0]), after = B[c.r1 + 1] === B[c.r1] ? A[c.r1 + 1] : null;
         N2.forEach(function (y, i) { var o = c.L[i]; if (!i) { if (key(o) !== o.id) y.tb = 1; } else if (key(o) === o.id) y.tb = 0; if ((typeof y.p === 'boolean' ? y.p : vper(y)) !== p0) y.p = p0; });
         var z = collapse(N2, function (i) { return c.drop[i]; }), P = z.keep; if (after && key(after) === key(c.L[c.L.length - 1])) { var q = copyOf([after])[0]; q.tb = 1; P = P.concat([q]); }
         putAll(m, P).then(function () { return dels(m, z.gone); }).then(function () { lastDo = { m: m, m2: m, was: was, added: [], ids: was.map(function (y) { return y.id; }), txt: 'Merged into one drive.' }; w.close(); lastH = ''; paint(); reopen(m, z.keep[0].id); toast('Merged', 'success'); }, function (e) { var end = function () { btn.disabled = false; toast(e.message, 'error'); }; restore(m, was, m, []).then(end, end); });
@@ -35074,7 +35140,7 @@ function openMerge(m, k) {
 }
 /* Edit: every place, time, stop and distance of the drive; saved in one go */
 function hm(t) { var d = new Date(t); return !t || isNaN(d) ? '' : p2(d.getHours()) + ':' + p2(d.getMinutes()); }
-function openEdit(m, k) {
+function openEdit(m, k, at0, back) {
     var G = legsOf(m, k); if (!G.length) return; var x = whole(G), ids = G.map(function (y) { return y.id; }), last = G.length, pr = per(x), jb = uniq(G.map(function (y) { return String(jobOf(y) || '-'); })), mixed = jb.length > 1, full = !!(st && st.stay);
     var spot = function (i) { return i < last ? G[i].a : G[last - 1].b; }, T0 = G.map(function (y, i) { return [y.hand ? '' : hm(i ? y.t0 : left(y)[0]), y.hand ? '' : hm(y.t1)]; });
     var time = function (a, i, lab, v) { return '<label class="mi-et"><span>' + lab + '</span><input type="time" class="inv-input" data-me="' + a + '" data-i="' + i + '" value="' + v + '"></label>'; };
@@ -35091,8 +35157,9 @@ function openEdit(m, k) {
         '<div class="mi-two" role="radiogroup" aria-label="Work or personal"><button type="button" role="radio" data-me="biz" aria-checked="' + !pr + '">Work drive</button><button type="button" role="radio" data-me="per" aria-checked="' + pr + '">Personal drive</button></div>' +
         '<div class="mi-row mi-r2">' + (st && st.vehicles && vehs().length > 1 ? '<label class="mi-f"><span>Vehicle</span><select class="inv-input" data-me="veh">' + vopts(x.v || 'truck') + '</select></label>' : '') + '<label class="mi-f"><span>Day</span><input type="date" class="inv-input" data-me="day" max="' + today() + '" value="' + x.d + '"></label></div>' +
         '<label class="mi-f"><span>Job</span><select class="inv-input" data-me="job">' + (mixed ? '<option value="*" selected>Each part has its own</option>' + jobOpts({ d: x.d, jo: '' }) : jobOpts({ d: x.d, jo: jb[0] === '-' ? '' : jb[0] })) + '</select></label><label class="mi-f"><span>Note</span><input class="inv-input" data-me="note" maxlength="160" placeholder="' + esc(why(Object.assign({}, x, { note: '' }))) + '" value="' + esc(x.note || '') + '"></label></div>',
-        actions: [{ label: 'Cancel', left: true, run: function (a) { a.close(); openTrip(m, k); } }, { label: 'Save', icon: 'check', id: 'mi-save', run: function (a, b) { save2(b); } }] });
+        actions: [{ label: back ? 'Back' : 'Cancel', left: true, run: function (a) { a.close(); if (back) back(); else openTrip(m, k); } }, { label: 'Save', icon: 'check', id: 'mi-save', run: function (a, b) { save2(b); } }] });
     openW = w; var el = w.el, stp = {}, adds = {}, q$ = function (a, i) { return el.querySelector('[data-me=' + a + '][data-i="' + i + '"]'); }; if (mixed) el.querySelector('[data-me=job]').value = '*';
+    if (at0 != null) { var ep0 = el.querySelectorAll('.mi-ep')[at0]; if (ep0) { ep0.classList.add('hit'); var sb = ep0.closest('.filter-body'), go0 = function () { if (sb) sb.scrollTop += ep0.getBoundingClientRect().top - sb.getBoundingClientRect().top - 14; }; go0(); setTimeout(go0, 60); } }      // the place you tapped is in front
     el.addEventListener('input', function (e) { if (e.target.getAttribute('data-me') !== 'n') return; var c = e.target.parentNode.querySelector('.mi-ck'); if (c) c.hidden = e.target.value.trim() === (spot(+e.target.getAttribute('data-i')).n || '') || !e.target.value.trim(); });
     el.addEventListener('click', function (e) {
         var b = e.target.closest('button[data-me]'); if (!b) return; var a = b.getAttribute('data-me'), i = +b.getAttribute('data-i');
@@ -35134,9 +35201,28 @@ function openEdit(m, k) {
         });
     }
 }
-function delDrive(m, G) {
-    var was = copyOf(G), p = st && st.stay ? ed(m, { ids: G.map(function (x) { return x.id; }), del: true }) : ed(m, { id: G[0].id, del: true });
-    p.then(function () { M[m] = (M[m] || []).filter(function (y) { return !was.some(function (x) { return x.id === y.id; }); }); lastH = ''; paint(); undo('Drive deleted', function () { putAll(m, was).then(function () { lastH = ''; paint(); }, bad); }); }, bad);
+/* v173: a deleted drive waits in IncAtor's Trash. It is put there before it leaves the server, so nothing can get lost in between */
+function binDays() { var n = IncTrash.days(); return IncTrash.autoOn() ? ' for ' + n + ' day' + (n === 1 ? '' : 's') : ''; }
+function binNote(n) { return !window.IncTrash ? 'You can undo it right after.' : (n === 1 ? 'It goes' : 'They go') + ' to the Trash' + binDays() + ', so you can restore ' + (n === 1 ? 'it' : 'them') + '.'; }
+function binIn(m, T) {                                                 // T: whole drives -> the names they have in the Trash
+    if (!window.IncTrash) return []; var nm = function (q) { return street(q.n) || 'Unknown place'; };
+    return T.map(function (x) { var L = copyOf(parts(x)), id = L[0].id; IncTrash.add('drive', id, { id: id, m: m, d: x.d, L: L, name: nm(x.a) + ' to ' + nm(x.b), info: [dist(x.m), L.length > 1 ? plural(L.length - 1, 'stop') : '', per(x) ? 'Personal' : 'Work', many() ? veh(x.v).n : ''].filter(Boolean).join(' · ') }); return 'drive:' + id; });
+}
+function binOut(keys) { if (keys.length && window.IncTrash) { IncTrash.drop(keys); IncTrash.render(); } }
+function binFail(m, keys, e) {                                         // it did not work: are they still there? Then they are not deleted
+    toast(navigator.onLine === false ? 'No connection, so nothing was deleted' : e.message, 'error'); if (!keys.length) return; if (navigator.onLine === false) { binOut(keys); return; }
+    fresh(m).then(function () { binOut(keys.filter(function (k) { return find(m, k.slice(6)); })); lastH = ''; paint(); }, function () { /* the next time the list is read */ });
+}
+function fresh(m) { return api('/trip/list', { months: [m] }).then(function (j) { state(j); M[m] = (j.list && j.list[m]) || []; got[m] = Date.now(); lastHays++; }); }
+/* from the Trash back into your mileage. Parts that are there already (restored on your other device) stay as they are now */
+function putBack(o) {
+    if (navigator.onLine === false) return Promise.reject(new Error('You need a connection to restore a drive'));
+    return fresh(o.m).then(function () { var miss = o.L.filter(function (y) { return !find(o.m, y.id); }); return miss.length ? putAll(o.m, miss) : null; }).then(function () { cacheOut(); lastH = ''; paint(); });
+}
+/* in the Trash and in your mileage: it was restored on another device. Only a list read well after it was deleted can tell */
+function isBack(o, at) { return !!(o && o.L && got[o.m] > Date.parse(at) + 60000 && o.L.every(function (y) { return find(o.m, y.id); })); }
+function binCheck() {
+    var B = window.IncTrash ? IncTrash.list().filter(function (x) { return x.type === 'drive'; }) : [], ms = uniq(B.map(function (x) { return x.data.m; })).filter(function (m) { return !(got[m] > Date.now() - 60000); }).slice(0, 12); if (ms.length && navigator.onLine !== false) load(ms, true);
 }
 function addDrive() {
     var w = BIZ.modal({ title: 'Add a drive', html: '<div class="mi-box"><p class="mi-note">For a drive your phone missed. IncAtor works out the distance by road.</p><label class="mi-f"><span>Day</span><input type="date" class="inv-input" id="mi-ad" max="' + today() + '" value="' + today() + '"></label><label class="mi-f"><span>From</span><input class="inv-input" id="mi-af" list="mi-dl" maxlength="160" placeholder="A place you named, or an address with the town"></label><label class="mi-f"><span>To</span><input class="inv-input" id="mi-at" list="mi-dl" maxlength="160" placeholder="An address with the town"></label><datalist id="mi-dl">' + spots() + '</datalist>' + (st && st.vehicles && vehs().length > 1 ? '<label class="mi-f"><span>Vehicle</span><select class="inv-input" id="mi-av">' + vopts('truck') + '</select></label>' : '') + '<label class="mi-ck"><input type="checkbox" id="mi-ab"> And back again</label></div>',
@@ -35348,15 +35434,19 @@ var css = [
 '.mil-ut { margin: 4px 0 0; font-size: .85rem; line-height: 1.45; } .mil-ut b { font-variant-numeric: tabular-nums; } .mil-un { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0 4px; border-top: 1px solid rgba(127,127,127,.18); } .mil-un b, .mil-un small { display: block; } .mil-un b { font-size: .95rem; } .mil-un small { font-size: .8rem; opacity: .8; } .mil-un .magic-toggle { position: relative; right: auto; top: auto; -webkit-transform: none; transform: none; display: block; flex: 0 0 auto; } html[data-theme="sleek"] .mil-u, html[data-theme="sleek"] .mil-un, html[data-theme="sleek"] .mil-p { border-color: var(--sk-line2) !important; }',
 '.mi-ck[hidden], .mi-note[hidden] { display: none !important; } .mil-v { flex-wrap: wrap; padding: 12px 0; } .mil-v .mil-vi { flex: 0 0 auto; width: 24px; text-align: center; opacity: .85; } .mil-v .mil-vt { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; } .mil-v .mil-vt small + small { opacity: .7; } .mil-v .mil-vb { flex: 0 0 auto; display: flex; gap: 8px; margin-left: auto; } .mil-vb .app-btn { min-height: 44px; } .mi-kind > span { max-width: 124px; overflow: hidden; text-overflow: ellipsis; } .mi-leg .mi-car span { overflow-wrap: anywhere; }',
 '.mi-leg { grid-template-columns: minmax(0, 1fr) auto !important; gap: 12px !important; } .mi-pl { display: grid !important; grid-template-columns: max-content 12px minmax(0, 1fr); column-gap: 8px; align-content: start; align-items: baseline; } .mi-pl > .mi-pt { display: contents !important; } .mi-pt > .mi-tm { padding: 3px 0 0 !important; white-space: nowrap; min-width: 4.75em; } .mi-pt > .mi-nn, .mi-pt > b { padding: 2px 0; } .mi-pd { align-self: stretch; display: flex; flex-direction: column; align-items: center; min-height: 1.5rem; } .mi-pd > i { flex: 0 0 auto; width: 10px; height: 10px; margin-top: calc(.8rem - 5px); border-radius: 50%; box-sizing: border-box; background: #94a3b8; } .mi-pt.s .mi-pd > i { width: 8px; height: 8px; margin-top: calc(.8rem - 4px); } .mi-pd > i.k-job { background: #8b5cf6; } .mi-pd > i.k-store { background: #22c55e; } .mi-pd > i.k-place { background: #38bdf8; } .mi-pt.a .mi-pd > i { background: transparent !important; border: 2px solid rgba(148,163,184,.8); }',
-'.mi-pt:not(.e) .mi-pd::after { content: ""; flex: 1 1 auto; width: 2px; margin: 3px 0 calc(-.8rem + 8px); background: rgba(127,127,127,.4); } .mi-nn, .mi-pt > b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; } .mi-nn { font-size: .84rem; opacity: .85; } .mi-leg .mi-nn small { flex: 0 0 auto; display: inline-block; overflow: visible; line-height: 1.5; white-space: nowrap; padding: 1px 7px; border-radius: 99px; background: rgba(127,127,127,.2); font-size: .7rem; font-variant-numeric: tabular-nums; opacity: 1; } .mi-pt.s > .mi-nn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; white-space: normal; overflow-wrap: anywhere; } .mi-pt > b { font-size: .94rem; } .mi-pl > .mi-dt { grid-column: 1 / -1; font-size: .76rem; font-weight: 700; opacity: .75; padding-bottom: 2px; } .mi-pl > .mi-chips { grid-column: 3; display: flex; flex-wrap: wrap; white-space: normal; opacity: 1; overflow: visible; } .mi-chips:empty { display: none !important; } .mi-leg.per .mi-pt > * { opacity: .55; }',
+'.mi-pt:not(.e) .mi-pd::after { content: ""; flex: 1 1 auto; width: 2px; margin: 3px 0 calc(-.8rem + 8px); background: rgba(127,127,127,.4); } .mi-nn, .mi-pt > b { min-width: 0; overflow-wrap: anywhere; white-space: normal; line-height: 1.4; } .mi-nn { font-size: .84rem; opacity: .85; } .mi-leg .mi-nn small { flex: 0 0 auto; display: inline-block; overflow: visible; line-height: 1.5; white-space: nowrap; padding: 1px 7px; border-radius: 99px; background: rgba(127,127,127,.2); font-size: .7rem; font-variant-numeric: tabular-nums; opacity: 1; } .mi-pt.s > .mi-nn { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; white-space: normal; overflow-wrap: anywhere; } .mi-pt > b { font-size: .94rem; } .mi-pl > .mi-dt { grid-column: 1 / -1; font-size: .76rem; font-weight: 700; opacity: .75; padding-bottom: 2px; } .mi-pl > .mi-chips { grid-column: 3; display: flex; flex-wrap: wrap; white-space: normal; opacity: 1; overflow: visible; } .mi-chips:empty { display: none !important; } .mi-leg.per .mi-pt > * { opacity: .55; }',
 'html.lm .mi-box, html.lm .mi-ms { color: #1d1733; } html.lm .mi-pt.a .mi-pd > i { border-color: rgba(29,23,51,.35); } html.lm .mi-pd > i.k-job { background: #7c3aed; } html.lm .mi-pd > i.k-store { background: #16a34a; } html.lm .mi-pd > i.k-place { background: #0284c7; } @media (max-width: 480px) { .mi-leg { gap: 8px !important; } .mi-pl { column-gap: 6px; } }',
 /* the details and Edit */
 '.mi-sb { flex: 0 0 auto; width: 48px; min-height: 50px; border-radius: 14px; border: 1px solid transparent; background: var(--mi-bg); color: inherit; font-size: .95rem; cursor: pointer; } .mi-sb.on { border-color: rgba(var(--pr, 139,92,246), .75); background: rgba(var(--pr, 139,92,246), .22); } .mi-sr { margin: 0 0 14px; } .mi-sr[hidden] { display: none; } .mi-si { position: relative; } .mi-si > i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); opacity: .6; font-size: .9rem; z-index: 1; pointer-events: none; } .mi-si .inv-input { width: 100%; min-height: 50px; padding: 0 52px 0 42px !important; border-radius: 14px; font-size: 16px; -webkit-appearance: none; appearance: none; } .mi-si .inv-input::-webkit-search-cancel-button { display: none; } .mi-si > button { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 12px; background: transparent; color: inherit; opacity: .75; cursor: pointer; }',
-'.mi-sx { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; } .mi-sx button { min-height: 36px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--mi-bd); background: var(--mi-bg); color: inherit; font: inherit; font-size: .8rem; cursor: pointer; } @media (max-width: 480px) { .mi-row1 { gap: 6px; flex-wrap: nowrap; } .mi-row1 .mi-seg { flex: 1 1 0; grid-template-columns: auto auto auto auto; gap: 2px; padding: 3px; } .mi-row1 .mi-seg button { font-size: .8rem; padding: 0 1px; } .mi-kind { padding: 0 9px; gap: 5px; font-size: .8rem; } .mi-kind > span { max-width: 74px; } .mi-sb { width: 44px; } }',
+'.mi-sx { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; } .mi-sx button { min-height: 36px; padding: 0 13px; border-radius: 99px; border: 1px solid var(--mi-bd); background: var(--mi-bg); color: inherit; font: inherit; font-size: .8rem; cursor: pointer; } @media (max-width: 480px) { .mi-row1 { gap: 6px; flex-wrap: nowrap; } .mi-row1 .mi-seg { flex: 1 1 0; grid-template-columns: auto auto auto auto; gap: 2px; padding: 3px; } .mi-row1 .mi-seg button { font-size: .8rem; padding: 0 1px; } .mi-kind { padding: 0 9px; gap: 5px; font-size: .8rem; } .mi-row1, .mi-row1 * { letter-spacing: 0 !important; } .mi-row1 .mi-seg { flex: 1 1 auto; } .mi-kind { flex: 0 1 auto; min-width: 0; } .mi-kind > span { max-width: 34vw; } .mi-sb { width: 44px; } }',
 '.mi-qd { margin: 0; } .mi-qd b, .mi-qd span { display: block; overflow-wrap: anywhere; } .mi-qd b { font-size: 1.05rem; } .mi-qd span { font-size: .86rem; opacity: .78; margin-top: 2px; }',
 '.mi-ml { display: grid; gap: 10px; } .mi-ml h4 { margin: 6px 0 0; font-size: .86rem; font-weight: 700; opacity: .8; } .mi-md { border: 1px solid rgba(127,127,127,.3); border-radius: 15px; padding: 4px 12px 8px; } .mi-md.on { border-color: rgba(var(--pr, 139,92,246), .75); background: rgba(var(--pr, 139,92,246), .1); } .mi-md label { display: flex; align-items: center; gap: 11px; min-height: 42px; cursor: pointer; } .mi-md input { width: 21px; height: 21px; flex: 0 0 auto; margin: 0; accent-color: rgb(var(--pr, 139,92,246)); } .mi-mh span { display: flex; align-items: baseline; gap: 9px; } .mi-mh small { font-size: .78rem; opacity: .75; } .mi-mh { border-bottom: 1px solid rgba(127,127,127,.22); } .mi-mp { padding-left: 14px; } .mi-mp .mi-tm { padding: 0; min-width: 62px; } .mi-mn { flex: 1 1 auto; min-width: 0; font-size: .88rem; overflow-wrap: anywhere; line-height: 1.35; } .mi-mp em { flex: 0 0 auto; font-style: normal; font-size: .7rem; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: rgba(127,127,127,.24); } .mi-mp em.t-start, .mi-mp em.t-end { background: rgba(var(--pr, 139,92,246), .4); }',
 '.mi-ms { flex: 0 0 auto; margin: 0; padding: 11px 18px; background: rgba(var(--pr, 139,92,246), .16); border-top: 1px solid rgba(var(--pr, 139,92,246), .45); font-size: .86rem; } .mi-ms b, .mi-ms span { display: block; overflow-wrap: anywhere; line-height: 1.4; } #mi-merge:disabled, #mi-save:disabled { opacity: .45; }',
 '.mi-ets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mi-et { display: grid; gap: 3px; min-width: 0; font-size: .8rem; } .mi-et span { opacity: .78; } .mi-et .inv-input { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 0 10px !important; text-align: left; -webkit-appearance: none; appearance: none; } .mi-et .inv-input::-webkit-date-and-time-value { text-align: left; } @media (max-width: 480px) { .mi-et .inv-input::-webkit-calendar-picker-indicator { display: none; } } .mi-eb { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .mi-eb .app-btn { min-height: 42px; padding: 6px 8px !important; font-size: .82rem !important; justify-content: center; } .mi-ep.rem > .inv-input, .mi-ep.rem > .mi-ets { opacity: .4; } .mi-ea p { margin: 0; font-size: .84rem; opacity: .85; } .mi-ea { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .mi-eq { grid-column: 1 / -1; display: grid; gap: 8px; }',
+'.mi-ft { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 4px 14px 14px; } .mi-ft .app-btn { min-height: 48px; padding: 8px 18px !important; display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .mi-job > div > .mi-ft { padding-bottom: 2px; }',
+'.mi-pk2 button { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 44px; padding: 4px 0 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; } .mi-pk2 button > i { opacity: .45; font-size: .75rem; } .mi-pk2 button:hover, .mi-pk2 button:focus-visible { background: rgba(127,127,127,.12); } .mi-pk2 .mi-mh { justify-content: space-between; border-radius: 10px 10px 0 0; border-bottom: 1px solid rgba(127,127,127,.22); } .mi-pk2 .mi-mh em { font-style: normal; font-size: .78rem; font-weight: 600; opacity: .85; white-space: nowrap; }',
+'.mi-dd, .mi-da { display: flex !important; align-items: flex-start !important; gap: 13px !important; padding: 12px !important; cursor: pointer; } .mi-da { align-items: center !important; min-height: 48px; } .mi-dd > span { min-width: 0; display: grid; gap: 2px; } .mi-dd input, .mi-da input { width: 21px; height: 21px; flex: 0 0 auto; margin: 0; accent-color: rgb(var(--pr, 139,92,246)); } .mi-dh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 9px; } .mi-dh small, .mi-dd small { font-size: .78rem; opacity: .75; } .mi-dr { font-size: .9rem; overflow-wrap: anywhere; line-height: 1.35; } #mi-del:disabled { opacity: .45; } #mi-del > i, .mi-pk2 .mi-mh em > i { margin-right: 7px; } .mi-mh span { flex-wrap: wrap; row-gap: 0; }',
+'.mi-ep.hit > .inv-input { border-color: rgba(var(--pr, 139,92,246), .95) !important; box-shadow: 0 0 0 3px rgba(var(--pr, 139,92,246), .28) !important; }',
 '.mi-ur { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 14px; border-radius: 13px; background: rgba(var(--pr, 139,92,246), .18); border: 1px solid rgba(var(--pr, 139,92,246), .45); font-size: .86rem; } .mi-ur[hidden], .mi-ea[hidden], .mi-edt [hidden] { display: none !important; } .mi-ur .app-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 16px !important; font-weight: 700; } .mi-vi { display: grid; gap: 9px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.25); } .mi-vi p { display: flex; gap: 11px; margin: 0; font-size: .92rem; line-height: 1.45; } .mi-vi p > i { flex: 0 0 18px; margin-top: 3px; text-align: center; opacity: .8; } .mi-vi p > span { min-width: 0; overflow-wrap: anywhere; } .mi-vi .mi-note { display: block; font-size: .8rem; padding-left: 29px; } .mi-view .mi-tg { min-height: 32px; } .mi-view .mi-tp { min-height: 44px; }',
 '.mi-el { position: relative; display: grid; gap: 10px; padding-left: 22px; } .mi-el::before { content: ""; position: absolute; left: 5px; top: 18px; bottom: 26px; width: 2px; background: rgba(127,127,127,.35); } .mi-ep { position: relative; display: grid; gap: 6px; } .mi-ep::before { content: ""; position: absolute; left: -22px; top: 11px; width: 12px; height: 12px; border-radius: 50%; background: #94a3b8; } .mi-ep.k-job::before { background: #8b5cf6; } .mi-ep.k-store::before { background: #22c55e; } .mi-ep.k-place::before { background: #38bdf8; } .mi-eh { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; font-size: .84rem; } .mi-eh .app-btn, .mi-eg .app-btn { flex: 0 0 auto; min-height: 40px; padding: 6px 12px !important; font-size: .8rem !important; } .mi-edt .mi-ep > .inv-input, .mi-ea .inv-input { width: 100%; min-height: 44px; font-size: 16px; }',
 '.mi-eg { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .mi-eg label { display: flex; align-items: center; gap: 8px; font-size: .84rem; } .mi-eg label span, .mi-eg label em { opacity: .78; font-style: normal; } .mi-eg .inv-input { width: 82px !important; min-height: 42px; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; } .mi-eg .inv-input:disabled { opacity: .45; } .mi-ea { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px dashed rgba(127,127,127,.45); } .mi-ep.cut { margin-top: 6px; padding-top: 14px; border-top: 2px dashed rgba(var(--pr, 139,92,246), .7); } .mi-ep.cut::before { top: 27px; } .mi-jb[aria-pressed="true"] { border-color: rgba(var(--pr, 139,92,246), .95) !important; background: rgba(var(--pr, 139,92,246), .3) !important; }',
@@ -35381,7 +35471,7 @@ function boot() {
     setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage' && view() === 'day' && cur.m === today().slice(0, 7)) fetchNeed(); }, 60000);
     document.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('#mil-section > .acc-head'); if (h && (!st || Date.now() - stAt > 15000)) load([today().slice(0, 7)], true); });
 }
-window.IncMileage = { forJob: forJob, menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, limits: function () { openSet('mil-lim'); }, state: function () { return st; }, uses: function () { cacheIn(); return !!(st && (st.has || Object.keys(st.months || {}).length)); }, month: function () { cacheIn(); return trips(M[today().slice(0, 7)] || []); }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
+window.IncMileage = { putBack: putBack, isBack: isBack, binCheck: binCheck, forJob: forJob, menu: menu, jobToggle: jobToggle, stop: stop, tag: tag, earn: earn, km: kmOf, dist: dist, open: function () { showPage('mileage'); }, settings: openSet, limits: function () { openSet('mil-lim'); }, state: function () { return st; }, uses: function () { cacheIn(); return !!(st && (st.has || Object.keys(st.months || {}).length)); }, month: function () { cacheIn(); return trips(M[today().slice(0, 7)] || []); }, counts: counts, refresh: function () { got = {}; return load(need().concat([today().slice(0, 7)]), true); } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 
@@ -37336,7 +37426,7 @@ function facts(V) {
     F.roofcalc = RJ.concat(ER.filter(function (r) { return r && r.sq > 0; }).sort(function (a, b) { return a.e.date > b.e.date ? -1 : 1; }).map(function (r) { return { t: street(r.e), p: (Math.round(r.sq * 10) / 10) + ' sq', c: 'w' }; })).filter(function (x) { if (seen[x.t]) return false; seen[x.t] = 1; return true; });
     F.mileage = get(function () { return IncMileage.month().slice().reverse().filter(function (x) { return IncMileage.counts(x); }).map(function (x) { return { t: x.b.n || 'Drive', p: IncMileage.dist(x.m), c: 'b' }; }); }, []); F.miSum = get(function () { return IncMileage.month().reduce(function (a, x) { return a + (IncMileage.counts(x) ? x.m : 0); }, 0); }, 0);
     F.snapora = E.filter(function (e) { return st(e).siteOn; }).map(function (e) { return { t: street(e), p: 'Crew there', c: 'g' }; });
-    F.trash = get(function () { return IncTrash.list(); }, []).slice().reverse().map(function (x) { var o = x.data || {}, nm = (o.meta && o.meta.name) || o.address || o.store || o.customerName || o.name || o.number || x.jobTitle || 'Something'; return { t: String(nm).split(',')[0], p: ({ entry: 'Job', income: 'Job', receipt: 'Receipt', quote: 'Quote', project: 'Project', photo: 'Photo', wofile: 'Work order' })[x.type] || '', c: 'w' }; });
+    F.trash = get(function () { return IncTrash.list(); }, []).slice().reverse().map(function (x) { var o = x.data || {}, nm = (o.meta && o.meta.name) || o.address || o.store || o.customerName || o.name || o.number || x.jobTitle || 'Something'; return { t: String(nm).split(',')[0], p: ({ entry: 'Job', income: 'Job', receipt: 'Receipt', quote: 'Quote', project: 'Project', photo: 'Photo', wofile: 'Work order', drive: 'Drive' })[x.type] || '', c: 'w' }; });
     F.data = [{ t: E.length + (E.length === 1 ? ' job' : ' jobs'), p: 'Safe', c: 'g' }, { t: R.length + (R.length === 1 ? ' receipt' : ' receipts'), p: 'Safe', c: 'g' }, { t: Q.length + (Q.length === 1 ? ' quote' : ' quotes'), p: 'Safe', c: 'g' }]; if (!I.bk || Date.now() - Date.parse(I.bk) > 7 * 864e5) F.data.forEach(function (x) { x.p = 'On this device'; x.c = 'w'; });
     var a = A(); F.settings = [{ t: 'Look', p: V.light ? 'Light' : 'Dark', c: 'w' }, { t: 'Invoice', p: a.invoiceTemplate === 'builder' ? 'Builder' : 'Waves', c: 'w' }, { t: 'Today card', p: a.todayCard === false ? 'Off' : 'On', c: a.todayCard === false ? 'w' : 'g' }];
     F.mon = []; for (var m = 5; m >= 0; m--) F.mon.push(new Date(now.getFullYear(), now.getMonth() - m, 1).toLocaleDateString('en-CA', { month: 'short' }).replace('.', '')); return F;
