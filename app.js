@@ -1,4 +1,4 @@
-/* IncAtor app.js · v185 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v186 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v185', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v186', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -29608,7 +29608,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.30 (v185)';
+var VERSION = '2026.12.30 (v186)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -35101,7 +35101,7 @@ function lastDay() { var K = lastKeys(); for (var i = 0; i < K.length; i++) { if
 function dayOf() { return cur.d || lastDay().d || ''; }                     // the day you look at: the one you chose, or the last one you drove
 var cur = now0(), shutJ = {}, lim = 20, limJ = 8;
 function months(y) { var L = [], n = y === +today().slice(0, 4) ? +today().slice(5, 7) : 12; for (var i = 1; i <= n; i++) L.push(y + '-' + p2(i)); return L; }
-function need() { var v = view(), t = Date.now(), old = function (m) { return !got[m] || t - got[m] > (m === today().slice(0, 7) ? 45000 : 900000); }; if (v === 'day') { var D0 = cur.d ? cur.d.slice(0, 7) : lastDay().need || (lastDay().d || today()).slice(0, 7); return [D0].concat(cur.d ? [] : [today().slice(0, 7)]).filter(function (m, i, L) { return L.indexOf(m) === i && old(m); }); } if (v === 'month') return [cur.m].filter(old); if (v === 'year' && cur.all) return []; return months(cur.y).filter(function (m) { return (!st || (st.months || {})[m]) && old(m); }); }
+function need() { var v = view(), t = Date.now(), old = function (m) { return !got[m] || t - got[m] > (m === today().slice(0, 7) ? 45000 : 900000); }; if (v === 'day') { var D0 = cur.d ? cur.d.slice(0, 7) : lastDay().need || (lastDay().d || today()).slice(0, 7); var D1 = dayOf(), P1 = shift(D0, -1); return [D0].concat(D1.slice(8) === '01' && ((st && st.months) || {})[P1] ? [P1] : [], cur.d ? [] : [today().slice(0, 7)]).filter(function (m, i, L) { return L.indexOf(m) === i && old(m); }); } if (v === 'month') return [cur.m].filter(old); if (v === 'year' && cur.all) return []; return months(cur.y).filter(function (m) { return (!st || (st.months || {})[m]) && old(m); }); }
 function fetchNeed() { if (rec) { recLoad(true); return; } var n = need(); var again = function () { if (!err && !rec && view() === 'day' && !cur.d && lastDay().need && !got[lastDay().need]) fetchNeed(); }; if (n.length) load(n, !!st).then(again); else if (!st || Date.now() - stAt > 45000) load([today().slice(0, 7)], !!st).then(again); }
 function yearLegs(y) { var L = []; months(y).forEach(function (m) { L = L.concat(M[m] || []); }); return L; }
 function sum(L) { var o = { all: 0, biz: 0, n: 0 }, k = {}; L.forEach(function (w) { parts(w).forEach(function (x) { if (stopped(x)) return; o.all += x.m; if (!k[key(x)]) { k[key(x)] = 1; o.n++; } if (!per(x)) o.biz += x.m; }); }); return o; }
@@ -35159,6 +35159,66 @@ function left(x) {                                                       // [the
 }
 function guess(a, b) { return !!(a && b && a.sp && b.sp && Math.abs(Date.parse(b.t0) - Date.parse(a.t1)) < 1000); }
 function at(a, b) { return a.hand ? '' : (guess(a, b) ? '~' : '') + ftime(a.t1); }
+/* v186: time out. A day starts where you set off. You are back when you reach that place again, or your home: the place you named
+   Home, or else the place most of your days start from. Everything in between is time out: driving, and the time between trips.
+   A drive you added by hand has no times, so it is left out. A day turns at 4 in the morning: home at 1 am is still that evening. */
+var H1 = 36e5, outC = null;
+function lday(t) { var d = new Date(t - 4 * H1); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+function spot(p, q) {
+    if (!p || !q) return false; if (p.la == null || q.la == null) return !!p.n && p.n === q.n && p.k === q.k; if (p.k === 'place' && q.k === 'place' && p.n === q.n) return true;
+    var r = Math.PI / 180, x = (q.lo - p.lo) * r * Math.cos((+p.la + +q.la) / 2 * r), y = (q.la - p.la) * r; return Math.sqrt(x * x + y * y) * 6371000 <= 200;
+}
+function dur(ms) { var n = Math.max(0, Math.round(ms / 6e4)); return n < 60 ? n + ' min' : Math.floor(n / 60) + ' h' + (n % 60 ? ' ' + n % 60 + ' min' : ''); }
+function outs() {
+    var K = Object.keys(M).sort(), pl = ((st && st.places) || []).filter(function (p) { return /^(my )?(home|house)$/i.test(p.n || ''); })[0], sig = lastHays + '|' + (pl ? pl.la + ',' + pl.lo : '') + '|' + K.map(function (m) { return m + ':' + (got[m] || 0) + ':' + (M[m] || []).length; }).join(); if (outC && outC.sig === sig) return outC.O;
+    var L = [], O = [], c = null, home = pl ? { la: pl.la, lo: pl.lo, n: pl.n, k: 'place' } : null; K.forEach(function (m) { (M[m] || []).forEach(function (x) { if (!x.hand && x.t0 && x.t1) L.push(x); }); });
+    L = L.sort(late).map(function (x) { var l = left(x), b = Date.parse(x.t1); return { x: x, a: Math.min(Date.parse(l[0]), b), b: b, e: l[1], n: (x.m / 11 + 180) * 1000 }; });
+    if (!home) { var C = [], n = 0, d0 = ''; L.forEach(function (z) { var d = lday(z.a), q; if (d === d0) return; d0 = d; n++; q = C.filter(function (y) { return spot(y.p, z.x.a); })[0]; if (q) q.n++; else C.push({ p: z.x.a, n: 1 }); }); C.sort(function (a, b) { return b.n - a.n; }); if (C[0] && C[0].n >= 3 && C[0].n >= n * .4) home = C[0].p; }
+    var isBack = function (q) { return spot(q, c.a) || (home && spot(q, home)); }, end = function (how) { c.how = how; O.push(c); c = null; };
+    L.forEach(function (z, i) {
+        if (c && z.e && isBack(z.x.b) && lday(z.a) !== lday(c.end) && L[i + 1] && Math.abs(Date.parse(L[i + 1].x.t0) - z.b) < 6e4) { end('lost'); return; }          // the phone only told the next morning that he was home
+        if (c) { if (isBack(z.x.a)) end('lost'); else if (z.a - c.end > 4 * H1 && lday(z.a) !== lday(c.end)) end('night'); }          // he set off from there again: coming back was not recorded; or he slept somewhere else
+        if (!c) c = { a: z.x.a, t0: z.a, e: z.e, d: z.x.d, L: [], drv: 0 }; c.L.push(z); c.end = z.b; c.drv += z.x.how === 'live' ? z.b - z.a : Math.min(z.b - z.a, z.n * 2 + 9e5); c.b = z.x.b; if (isBack(z.x.b)) end('back');
+    });
+    if (c) end('open'); outC = { sig: sig, O: O }; return O;
+}
+function isOut(o) { return o.how === 'open' && lday(Date.now()) === lday(o.end); }
+/* the times out on one day (D) or in a month or year (D is the start of the date), with at least one of these drives in it */
+function outsOf(D, L) { var ids = {}, one = D.length === 10; L.forEach(function (x) { parts(x).forEach(function (y) { ids[y.id] = 1; }); }); return outs().filter(function (o) { return (one ? o.L.some(function (z) { return z.x.d === D; }) : o.d.slice(0, D.length) === D) && o.L.some(function (z) { return ids[z.x.id]; }); }); }
+function outNow(R) {                                                   // what it adds up to at this moment
+    var now = Date.now(), r = { all: 0, drv: 0, live: false, e: false, open: false }; R.forEach(function (o) {
+        var on = isOut(o), t1 = on ? Math.max(now, o.end) : o.end; r.all += t1 - o.t0; r.drv += o.drv; if (o.e) r.e = true; if (o.how !== 'back' && !on) r.open = true;
+        if (on) { r.live = true; var p = Math.max.apply(null, vehs().map(function (v) { return Date.parse(v.at) || 0; }).concat([Date.parse(st && st.last) || 0])); if (p > o.end + 6e4 && p < now) r.drv += now - p; }          // the phone connected again after the last stop: on the way
+    }); r.drv = Math.min(r.drv, r.all); r.btw = r.all - r.drv; return r;
+}
+function big(ms) { return dur(ms).replace(/(\d+) (h|min)/g, '$1 <small>$2</small>'); }
+function outCard(D, L) {
+    var R = outsOf(D, L); if (!R.length) return ''; var s = outNow(R), F = R[0], Z = R[R.length - 1], now = Date.now(), t0 = F.t0, t1 = s.live ? Math.max(now, Z.end) : Z.end, W = Math.max(1, t1 - t0), nm = function (q) { return esc(brief(q.n) || 'your start'); }, day = function (t) { return lday(t) === D || today() === D && s.live && lday(t) === lday(now) ? '' : new Date(t).toLocaleDateString('en-CA', { weekday: 'short' }).replace('.', '') + ' '; }, at2 = function (t, e) { return (e ? '~' : '') + day(t) + ftime(t); };
+    var seg = [], put2 = function (k, a, b, t) { if (b - a > 3e4) seg.push('<i class="' + k + '" style="flex-grow:' + ((b - a) / W * 1000).toFixed(1) + '" title="' + esc(t) + '"></i>'); }, inn = 0;
+    R.forEach(function (o, i) {
+        if (i) { put2('h', R[i - 1].end, o.t0, dur(o.t0 - R[i - 1].end) + ' at ' + (brief(o.a.n) || 'your start')); inn += Math.max(0, o.t0 - R[i - 1].end); }
+        o.L.forEach(function (z, k) { if (k) put2('s', o.L[k - 1].b, z.a, dur(z.a - o.L[k - 1].b) + ' at ' + (brief(z.x.a.n) || 'a stop')); put2('d', z.a, z.b, 'Driving ' + dur(z.b - z.a)); }); if (isOut(o)) put2('s n', o.end, t1, 'Until now');
+    });
+    var word = s.live ? 'out so far, since ' + at2((R.filter(isOut)[0] || F).t0, F.e) : Z.how === 'back' ? 'out ' + (D === today() ? 'today' : 'that day') + (R.length > 1 ? ', ' + R.length + ' times' : '') : 'out until your last stop' + (R.length > 1 ? ', ' + R.length + ' times' : '');
+    return '<section class="mi-out' + (s.live ? ' live' : '') + '" aria-label="Time out"><div class="mi-oh"><span class="mi-oi">' + icon('clock') + '</span><div><strong>' + (s.e ? '~' : '') + big(s.all) + '</strong><span>' + word + '</span></div></div><div class="mi-ob" aria-hidden="true">' + seg.join('') + '</div>' +
+        '<div class="mi-oe"><span><b>' + at2(t0, F.e) + '</b><small>Left ' + nm(F.a) + '</small></span><span><b>' + (s.live ? 'Now' : at2(t1)) + '</b><small>' + (s.live ? 'Last stop ' + nm(Z.b) + ', ' + ftime(Z.end) : (Z.how === 'back' ? 'Back at ' : 'At ') + nm(Z.b)) + '</small></span></div>' +
+        '<div class="mi-ol"><span class="d"><i></i>Driving <b>' + dur(s.drv) + '</b></span>' + (s.btw > 3e4 ? '<span class="s"><i></i>Between trips <b>' + dur(s.btw) + '</b></span>' : '') + (inn > 6e4 ? '<span class="h"><i></i>At ' + nm(R[1].a) + ' <b>' + dur(inn) + '</b></span>' : '') + '</div>' +
+        (R.length > 1 ? '<div class="mi-or">' + R.map(function (o) { var on = isOut(o); return '<p><span>' + at2(o.t0, o.e) + ' to ' + (on ? 'now' : at2(o.end)) + '</span><b>' + dur((on ? t1 : o.end) - o.t0) + '</b></p>'; }).join('') + '</div>' : '') +
+        (!s.live && Z.how !== 'back' ? '<p class="mi-on">' + (Z.how === 'night' || Z.how === 'open' ? 'You did not get back to ' + nm(Z.a) + ' that day, or that drive was not recorded.' : 'The way back to ' + nm(Z.a) + ' was not recorded, so you were out longer than this.') + '</p>' : '') + '</section>';
+}
+/* filled in after the page is drawn, and again every few seconds while you are still out */
+function outFill() {
+    var e = $('mi-out'), D = e && e.getAttribute('data-d'); if (!e) return; var h = outCard(D, only((M[D.slice(0, 7)] || []).filter(function (x) { return x.d === D; }))); if (e._h !== h) { e._h = h; e.innerHTML = h; }
+}
+/* between two drives: how long you stayed there */
+function gap(X, Y) {
+    var a = parts(X).slice(-1)[0], b = parts(Y)[0]; if (a.hand || b.hand || !a.t1 || !b.t0) return ''; var l = left(b), n = Date.parse(l[0]) - Date.parse(a.t1);
+    if (!(n > 6e4) || (M[b.d.slice(0, 7)] || []).some(function (x) { return x !== b && !x.hand && x.t1 > a.t1 && x.t1 < b.t1; })) return '';          // another drive in between, that you don't see now
+    return '<div class="mi-gp"><i></i><span><b>' + (l[1] ? '~' : '') + dur(n) + '</b> ' + (spot(a.b, b.a) && a.b.n ? 'at ' + esc(brief(a.b.n)) : 'between these trips') + '</span></div>';
+}
+function outDay(D, L) { var R = outsOf(D, L), s; if (!R.length) return ''; s = outNow(R); return '<em class="mi-ho">' + (s.live ? 'out since ' + ftime(R[0].t0) : 'out ' + (s.e ? '~' : '') + dur(s.all)) + '</em>'; }
+function outDays(D, L) { var o = {}; outsOf(D, L).forEach(function (x) { (o[x.d] = o[x.d] || []).push(x); }); return Object.keys(o).map(function (d) { return { d: d, ms: outNow(o[d]).all }; }); }
+function outLine(D, L) { var R = outDays(D, L), t = R.reduce(function (a, x) { return a + x.ms; }, 0), hrs = Math.round(t / H1); return !R.length ? '' : '<p class="mi-om">' + icon('clock') + '<span>Out for <b>' + (hrs ? hrs.toLocaleString('en-CA') + (hrs === 1 ? ' hour' : ' hours') : dur(t)) + '</b> on ' + plural(R.length, 'day') + (R.length > 1 ? ', about ' + dur(Math.round(t / R.length / 3e5) * 3e5) + ' a day' : '') + '</span></p>'; }
 function byDay(L) { var o = {}; L.forEach(function (x) { (o[x.d] = o[x.d] || []).push(x); }); return Object.keys(o).sort().reverse().map(function (d) { return [d, o[d].sort(function (a, b) { return String(a.t1).localeCompare(String(b.t1)); })]; }); }
 function mbtn(a, v, t, more) { return '<div class="mi-ft">' + (more || '') + '<button type="button" class="app-btn" data-mi="manage" data-' + a + '="' + esc(v) + '" aria-label="Manage the drives: ' + esc(t) + '">' + icon('sliders-h') + ' Manage</button></div>'; }
 function dayView() {
@@ -35168,16 +35228,16 @@ function dayView() {
     if (dayOff(T0) && !cur.d && D !== T0) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for today.</span><button type="button" class="app-btn" data-mi="undayoff" data-d="' + T0 + '">Count today</button></div>';
     if (off) h += '<div class="mi-al">' + icon('pause-circle') + '<span>Mileage is stopped for this day.</span><button type="button" class="app-btn" data-mi="undayoff" data-d="' + D + '">Count it again</button></div>';
     if (!L.length) return h + (busy && !got[m] ? wait : none(L0, on));
-    return h + (off ? '' : top(sum(L), on)) + '<section class="mi-day one' + (off ? ' off' : '') + '">' + byDay(T).map(function (d) { return d[1].map(function (x) { return leg(x); }).join(''); }).join('') + mbtn('d', D, fday(D)) + '</section>';
+    return h + (off ? '' : top(sum(L), on) + '<div id="mi-out" data-d="' + D + '"></div>') + '<section class="mi-day one' + (off ? ' off' : '') + '">' + byDay(T).map(function (d) { return d[1].map(function (x, i) { return (i ? gap(d[1][i - 1], x) : '') + leg(x); }).join(''); }).join('') + mbtn('d', D, fday(D)) + '</section>';
 }
 /* the drives of a month or a year, day by day; more of them come by themselves as you scroll */
 function dayList(L) {
-    var D = byDay(trips(L)); return D.slice(0, lim).map(function (d) { var s = sum(d[1]), off = dayOff(d[0]); return '<section class="mi-day' + (off ? ' off' : '') + '"><header><b>' + fday(d[0]) + '</b><span>' + (off ? 'Stopped' : dist(s.all)) + '</span></header>' + d[1].map(function (x) { return leg(x); }).join('') + mbtn('d', d[0], fday(d[0])) + '</section>'; }).join('') + (D.length > lim ? '<button type="button" class="app-btn mi-wide" data-mi="more">Show ' + (D.length - lim) + ' more days</button>' : '');
+    var D = byDay(trips(L)); return D.slice(0, lim).map(function (d) { var s = sum(d[1]), off = dayOff(d[0]); return '<section class="mi-day' + (off ? ' off' : '') + '"><header><b>' + fday(d[0]) + '</b>' + (off ? '' : outDay(d[0], d[1])) + '<span>' + (off ? 'Stopped' : dist(s.all)) + '</span></header>' + d[1].map(function (x) { return leg(x); }).join('') + mbtn('d', d[0], fday(d[0])) + '</section>'; }).join('') + (D.length > lim ? '<button type="button" class="app-btn mi-wide" data-mi="more">Show ' + (D.length - lim) + ' more days</button>' : '');
 }
 function monthView() {
     var L0 = M[cur.m] || [], L = only(L0), K = lastKeys(), t = today().slice(0, 7), mn = fmon(cur.m), h = navBar(dateBtn('month', cur.m, mn), K.some(function (k) { return k < cur.m; }), cur.m < t, 'mon');
     if (!L.length) return h + (busy && !got[cur.m] ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : L0.length || cur.m !== t || (st && st.has && st.last) ? none(L0, 'in ' + mn) : steps(false));
-    return h + top(sum(L), 'in ' + mn.split(' ')[0]) + dayList(L);
+    return h + top(sum(L), 'in ' + mn.split(' ')[0]) + outLine(cur.m, L) + dayList(L);
 }
 function yearNav() { return navBar('<span class="mi-yn">' + cur.y + '</span>', cur.y > years().pop(), cur.y < +today().slice(0, 4), 'yr'); }
 function yearBars(L) {                                                 // the twelve months at a glance: tap one to open it
@@ -35201,7 +35261,7 @@ function yearView() {
     var k = kind(), K = Object.keys(ys).sort().reverse();
     if (!cur.all) {
         var L0 = yearLegs(cur.y), L = only(L0), wait = months(cur.y).some(function (m) { return S0[m] && !got[m]; }); if (!L.length) return yearNav() + (wait && !err ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : empty(L0));
-        return yearNav() + top(sum(L), 'in ' + cur.y) + yearBars(L) + yearBtns(cur.y) + (K.length > 1 ? '<button type="button" class="app-btn" data-mi="allyears">All years</button>' : '') + '</div>' + (wait && !err ? '<div class="mi-wait mi-w2">' + icon('spinner fa-spin') + ' Still adding your older drives…</div>' : '') + dayList(L);
+        return yearNav() + top(sum(L), 'in ' + cur.y) + outLine(String(cur.y), L) + yearBars(L) + yearBtns(cur.y) + (K.length > 1 ? '<button type="button" class="app-btn" data-mi="allyears">All years</button>' : '') + '</div>' + (wait && !err ? '<div class="mi-wait mi-w2">' + icon('spinner fa-spin') + ' Still adding your older drives…</div>' : '') + dayList(L);
     }
     if (!K.length) return busy ? '<div class="mi-wait">' + icon('spinner fa-spin') + ' Loading your drives…</div>' : steps(!!(st && st.has && st.last));
     return '<div class="mi-nav mi-mid"><b><span class="mi-yn">All years</span></b></div>' + K.map(function (y) { var full = months(+y).every(function (m) { return !S0[m] || got[m]; }), s = full ? sum(only(yearLegs(+y))) : null; return '<section class="mi-year"><header><b>' + y + '</b><strong>' + (s ? dist(k === 'per' || vkind() ? s.all : s.biz) : k === 'all' ? dist(ys[y].m) : '…') + '</strong></header><p>' + (k === 'all' ? plural(s ? s.n : ys[y].n, 'drive') + (s ? s.all > s.biz ? ' · ' + dist(s.all - s.biz) + ' personal, not counted' : ' · all for work' : '') : s ? vkind() ? plural(s.n, 'drive') + ' with ' + esc(veh(vkind()).n) + (s.biz && s.all > s.biz ? ' · ' + dist(s.biz) + ' for work' : s.biz ? ' · all for work' : ' · personal') : s.n + (k === 'per' ? ' personal ' : ' work ') + (s.n === 1 ? 'drive' : 'drives') : 'Loading your drives…') + '</p><div class="mi-btns"><button type="button" class="app-btn" data-mi="toyear" data-y="' + y + '">See its drives</button><button type="button" class="app-btn" data-mi="csv" data-y="' + y + '">' + icon('download') + ' Download the log</button></div></section>'; }).join('') +
@@ -35341,6 +35401,10 @@ function recRank(L, y) {
     return h + '<h3 class="mi-h3">' + (n === 10 && R.length === 1 ? 'Its drives' : 'All ' + w + ', most traveled first') + '</h3>' + R.slice(0, lim).map(function (q, i) { var o = on === q.k; return '<section class="mi-ri' + (o ? ' on' : '') + '"><button type="button" data-mi="recon" data-k="' + q.k + '" aria-expanded="' + o + '"><em>' + (i + 1) + '</em><span><b>' + rname(q.k, !y) + '</b>' + bar2(q, mx) + '</span><strong>' + dist(q.m) + '</strong>' + icon('chevron-down') + '</button>' +
         (o ? '<div>' + (n === 10 ? q.L.slice().sort(late).map(function (x) { return leg(x); }).join('') + mbtn('d', q.k, rname(q.k)) : facts(q) + recGoBtn(q)) + '</div>' : '') + '</section>'; }).join('') + (R.length > lim && !recMore ? '<button type="button" class="app-btn mi-wide" data-mi="recmore">Show more ' + w + '</button>' : '');
 }
+function outRows(y, L, row) {
+    var R = outDays(String(y || ''), L).sort(function (a, b) { return b.ms - a.ms; }), t = R.reduce(function (a, x) { return a + x.ms; }, 0); if (!R.length) return '';
+    return row('', 'clock', 'Longest day out', rday(R[0].d, !y), 'from leaving until you were back', dur(R[0].ms)) + (R.length > 2 ? row('', 'clock', 'Time out on a usual day', dur(Math.round(t / R.length / 3e5) * 3e5), 'driving and between trips', plural(R.length, 'day')) : '');
+}
 function recSum(L, y) {
     var s = sum(L), D = rank(L, 10), Mo = rank(L, 7), Ye = rank(recLegs(0), 4), lo = longest(L), k = kind(), W = {}, P = {}, J = {}, top1 = function (o) { return Object.keys(o).sort(function (a, b) { return o[b].m - o[a].m || o[b].n - o[a].n; })[0]; };
     D.forEach(function (d) { var w = dt(d.k).toLocaleDateString('en-CA', { weekday: 'long' }), o = W[w] = W[w] || { m: 0, n: 0 }; o.m += d.m; o.n++; });
@@ -35350,7 +35414,7 @@ function recSum(L, y) {
         row(' data-mi="rec" data-r="day"', 'trophy', 'Most traveled day', rday(D[0].k, !y), dr(D[0].n), dist(D[0].m)) + row(' data-mi="rec" data-r="month"', 'calendar-alt', 'Most traveled month', rname(Mo[0].k, !y), dr(Mo[0].n), dist(Mo[0].m)) + row(' data-mi="rec" data-r="year"', 'chart-bar', 'Most traveled year', Ye[0].k, 'in all your saved data', dist(Ye[0].m)) +
         row(' data-mi="leg" data-id="' + esc(key(lo)) + '" data-m="' + lo.d.slice(0, 7) + '"', 'mileage', 'Longest drive', esc((brief(lo.a.n) || '…') + ' to ' + (brief(lo.b.n) || '…')), rday(lo.d, !y, 1), dist(lo.m)) +
         (jb ? row(' data-mi="recjob" data-k="' + esc(jb) + '"', 'layer-group', 'Job you drove most for', esc(street(job(jb).address)), '', dist(J[jb].m)) : '') + (pl && P[pl].n > 1 ? row('', 'map-marker-alt', 'Place you stopped at most', esc(brief(pl)), '', P[pl].n + ' times') : '') +
-        (D.length > 3 ? row('', 'chart-line', 'Busiest day of the week', wd, plural(W[wd].n, 'day') + ' with drives', dist(W[wd].m)) : '') + row('', 'clock', 'On a usual day', dist(s.all / D.length), plural(D.length, 'day') + ' with drives', (Math.round(s.n / D.length * 10) / 10) + (s.n === D.length ? ' drive' : ' drives')) + '</div><p class="mi-note">Tap a line to see more. These numbers change by themselves with every new drive.</p>';
+        (D.length > 3 ? row('', 'chart-line', 'Busiest day of the week', wd, plural(W[wd].n, 'day') + ' with drives', dist(W[wd].m)) : '') + outRows(y, L, row) + row('', 'chart-line', 'On a usual day', dist(s.all / D.length), plural(D.length, 'day') + ' with drives', (Math.round(s.n / D.length * 10) / 10) + (s.n === D.length ? ' drive' : ' drives')) + '</div><p class="mi-note">Tap a line to see more. These numbers change by themselves with every new drive.</p>';
 }
 var lastH = '';
 function paint() {
@@ -35362,10 +35426,11 @@ function paint() {
         var t = document.createElement('div'), old = ae.closest('.mi-nav'), nw; t.innerHTML = h; nw = t.querySelector('.mi-nav');
         if (nw && nw.querySelector('.mi-dl')) { old.querySelector('.mi-dl').innerHTML = nw.querySelector('.mi-dl').innerHTML; old.querySelectorAll('button').forEach(function (x, i) { x.disabled = nw.querySelectorAll('button')[i].disabled; }); while (old.previousSibling) old.previousSibling.remove(); while (old.nextSibling) old.nextSibling.remove(); while (nw.previousSibling) old.parentNode.insertBefore(nw.parentNode.firstChild, old); while (nw.nextSibling) old.parentNode.appendChild(nw.nextSibling); lastH = ''; watch(b); return; }
     }
-    if (h !== lastH || !b.firstChild) { lastH = h; b.innerHTML = h; watch(b); }
+    if (h !== lastH || !b.firstChild) { lastH = h; b.innerHTML = h; watch(b); } else outFill();
 }
 var io = null;
-function watch(b) {                                                    // the next days come before you reach the end
+function watch(b) {
+    outFill();                                                    // the next days come before you reach the end
     if (io) io.disconnect(); var m = b.querySelector('[data-mi=more]'); if (!m || !window.IntersectionObserver) return;
     io = new IntersectionObserver(function (E) { if (E.some(function (e) { return e.isIntersecting; })) { io.disconnect(); lim += 30; limJ += 8; paint(); } }, { rootMargin: '900px 0px' }); io.observe(m);
 }
@@ -35917,7 +35982,12 @@ var css = [
 '.mi-yb { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; margin: 4px 0 16px; } .mi-yb button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; } .mi-yb button[disabled] { cursor: default; } .mi-yb span { display: flex; flex-direction: column; justify-content: flex-end; width: min(18px, 62%); height: 84px; } .mi-yb i { display: block; background: var(--mi); } .mi-yb i.p { background: rgba(127,127,127,.5); } .mi-yb button:not([disabled]) i:first-child { border-radius: 4px 4px 0 0; } .mi-yb button[disabled] span { border-bottom: 3px solid rgba(127,127,127,.28); } .mi-yb small { font-size: .78rem; opacity: .75; } .mi-yb button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 6px; } .mi-yt { margin: 0 0 16px; }',
 '.mi-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--mi-bg); margin-bottom: 14px; } .mi-seg button { min-height: 42px; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; font-weight: 600; font-size: .9rem; opacity: .72; cursor: pointer; } .mi-seg button.on { opacity: 1; background: rgba(var(--pr, 139,92,246), .3); box-shadow: 0 1px 6px rgba(0,0,0,.18); } html.lm .mi-seg button.on, html[data-theme="regular"] .mi-seg button.on { background: #fff; } html[data-theme="sleek"] .mi-seg button.on { background: var(--sk-fg) !important; color: var(--sk-bg) !important; -webkit-text-fill-color: var(--sk-bg) !important; }',
 '.mi-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; } .mi-nav b { font-size: 1.05rem; } .mi-nav button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--mi-bd); background: var(--mi-bg); color: inherit; cursor: pointer; } .mi-nav button[disabled] { opacity: .3; cursor: default; }',
-'.mi-top { display: flex; align-items: flex-end; gap: 18px; padding: 16px 18px; border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 14px; } .mi-top > div:first-child { flex: 1 1 auto; min-width: 0; } .mi-top strong { display: block; font-size: 2.1rem; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .mi-top strong small { font-size: 1rem; font-weight: 600; margin-left: 5px; letter-spacing: 0; opacity: .8; } .mi-top span { font-size: .8rem; opacity: .75; } .mi-per { text-align: right; } .mi-per b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }',
+'.mi-out { padding: 16px 18px; border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 14px; } html.lm .mi-out { background: rgba(29,23,51,.035); border-color: rgba(29,23,51,.13) !important; } .mi-oh { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-direction: row-reverse; } .mi-oh > div { min-width: 0; } .mi-oh strong { display: block; font-size: 1.75rem; line-height: 1.1; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .mi-oh strong small { font-size: .95rem; font-weight: 600; letter-spacing: 0; opacity: .8; margin: 0 .1em 0 -.1em; } .mi-oh div > span { display: block; font-size: .84rem; line-height: 1.4; opacity: .78; margin-top: 3px; } .mi-oi { flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(127,127,127,.16); } .mi-oi i { font-size: 18px; } .mi-out.live .mi-oi { background: var(--mi); color: var(--mi-on, #fff); }',
+    '.mi-ob { display: flex; gap: 2px; height: 14px; margin: 15px 0 8px; } .mi-ob i { flex: 1 1 0; min-width: 3px; border-radius: 4px; } .mi-ob i.d, .mi-ol .d i { background: var(--mi); } .mi-ob i.s, .mi-ol .s i { background: rgba(127,127,127,.5); } .mi-ob i.h, .mi-ol .h i { background: none; box-shadow: inset 0 0 0 1.5px rgba(127,127,127,.4); } .mi-ob i:first-child { border-radius: 8px 4px 4px 8px; } .mi-ob i:last-child { border-radius: 4px 8px 8px 4px; } .mi-ob i:only-child { border-radius: 8px; }',
+    '.mi-oe { display: flex; justify-content: space-between; gap: 16px; } .mi-oe > span { min-width: 0; max-width: 58%; } .mi-oe > span + span { text-align: right; } .mi-oe b, .mi-oe small { display: block; line-height: 1.4; } .mi-oe b { font-size: .9rem; font-weight: 700; font-variant-numeric: tabular-nums; } .mi-oe small { font-size: .78rem; opacity: .78; overflow-wrap: anywhere; } .mi-ol { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(127,127,127,.22); font-size: .84rem; } .mi-ol span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; } .mi-ol i { flex: none; width: 11px; height: 11px; border-radius: 4px; } .mi-ol b { font-weight: 700; font-variant-numeric: tabular-nums; }',
+    '.mi-or { margin-top: 12px; padding-top: 6px; border-top: 1px solid rgba(127,127,127,.22); } .mi-or p { display: flex; justify-content: space-between; gap: 14px; margin: 0; padding: 5px 0; font-size: .84rem; font-variant-numeric: tabular-nums; } .mi-on { margin: 12px 0 0; font-size: .8rem; line-height: 1.5; opacity: .8; } .mi-gp { display: flex; align-items: center; gap: 11px; margin: 0 16px; padding: 3px 0; font-size: .82rem; } .mi-gp::before, .mi-gp::after { content: ""; height: 1px; background: rgba(127,127,127,.26); } .mi-gp::before { flex: 0 0 14px; } .mi-gp::after { flex: 1 1 14px; } .mi-gp > i { display: none; } .mi-gp span { flex: 0 1 auto; min-width: 0; line-height: 1.4; opacity: .85; } .mi-gp b { font-variant-numeric: tabular-nums; }',
+    '.mi-om { display: flex; align-items: flex-start; gap: 10px; margin: -2px 4px 14px; font-size: .88rem; line-height: 1.45; } .mi-om i { flex: none; margin-top: .22em; opacity: .8; } .mi-day header { flex-wrap: wrap; } .mi-ho { font-style: normal; font-size: .8rem; opacity: .78; white-space: nowrap; font-variant-numeric: tabular-nums; }',
+    '.mi-top { display: flex; align-items: flex-end; gap: 18px; padding: 16px 18px; border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 14px; } .mi-top > div:first-child { flex: 1 1 auto; min-width: 0; } .mi-top strong { display: block; font-size: 2.1rem; line-height: 1.05; font-weight: 750; font-variant-numeric: tabular-nums; letter-spacing: -.02em; } .mi-top strong small { font-size: 1rem; font-weight: 600; margin-left: 5px; letter-spacing: 0; opacity: .8; } .mi-top span { font-size: .8rem; opacity: .75; } .mi-per { text-align: right; } .mi-per b { display: block; font-size: 1.05rem; font-variant-numeric: tabular-nums; white-space: nowrap; }',
 '.mi-day, .mi-job, .mi-year { border-radius: 18px; background: var(--mi-bg); border: 1px solid var(--mi-bd); margin-bottom: 12px; overflow: hidden; } .mi-day header { display: flex; justify-content: space-between; gap: 10px; padding: 12px 16px 6px; font-size: .9rem; } .mi-day header { align-items: center; } .mi-day header span { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; } .mi-day header button { width: 40px; height: 36px; margin: -4px -8px -4px 0; border: 0; border-radius: 10px; background: transparent; color: inherit; opacity: .7; cursor: pointer; } .mi-day.off .mi-leg { opacity: .55; } .mi-opt { display: flex !important; align-items: center; gap: 14px; text-align: left; min-height: 62px; padding: 10px 16px !important; width: 100%; } .mi-opt b, .mi-opt small { display: block; white-space: normal; } .mi-opt small { font-size: .78rem; font-weight: 400; opacity: .75; line-height: 1.4; } .mil-stop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 12px; } .mil-stop .magic-input { width: 100%; font-size: 16px; min-height: 44px; } .mil-stop .app-btn { min-height: 44px; } .mi-job > div > .mi-btns { padding: 4px 16px 0; }',
 '.mi-leg { width: 100%; display: grid; grid-template-columns: 62px 14px minmax(0, 1fr) auto; gap: 10px; align-items: stretch; padding: 9px 16px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; } .mi-leg:hover, .mi-leg:focus-visible { background: rgba(127,127,127,.1); } .mi-leg:last-child { padding-bottom: 14px; }',
 '.mi-tm { font-size: .76rem; opacity: .7; padding-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; } .mi-ln { position: relative; } .mi-ln::before { content: ""; position: absolute; left: 6px; top: 12px; bottom: 12px; width: 2px; background: var(--mi-bd); } .mi-ln i { position: absolute; left: 2px; top: 5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--mi-bd); box-sizing: border-box; } .mi-ln i.e { top: auto; bottom: 5px; border: 0; background: #94a3b8; } .mi-ln i.k-job { background: #8b5cf6; } .mi-ln i.k-store { background: #22c55e; } .mi-ln i.k-place { background: #38bdf8; }',
@@ -35987,6 +36057,7 @@ function boot() {
     var hash = function (h) { if (!/#mileage\b/.test(String(h || ''))) return; setTimeout(function () { try { history.replaceState(null, '', location.href.replace(/#.*$/, '')); } catch (e) { /* ignore */ } openSet('mil-lim'); }, 1200); };   // a notification on the phone was tapped
     hash(location.hash); window.addEventListener('hashchange', function () { hash(location.hash); }); try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'incator-open') hash(e.data.url); }); } catch (e) { /* ignore */ }
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage') fetchNeed(); });
+    setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage') outFill(); }, 15000);          // the clock goes on while you are out
     setInterval(function () { if (document.visibilityState === 'visible' && document.body.getAttribute('data-pg') === 'mileage' && ((view() === 'day' && (!cur.d || cur.d === today())) || (view() === 'month' && cur.m === today().slice(0, 7)))) fetchNeed(); }, 60000);
     document.addEventListener('click', function (e) { var h = e.target.closest && e.target.closest('#mil-section > .acc-head'); if (h && (!st || Date.now() - stAt > 15000)) load([today().slice(0, 7)], true); });
 }
