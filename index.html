@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-build="v184">
+<html lang="en" data-build="v185">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -12,31 +12,64 @@
     <title>Incator - Income Tracker</title>
     <script>(function(){try{var d=document.documentElement,t=localStorage.getItem('incator_theme');if(t&&/^(ocean|emerald|sunset|graphite|neon|gold|rose|arctic|terminal|crimson|terra|business|sleek|regular)$/.test(t))d.setAttribute('data-theme',t);var F={"inter": "Inter:wght@400;500;600;700", "roboto": "Roboto:wght@400;500;700", "montserrat": "Montserrat:wght@400;500;600;700", "nunito": "Nunito:wght@400;500;600;700", "lato": "Lato:wght@400;700", "opensans": "Open+Sans:wght@400;500;600;700", "raleway": "Raleway:wght@400;500;600;700", "spacegrotesk": "Space+Grotesk:wght@400;500;600;700", "playfair": "Playfair+Display:wght@400;500;600;700", "merriweather": "Merriweather:wght@400;700", "jetbrains": "JetBrains+Mono:wght@400;500;600;700", "system": ""},f=localStorage.getItem('incator_font');if(f&&F.hasOwnProperty(f)){d.setAttribute('data-font',f);if(F[f]){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+F[f]+'&display=swap';document.head.appendChild(l);}}else if(f&&/^g:[A-Za-z0-9][A-Za-z0-9 ]{1,59}$/.test(f)){var n=f.slice(2),q=n.replace(/ /g,'+'),u='https://fonts.googleapis.com/css2?family=',w=[':wght@400;500;600;700',':wght@400;700',''],i=0,g=document.createElement('link');d.setAttribute('data-font','g-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-'));d.style.setProperty('--font',"'"+n+"', "+(localStorage.getItem('incator_gfb')||'system-ui, -apple-system, sans-serif'));g.rel='stylesheet';g.id='gf-google';g.onerror=function(){if(++i<w.length)g.href=u+q+w[i]+'&display=swap';};g.href=u+q+w[0]+'&display=swap';document.head.appendChild(g);}}catch(e){}})();</script>
 <style id="inc-splash-css">
-#inc-splash{position:fixed;inset:0;z-index:2147482900;display:none;flex-direction:column;align-items:center;justify-content:center;color:#fff;background:radial-gradient(70% 45% at 50% 40%,rgba(var(--pr,139,92,246),.34),rgba(var(--pr,139,92,246),0) 70%),linear-gradient(180deg,#130a26,#0a0614);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;transition:opacity .36s ease,visibility .36s;-webkit-user-select:none;user-select:none;touch-action:none}
-html.inc-splash #inc-splash{display:flex}
-html.inc-splash body{overflow:hidden}
-#inc-splash.out{opacity:0;visibility:hidden;pointer-events:none}
-#inc-splash .isp-logo{width:112px;height:112px;border-radius:27px;display:block;object-fit:cover;box-shadow:0 20px 50px rgba(var(--pr,139,92,246),.42),0 0 0 1px rgba(255,255,255,.08);animation:ispIn .55s cubic-bezier(.2,.9,.25,1.12) both,ispBreath 2.6s ease-in-out .6s infinite;transition:transform .36s ease}
-#inc-splash.out .isp-logo{transform:scale(1.12)}
-#inc-splash .isp-name{margin-top:18px;font-size:27px;font-weight:700;letter-spacing:.2px;animation:ispUp .5s .12s ease both}
-#inc-splash .isp-bar{margin-top:30px;width:min(230px,58vw);height:6px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden;animation:ispUp .5s .2s ease both}
-#isp-fill{display:block;height:100%;width:4%;border-radius:inherit;position:relative;overflow:hidden;background:linear-gradient(90deg,rgb(var(--pr3,124,58,237)),rgb(var(--pr,139,92,246)),rgb(var(--pr2,192,132,252)));transition:width .4s ease}
-#isp-fill:after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));animation:ispShine 1.25s linear infinite}
-#inc-splash .isp-msg{margin-top:14px;min-height:18px;padding:0 28px;font-size:13px;line-height:18px;text-align:center;opacity:.74;animation:ispUp .5s .26s ease both}
-html.isp-light #inc-splash{color:#1d1433;background:radial-gradient(70% 45% at 50% 40%,rgba(var(--pr,139,92,246),.2),rgba(var(--pr,139,92,246),0) 70%),linear-gradient(180deg,#fbf9ff,#efe9fb)}
-html.isp-light #inc-splash .isp-bar{background:rgba(40,20,90,.17)}
-html.isp-light #inc-splash .isp-msg{opacity:.7}
-@keyframes ispIn{from{opacity:0;transform:scale(.82)}to{opacity:1;transform:none}}
-@keyframes ispUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes ispBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
-@keyframes ispShine{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
-@media (prefers-reduced-motion:reduce){#inc-splash .isp-logo,#inc-splash .isp-name,#inc-splash .isp-bar,#inc-splash .isp-msg,#isp-fill:after{animation:none}}
+.isp{position:fixed;inset:0;z-index:2147482900;overflow:hidden;color:var(--i-ink);background:var(--i-bg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-font-smoothing:antialiased;
+--i-a:139,92,246;--i-bg:#0f0a1c;--i-ink:#f4f1fb;--i-mut:rgba(255,255,255,.72);--i-line:rgba(255,255,255,.24);--i-wall:#1c1530;--i-gap:#0f0a1c}
+.isp *{box-sizing:border-box}
+#inc-splash{display:none}html.inc-splash #inc-splash{display:block}html.inc-splash body{overflow:hidden}
+.isp.gone{visibility:hidden;pointer-events:none}
+.isp .is-nm{display:block;font-size:30px;font-weight:720;letter-spacing:-.02em;line-height:1.15}
+.isp .is-ms{display:block;min-height:22px;margin-top:8px;font-size:16px;line-height:22px;color:var(--i-mut)}
+/* the new roof: a house that gets its shingles while IncAtor opens */
+.isp .is-all{position:absolute;inset:0;transform-origin:50% 50%}
+.is-roof .is-h{position:absolute;left:50%;bottom:42%;width:min(82vw,430px);transform:translateX(-50%);display:block;overflow:visible}
+.is-roof .is-gr{position:absolute;left:0;right:0;bottom:42%;height:3px;margin-bottom:-2px;background:var(--i-ink)}
+.is-roof .is-tx{position:absolute;left:24px;right:24px;top:58%;padding-top:30px;text-align:center}
+.is-roof .w{fill:var(--i-wall);stroke:var(--i-ink);stroke-width:3;stroke-linejoin:round}
+.is-roof .dk{fill:var(--i-wall)}.is-roof .ck{stroke:var(--i-line);stroke-width:1.2;stroke-dasharray:5 5;fill:none}
+.is-roof .ln{fill:none;stroke:var(--i-ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.is-roof .sh rect{fill:rgb(var(--i-a));opacity:0;transform:translateY(-15px);transition:transform .26s cubic-bezier(.3,.1,.3,1),opacity .12s linear}
+.is-roof .sh rect.on{opacity:var(--o,1);transform:none}
+.is-roof .cap{fill:none;stroke:var(--i-ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .24s ease-out,opacity .05s}
+.is-roof .lt{fill:#ffcb52;opacity:0;transition:opacity .16s ease}
+.is-roof.fin .cap{stroke-dashoffset:0;opacity:1}.is-roof.fin .lt{opacity:1;transition-delay:.14s}
+/* after a restart the roof is there at once */
+.is-roof.is-cont .sh rect{transition:none}
+/* the receipt: every step is a line that gets printed */
+.is-receipt .is-fd{position:absolute;left:50%;bottom:34%;width:min(76vw,320px);height:66%;transform:translateX(-50%);overflow:hidden;filter:drop-shadow(0 6px 18px rgba(0,0,0,.2))}
+.is-receipt .is-fd.off{overflow:visible}
+.is-receipt .is-pp{position:absolute;left:0;right:0;bottom:0;padding:30px 22px 20px;color:#1b1a18;background:#fffefa;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.35;-webkit-mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/14px 100%;mask:conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50% 0/14px 100%}
+.is-receipt .is-nm{font-size:25px;text-align:center;letter-spacing:-.03em}.is-receipt .is-dt{margin-top:5px;text-align:center;color:#6a665e;font-size:13px}
+.is-receipt hr{height:0;margin:13px 0 9px;border:0;border-top:1.5px dashed #bdb8ac}
+.is-receipt .l{display:flex;align-items:flex-end;gap:7px;padding:4px 0}.is-receipt .l span{min-width:0}.is-receipt .l i{flex:1 1 14px;min-width:14px;margin-bottom:4px;border-bottom:1.5px dotted #bdb8ac}.is-receipt .l b{flex:none;font-weight:700;font-variant-numeric:tabular-nums}
+.is-receipt .bc{height:42px;margin:6px 12px 2px;background:repeating-linear-gradient(90deg,#1b1a18 0 2px,#0000 2px 5px,#1b1a18 5px 9px,#0000 9px 11px,#1b1a18 11px 12px,#0000 12px 16px,#1b1a18 16px 19px,#0000 19px 21px)}
+.is-receipt .is-pr{position:absolute;left:50%;top:66%;width:min(90vw,384px);height:116px;transform:translateX(-50%);border-radius:14px 14px 32px 32px;background:var(--i-body,#26252a);box-shadow:0 22px 50px rgba(0,0,0,.3)}
+.is-receipt .is-pr::before{content:"";position:absolute;left:5%;right:5%;top:-5px;height:11px;border-radius:9px;background:#09090a}
+.is-receipt .is-pr::after{content:"";position:absolute;right:26px;bottom:26px;width:9px;height:9px;border-radius:50%;background:#46d17c;animation:isLed 1s steps(1) infinite}
+.is-receipt .is-fw{position:absolute;left:0;right:0;top:66%;height:6px}
+/* good morning: the real time of day, the sun (or moon) comes up behind the roofs */
+.is-sky{color:#fff}
+.is-sky .is-sun{position:absolute;left:68%;bottom:15%;width:112px;height:112px;margin-left:-56px;border-radius:50%;background:var(--s-sun);box-shadow:0 0 90px 22px var(--s-glow);transition:transform .7s cubic-bezier(.3,.2,.3,1)}
+.is-sky .is-town{position:absolute;left:0;right:0;bottom:0;width:100%;height:23%;display:block;fill:var(--s-town)}.is-sky .is-town .wn{fill:#ffcb52;opacity:0;transition:opacity .3s}.is-sky .is-town .wn.on{opacity:1}
+.is-sky .is-gt{position:absolute;left:26px;right:20px;top:max(13%,calc(env(safe-area-inset-top,0px) + 44px))}
+.is-sky .is-gt b{display:block;font-size:clamp(46px,14.4vw,84px);font-weight:740;letter-spacing:-.04em;line-height:1.02;overflow-wrap:break-word}.is-sky .is-gt b span{opacity:.26;transition:opacity .35s ease}.is-sky .is-gt b span.on{opacity:1}
+.is-sky .is-gt p{margin:18px 0 0;font-size:19px;line-height:1.35;color:rgba(255,255,255,.92)}
+.is-sky .is-ms{position:absolute;left:26px;right:26px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);margin:0;color:rgba(255,255,255,.86)}
+/* the logo and a loading bar */
+.is-bar .is-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.is-bar .is-lg{width:112px;height:112px;border-radius:27px;display:block;object-fit:cover;box-shadow:0 20px 50px rgba(var(--i-a),.34)}
+.is-bar .is-nm{margin-top:20px}.is-bar .is-br{width:min(230px,58vw);height:6px;margin-top:28px;border-radius:99px;background:var(--i-line);overflow:hidden}.is-bar .is-br i{display:block;height:100%;width:100%;border-radius:inherit;background:rgb(var(--i-a));transform-origin:0 50%;transition:transform .4s ease}.is-bar .is-ms{margin-top:14px;padding:0 28px;text-align:center}
+@keyframes isLed{50%{opacity:.25}}
+@media (max-height:560px){.is-roof .is-h,.is-roof .is-gr{bottom:36%}.is-roof .is-h{width:min(82vw,280px)}.is-roof .is-tx{top:64%;padding-top:14px}.is-sky .is-gt b{font-size:44px}.is-receipt .is-pr{height:90px}}
+@media (prefers-reduced-motion:reduce){.isp *,.isp *::after{transition:none!important;animation:none!important}}
 </style>
 <!--@@inc-script:0-->
-<script id="inc-splash-head">/* v132: the opening screen (IncAtor logo, loading bar) shows from the very first moment, like other apps */
+<script id="inc-splash-head">/* v132/v185: the opening screen shows from the very first moment. Here: which design, which colours, and which page the Home Screen icon asked for */
 (function(){try{var d=document.documentElement,s=null,a={},c=null;try{s=JSON.parse(localStorage.getItem('incator:session')||'null');if(s&&s.sub)a=JSON.parse(localStorage.getItem('incator:'+s.sub+':appSettings')||'{}')||{};}catch(e){}
+var k=(/[?&]open=([a-z-]+)/.exec(location.search)||[])[1]||'',N={roofcalc:['RoofVision','roofvision'],receipts:['SlipVault','slipvault']}[k]||[];
+if(k)window.INC_WANT={k:k,n:N[0]||'',f:N[1]||'',on:true,there:false};
+var m=a.uiMode,L=m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);if(L)d.classList.add('isp-light');
+window.INC_SPA={look:a.splashLook||'',user:a.userName||'',light:L,sess:!!(s&&s.sub),n:N[0]||'IncAtor',f:N[1]||'',k:k};
 if(s&&s.sub&&a.showSyncScreen===true)return;
-var m=a.uiMode;if(m==='light'||(m==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches))d.classList.add('isp-light');
 try{c=JSON.parse(sessionStorage.getItem('incator:splash')||'null');sessionStorage.removeItem('incator:splash');}catch(e){}
 window.INC_SPLASH0=c&&Date.now()-c.at<30000?c:null;
 d.classList.add('inc-splash');
@@ -49,6 +82,8 @@ window.INC_ORB='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5
     <link rel="preconnect" href="https://www.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" media="print" onload="this.media='all'">
     <link rel="manifest" href="manifest.webmanifest">
+<script id="inc-splash-icon">/* v185: opened for RoofVision or SlipVault: added to the Home Screen from here, the icon is theirs and opens their page */
+(function(){var w=window.INC_WANT;if(!w||!w.f)return;try{var q=function(s){return document.querySelector(s);};q('link[rel="manifest"]').href=w.f+'.webmanifest';q('link[rel="apple-touch-icon"]').href=w.f+'-icon.png';q('meta[name="apple-mobile-web-app-title"]').content=w.n;document.title=w.n;}catch(e){}})();</script>
     <link rel="stylesheet" href="styles.css?v=bc67c048f978" id="inc-styles"><!--@@inc-style:0-->
 <!--@@inc-style:1-->
 <!--@@inc-style:2-->
@@ -60,7 +95,7 @@ window.INC_ORB='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5
    the opening screen says so in plain words and lists the files that must be uploaded. */
 (function(){var shown=false;function say(why){if(shown||window.INC_APP_STARTED)return;shown=true;var b=document.createElement('div');b.id='inc-nostart';b.setAttribute('role','alert');b.style.cssText='position:fixed;left:14px;right:14px;bottom:max(22px,env(safe-area-inset-bottom));z-index:2147483647;max-width:520px;margin:0 auto;padding:18px 18px 16px;border-radius:18px;background:#fff6cc;color:#3d2e00;border:2px solid #f5c400;font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:left';
 b.innerHTML='<b style="display:block;font-size:19px;margin-bottom:6px">IncAtor didn\u2019t start</b>'+(why==='err'?'The file <b>app.js</b> could not be loaded.':'The file <b>app.js</b> has not loaded after 30 seconds.')+' Either there is no internet connection, or a file is missing from your GitHub repository.<br><br>1. Check your internet connection, then close IncAtor completely and open it again.<br>2. If you just updated IncAtor, check that these files are all in your <b>incator</b> repository on GitHub, side by side: <b>index.html</b>, <b>app.js</b>, <b>styles.css</b> and <b>sw.js</b> (with snapora.html, manifest.webmanifest and the icons, which are already there).<button type="button" style="display:block;margin-top:12px;padding:10px 18px;border:0;border-radius:12px;background:#3d2e00;color:#fff;font:600 15px -apple-system,BlinkMacSystemFont,system-ui,sans-serif" onclick="location.reload()">Try again</button>';
-(document.body||document.documentElement).appendChild(b);try{var m=document.getElementById('isp-msg');if(m)m.textContent='IncAtor didn\u2019t start \u2013 see the note below';}catch(e){}}
+(document.body||document.documentElement).appendChild(b);try{IncSplash.set(null,'IncAtor didn\u2019t start');}catch(e){}}
 window.INC_APP_FAIL=function(){say('err');};setTimeout(function(){say('time');},30000);})();
 </script>
 <script id="incator-returnhead">try{var _rt=JSON.parse(sessionStorage.getItem('incator:return')||'null');if(_rt&&_rt.p&&_rt.p!=='home'&&Date.now()-_rt.at<180000){document.documentElement.classList.add('ic-returning');setTimeout(function(){document.documentElement.classList.remove('ic-returning');},5000);}}catch(e){}</script><!--@@inc-style:6-->
@@ -73,21 +108,85 @@ window.INC_APP_FAIL=function(){say('err');};setTimeout(function(){say('time');},
 <style id="incator-lockhead-css">html.inc-locked body>*:not(#inc-lock){visibility:hidden!important}html.inc-locked body{background:#0a0a19}</style>
 </head>
 <body>
-<div id="inc-splash" role="progressbar" aria-label="Opening IncAtor" aria-valuemin="0" aria-valuemax="100"><img class="isp-logo" id="isp-logo" alt="IncAtor" width="112" height="112"><div class="isp-name">IncAtor</div><div class="isp-bar"><i id="isp-fill"></i></div><div class="isp-msg" id="isp-msg">Opening IncAtor...</div></div>
-<script id="inc-splash-js">/* v132: window.IncSplash - set(percent, message), done(), carry() before a restart, on() */
-(function(){var d=document.documentElement,el=document.getElementById('inc-splash'),fill=document.getElementById('isp-fill'),msg=document.getElementById('isp-msg'),p=4,cap=22,closed=false,t0=Date.now();
-try{document.getElementById('isp-logo').src=window.INC_ORB||'apple-touch-icon.png';}catch(e){}
-function paint(){fill.style.width=p.toFixed(1)+'%';el.setAttribute('aria-valuenow',String(Math.round(p)));}
-var c0=window.INC_SPLASH0;if(c0){p=Math.max(4,Math.min(96,+c0.p||4));cap=Math.min(97,p+4);if(c0.msg)msg.textContent=c0.msg;}
-paint();
+<div id="inc-splash" class="isp" role="progressbar" aria-label="Opening IncAtor" aria-valuemin="0" aria-valuemax="100"></div>
+<script id="inc-splash-js">/* v132/v185: window.IncSplash - set(percent, message), done(), carry() before a restart, on(). Four designs; build() is also used by the previews in Settings */
+(function(){
+var D=document,d=D.documentElement,SP=window.INC_SPA||{},uid=0;
+var LOOKS={roof:'New roof',receipt:'Printed receipt',sky:'Good morning',bar:'Logo and bar'};
+var AC={ocean:'92,182,246',emerald:'62,200,140',sunset:'246,128,92',graphite:'160,167,178',neon:'0,205,232',gold:'226,182,74',rose:'246,92,156',arctic:'110,200,226',terminal:'34,197,94',crimson:'250,88,110',terra:'215,166,123',business:'111,146,227',sleek:'237,237,238',regular:'96,165,250'};
+var ACL={ocean:'28,112,190',emerald:'20,128,82',sunset:'206,78,38',graphite:'82,90,102',neon:'8,120,145',gold:'150,112,24',rose:'200,38,108',arctic:'28,128,156',terminal:'22,128,61',crimson:'200,34,58',terra:'150,96,52',business:'44,80,170',sleek:'23,23,26',regular:'37,99,235'};
+function calm(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
+function mk(t,c,x){var e=D.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function look(){return LOOKS[SP.look]?SP.look:SP.k==='receipts'?'receipt':'roof';}
+function paintOn(el,light){var t=d.getAttribute('data-theme')||'',a=(light?ACL[t]||'98,58,214':AC[t]||'139,92,246'),S=el.style,V=light?{bg:'color-mix(in srgb, rgb('+a+') 5%, #fafaf9)',ink:'#17151d',mut:'rgba(20,16,34,.7)',line:'rgba(20,16,34,.2)',wall:'#ffffff',body:'#232227'}:{bg:'color-mix(in srgb, rgb('+a+') 9%, #0a0810)',ink:'#f4f3f7',mut:'rgba(255,255,255,.72)',line:'rgba(255,255,255,.24)',wall:'color-mix(in srgb, rgb('+a+') 15%, #111016)',body:'#2f2e35'};
+if(t==='sleek'){V.bg=light?'#fafaf9':'#0b0b0c';V.wall=light?'#ffffff':'#18181a';}
+S.setProperty('--i-a',a);Object.keys(V).forEach(function(k){S.setProperty('--i-'+k,V[k]);});S.setProperty('--i-gap',V.wall);}
+function an(e,k,o){try{if(e.animate&&!calm())return e.animate(k,o);}catch(x){}return null;}
+
+/* ---- the new roof ---- */
+function roof(el,o){
+var id='isc'+(++uid),L=[],r,x,c='',y0=172,n=8,h=12,sl=52/96;
+for(r=0;r<n;r++){var yb=y0-r*h,xl=40+(y0-yb)*sl,xr=320-(y0-yb)*sl,off=(r*9)%23;for(x=xl-off;x<xr;x+=22.6){var ww=22;if(x+ww<xl+1)continue;L.push('<rect x="'+x.toFixed(1)+'" y="'+(yb-h).toFixed(1)+'" width="'+ww+'" height="'+(h-.7+(L.length*7%3===0?0:-1.5)).toFixed(1)+'" style="--o:'+[1,.84,.93,.76,.89][L.length*3%5]+'"/>');}if(r)c+='<path d="M'+xl.toFixed(0)+' '+yb+'H'+xr.toFixed(0)+'"/>';}
+el.innerHTML='<div class="is-all"><i class="is-gr"></i><svg class="is-h" viewBox="0 30 360 232" aria-hidden="true"><defs><clipPath id="'+id+'"><path d="M40 172 92 76H268L320 172Z"/></clipPath></defs><path class="w" d="M224 100V46h26v54M62 170V262H298V170"/><path class="w" d="M208 262V204h38v58"/><path class="ln" d="M237 235v.1"/><rect class="w" x="98" y="196" width="66" height="42" rx="2"/><rect class="lt" x="99.500" y="197.500" width="63" height="39"/><path class="ln" d="M131 196v42M98 217h66"/><path class="dk" d="M40 172 92 76H268L320 172Z"/><g class="ck">'+c+'</g><g class="sh" clip-path="url(#'+id+')">'+L.join('')+'</g><path class="ln" d="M40 172 92 76H268L320 172Z"/><path class="ln" d="M34 173H326" style="stroke-width:6"/><path class="cap" pathLength="1" d="M88 76H272"/></svg><div class="is-tx"><b class="is-nm"></b><span class="is-ms"></span></div></div>';
+var R=el.querySelectorAll('.sh rect'),at=0,ms=el.querySelector('.is-ms');el.querySelector('.is-nm').textContent=o.n;
+function lay(k,gap){for(var i=at;i<k;i++){R[i].style.transitionDelay=Math.round((i-at)*gap)+'ms';R[i].classList.add('on');}at=Math.max(at,k);}function all(){for(var i=0;i<R.length;i++)if(getComputedStyle(R[i]).opacity<.5){R[i].style.transition='none';R[i].classList.add('on');}}
+if(o.cont)el.classList.add('is-cont');
+return{set:function(p,m){if(m)ms.textContent=m;lay(Math.min(R.length,Math.floor(p/100*R.length)),o.first?0:Math.min(34,600/Math.max(1,p/100*R.length-at)));if(o.first)setTimeout(function(){el.classList.remove('is-cont');},60);o.first=false;},
+end:function(cb){var left=R.length-at;lay(R.length,Math.min(16,260/Math.max(1,left)));var w=Math.min(260,left*16);setTimeout(function(){el.classList.add('fin');},w*.7+90);setTimeout(all,w*.7+300);
+setTimeout(function(){var all=el.querySelector('.is-all'),b=el.querySelector('.lt').getBoundingClientRect(),h0=el.getBoundingClientRect();all.style.transformOrigin=(b.left-h0.left+b.width*.25)+'px '+(b.top-h0.top+b.height*.25)+'px';an(all,[{transform:'scale(1)'},{transform:'scale(9)'}],{duration:480,easing:'cubic-bezier(.6,0,.75,.35)',fill:'forwards'});var f=an(el,[{opacity:1},{opacity:1,offset:.42},{opacity:0}],{duration:480,fill:'forwards'});setTimeout(cb,f?470:60);},w*.7+(calm()?140:450));}};
+}
+
+/* ---- the printed receipt ---- */
+function receipt(el,o){
+el.innerHTML='<div class="is-fd"><div class="is-pp"><b class="is-nm"></b><div class="is-dt"></div><hr><div class="ls"></div></div></div><div class="is-pr"></div>';
+var pp=el.querySelector('.is-pp'),ls=el.querySelector('.ls'),now=null,last='',n=new Date();el.querySelector('.is-nm').textContent=o.n;try{el.querySelector('.is-dt').textContent=n.toLocaleDateString('en-CA',{weekday:'short',month:'short',day:'numeric',year:'numeric'})+'  '+n.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});}catch(e){}
+function feed(h,ms,st){an(pp,[{transform:'translateY('+h+'px)'},{transform:'translateY(0)'}],{duration:ms,easing:'steps('+st+', end)',fill:'backwards'});}
+function line(t,v){var l=mk('div','l');l.appendChild(mk('span','',t));l.appendChild(mk('i'));l.appendChild(mk('b','',v));ls.appendChild(l);return l;}
+var SH=[[/^connecting to google drive/i,'Google Drive'],[/^checking your latest/i,'Latest backup'],[/^downloading/i,'Newest data'],[/^comparing/i,'This device'],[/^restoring/i,'Your jobs and receipts'],[/^opening with the data/i,'Data on this phone'],[/^still syncing/i,'Still syncing'],[/^getting things/i,'Your settings']];
+function clean(m){m=String(m).replace(/[.\u2026]+$/,'');SH.forEach(function(x){if(x[0].test(m))m=x[1];});return m;}
+(o.steps||[]).forEach(function(t){line(t,'OK');});if(!o.cont)feed(pp.offsetHeight||130,560,9);
+return{steps:function(){return Array.prototype.map.call(ls.querySelectorAll('.l span'),function(s){return s.textContent;});},
+set:function(p,m){m=m?clean(m):'';if(m&&m!==last){if(now)now.lastChild.textContent='OK';var ex=o.steps&&o.steps.indexOf(m)>=0;last=m;if(ex){now=null;}else{var h0=pp.offsetHeight;now=line(m,'');feed(pp.offsetHeight-h0,260,4);}}if(now)now.lastChild.textContent=Math.min(99,Math.round(p))+'%';},
+end:function(cb){if(now)now.lastChild.textContent='OK';var h0=pp.offsetHeight;ls.appendChild(mk('hr'));ls.appendChild(mk('div','bc'));feed(pp.offsetHeight-h0,260,5);
+setTimeout(function(){el.querySelector('.is-fd').classList.add('off');an(pp,[{transform:'none'},{transform:'translateY(-14px) rotate(-1.500deg)',offset:.22},{transform:'translateY(-'+Math.round(innerHeight*1.15)+'px) rotate(-7deg)'}],{duration:560,easing:'cubic-bezier(.5,0,.7,.4)',fill:'forwards'});an(el.querySelector('.is-pr'),[{transform:'translate(-50%,0)'},{transform:'translate(-50%,'+Math.round(innerHeight*.45)+'px)'}],{duration:420,delay:60,easing:'cubic-bezier(.5,0,.8,.5)',fill:'forwards'});var f=an(el,[{opacity:1},{opacity:1,offset:.55},{opacity:0}],{duration:560,fill:'forwards'});setTimeout(cb,f?550:60);},calm()?160:360);}};
+}
+
+/* ---- good morning ---- */
+function sky(el,o){
+var n=new Date(),h=o.hour!=null?o.hour:n.getHours(),P=h<5||h>=21?['#070b1c','#1d2549','#e9ecff','rgba(190,200,255,.34)','#04060f',1]:h<8?['#1d2a57','#c4707a','#ffd9a0','rgba(255,196,140,.55)','#10152c',1]:h<17?['#0f4f9e','#5d9bd4','#ffe08a','rgba(255,232,160,.6)','#0b2a52',0]:['#241a47','#c25f4e','#ffb870','rgba(255,170,110,.5)','#140e2a',1];
+var hi=h<5||h>=17?'Good evening':h<12?'Good morning':'Good afternoon',S=el.style;S.background='linear-gradient(180deg,'+P[0]+' 0%,'+P[0]+' 18%,'+P[1]+' 92%)';S.setProperty('--s-sun',P[2]);S.setProperty('--s-glow',P[3]);S.setProperty('--s-town',P[4]);
+el.innerHTML='<i class="is-sun"></i><svg class="is-town" viewBox="0 0 400 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-60 190V104l38-34 38 34v-2h8V84h10v-6L68 50l42 42v18h12l14-26h58l16 28 34-34 40 36V96h9l30-40h52l28 38 26-22 40 36v82Z"/><g>'+[[-34,120],[50,96],[70,96],[60,124],[146,104],[170,104],[228,112],[246,112],[312,86],[334,86],[322,116],[372,116]].map(function(w){return'<rect class="wn" x="'+w[0]+'" y="'+w[1]+'" width="11" height="14" rx="1"/>';}).join('')+'</g></svg><div class="is-gt"><b></b><p></p></div><span class="is-ms"></span>';
+var g=el.querySelector('.is-gt b'),u=clean(o.user),T=(o.n!=='IncAtor'&&!u?o.n:hi+(u?',':'')),sp=[],ms=el.querySelector('.is-ms');function clean(x){return String(x||'').trim().split(/\s+/)[0].slice(0,14);}
+function put(t){t.split(' ').forEach(function(w,i){if(i)g.appendChild(D.createTextNode(' '));var q=mk('span');q.style.cssText='opacity:1;display:inline-block;white-space:nowrap';w.split('').forEach(function(c){var s=mk('span','',c);q.appendChild(s);sp.push(s);});g.appendChild(q);});}
+put(T);if(u){g.appendChild(mk('br'));put(u);}g.setAttribute('aria-label',T+' '+u);try{el.querySelector('p').textContent=n.toLocaleDateString('en-CA',{weekday:'long',month:'long',day:'numeric'})+(o.n!=='IncAtor'?', '+o.n:'');}catch(e){}
+var W=el.querySelectorAll('.wn'),sun=el.querySelector('.is-sun');
+function at(p){var k=Math.ceil(p/100*sp.length);sp.forEach(function(s,i){if(i<k)s.classList.add('on');});if(P[5]){var q=Math.floor(p/100*W.length);W.forEach(function(w,i){if((i*5)%12<q)w.classList.add('on');});}sun.style.transform='translateY('+((1-p/100)*Math.min(innerHeight*.27,230)-innerHeight*.13).toFixed(0)+'px)';}
+return{set:function(p,m){if(m)ms.textContent=m;at(p);},end:function(cb){at(100);setTimeout(function(){var f=an(el,[{transform:'translateY(0)'},{transform:'translateY(-100%)'}],{duration:540,easing:'cubic-bezier(.65,0,.25,1)',fill:'forwards'});setTimeout(cb,f?530:60);},calm()?120:430);}};
+}
+
+/* ---- the logo and a bar ---- */
+function bar(el,o){
+el.innerHTML='<div class="is-c"><img class="is-lg" alt=""><b class="is-nm"></b><div class="is-br"><i></i></div><span class="is-ms"></span></div>';el.querySelector('.is-nm').textContent=o.n;try{el.querySelector('.is-lg').src=o.f?o.f+'-icon.png':window.INC_ORB||'apple-touch-icon.png';}catch(e){}
+var f=el.querySelector('.is-br i'),ms=el.querySelector('.is-ms');return{set:function(p,m){f.style.transform='scaleX('+(p/100).toFixed(4)+')';if(m)ms.textContent=m;},end:function(cb){f.style.transform='none';setTimeout(function(){an(el,[{opacity:1},{opacity:0}],{duration:320,fill:'forwards'});setTimeout(cb,320);},200);}};
+}
+var MK={roof:roof,receipt:receipt,sky:sky,bar:bar};
+function build(el,k,o){k=MK[k]?k:'roof';el.className='isp is-'+k;el.removeAttribute('style');paintOn(el,o.light);return MK[k](el,o);}
+
+/* ---- the real one ---- */
+var el=D.getElementById('inc-splash'),p=4,cap=22,closed=false,msg='Opening '+(SP.n||'IncAtor')+'...',c0=window.INC_SPLASH0,V=null,seen=[];
+if(c0){p=Math.max(4,Math.min(96,+c0.p||4));cap=Math.min(97,p+4);if(c0.msg)msg=c0.msg;seen=c0.steps||[];}
+var live=d.classList.contains('inc-splash');if(live){V=build(el,look(),{n:SP.n||'IncAtor',f:SP.f,user:SP.user,light:SP.light,cont:!!c0,steps:seen,first:!!c0});}
+function paint(m){if(V)V.set(p,m);el.setAttribute('aria-valuenow',String(Math.round(p)));}
+paint(msg);
 var tick=setInterval(function(){if(closed){clearInterval(tick);return;}if(p<cap){p+=Math.max(.15,(cap-p)*.07);paint();}},180);
 function on(){return !closed&&d.classList.contains('inc-splash');}
-function set(n,m){if(closed)return;if(n!=null&&n<p&&c0)return;if(n!=null&&n>p){p=Math.min(100,n);cap=Math.min(97,p+(p<80?14:5));}if(m)msg.textContent=m;paint();}
-function done(m){if(closed)return;closed=true;clearInterval(tick);p=100;if(m)msg.textContent=m;paint();d.classList.remove('inc-pre');
-setTimeout(function(){el.classList.add('out');setTimeout(function(){d.classList.remove('inc-splash');if(el.parentNode)el.parentNode.removeChild(el);},400);},200);}
-function carry(m,n){try{sessionStorage.setItem('incator:splash',JSON.stringify({p:Math.max(p,n||0),msg:m||msg.textContent,at:Date.now()}));}catch(e){}}
-window.IncSplash={on:on,set:set,done:done,carry:carry,at:function(){return p;}};
-if(!d.classList.contains('inc-splash'))done();
+function set(n,m){if(closed)return;if(n!=null&&n<p&&c0)return;if(n!=null&&n>p){p=Math.min(100,n);cap=Math.min(97,p+(p<80?14:5));}if(m)msg=m;paint(m);}
+function gone(){if(gone.x)return;gone.x=1;d.classList.remove('inc-splash');el.classList.add('gone');if(el.parentNode)el.parentNode.removeChild(el);}
+function done(m){if(closed)return;closed=true;clearInterval(tick);if(m)msg=m;d.classList.remove('inc-pre');if(!V){gone();return;}
+var n=0,go=function(){var w=window.INC_WANT;if(w&&w.on&&!w.there&&SP.sess&&++n<32){setTimeout(go,110);return;}p=100;paint(m);V.end(gone);setTimeout(gone,1900);};go();}      /* RoofVision or SlipVault asked for: it opens on that page, not on Home first */
+function carry(m,n){try{sessionStorage.setItem('incator:splash',JSON.stringify({p:Math.max(p,n||0),msg:m||msg,steps:V&&V.steps?V.steps():[],at:Date.now()}));}catch(e){}}
+window.IncSplash={on:on,set:set,done:done,carry:carry,at:function(){return p;},build:build,looks:LOOKS,look:look,_msg:function(){return msg;}};
+if(!live)done();
 })();</script>
     <!-- Floating Bubbles Background -->
     <div class="floating-bubbles">
@@ -1913,7 +2012,7 @@ if(!d.classList.contains('inc-splash'))done();
         </div>
     </nav>
 
-    <script src="app.js?v=v184" id="inc-app" onerror="window.INC_APP_FAIL&&INC_APP_FAIL()"></script><!--@@inc-script:2-->
+    <script src="app.js?v=v185" id="inc-app" onerror="window.INC_APP_FAIL&&INC_APP_FAIL()"></script><!--@@inc-script:2-->
 <!--@@inc-script:3-->
     <!--@@inc-script:4-->
     <!--@@inc-script:5-->
@@ -2016,5 +2115,6 @@ if(!d.classList.contains('inc-splash'))done();
 <!--@@inc-script:99-->
 <!--@@inc-script:100-->
 <!--@@inc-script:101-->
+<!--@@inc-script:102-->
 </body>
 </html>
