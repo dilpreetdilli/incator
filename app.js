@@ -1,4 +1,4 @@
-/* IncAtor app.js · v191 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v192 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v191', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v192', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -29608,7 +29608,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.30 (v191)';
+var VERSION = '2026.12.30 (v192)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -41209,8 +41209,11 @@ function measure(L, ins, opt) {
           faces.forEach((f) => { f.n = 0; }); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = lab[r * W + c]; if (k >= 0) faces[k].n++; }
           faces.forEach((f) => { f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); }); } }
     // v142: trees over the roof: hidden corners, eaves, hips and valleys given back to the right face (see treeComplete)
-    const TM = { W, H, px, lab, B, Z, mk, faces, box: [c0, r0, c1, r1] }; let TREE = null;
-    if (!(opt && opt.surveyOnly) && !(opt && opt.noTrees)) { try { TREE = treeComplete(TM, L.rgb); } catch (e) { TREE = { err: String(e && e.message || e) }; } }
+    const TM = { W, H, px, lab, B, Z, mk, faces, box: [c0, r0, c1, r1] }; let TREE = null, DRAW = null;
+    if (!(opt && opt.surveyOnly)) {
+        if (opt && opt.classic) { if (!opt.noTrees) { try { TREE = treeComplete(TM, L.rgb); } catch (e) { TREE = { err: String(e && e.message || e) }; } } }   // a house you corrected before v192 stays just as you left it
+        else { try { DRAW = bestDrawing(TM, L.rgb, opt); TREE = TM.treeRep; } catch (e) { DRAW = { err: String(e && e.message || e) }; TM.net = null; } }           // v192: faces found again from their slopes, and the closed drawing of the roof
+    }
     // v138: the plan, checked against what was measured: for every part, how much of it the faces cover and how much of
     // its real heights the faces follow (within 30 cm), and which faces make it up
     try { const P = PLAN.partPix, WP = PLAN.wallPix;
@@ -41224,12 +41227,12 @@ function measure(L, ins, opt) {
             p.faces = Object.keys(p.fk).map(Number).filter((k) => p.fk[k] * px * px >= 1.0 || p.fk[k] >= faces[k].n * 0.4).sort((a, b) => p.fk[b] - p.fk[a]); delete p.fk; });
     } catch (e) { PLAN.err = String(e && e.message || e); }
     delete PLAN.partPix; delete PLAN.wallPix;
-    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: TM.box, fill: TM.fill || null, treeRep: TREE, ins: ins || null, fromHeights, plan: PLAN, dbg: { cut, joined, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
+    return { W, H, px, g, lab, B, Z, mk, faces, bumps, ground, box: TM.box, fill: TM.fill || null, treeRep: TREE, net: TM.net || null, draw: DRAW, ins: ins || null, fromHeights, plan: PLAN, dbg: { cut, joined, trees: treeFix, found: faces.filter((f) => f.found && !f.notRoof).length, mainP, eaveZ: Math.round((eaveZ - ground) * 10) / 10 } };
 }
 /* edges(): every edge of the roof, with your left-out faces treated as "not roof". Returns totals in metres and the
    little pixel edges to draw. Lengths come from counting pixel steps along a line of known direction: a line at
    angle t crosses |cos t| + |sin t| pixel edges per pixel length. */
-function edges(m, off) {
+function edgesOld(m, off) {
     off = off || {};
     const { W, H, px, lab, Z, faces } = m, [c0, r0, c1, r1] = m.box;
     const inc = (k) => k >= 0 && !off[k];
@@ -41509,7 +41512,7 @@ function selfCross(P) { const n = P.length; for (let i = 0; i < n; i++) { const 
     const o = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])); if (o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0) return true; } } return false; }
 /* faceShape(): face k as a clean flat polygon. Its outline is traced from the pixels, straightened, and every corner near a
    measured line is put exactly on it (on the line's end where two lines meet). */
-function faceShape(m, k, lines) {
+function faceShapeOld(m, k, lines) {
     const px = m.px, f = m.faces[k], loops = faceLoops(m, k); if (!loops.length) return null;
     const own = lines.filter((l) => l.f === k || l.a === k || l.b === k), all = lines;
     const SNAPE = 0.6 / px, SNAPL = 0.35 / px;
@@ -41946,7 +41949,7 @@ function refineFace(m, k, rgb, off) {
     if (cf.n >= 200 && cf.n >= cf.of * 0.3 && cf.spread <= 0.04 && rms > 0.15 && Math.abs(diff) > 0.15) { setPlane(m, k, cf); f.rms = cf.spread; out.refit = { from: before.p, to: cf.p }; out.why = 'The first fit was pulled off by bumpy or blurry points; the careful fit is clean.'; }
     else if (Math.abs(diff) > 0.25) out.why = cf.n < 200 || cf.n < cf.of * 0.3 ? 'Too few clean points inside this small face to change it.' : cf.spread > 0.04 ? 'This face is bumpy, so the careful fit is not more reliable: kept the first fit.' : 'The first fit is clean, so it stays.';
     else out.why = 'The careful fit agrees.';
-    out.tree = treeEdge(m, k, rgb, off);
+    out.tree = m.net ? { px: 0, cut: 0, why: 'drawing' } : treeEdge(m, k, rgb, off);   // v192: the closed drawing already runs on under the leaves
     if (out.tree.px || out.tree.cut) { const cf2 = carefulFit(m, k); if (out.refit) setPlane(m, k, cf2); }
     out.after = { p: f.p0 != null ? f.p0 : f.pitch12, area: f.area }; out.ms = Date.now() - t0;
     return out;
@@ -42010,7 +42013,478 @@ function squareUp(m, lines, opt) {
         out.push(o); });
     return { lines: out, n, of: Ls.length, th: (th * 180 / Math.PI + 360) % 90, moved: V.length ? mv / V.length * px : 0 };
 }
-window.IncRoofSat = { readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM, grid, measure, edges, faceShape, cleanHeights, carefulFit, refineFace, treeEdge, setPlane, layers, buildOrder, photoPrep, photoAlign, modelCheck, totals, suggestWaste, facing, adjustPitch, adjustFace, M2FT, M2SQFT };
+/* ---------------------------------------------------------------- v192: faces found from the way every spot of the roof slopes ----------------------------------------------------------------
+   regrow(): a roof has only a few directions (its ridges run along the house or across it), and the heights show the slope of every spot.
+   1. the slope at every spot (from the 25 heights around it) and how flat it is there;
+   2. a face grows from its flattest spot as long as the heights stay on its plane and the slope stays the same: it stops at every ridge, hip,
+      valley and step by itself;
+   3. pieces of one plane are one face; planes turn onto the house's directions;
+   4. every spot of the roof goes to the plane that fits both its height and its slope, with borders as short as they can be;
+   5. the faces are numbered again. Decks and other parts that are not roof stay as they were. */
+function regrow(m, opt, rgb) {
+    opt = opt || {}; const { W, H, px, lab, Z, faces, mk } = m, N = W * H, D2R = Math.PI / 180, live = (k) => k >= 0 && !!faces[k] && !faces[k].notRoof && faces[k].n > 0, rep = {};
+    const MG = Math.round(1.6 / px), x0 = Math.max(3, m.box[0] - MG), y0 = Math.max(3, m.box[1] - MG), x1 = Math.min(W - 4, m.box[2] + MG), y1 = Math.min(H - 4, m.box[3] + MG);
+    const R0 = new Uint8Array(N); let nR = 0; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (live(lab[i])) { R0[i] = 2; nR++; } else if (lab[i] >= 0 && /deck|flat/.test(faces[lab[i]].notRoof || '')) R0[i] = 9; else if (mk && mk[i]) R0[i] = 1; }
+    if (nR * px * px < 12) return null;
+    // a spot just outside the old outline may be roof too (the outline was drawn from the old faces)
+    { let q = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (R0[i] === 2) q.push(i); } for (let d = 0; d < Math.round(0.8 / px); d++) { const n = []; q.forEach((i) => { for (const j of [i - 1, i + 1, i - W, i + W]) { const r = (j / W) | 0, c = j - r * W; if (r < y0 || c < x0 || r > y1 || c > x1 || R0[j]) continue; R0[j] = 1; n.push(j); } }); q = n; } }
+    // 1. slope and flatness, in metres per spot (x right, y down)
+    const GX = new Float32Array(N), GY = new Float32Array(N), ER = new Float32Array(N).fill(9);
+    for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; let s = 0, sx = 0, sy = 0, s2 = 0, ok = true; for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) { const z = Z[i + dr * W + dc] - Z[i]; if (!(z > -50 && z < 50)) { ok = false; break; } s += z; s2 += z * z; sx += z * dc; sy += z * dr; }
+        if (!ok) continue; const gx = sx / 50, gy = sy / 50; GX[i] = gx; GY[i] = gy; ER[i] = Math.sqrt(Math.max(0, s2 / 25 - (s / 25) * (s / 25) - 2 * (gx * gx + gy * gy))); }
+    const GM = (0.3 * px) * (0.3 * px);
+    // 2. growing
+    const own = new Int16Array(N).fill(-1), PL = []; const seeds = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if ((R0[i] === 1 || R0[i] === 2) && ER[i] < 0.03 && Math.hypot(GX[i], GY[i]) < 1.7 * px) seeds.push(i); }
+    seeds.sort((a, b) => ER[a] - ER[b]);
+    const fitP = (Q, p0) => { let A = p0 ? p0.A : 0, B = p0 ? p0.B : 0, C = p0 ? p0.C : 0; for (let it = p0 ? 1 : 0; it < 5; it++) { let S = 0, X = 0, Y = 0, V = 0, XX = 0, XY = 0, YY = 0, XV = 0, YV = 0; const st = Math.max(1, Math.floor(Q.length / 3000)); for (let n = 0; n < Q.length; n += st) { const i = Q[n], y = ((i / W) | 0), x = i - y * W, z = Z[i], e = it ? Math.abs(z - (A + B * x + C * y)) : 0, w = e < 0.03 ? 1 : 0.03 / e; S += w; X += w * x; Y += w * y; V += w * z; XX += w * x * x; XY += w * x * y; YY += w * y * y; XV += w * x * z; YV += w * y * z; }
+            const mx = X / S, my = Y / S, mz = V / S, a = XX / S - mx * mx, b = XY / S - mx * my, c = YY / S - my * my, d = XV / S - mx * mz, e2 = YV / S - my * mz, det = a * c - b * b; if (!(Math.abs(det) > 1e-9)) break; B = (d * c - e2 * b) / det; C = (e2 * a - d * b) / det; A = mz - B * mx - C * my; } return { A, B, C }; };
+    for (const s of seeds) { if (own[s] >= 0) continue; const id = PL.length; let p = { A: Z[s] - GX[s] * (s % W) - GY[s] * ((s / W) | 0), B: GX[s], C: GY[s] }; const q = [s]; own[s] = id; let next = 25;
+        for (let h = 0; h < q.length; h++) { const i = q[h]; if (q.length >= next) { p = fitP(q, null); next = Math.min(next * 2, next + 3000); }
+            for (const j of [i - 1, i + 1, i - W, i + W]) { if (own[j] >= 0 || !(R0[j] === 1 || R0[j] === 2) || ER[j] > 0.05) continue; const y = (j / W) | 0, x = j - y * W, e = Math.abs(Z[j] - (p.A + p.B * x + p.C * y)); if (e > 0.09) continue; const gx = GX[j] - p.B, gy = GY[j] - p.C; if (gx * gx + gy * gy > GM) continue; own[j] = id; q.push(j); } }
+        if (q.length * px * px < 0.35) { q.forEach((i) => { own[i] = -2 - (own[i] >= 0 ? 0 : 0); }); PL.push(null); continue; }
+        p = fitP(q, null); let nIn = 0, nMk = 0; q.forEach((i) => { if (R0[i] === 2) nIn++; if (mk && mk[i]) nMk++; }); PL.push({ id, Q: q, n: q.length, A: p.A, B: p.B, C: p.C, inR: nIn / q.length, inM: nMk / q.length }); }
+    let P = PL.filter(Boolean); rep.grown = P.length;
+    const MK = new Uint8Array(N), RC = Math.round(0.42 / px), bodyN = (Q) => { Q.forEach((i) => { MK[i] = 1; }); let n = 0; const d = Math.round(RC * 0.7); Q.forEach((i) => { if (MK[i - RC] && MK[i + RC] && MK[i - RC * W] && MK[i + RC * W] && MK[i - d - d * W] && MK[i + d - d * W] && MK[i - d + d * W] && MK[i + d + d * W]) n++; }); Q.forEach((i) => { MK[i] = 0; }); return n * px * px; };
+    P.forEach((p) => { p.body = bodyN(p.Q); }); P = P.filter((p) => p.body >= 0.06);
+    // the house's directions, from the slopes of the grown faces
+    let sx = 0, sy = 0, sw = 0; const sl = (p) => Math.hypot(p.B, p.C) / px; P.forEach((p) => { if (p.inR < 0.5 || sl(p) < 0.12) return; const a = Math.atan2(-p.C, -p.B); sx += p.n * Math.cos(4 * a); sy += p.n * Math.sin(4 * a); sw += p.n; }); if (!sw) return null; const th = Math.atan2(sy, sx) / 4, conc = Math.hypot(sx, sy) / sw;
+    const offAx = (p) => { const a = Math.atan2(-p.C, -p.B), q = Math.PI / 2; return Math.abs(a - (th + Math.round((a - th) / q) * q)); };
+    // which of them are roof: on the old roof, or inside Google's outline with a real roof slope along the house
+    let zg = 1e9; { const zs = []; for (let r = y0; r <= y1; r += 3) for (let c = x0; c <= x1; c += 3) { const z = Z[r * W + c]; if (isFinite(z)) zs.push(z); } zs.sort((a, b) => a - b); zg = zs[Math.floor(zs.length * 0.04)]; }
+    const pw = {}; P.forEach((p) => { if (p.inR > 0.6) { const k = Math.round(sl(p) * 12); pw[k] = (pw[k] || 0) + p.n; } }); const mainP = +Object.keys(pw).sort((a, b) => pw[b] - pw[a])[0] || 6;
+    P = P.filter((p) => { const a = p.n * px * px, s = sl(p) * 12; if (p.inR >= 0.5) return true; let z = 0; p.Q.forEach((i) => { z += Z[i]; }); let tch = 0; p.Q.forEach((i) => { if (R0[i - 3] === 2 || R0[i + 3] === 2 || R0[i - 3 * W] === 2 || R0[i + 3 * W] === 2) tch++; }); if (tch * px < 1) return false; return p.inM >= 0.85 && s >= 3 && Math.abs(s - mainP) <= 3 && (offAx(p) < 8 * D2R || (p.inM >= 0.95 && a >= 2.5 && offAx(p) < 24 * D2R)) && a >= 1.5 && z / p.n > zg + 2; });
+    if (P.length < 1) return null;
+    // 3. pieces of one plane are one face
+    // (Google's heights bend a little: two pieces that look the same way at almost the same height are one plane)
+    const sameWay = (p, q) => { const a = Math.atan2(-p.C, -p.B), b = Math.atan2(-q.C, -q.B); let d = Math.abs(a - b) % (2 * Math.PI); if (d > Math.PI) d = 2 * Math.PI - d; return d < 11 * D2R || Math.max(sl(p), sl(q)) < 0.1; };
+    P.sort((a, b) => b.n - a.n); const err = (p, Q) => { let s = 0, n = 0; const st = Math.max(1, Math.floor(Q.length / 400)); for (let k = 0; k < Q.length; k += st) { const i = Q[k], y = (i / W) | 0; s += Math.abs(Z[i] - (p.A + p.B * (i - y * W) + p.C * y)); n++; } return s / n; };
+    const mergeAll = () => { let any = true; while (any) { any = false; for (let a = 0; a < P.length && !any; a++) for (let b = P.length - 1; b > a; b--) { const p = P[a], q = P[b]; const small = q.n * px * px < 4; if (!sameWay(p, q) || Math.abs(sl(p) - sl(q)) > (small ? 2.6 : 1.5) / 12) continue; if (err(p, q.Q) > 0.17) continue; const t = fitP(p.Q.concat(q.Q), null); if (err(t, q.Q) > (small ? 0.14 : 0.1) || err(t, p.Q) > 0.075) continue; p.Q = p.Q.concat(q.Q); p.n = p.Q.length; p.A = t.A; p.B = t.B; p.C = t.C; P.splice(b, 1); any = true; break; } } };
+    mergeAll();
+    const straight = (p) => { if (conc < 0.5 || sl(p) < 0.08) return; const d = offAx(p); if (d > (p.n * px * px < 6 ? 14 : 8) * D2R || d < 1e-6) return; const a = Math.atan2(-p.C, -p.B), q = Math.PI / 2, t = th + Math.round((a - th) / q) * q, s = Math.hypot(p.B, p.C); let mx = 0, my = 0, mz = 0; p.Q.forEach((i) => { const y = (i / W) | 0; mx += i - y * W; my += y; mz += Z[i]; }); mx /= p.n; my /= p.n; const zc = p.A + p.B * mx + p.C * my; const B = -s * Math.cos(t) * Math.cos(t - a), C = -s * Math.sin(t) * Math.cos(t - a), o = { A: zc - B * mx - C * my, B, C }; if (err(o, p.Q) < Math.max(0.035, err(p, p.Q) + 0.02)) { p.A = o.A; p.B = o.B; p.C = o.C; } };
+    P.forEach(straight); rep.planes = P.length;
+    // 4. every spot to its plane (2 x 2 spots at a time)
+    const gw = Math.floor((x1 - x0 + 1) / 2), gh = Math.floor((y1 - y0 + 1) / 2), M2 = gw * gh, nodes = new Int32Array(M2).fill(-1), cellI = []; for (let r = 0; r < gh; r++) for (let c = 0; c < gw; c++) { const i = (y0 + r * 2) * W + x0 + c * 2; const v = [R0[i], R0[i + 1], R0[i + W], R0[i + W + 1]]; const n2 = v.filter((q) => q === 2).length, n1 = v.filter((q) => q === 1).length; if (n2 >= 2 || (n2 + n1 >= 3)) { nodes[r * gw + c] = cellI.length; cellI.push([i, c, r, n2 >= 2 ? 2 : 1]); } }
+    // leaves over the roof say nothing about the face under them, except that it is not above them
+    const LF = new Uint8Array(cellI.length); if (rgb && rgb.data) { const sp = rgb.spp || 1, gr = (r, c) => { const q = (Math.min(rgb.h - 1, Math.floor(r * rgb.h / H)) * rgb.w + Math.min(rgb.w - 1, Math.floor(c * rgb.w / W))) * sp, R1 = rgb.data[q], G1 = rgb.data[q + (sp > 1 ? 1 : 0)], B1 = rgb.data[q + (sp > 2 ? 2 : 0)]; return G1 > R1 + 6 && G1 > B1 + 4; };
+        cellI.forEach((q, n) => { const i = q[0], r = (i / W) | 0, c = i - r * W; let g = 0; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [2, 2], [-2, -2], [2, -2], [-2, 2]]) if (gr(r + a, c + b)) g++; if (g >= 4 && ER[i] > 0.03) LF[n] = 1; }); }
+    const nN = cellI.length; let L = new Int16Array(nN), CO = null; const OUT = () => P.length;
+    const nbr = []; for (let n = 0; n < nN; n++) { const [i, c, r] = cellI[n]; for (const [c2, r2, j] of [[c + 1, r, i + 2], [c, r + 1, i + 2 * W]]) { if (c2 >= gw || r2 >= gh) continue; const o = nodes[r2 * gw + c2]; if (o < 0) continue; const e = Math.max(ER[i], ER[j]); nbr.push([n, o, e > 0.045 ? 0.35 : e > 0.025 ? 0.6 : 1]); } }
+    const LAM = opt.fine ? 0.75 : 0.9; const costs = () => { const K = P.length + 1; CO = new Float32Array(nN * K); for (let n = 0; n < nN; n++) { const [i, , , t] = cellI[n], y = (i / W) | 0, x = i - y * W + 0.5, zz = (Z[i] + Z[i + 1] + Z[i + W] + Z[i + W + 1]) / 4, gx = (GX[i] + GX[i + W + 1]) / 2, gy = (GY[i] + GY[i + W + 1]) / 2, e = Math.min(ER[i], ER[i + W + 1]), gW = e < 0.03 ? 0.7 : e < 0.06 ? 0.35 : 0.1;
+            for (let k = 0; k < P.length; k++) { const p = P[k], h0 = zz - (p.A + p.B * x + p.C * (y + 0.5)), h = Math.abs(h0), g = Math.hypot(gx - p.B, gy - p.C) / px; if (LF[n]) { CO[n * K + k] = h0 < -0.35 ? 1 : h < 0.15 ? 0.05 : 0.2; continue; } CO[n * K + k] = (h < 0.06 ? 0 : Math.min(1.6, (h - 0.06) / 0.18)) + gW * Math.min(1, Math.max(0, g - 0.09) / 0.4); }
+            CO[n * K + P.length] = t === 2 ? 3 : 0.45; } };
+    const expand = (al, K) => {                                        // the spots that are better off on plane al (a small cut, only around that plane)
+        const ids = new Int32Array(nN).fill(-1), list = []; for (let n = 0; n < nN; n++) if (L[n] !== al && CO[n * K + al] < CO[n * K + L[n]] + 1.2) { ids[n] = list.length; list.push(n); } if (!list.length) return 0;
+        const n0 = list.length, S = n0, T = n0 + 1, head = new Int32Array(n0 + 2).fill(-1), to = [], cap = [], nxt = [], add = (u, v, a, b) => { to.push(v); cap.push(a); nxt.push(head[u]); head[u] = to.length - 1; to.push(u); cap.push(b); nxt.push(head[v]); head[v] = to.length - 1; }, D = new Float64Array(n0);
+        list.forEach((n, q) => { D[q] = CO[n * K + al] - CO[n * K + L[n]]; });        // price of taking al minus keeping
+        nbr.forEach(([a, b, w]) => { const u = ids[a], v = ids[b]; if (u < 0 && v < 0) return; const l = LAM * w, la = L[a], lb2 = L[b]; if (u >= 0 && v >= 0) { const A = la === lb2 ? 0 : l, B = la === al ? 0 : l, C = lb2 === al ? 0 : l; D[u] += C - A; D[v] += -C; add(u, v, 0, B + C - A); } else { const q = u >= 0 ? u : v, me = u >= 0 ? la : lb2, ot = u >= 0 ? lb2 : la; D[q] += (ot === al ? 0 : l) - (ot === me ? 0 : l); } });
+        for (let q = 0; q < n0; q++) { if (D[q] > 0) add(S, q, D[q], 0); else if (D[q] < 0) add(q, T, -D[q], 0); }
+        const lev = new Int32Array(n0 + 2), it = new Int32Array(n0 + 2), qu = new Int32Array(n0 + 2); const bfs = () => { lev.fill(-1); lev[S] = 0; let h = 0, t = 0; qu[t++] = S; while (h < t) { const u = qu[h++]; for (let e = head[u]; e >= 0; e = nxt[e]) if (cap[e] > 1e-7 && lev[to[e]] < 0) { lev[to[e]] = lev[u] + 1; qu[t++] = to[e]; } } return lev[T] >= 0; };
+        const dfs = () => { const path = []; let u = S; for (;;) { if (u === T) { let f = 1e18; for (const e of path) if (cap[e] < f) f = cap[e]; for (const e of path) { cap[e] -= f; cap[e ^ 1] += f; } let k = 0; while (cap[path[k]] > 1e-7) k++; u = to[path[k] ^ 1]; path.length = k; continue; } let e = it[u]; while (e >= 0 && !(cap[e] > 1e-7 && lev[to[e]] === lev[u] + 1)) e = nxt[e]; it[u] = e; if (e >= 0) { path.push(e); u = to[e]; } else { if (u === S) return; lev[u] = -1; u = to[path.pop() ^ 1]; } } };
+        let g = 0; while (bfs() && g++ < 500) { it.set(head); dfs(); } let ch = 0; list.forEach((n, q) => { if (lev[q] < 0) { L[n] = al; ch++; } }); return ch; };
+    for (let round = 0; round < 4; round++) { costs(); const K = P.length + 1; for (let n = 0; n < nN; n++) { let b = 0, bv = 1e9; for (let k = 0; k < K; k++) if (CO[n * K + k] < bv) { bv = CO[n * K + k]; b = k; } L[n] = b; }
+        for (let sw2 = 0; sw2 < 3; sw2++) { let ch = 0; for (let k = 0; k < K; k++) ch += expand(k, K); if (!ch) break; }
+        // a plane that hardly explains anything on its own goes
+        const mem = P.map(() => []); for (let n = 0; n < nN; n++) if (L[n] < P.length) mem[L[n]].push(n); const drop = new Set(); mem.forEach((q, k) => { if (!q.length) { drop.add(k); return; } const ar = q.length * 4 * px * px; let gain = 0; q.forEach((n) => { let b = 1e9; for (let j = 0; j < K; j++) if (j !== k && !drop.has(j) && CO[n * K + j] < b) b = CO[n * K + j]; gain += b - CO[n * K + k]; }); const Q = []; q.forEach((n) => { const i = cellI[n][0]; Q.push(i, i + 1, i + W, i + W + 1); }); if (gain * 4 * px * px < (opt.fine ? Math.max(0.6, 0.12 * Math.min(ar, 14)) : Math.max(0.9, 0.16 * Math.min(ar, 14))) || ar < 0.7 || bodyN(Q) < 0.06) drop.add(k); });
+        P = P.filter((p, k) => { if (drop.has(k)) return false; const Q = []; mem[k].forEach((n) => { const i = cellI[n][0], y = (i / W) | 0; if (ER[i] < 0.045 && Math.abs(Z[i] - (p.A + p.B * (i - y * W) + p.C * y)) < 0.12) Q.push(i, i + 1, i + W, i + W + 1); }); if (Q.length > 60) { p.Q = Q; p.n = Q.length; const f = fitP(Q, null); p.A = f.A; p.B = f.B; p.C = f.C; straight(p); } return true; }); mergeAll(); if (!P.length) return null;  }
+    { costs(); const K = P.length + 1; for (let n = 0; n < nN; n++) { let b = 0, bv = 1e9; for (let k = 0; k < K; k++) if (CO[n * K + k] < bv) { bv = CO[n * K + k]; b = k; } L[n] = b; } for (let sw2 = 0; sw2 < 4; sw2++) { let ch = 0; for (let k = 0; k < K; k++) ch += expand(k, K); if (!ch) break; } }
+    // 5. new faces: every connected piece of a plane; bits smaller than 0.6 m2 go to their neighbour
+    const NL = new Int16Array(N).fill(-1); for (let n = 0; n < nN; n++) if (L[n] < P.length) { const i = cellI[n][0]; for (const j of [i, i + 1, i + W, i + W + 1]) if (R0[j] === 1 || R0[j] === 2) NL[j] = L[n]; }
+    // roof beyond the old outline only where there really is a piece of it (never a thin band along the edge: the heights blur there)
+    { const X1 = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (NL[i] >= 0 && R0[i] === 1) { X1.push(i); MK[i] = 1; } } const RB = Math.round(0.4 / px), core = X1.filter((i) => MK[i - RB] && MK[i + RB] && MK[i - RB * W] && MK[i + RB * W]); X1.forEach((i) => { MK[i] = 0; }); core.forEach((i) => { for (let dr = -RB; dr <= RB; dr++) for (let dc = -RB; dc <= RB; dc++) MK[i + dr * W + dc] = 1; }); X1.forEach((i) => { if (!MK[i]) NL[i] = -1; }); core.forEach((i) => { for (let dr = -RB; dr <= RB; dr++) for (let dc = -RB; dc <= RB; dc++) MK[i + dr * W + dc] = 0; }); }
+    // a piece that is nearly all leaves is no face of its own
+    const LP = new Uint8Array(N); for (let n = 0; n < nN; n++) if (LF[n]) { const i = cellI[n][0]; LP[i] = LP[i + 1] = LP[i + W] = LP[i + W + 1] = 1; }
+    // a spot where the heights lie well below its plane is not that plane (an awning or a deck beside the roof, not leaves on it)
+    { const RB = Math.round(0.3 / px), low = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c, k = NL[i]; if (k >= 0 && Z[i] < P[k].A + P[k].B * c + P[k].C * r - 0.5) { low.push(i); MK[i] = 1; } } const core = low.filter((i) => MK[i - RB] && MK[i + RB] && MK[i - RB * W] && MK[i + RB * W]); low.forEach((i) => { MK[i] = 0; }); const seen = new Set(core), out = []; core.forEach((s0) => { if (!seen.has(s0)) return; const q = [s0]; seen.delete(s0); for (let h = 0; h < q.length; h++) for (const j of [q[h] - 1, q[h] + 1, q[h] - W, q[h] + W]) if (seen.has(j)) { seen.delete(j); q.push(j); } if (q.length * px * px >= 0.6) out.push(...q); }); rep.low = Math.round(out.length * px * px * 10) / 10; out.forEach((i) => { for (let dr = -RB; dr <= RB; dr++) for (let dc = -RB; dc <= RB; dc++) { const j = i + dr * W + dc, k = NL[j]; if (k >= 0 && Z[j] < P[k].A + P[k].B * (j % W) + P[k].C * ((j / W) | 0) - 0.35) NL[j] = -1; } }); }
+    let comp, CS; const pieces = () => { comp = new Int32Array(N).fill(-1); CS = []; for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const s = r * W + c; if (NL[s] < 0 || comp[s] >= 0) continue; const q = [s], id = CS.length; comp[s] = id; let old = 0, per = 0; for (let h = 0; h < q.length; h++) { const i = q[h]; if (R0[i] === 2) old++; for (const j of [i - 1, i + 1, i - W, i + W]) { if (NL[j] !== NL[s]) per++; else if (comp[j] < 0) { comp[j] = id; q.push(j); } } } CS.push({ q, k: NL[s], old, per, id }); } };
+    // two pieces that look the same way and meet without a step (Google's heights just bend there) are one plane
+    pieces(); { const bd = {}; for (let r = y0; r < y1; r++) for (let c = x0; c < x1; c++) { const i = r * W + c, a = comp[i]; if (a < 0) continue; for (const j of [i + 1, i + W]) { const b = comp[j]; if (b < 0 || b === a) continue; const key = Math.min(a, b) + '|' + Math.max(a, b), o = bd[key] = bd[key] || { n: 0, e: [], dz: 0 }; o.n++; o.e.push(Math.max(ER[i], ER[j])); const p = P[CS[a].k], q = P[CS[b].k]; o.dz += Math.abs((p.A - q.A) + (p.B - q.B) * c + (p.C - q.C) * r); } }
+      const L3 = Object.keys(bd).map((k) => { const [a, b] = k.split('|').map(Number), o = bd[k]; o.e.sort((x, y) => x - y); return { a, b, n: o.n, e: o.e[o.e.length >> 1], dz: o.dz / o.n }; }).filter((o) => CS[o.a].k !== CS[o.b].k && o.n * px > 0.7 && o.e < 0.04 && o.dz < 0.42).sort((x, y) => y.n - x.n); rep.seams = 0;
+      const joinK = {}; const rootK = (k) => { while (joinK[k] != null) k = joinK[k]; return k; }; L3.forEach((o) => { let a = rootK(CS[o.a].k), b = rootK(CS[o.b].k); if (a === b) return; if (P[a].n < P[b].n) { const t = a; a = b; b = t; } const p = P[a], q = P[b]; if (!sameWay(p, q) || Math.abs(sl(p) - sl(q)) > 1.6 / 12 || err(p, q.Q) > 0.4) return; joinK[b] = a; const n0 = p.n; p.Q = p.Q.concat(q.Q); p.n = p.Q.length; const t = fitP(p.Q, null); if (q.n > n0 * 0.15) { p.A = t.A; p.B = t.B; p.C = t.C; straight(p); } rep.seams++; });
+      if (rep.seams) { for (let i = 0; i < N; i++) if (NL[i] >= 0) NL[i] = rootK(NL[i]); } }
+    // a strip along an edge (heights blur over half a metre there) or a bit without a body belongs to its neighbour
+    for (let pass = 0; pass < 4; pass++) { pieces(); let ch = 0; CS.slice().sort((a, b) => a.q.length - b.q.length).forEach((o) => { const a = o.q.length * px * px, w = 2 * o.q.length * px * 0.79 / Math.max(1, o.per) * 1.0; let nl2 = 0; o.q.forEach((i) => { if (LP[i]) nl2++; }); const leafy = nl2 > o.q.length * 0.75; if (!leafy && a >= 0.9 && w >= 0.4 && (a >= 6 || bodyN(o.q) >= 0.05)) return; const nb = {}; o.q.forEach((i) => { for (const j of [i - 1, i + 1, i - W, i + W]) if (NL[j] >= 0 && NL[j] !== o.k) nb[NL[j]] = (nb[NL[j]] || 0) + 1; }); const b = Object.keys(nb).sort((p, q) => nb[q] - nb[p])[0]; ch++; if (b == null) { o.q.forEach((i) => { NL[i] = -1; }); return; } o.q.forEach((i) => { const dz = Z[i] - (P[b].A + P[b].B * (i % W) + P[b].C * ((i / W) | 0)); NL[i] = (R0[i] === 2 && (w < 0.55 || leafy || dz > -0.5)) || Math.abs(dz) < 0.3 ? +b : -1; }); }); if (!ch) break; } pieces();
+    const good = CS.filter((o) => !(o.old === 0 && o.q.length * px * px < 1.5));
+    // how much better do the new faces follow the heights? If they don't, the old ones stay
+    let eOld = 0, eNew = 0, nC = 0, cov = 0; const T = new Int16Array(N).fill(-1); good.forEach((o, n) => { o.q.forEach((i) => { T[i] = n; }); }); for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) { const i = r * W + c; if (R0[i] !== 2) continue; nC++; const f = faces[lab[i]], zo = f.a + f.b * c * px - f.c * r * px, g0 = Math.hypot(GX[i] / px - f.b, GY[i] / px + f.c); eOld += Math.min(0.4, Math.abs(Z[i] - zo)) + (ER[i] < 0.03 ? 0.25 * Math.min(1, g0) : 0); const t = T[i]; if (t < 0) { eNew += 0.4; continue; } cov++; const p = P[good[t].k]; eNew += Math.min(0.4, Math.abs(Z[i] - (p.A + p.B * c + p.C * r))) + (ER[i] < 0.03 ? 0.25 * Math.min(1, Math.hypot(GX[i] - p.B, GY[i] - p.C) / px) : 0); }
+    rep.eOld = Math.round(eOld / nC * 1000) / 1000; rep.eNew = Math.round(eNew / nC * 1000) / 1000; rep.cover = Math.round(cov / nC * 1000) / 1000; rep.n0 = faces.filter((f, k) => live(k)).length; rep.n1 = good.length; if (opt.dbg) { rep.P = P.map((p) => [Math.round(sl(p) * 120) / 10, Math.round(p.n * px * px), Math.round(offAx(p) / D2R)]); }
+    if (cov < nC * 0.85 || eNew > eOld * 1.5) { rep.used = false; return rep; } rep.used = true;
+    // the old face each new one comes from (what Google said about it, its kind)
+    const NF = [], keepOld = []; faces.forEach((f, k) => { if (!live(k)) keepOld.push(k); }); good.forEach((o, n) => { const cn = {}; o.q.forEach((i) => { const k = lab[i]; if (live(k)) cn[k] = (cn[k] || 0) + 1; }); o.from = +(Object.keys(cn).sort((a, b) => cn[b] - cn[a])[0] ?? -1); o.share = o.from >= 0 ? cn[o.from] / o.q.length : 0; o.ofOld = o.from >= 0 ? cn[o.from] / faces[o.from].n : 0; });
+    good.sort((a, b) => (a.from - b.from) || b.q.length - a.q.length);
+    const tot = good.reduce((t, o) => t + o.q.length, 0); good.forEach((o) => { const p = P[o.k], s = sl(p), of = o.from >= 0 ? faces[o.from] : null; const f = { a: p.A, b: p.B / px, c: -p.C / px, slope: s, deg: Math.atan(s) / D2R, pitch12: 12 * s, p0: 12 * s, az: (Math.atan2(-p.B, p.C) / D2R + 360) % 360, bump: !!(of && of.bump && o.share > 0.5 && o.q.length < tot * 0.08), fromGoogle: !!(of && of.fromGoogle && o.share > 0.6 && o.ofOld > 0.5), gp: of && o.share > 0.6 ? of.gp : null, found: !(of && !of.found), n: 0, sc: 0, sr: 0, e2: 0, nc: 0, zlo: 1e9, zhi: -1e9, roofy: true, v192: true }; if (of && of.turret && o.share > 0.6) { f.turret = true; } NF.push(f); });
+    const base = NF.length, mapO = {}; keepOld.forEach((k, n) => { mapO[k] = base + n; }); let bx0 = W, by0 = H, bx1 = 0, by1 = 0;
+    const nl = new Int16Array(N).fill(-1); for (let i = 0; i < N; i++) { const k = lab[i]; if (k >= 0 && !live(k)) nl[i] = mapO[k]; } good.forEach((o, n) => { o.q.forEach((i) => { nl[i] = n; }); });
+    for (let i = 0; i < N; i++) { const k = nl[i], was = lab[i]; lab[i] = k; if (m.B && (k >= 0) !== (was >= 0)) m.B[i] = k >= 0 ? 1 : 0; if (k < 0) continue; const r = (i / W) | 0, c = i - r * W; if (c < bx0) bx0 = c; if (c > bx1) bx1 = c; if (r < by0) by0 = r; if (r > by1) by1 = r; if (k >= base) continue; const f = NF[k], zp = f.a + f.b * c * px - f.c * r * px; f.n++; f.sc += c; f.sr += r; if (zp < f.zlo) f.zlo = zp; if (zp > f.zhi) f.zhi = zp; if (ER[i] < 0.05) { f.e2 += Math.min(1, (Z[i] - zp) ** 2); f.nc++; } }
+    NF.forEach((f) => { f.cx = f.sc / Math.max(1, f.n); f.cy = f.sr / Math.max(1, f.n); f.plan = f.n * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.rms = Math.sqrt(f.e2 / Math.max(1, f.nc)); });
+    const all = NF.concat(keepOld.map((k) => faces[k])); faces.length = 0; all.forEach((f, n) => { f.id = n; faces.push(f); }); m.box = [bx0, by0, bx1, by1]; deepest(m); return rep;
+}
+/* where to write each face's number: its spot farthest from its edges */
+function deepest(m) { const { W, H, lab, faces } = m, [c0, r0, c1, r1] = m.box, bw = c1 - c0 + 1, bh = r1 - r0 + 1, D = new Float32Array(bw * bh); const at = (r, c) => (r < 0 || c < 0 || r >= bh || c >= bw ? -1 : lab[(r + r0) * W + c + c0]);
+    for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const k = at(r, c), o = r * bw + c; if (k < 0) continue; let v = 1e6; for (const [dr, dc, w] of [[0, -1, 1], [-1, 0, 1], [-1, -1, 1.414], [-1, 1, 1.414]]) v = Math.min(v, at(r + dr, c + dc) === k ? D[(r + dr) * bw + c + dc] + w : w); D[o] = v; }
+    for (let r = bh - 1; r >= 0; r--) for (let c = bw - 1; c >= 0; c--) { const k = at(r, c), o = r * bw + c; if (k < 0) continue; let v = D[o]; for (const [dr, dc, w] of [[0, 1, 1], [1, 0, 1], [1, 1, 1.414], [1, -1, 1.414]]) v = Math.min(v, at(r + dr, c + dc) === k ? D[(r + dr) * bw + c + dc] + w : w); D[o] = v; }
+    const best = faces.map(() => -1e9); for (let r = 0; r < bh; r++) for (let c = 0; c < bw; c++) { const k = at(r, c); if (k < 0) continue; const f = faces[k], s = D[r * bw + c] - 0.02 * Math.hypot(c + c0 - f.cx, r + r0 - f.cy); if (s > best[k]) { best[k] = s; f.lx = c + c0; f.ly = r + r0; } } }
+
+/* ---------------------------------------------------------------- v192: the closed drawing of the roof ----------------------------------------------------------------
+   roofNet(): the faces were found from the heights, but their edges are ragged pixels and a tree hides part of them. A roofer would draw
+   straight lines that all meet. So:
+   1. the house's two main directions, and every face's plane turned exactly onto them (faces of one pitch get one pitch);
+   2. every line that could be an edge: where two neighbouring planes cross (ridge, hip, valley), a step between a high and a low roof, and
+      the straight runs of the outline (squared; a run along leaves is never trusted, its neighbours go on under the tree);
+   3. all those lines cut the photo into little pieces; every piece goes to the face whose heights fit it best (or to "not roof"), while
+      borders cost something: least where the two planes really cross. A spot under leaves has no heights of its own, so the straight lines decide;
+   4. the borders between pieces of different faces are the roof's lines: they always meet, and every corner is one point.
+   The result is in m.net, and m.lab, the faces' sizes and m.box follow it. */
+function roofNet(m, off, rgb, opt) {
+    off = off || {}; opt = opt || {}; const { W, H, px, lab, Z, faces } = m, st = {}, N = W * H, D2R = Math.PI / 180;
+    const live = (k) => k >= 0 && !off[k] && !!faces[k] && !faces[k].notRoof && faces[k].n > 0;
+    const MG = Math.round(3 / px), bx0 = Math.max(1, m.box[0] - MG), by0 = Math.max(1, m.box[1] - MG), bx1 = Math.min(W - 2, m.box[2] + MG), by1 = Math.min(H - 2, m.box[3] + MG), bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+    const T = m.treeRep && m.treeRep.T, F = m.fill, L1 = new Int16Array(N).fill(-1);
+    for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const i = r * W + c; if (live(lab[i])) L1[i] = lab[i]; }
+    const leaf = (i) => (T && T[i] === 1) || (F && F[i]) || !isFinite(Z[i]);
+    // ---- pieces of roof that are not part of this house (a bit of the neighbour's roof on the same plane)
+    { const seen = new Uint8Array(N), comps = []; for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const s = r * W + c; if (L1[s] < 0 || seen[s]) continue; const q = [s], ks = {}; seen[s] = 1;
+            for (let h = 0; h < q.length; h++) { const i = q[h], rr = (i / W) | 0, cc = i - rr * W; ks[L1[i]] = (ks[L1[i]] || 0) + 1; for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) { const r2 = rr + dr, c2 = cc + dc; if (r2 < by0 || c2 < bx0 || r2 > by1 || c2 > bx1) continue; const j = r2 * W + c2; if (!seen[j] && L1[j] >= 0) { seen[j] = 1; q.push(j); } } }
+            comps.push({ q, ks }); }
+      comps.sort((a, b) => b.q.length - a.q.length); if (!comps.length) return { ok: false, why: 'empty' }; const main = comps[0]; st.stray = 0;
+      comps.slice(1).forEach((o) => { const part = Object.keys(o.ks).some((k) => main.ks[k] > o.ks[k]), a = o.q.length * px * px; if (a >= main.q.length * px * px * 0.3 && !part || (!part && a >= 8)) return; st.stray += a; o.q.forEach((i) => { L1[i] = -1; }); }); st.stray = Math.round(st.stray * 10) / 10; }
+    const cnt = faces.map(() => 0); for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const k = L1[r * W + c]; if (k >= 0) cnt[k]++; }
+    const K = []; faces.forEach((f, k) => { if (cnt[k] * px * px >= 0.7) K.push(k); }); if (!K.length) return { ok: false, why: 'no faces' }; const cnt0 = faces.length;
+    // ---- 1. the house's directions
+    let sx = 0, sy = 0, sw = 0; const dirOf = (f) => Math.atan2(f.c0 != null ? f.c0 : f.c, -(f.b0 != null ? f.b0 : f.b));        // downhill, in the picture (x right, y down)
+    K.forEach((k) => { const f = faces[k]; if (f.slope < 0.1 || f.turret) return; const w = cnt[k], a = dirOf(f); sx += w * Math.cos(4 * a); sy += w * Math.sin(4 * a); sw += w; });
+    const conc = sw ? Math.hypot(sx, sy) / sw : 0, th = Math.atan2(sy, sx) / 4, square = conc >= 0.5; st.conc = Math.round(conc * 100) / 100;
+    const near = (a, tol) => { if (!square) return null; const q = Math.PI / 2, n = Math.round((a - th) / q), t = th + n * q; return Math.abs(a - t) <= tol ? t : null; };
+    // the planes: z = A + B x + C y at a point of the picture; straight onto the house's directions; one pitch per family
+    const P = {}; K.forEach((k) => { const f = faces[k], a0 = f.a0 != null ? f.a0 : f.a, b0 = f.b0 != null ? f.b0 : f.b, c0 = f.c0 != null ? f.c0 : f.c, s = Math.hypot(b0, c0), a = Math.atan2(c0, -b0), t = s > 0.06 && !f.turret ? near(a, (cnt[k] * px * px < 8 ? 13 : 9) * D2R) : null;
+        P[k] = { k, s, dx: Math.cos(t != null ? t : a), dy: Math.sin(t != null ? t : a), sq: t != null, B0: b0 * px, C0: -c0 * px, A0: a0 - 0.5 * b0 * px + 0.5 * c0 * px }; });
+    const samp = {}; K.forEach((k) => { samp[k] = []; }); { const step = {}; K.forEach((k) => { step[k] = Math.max(1, Math.floor(cnt[k] / 2500)); }); const seenN = {};
+        for (let r = by0 + 2; r <= by1 - 2; r++) for (let c = bx0 + 2; c <= bx1 - 2; c++) { const i = r * W + c, k = L1[i]; if (k < 0 || !samp[k] || leaf(i) || L1[i - 2] !== k || L1[i + 2] !== k || L1[i - 2 * W] !== k || L1[i + 2 * W] !== k) continue; seenN[k] = (seenN[k] || 0) + 1; if (seenN[k] % step[k] === 0) samp[k].push(c + 0.5, r + 0.5, Z[i]); } }
+    const fitS = (p, Q, sFix) => {                                     // height against distance downhill, far-off points counting less
+        const n = Q.length / 3; let s = sFix != null ? sFix : p.s, A = p.A0; if (n < 12) { let t = 0, z = 0; for (let i = 0; i < Q.length; i += 3) { t += Q[i] * p.dx + Q[i + 1] * p.dy; z += Q[i + 2]; } return { s, A: n ? z / n + s * px * t / n : null }; }
+        for (let it = 0; it < 8; it++) { let S0 = 0, St = 0, Sz = 0, Stt = 0, Stz = 0; for (let i = 0; i < Q.length; i += 3) { const t = Q[i] * p.dx + Q[i + 1] * p.dy, e = it ? Math.abs(Q[i + 2] - (A - s * px * t)) : 0, w = e < 0.04 ? 1 : 0.04 / e; S0 += w; St += w * t; Sz += w * Q[i + 2]; Stt += w * t * t; Stz += w * t * Q[i + 2]; }
+            const mt = St / S0, mz = Sz / S0, v = Stt / S0 - mt * mt; if (sFix == null && v > 1) s = Math.max(0, -(Stz / S0 - mt * mz) / v / px); A = mz + s * px * mt; }
+        return { s, A }; };
+    K.forEach((k) => { const p = P[k]; if (!p.sq) return; const q = fitS(p, samp[k], null); if (q.A != null && Math.abs(q.s - p.s) < 0.12) { p.s = q.s; p.A = q.A; } });
+    { const L = K.filter((k) => P[k].sq && P[k].s > 0.12).sort((a, b) => P[a].s - P[b].s), fam = []; L.forEach((k) => { const g = fam[fam.length - 1]; if (g && P[k].s - P[g[g.length - 1]].s <= 0.4 / 12 && P[k].s - P[g[0]].s <= 0.75 / 12) g.push(k); else fam.push([k]); });
+      const mean = fam.map((g) => { let w = 0, t = 0; g.forEach((k) => { w += cnt[k]; t += cnt[k] * P[k].s; }); return { s: t / w, w }; });
+      fam.forEach((g, n) => g.forEach((k) => { let s = mean[n].s; if (cnt[k] * px * px < 9 && mean[n].w * px * px < 25) { let b = 1.1 / 12; mean.forEach((q) => { const d = Math.abs(q.s - P[k].s); if (q.w * px * px >= 25 && d < b) { b = d; s = q.s; } }); } const q = fitS(P[k], samp[k], s); if (q.A != null) { P[k].s = s; P[k].A = q.A; } })); st.fam = mean.map((q) => Math.round(q.s * 120) / 10); }
+    K.forEach((k) => { const p = P[k]; if (p.sq && p.A != null) { p.B = -p.s * px * p.dx; p.C = -p.s * px * p.dy; } else { p.A = p.A0; p.B = p.B0; p.C = p.C0; } });
+    const zP = (k, x, y) => P[k].A + P[k].B * x + P[k].C * y;
+    // ---- every spot near the roof gets its nearest face (over thin gaps and leaves), to see which faces are neighbours
+    const L2 = new Int16Array(N).fill(-1), dN = new Uint8Array(N).fill(255); { let q = []; for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const i = r * W + c; if (L1[i] >= 0) { L2[i] = L1[i]; dN[i] = 0; q.push(i); } }
+        for (let h = 0; h < q.length; h++) { const i = q[h], d = dN[i], r = (i / W) | 0, c = i - r * W, mx = leaf(i) || leaf(Math.min(N - 1, i + 1)) ? 25 : 5; if (d >= mx) continue; for (const [j, rr, cc] of [[i - 1, r, c - 1], [i + 1, r, c + 1], [i - W, r - 1, c], [i + W, r + 1, c]]) { if (rr < by0 || rr > by1 || cc < bx0 || cc > bx1 || L2[j] >= 0) continue; if (d >= 4 && !leaf(j)) continue; L2[j] = L2[i]; dN[j] = d + 1; q.push(j); } } }
+    const con = {}; for (let r = by0; r < by1; r++) for (let c = bx0; c < bx1; c++) { const i = r * W + c, a = L2[i]; if (a < 0) continue; for (const [j, ex, ey] of [[i + 1, c + 1, r + 0.5], [i + W, c + 0.5, r + 1]]) { const b = L2[j]; if (b < 0 || a === b || !P[a] || !P[b]) continue; const key = a < b ? a + '|' + b : b + '|' + a, o = con[key] = con[key] || { a: Math.min(a, b), b: Math.max(a, b), Q: [], hid: 0 }; const hd = leaf(i) || leaf(j); o.Q.push([ex, ey, hd]); if (hd) o.hid++; } }
+    // ---- 2. the lines
+    const LN = [];                                                     // { nx, ny, d (nx x + ny y = d), t: 'x' two planes | 's' step | 'o' outline, w: its strength, p: { 'a|b': 1 } }
+    const addL = (nx, ny, d, t, w, pr) => { const l = Math.hypot(nx, ny); nx /= l; ny /= l; d /= l; if (nx < -1e-9 || (Math.abs(nx) <= 1e-9 && ny < 0)) { nx = -nx; ny = -ny; d = -d; } LN.push({ nx, ny, d, t, w, p: pr ? { [pr]: 1 } : {} }); return LN[LN.length - 1]; };
+    const med = (A) => { const s = A.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
+    const fitSeg = (Q) => { let mx = 0, my = 0; Q.forEach((q) => { mx += q[0]; my += q[1]; }); mx /= Q.length; my /= Q.length; let a = 0, b = 0, c = 0; Q.forEach((q) => { const x = q[0] - mx, y = q[1] - my; a += x * x; b += y * y; c += x * y; }); const g = 0.5 * Math.atan2(2 * c, a - b), ux = Math.cos(g), uy = Math.sin(g); let lo = 1e9, hi = -1e9, md = -1, mt = 0; Q.forEach((q) => { const x = q[0] - mx, y = q[1] - my, t = x * ux + y * uy, e = Math.abs(y * ux - x * uy); if (t < lo) lo = t; if (t > hi) hi = t; if (e > md) { md = e; mt = t; } }); return { mx, my, g, ux, uy, lo, hi, md, mt, len: hi - lo, Q }; };
+    const split = (Q, tol, dep) => { const s = fitSeg(Q); if (s.md <= tol || dep > 6 || Q.length < 10) return [s]; const A = [], B = []; Q.forEach((q) => ((q[0] - s.mx) * s.ux + (q[1] - s.my) * s.uy <= s.mt ? A : B).push(q)); if (A.length < 4 || B.length < 4) return [s]; return split(A, tol, dep + 1).concat(split(B, tol, dep + 1)); };
+    const rel = {}; Object.keys(con).forEach((key) => { const o = con[key], a = P[o.a], b = P[o.b], gx = a.B - b.B, gy = a.C - b.C, gl = Math.hypot(gx, gy); if (o.Q.length * px < 0.5) return; let joined = false;
+        if (gl / px > 0.09) { const d = b.A - a.A, e = o.Q.map((q) => Math.abs(gx * q[0] + gy * q[1] - d) / gl), ev = e.filter((q, n) => !o.Q[n][2]), hidden = o.hid > o.Q.length * 0.5, me = ev.length * px > 0.6 ? med(ev) : med(e); if (me * px < (ev.length * px > 0.6 ? 0.95 : 4) || (hidden && Math.min(...e) * px < 0.6)) { addL(gx, gy, d, 'x', o.Q.length, key); joined = true; const good = e.filter((q) => q * px < 0.5).length / e.length; rel[key] = { j: true, good }; if (good > 0.8 || hidden) return; } }
+        // a step (or the part of the contact that is not on the crossing line): its own straight runs
+        const Q = joined ? o.Q.filter((q) => Math.abs(gx * q[0] + gy * q[1] - (b.A - a.A)) / gl * px > 0.5) : o.Q; if (Q.length * px < 0.8) return; rel[key] = rel[key] || { j: false };
+        const seen = new Set(), H2 = {}; Q.forEach((q, n) => { const g = Math.floor(q[0] / 4) + ',' + Math.floor(q[1] / 4); (H2[g] = H2[g] || []).push(n); });
+        Q.forEach((q0, n0) => { if (seen.has(n0)) return; const cp = [n0]; seen.add(n0); for (let h = 0; h < cp.length; h++) { const q = Q[cp[h]], gx2 = Math.floor(q[0] / 4), gy2 = Math.floor(q[1] / 4); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) (H2[(gx2 + u) + ',' + (gy2 + v)] || []).forEach((n) => { if (!seen.has(n) && Math.hypot(Q[n][0] - q[0], Q[n][1] - q[1]) < 4) { seen.add(n); cp.push(n); } }); }
+            if (cp.length * px < 0.8) return; split(cp.map((n) => Q[n]), 0.3 / px, 0).forEach((s) => { if (s.len * px < 0.7) return; const t = near(s.g, 20 * D2R); const g = t != null ? t : s.g, nx = -Math.sin(g), ny = Math.cos(g); addL(nx, ny, med(s.Q.map((q) => q[0] * nx + q[1] * ny)), 's', s.len, key); }); }); });
+    // the outline: straight runs of the edge of the whole roof
+    const U = new Int16Array(N).fill(-1); let ux0 = W, uy0 = H, ux1 = 0, uy1 = 0; for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const i = r * W + c; if (L1[i] >= 0) { U[i] = 1; if (c < ux0) ux0 = c; if (c > ux1) ux1 = c; if (r < uy0) uy0 = r; if (r > uy1) uy1 = r; } }
+    let loops = []; try { loops = faceLoops({ W, lab: U, box: [ux0, uy0, ux1, uy1] }, 1); } catch (e) { loops = []; } st.out = 0; const segO = [];
+    loops.forEach((lp) => { if (Math.abs(polyArea(lp)) * px * px < 1.5) return; const S = simplify(lp, 0.24 / px), n = S.length; if (n < 3) return; const idx = new Map(); lp.forEach((q, i) => { idx.set(q[0] + ',' + q[1], i); });
+        for (let e = 0; e < n; e++) { const a = S[e], b = S[(e + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len * px < 0.45) continue; const g = Math.atan2(b[1] - a[1], b[0] - a[0]), ux = Math.cos(g), uy = Math.sin(g);
+            // how much of it runs along leaves or a hidden part, and how much along open ground
+            let hid = 0, tot = 0; for (let s = 0.08; s < 0.95; s += 0.06) { const x = a[0] + (b[0] - a[0]) * s, y = a[1] + (b[1] - a[1]) * s; let h = false; for (const v of [-4, -2, 1.5, 3, 5]) { const c = Math.floor(x - uy * v), r = Math.floor(y + ux * v); if (c < 1 || r < 1 || c >= W - 1 || r >= H - 1) continue; const i = r * W + c; if (T && T[i] === 1) h = true; } tot++; if (h) hid++; }
+            const hf = hid / tot, ax = near(g, (len * px < 1.4 ? 24 : len * px < 3 ? 15 : 10) * D2R); let i0 = idx.get(a[0] + ',' + a[1]), i1 = idx.get(b[0] + ',' + b[1]), Q = []; if (i0 != null && i1 != null) { for (let i = i0; i !== i1; i = (i + 1) % lp.length) { Q.push(lp[i]); if (Q.length > lp.length) break; } } if (Q.length < 4) Q = [a, b]; const cut = Math.min(3, Math.floor(Q.length / 5)); Q = Q.slice(cut, Q.length - cut || undefined);
+            if (ax == null && (hf > 0.35 || len * px < 1.6)) continue;      // a slanted bit along leaves, or a short chamfer: a blurred corner, not an edge
+            const g2 = ax != null ? ax : g, nx = -Math.sin(g2), ny = Math.cos(g2); let d; const V = Q.map((q) => q[0] * nx + q[1] * ny);
+            if (hf > 0.35) { V.sort((p1, p2) => p1 - p2); const mid = (uy1 + uy0) / 2 * ny + (ux1 + ux0) / 2 * nx; d = V[V.length >> 1] > mid ? V[Math.floor(V.length * 0.85)] : V[Math.floor(V.length * 0.15)]; } else d = med(V);        // along leaves: the farthest roof you can see
+            segO.push({ nx, ny, d, w: len * (hf > 0.35 ? 0.35 : 1), hf, a, b, ax: ax != null }); } });
+    segO.forEach((s) => { const l = addL(s.nx, s.ny, s.d, 'o', s.w); l.hf = s.hf; st.out++; });
+    // lines that say the same thing become one (the longer decides where)
+    const same = (a, b, tol) => Math.abs(a.nx * b.ny - a.ny * b.nx) < 0.02 && Math.abs(a.d - b.d * Math.sign(a.nx * b.nx + a.ny * b.ny)) < tol;
+    let ML = []; LN.sort((a, b) => (a.t === 'x' ? 0 : 1) - (b.t === 'x' ? 0 : 1) || b.w - a.w); LN.forEach((l) => { const g = ML.find((q) => q.t === l.t && same(q, l, l.t === 'x' ? 0.12 / px : l.t === 'o' ? 0.4 / px : 0.3 / px)); if (g) { if (l.t !== 'x') { const s = Math.sign(g.nx * l.nx + g.ny * l.ny); g.d = (g.d * g.w + l.d * s * l.w) / (g.w + l.w); } g.w += l.w; Object.assign(g.p, l.p); return; } ML.push(Object.assign({}, l, { p: Object.assign({}, l.p) })); });
+    // a step or outline run that lies on a crossing line of planes is that line
+    ML = ML.filter((l) => { if (l.t === 'x') return true; const g = ML.find((q) => q.t === 'x' && same(q, l, 0.12 / px)); if (g) { g.o = g.o || l.t === 'o'; Object.assign(g.p, l.p); return false; } if (l.t === 's') { const o = ML.find((q) => q.t === 'o' && same(q, l, 0.3 / px)); if (o) { Object.assign(o.p, l.p); return false; } } return true; });
+    if (ML.length > 110) { ML.sort((a, b) => b.w - a.w); ML.length = 110; } st.lines = ML.length;
+    // ---- a hidden spot belongs inside when you can see roof both along the house and across it, through nothing but leaves
+    const GN = new Uint8Array(N); if (rgb && rgb.data) { const sp = rgb.spp || 1, g = new Uint8Array(N); for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const q = (Math.min(rgb.h - 1, Math.floor(r * rgb.h / H)) * rgb.w + Math.min(rgb.w - 1, Math.floor(c * rgb.w / W))) * sp, R1 = rgb.data[q], G1 = rgb.data[q + (sp > 1 ? 1 : 0)], B1 = rgb.data[q + (sp > 2 ? 2 : 0)]; if (G1 > R1 + 6 && G1 > B1 + 4) g[r * W + c] = 1; }
+        for (let r = by0 + 4; r <= by1 - 4; r++) for (let c = bx0 + 4; c <= bx1 - 4; c++) { let n = 0; for (let dr = -4; dr <= 4; dr += 2) for (let dc = -4; dc <= 4; dc += 2) n += g[(r + dr) * W + c + dc]; if (n >= 7) GN[r * W + c] = 1; } }
+    // right beside leaves the heights are a mix of branches and roof: they count for less, so the straight lines decide there
+    const NL2 = new Uint8Array(N); if (T) { const R3 = Math.round(0.6 / px); for (let r = by0 + R3; r <= by1 - R3; r++) for (let c = bx0 + R3; c <= bx1 - R3; c++) { const i = r * W + c; if (T[i] !== 1 || !GN[i]) continue; for (let dr = -R3; dr <= R3; dr += 2) for (let dc = -R3; dc <= R3; dc += 2) if (dr * dr + dc * dc <= R3 * R3) { const j = i + dr * W + dc; NL2[j] = NL2[j + 1] = NL2[j + W] = NL2[j + W + 1] = 1; } } }
+    const IN = new Uint8Array(N); if (T) { const D = [[Math.cos(th), Math.sin(th)], [-Math.sin(th), Math.cos(th)]], R = Math.round(6 / px); const look = (c, r, dx, dy) => { let x = c + 0.5, y = r + 0.5; for (let s = 1; s <= R; s++) { x += dx; y += dy; const cc = Math.floor(x), rr = Math.floor(y); if (cc < bx0 || rr < by0 || cc > bx1 || rr > by1) return false; const j = rr * W + cc; if (L1[j] >= 0 && !(T[j] === 1)) return true; if (!(T[j] || (F && F[j])) && L1[j] < 0) return false; } return false; };
+        for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) { const i = r * W + c; if (L1[i] >= 0 || !T[i] || !GN[i]) continue; const a = look(c, r, D[0][0], D[0][1]), b = look(c, r, -D[0][0], -D[0][1]), e = look(c, r, D[1][0], D[1][1]), f = look(c, r, -D[1][0], -D[1][1]); if ((a || b) && (e || f)) IN[i] = 1; if ((a && b) || (e && f)) IN[i] = 2; } }
+    // ---- 3. the pieces (done again without the lines that turned out to carry hardly any edge: a little jog in a blurred edge)
+    const LAM = 1.5, ix = {}; K.forEach((k, a) => { ix[k] = a; }); const nK = K.length, OUTL = nK, nL = nK + 1;
+    const solve = () => {
+    const E1 = 0.12; let cells = [{ v: [[bx0, by0], [bx1 + 1, by0], [bx1 + 1, by1 + 1], [bx0, by1 + 1]], e: [-1, -1, -1, -1], p: (() => { const a = new Int32Array(bw * bh); let n = 0; for (let r = by0; r <= by1; r++) for (let c = bx0; c <= bx1; c++) a[n++] = r * W + c; return a; })() }];
+    ML.forEach((l, li) => { const out = []; cells.forEach((q) => { const n = q.v.length, D = q.v.map((p) => l.nx * p[0] + l.ny * p[1] - l.d); let lo = 1e9, hi = -1e9; D.forEach((d) => { if (d < lo) lo = d; if (d > hi) hi = d; }); if (lo >= -E1 || hi <= E1) { out.push(q); return; }
+        const A = { v: [], e: [] }, B = { v: [], e: [] };
+        for (let i = 0; i < n; i++) { const p = q.v[i], r = q.v[(i + 1) % n], da = D[i], db = D[(i + 1) % n], ed = q.e[i]; if (da >= -E1 && da <= E1) { A.v.push(p); B.v.push(p); if (db > E1) { A.e.push(ed); B.e.push(li); } else if (db < -E1) { B.e.push(ed); A.e.push(li); } else { A.e.push(ed); B.e.push(ed); } continue; }
+            const S = da > 0 ? A : B, O = da > 0 ? B : A; S.v.push(p); if ((da > 0) === (db > 0) || Math.abs(db) <= E1) { S.e.push(ed); continue; }
+            // the same crossing point from both sides of the edge
+            const sw2 = p[0] < r[0] || (p[0] === r[0] && p[1] < r[1]), u = sw2 ? p : r, w = sw2 ? r : p, du = sw2 ? da : db, dw = sw2 ? db : da, t = du / (du - dw), x = [u[0] + (w[0] - u[0]) * t, u[1] + (w[1] - u[1]) * t]; S.e.push(ed); S.v.push(x); S.e.push(li); O.v.push(x); O.e.push(ed); }
+        let na = 0; for (let i = 0; i < q.p.length; i++) { const j = q.p[i], r = (j / W) | 0; if (l.nx * (j - r * W + 0.5) + l.ny * (r + 0.5) > l.d) na++; } A.p = new Int32Array(na); B.p = new Int32Array(q.p.length - na); let x1 = 0, x2 = 0; for (let i = 0; i < q.p.length; i++) { const j = q.p[i], r = (j / W) | 0; if (l.nx * (j - r * W + 0.5) + l.ny * (r + 0.5) > l.d) A.p[x1++] = j; else B.p[x2++] = j; }
+        if (A.v.length >= 3) out.push(A); if (B.v.length >= 3) out.push(B); }); cells = out; });
+    const vid = new Map(), VX = [], vOf = (p) => { const kx = Math.round(p[0] * 200), ky = Math.round(p[1] * 200); for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) { const g = vid.get((kx + u) * 1e6 + ky + w); if (g != null) return g; } VX.push(p); vid.set(kx * 1e6 + ky, VX.length - 1); return VX.length - 1; };
+    const EM = new Map(); cells.forEach((q, ci) => { q.i = q.v.map(vOf); q.a = Math.abs(polyArea(q.v)); q.e = q.e.slice();
+        // a needle-thin piece folds onto itself when its corners fall together: the fold is no edge
+        for (let g = 0; g < 50 && q.i.length > 2; g++) { const n = q.i.length; let f = -1; for (let i = 0; i < n && f < 0; i++) if (q.i[i] === q.i[(i + 1) % n]) f = i; if (f >= 0) { q.i.splice(f, 1); q.e.splice(f, 1); continue; } for (let i = 0; i < n && f < 0; i++) if (q.i[(i + n - 1) % n] === q.i[(i + 1) % n]) f = i; if (f < 0) break; const p = (f + n - 1) % n; [f, p].sort((x, y) => y - x).forEach((j) => { q.i.splice(j, 1); q.e.splice(j, 1); }); }
+        const n = q.i.length; for (let i = 0; i < n; i++) { const a = q.i[i], b = q.i[(i + 1) % n]; if (a === b) continue; const key = a < b ? a * 1e6 + b : b * 1e6 + a, o = EM.get(key); if (o) { o.r = ci; if (o.l < 0) o.l = q.e[i]; } else EM.set(key, { a, b, c: ci, r: -1, l: q.e[i], len: Math.hypot(VX[a][0] - VX[b][0], VX[a][1] - VX[b][1]) }); } });
+    const ED2 = [...EM.values()].filter((e) => e.r >= 0 && e.r !== e.c); st.lone = [...EM.values()].filter((e) => e.r < 0 && e.l !== -1).length;
+    // what each piece costs as each face, or as "not roof"
+    const C = new Float64Array(cells.length * nL), hidN = new Float32Array(cells.length);
+    cells.forEach((q, ci) => { const o = ci * nL; for (let n = 0; n < q.p.length; n++) { const i = q.p[n], r = (i / W) | 0, x = i - r * W + 0.5, y = r + 0.5, l = L1[i], z = Z[i], q0 = l >= 0 ? P[l] : null, own = q0 ? Math.abs(z - (q0.A + q0.B * x + q0.C * y)) : 0, lf = leaf(i), odd = own > 0.4, wt = NL2[i] && !lf ? 0.3 : 1; if (lf) hidN[ci]++;
+            C[o + OUTL] += l >= 0 ? (lf ? (GN[i] ? 0.45 : 0.25) : 1.25 * (wt < 1 ? 0.5 : 1)) : IN[i] === 2 ? 0.5 : IN[i] ? 0.28 : 0;
+            for (let a = 0; a < nK; a++) { const k = K[a], p = P[k], d = z - (p.A + p.B * x + p.C * y); let v;
+                if (l >= 0) v = lf ? (l === k ? 0 : 0.04) : l === k ? 0.5 * Math.min(1, Math.max(0, Math.abs(d) - 0.1) / 0.3) : odd ? 0.55 * Math.min(1, Math.max(0, Math.abs(d) - 0.05) / 0.3) : 0.35 + Math.min(1.4, Math.abs(d) / 0.22);
+                else if (T && T[i]) v = !(d >= -0.35) ? 1 : IN[i] ? 0 : 0.5;
+                else v = Math.abs(d) < 0.12 ? 0.35 : Math.abs(d) < 0.3 ? 0.7 : 1.1;
+                C[o + a] += v * wt; } } });
+    // borders
+    ED2.forEach((e) => { const f = (c) => hidN[c] / Math.max(1, cells[c].p.length); e.hf = Math.min(f(e.c), f(e.r)); e.hx = Math.max(f(e.c), f(e.r)) > 0.5; e.mx = (VX[e.a][0] + VX[e.b][0]) / 2; e.my = (VX[e.a][1] + VX[e.b][1]) / 2; });
+    // a step between two faces costs more, and under leaves (where nothing shows it) much more: hidden faces meet where their planes cross
+    const pairW = (l, a, b, e) => { if (a === b) return 0; const L = l >= 0 ? ML[l] : null; if (a === OUTL || b === OUTL) return LAM * (L && (L.t === 'o' || L.o) ? 0.6 : L && L.t === 'x' ? 1.15 : 1); const k1 = K[a], k2 = K[b], key = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1; if (L && L.t === 'x' && L.p[key]) return LAM * 0.4; const dz = Math.min(1, Math.abs(zP(k1, e.mx, e.my) - zP(k2, e.mx, e.my)) / 0.6), hd = e.hf > 0.5 ? 2.2 : 0.35; return L && L.p[key] ? LAM * (0.65 + hd * dz) : LAM * ((con[key] ? 1.5 : 2) + hd * dz); };
+    const lb = new Int16Array(cells.length); cells.forEach((q, ci) => { let b = 0, bv = 1e18; for (let a = 0; a < nL; a++) { const v = C[ci * nL + a]; if (v < bv - 1e-9 || (a === OUTL && v <= bv + 1e-9)) { bv = v; b = a; } } lb[ci] = b; });
+    const energy = () => { let s = 0; for (let i = 0; i < cells.length; i++) s += C[i * nL + lb[i]]; ED2.forEach((e) => { s += e.len * pairW(e.l, lb[e.c], lb[e.r], e); }); return s; };
+    // the best way to give pieces to the faces (alpha-expansion: one face at a time takes what it can)
+    const G0 = { head: null, to: [], cap: [], nx: [] };
+    const cutStep = (al) => { const n = cells.length, S = n, TT = n + 1, head = new Int32Array(n + 2).fill(-1), to = [], cap = [], nxt = []; const add = (u, v, c1, c2) => { to.push(v); cap.push(c1); nxt.push(head[u]); head[u] = to.length - 1; to.push(u); cap.push(c2); nxt.push(head[v]); head[v] = to.length - 1; };
+        const t0 = new Float64Array(n), t1 = new Float64Array(n);      // t0: price of keeping, t1: price of taking al
+        for (let i = 0; i < n; i++) { t0[i] = lb[i] === al ? 1e12 : C[i * nL + lb[i]]; t1[i] = C[i * nL + al]; }
+        ED2.forEach((e) => { const p = e.c, q = e.r, a = lb[p], b = lb[q]; if (a === al && b === al) return; const w = e.len; let A = pairW(e.l, a, b, e) * w, B = pairW(e.l, a, al, e) * w, Cc = pairW(e.l, al, b, e) * w; if (A > B + Cc) A = B + Cc;      // keep-keep A, keep-take B, take-keep Cc, take-take 0
+            t0[p] += A; t1[p] += Cc; t1[q] += 0; t0[q] += 0; t1[q] += 0 - Cc; const v = B + Cc - A; add(p, q, 0, v); });
+        // x = 1 when it takes al: source side = keeps (0), sink side = takes (1)
+        for (let i = 0; i < n; i++) { const d = t1[i] - t0[i]; if (d > 0) add(S, i, d, 0); else if (d < 0) add(i, TT, -d, 0); }
+        const lev = new Int32Array(n + 2), it = new Int32Array(n + 2), qu = new Int32Array(n + 2);
+        const bfs = () => { lev.fill(-1); lev[S] = 0; let h = 0, t = 0; qu[t++] = S; while (h < t) { const u = qu[h++]; for (let e = head[u]; e >= 0; e = nxt[e]) if (cap[e] > 1e-7 && lev[to[e]] < 0) { lev[to[e]] = lev[u] + 1; qu[t++] = to[e]; } } return lev[TT] >= 0; };
+        const dfs = () => { let flow = 0; const path = []; let u = S; for (;;) { if (u === TT) { let f = 1e18; path.forEach((e) => { if (cap[e] < f) f = cap[e]; }); path.forEach((e) => { cap[e] -= f; cap[e ^ 1] += f; }); flow += f; let k = path.findIndex((e) => cap[e] <= 1e-7); u = to[path[k] ^ 1]; path.length = k; continue; } let e = it[u]; while (e >= 0 && !(cap[e] > 1e-7 && lev[to[e]] === lev[u] + 1)) e = nxt[e]; it[u] = e; if (e >= 0) { path.push(e); u = to[e]; } else { if (u === S) return flow; lev[u] = -1; const b = path.pop(); u = to[b ^ 1]; } } };
+        let guard = 0; while (bfs() && guard++ < 400) { it.set(head); dfs(); }
+        // reachable from the source: keeps
+        let ch = 0; for (let i = 0; i < n; i++) if (lev[i] < 0 && lb[i] !== al) { ch++; } return { ch, take: (i) => lev[i] < 0 }; };
+    let E0 = energy(); for (let sweep = 0; sweep < 5; sweep++) { let any = false; for (let a = 0; a < nL; a++) { const r = cutStep(a); if (!r.ch) continue; const old = lb.slice(); for (let i = 0; i < cells.length; i++) if (r.take(i)) lb[i] = a; const E3 = energy(); if (E3 > E0 - 1e-6) lb.set(old); else { E0 = E3; any = true; } } if (!any) break; }
+    const use = new Float64Array(ML.length); ED2.forEach((e) => { if (e.l >= 0 && lb[e.c] !== lb[e.r]) use[e.l] += e.len * px; });
+    return { cells, VX, ED2, C, hidN, lb, E0, use }; };
+    let SV = solve(); st.rounds = 1;
+    for (let rd = 0; rd < 4; rd++) { const u = SV.use, weak = ML.map((l, i) => u[i] < (l.t === 'x' ? 0.3 : l.t === 'o' ? 0.75 : 0.6)); let nw = 0; weak.forEach((w, i) => { if (w && u[i] > 0) nw++; }); if (!nw && rd) break; ML = ML.filter((l, i) => !weak[i]); SV = solve(); st.rounds++; }
+    const { cells, VX, ED2, C, hidN, lb, E0 } = SV; st.lines = ML.length; st.cells = cells.length;
+    // ---- little leftovers go to a neighbour, little holes are closed
+    const nbC = cells.map(() => []); ED2.forEach((e) => { nbC[e.c].push([e.r, e]); nbC[e.r].push([e.c, e]); });
+    for (let pass = 0; pass < 4; pass++) { const seen = new Uint8Array(cells.length); let ch = 0; for (let s = 0; s < cells.length; s++) { if (seen[s]) continue; const q = [s]; seen[s] = 1; let ar = 0, hd = 0; const nb = {}; let edgeBox = false; for (let h = 0; h < q.length; h++) { const c = q[h]; ar += cells[c].a; hd += hidN[c]; if (cells[c].e.indexOf(-1) >= 0) edgeBox = true; nbC[c].forEach(([j, e]) => { if (lb[j] === lb[s]) { if (!seen[j]) { seen[j] = 1; q.push(j); } } else nb[lb[j]] = (nb[lb[j]] || 0) + e.len; }); }
+            const a2 = ar * px * px, me = lb[s]; if (edgeBox || !Object.keys(nb).length) continue; const lim = me === OUTL ? 1.6 : 0.8; if (a2 >= lim) continue; let b = -1, bv = 1e18; Object.keys(nb).forEach((k) => { k = +k; let v = -nb[k] * LAM; q.forEach((c) => { v += C[c * nL + k]; }); if (v < bv) { bv = v; b = k; } }); if (b >= 0) { q.forEach((c) => { lb[c] = b; }); ch++; } } if (!ch) break; }
+    const kOf = new Int32Array(cells.length); for (let c = 0; c < cells.length; c++) kOf[c] = lb[c] === OUTL ? -1 : K[lb[c]];
+    { const T3 = {}; ED2.forEach((e) => { const a = kOf[e.c], b = kOf[e.r]; if (a < 0 || b < 0 || a === b) return; const key = Math.min(a, b) + '|' + Math.max(a, b), o = T3[key] = T3[key] || { a: Math.min(a, b), b: Math.max(a, b), l: 0, z: 0 }; o.l += e.len; o.z = Math.max(o.z, Math.abs(zP(a, VX[e.a][0], VX[e.a][1]) - zP(b, VX[e.a][0], VX[e.a][1])), Math.abs(zP(a, VX[e.b][0], VX[e.b][1]) - zP(b, VX[e.b][0], VX[e.b][1]))); });
+      const to = {}, root = (k) => { while (to[k] != null) k = to[k]; return k; }; st.joined = 0; Object.values(T3).forEach((o) => { const a = root(o.a), b = root(o.b); if (a === b || o.l * px < 0.6 || o.z > 0.36) return; const p = P[a], q = P[b]; if (faces[a].turret || faces[b].turret || Math.hypot(p.B - q.B, p.C - q.C) / px > 0.13) return; const big = cnt[a] >= cnt[b] ? a : b, sm = big === a ? b : a; to[sm] = big; cnt[big] += cnt[sm]; st.joined++; }); for (let c = 0; c < cells.length; c++) if (kOf[c] >= 0) kOf[c] = root(kOf[c]); }
+    { const seen = new Uint8Array(cells.length), by = {}; for (let s0 = 0; s0 < cells.length; s0++) { if (seen[s0] || kOf[s0] < 0) continue; const q = [s0]; let a = 0; seen[s0] = 1; for (let h = 0; h < q.length; h++) { a += cells[q[h]].a; nbC[q[h]].forEach(([j, e]) => { if (!seen[j] && kOf[j] === kOf[s0] && e.len > 0.5) { seen[j] = 1; q.push(j); } }); } (by[kOf[s0]] = by[kOf[s0]] || []).push({ q, a }); }
+      Object.keys(by).forEach((k) => { const g = by[k].sort((x, y) => y.a - x.a); g.slice(1).forEach((o) => { if (o.a * px * px < 0.7) { o.q.forEach((c) => { kOf[c] = -1; }); return; } const nk = faces.length; faces.push(Object.assign({}, faces[+k], { id: nk, part: +k })); P[nk] = Object.assign({}, P[+k], { k: nk }); K.push(nk); cnt[nk] = 0; o.q.forEach((c) => { kOf[c] = nk; }); }); }); }
+    // ---- 4. the borders are the lines
+    let nodes = VX.map((p) => ({ x: p[0], y: p[1], e: [] })), edges2 = []; ED2.forEach((e) => { const a = kOf[e.c], b = kOf[e.r]; if (a === b) return; edges2.push({ a: e.a, b: e.b, k1: a, k2: b, c1: e.c, l: e.l, hx: e.hx }); });
+    // which side is which: k1 on the left of a -> b (the picture's y points down)
+    edges2.forEach((e) => { const q = cells[e.c1], n = q.i.length; let fw = false; for (let i = 0; i < n; i++) if (q.i[i] === e.a && q.i[(i + 1) % n] === e.b) fw = true; if (!fw) { const t = e.k1; e.k1 = e.k2; e.k2 = t; } delete e.c1; e.on = true; });   // k1: inside when going a -> b counter-clockwise in (x, y)
+    const inc = () => { nodes.forEach((n) => { n.e = []; }); edges2 = edges2.filter((e) => e.on && e.a !== e.b); edges2.forEach((e) => { nodes[e.a].e.push(e); nodes[e.b].e.push(e); }); };
+    const flip = (e) => { const t = e.a; e.a = e.b; e.b = t; const k = e.k1; e.k1 = e.k2; e.k2 = k; };
+    const joinStraight = () => { for (let n = 0; n < nodes.length; n++) { const o = nodes[n]; if (o.e.length !== 2) continue; const [e, f] = o.e; if (e === f) continue; if (e.b !== n) flip(e); if (f.a !== n) flip(f); if (e.k1 !== f.k1 || e.k2 !== f.k2 || e.a === f.b) continue; const A = nodes[e.a], B = nodes[f.b], dx = B.x - A.x, dy = B.y - A.y, l = Math.hypot(dx, dy), d = Math.abs((o.x - A.x) * dy - (o.y - A.y) * dx) / (l || 1); if (!((e.l === f.l && e.l >= 0 && d < 0.6) || d < 0.05 / px)) continue;
+            const le = Math.hypot(o.x - A.x, o.y - A.y), lf = Math.hypot(B.x - o.x, B.y - o.y); if (lf > le) e.l = f.l; e.b = f.b; f.on = false; nodes[f.b].e = nodes[f.b].e.map((q) => (q === f ? e : q)); o.e = []; } inc(); };
+    inc(); joinStraight();
+    // where two faces' planes really cross
+    const PLN = {}, pairL = (k1, k2) => { if (k1 < 0 || k2 < 0) return null; const key = Math.min(k1, k2) + '|' + Math.max(k1, k2); if (key in PLN) return PLN[key]; const a = P[k1], b = P[k2], gx = a.B - b.B, gy = a.C - b.C, gl = Math.hypot(gx, gy); return (PLN[key] = gl / px < 0.12 ? null : { nx: gx / gl, ny: gy / gl, d: (b.A - a.A) / gl, g: gl }); };
+    const onPair = (e, tol) => { const L = pairL(e.k1, e.k2); if (!L) return null; const A = nodes[e.a], B = nodes[e.b], l = lenE(e) || 1, da = L.nx * A.x + L.ny * A.y - L.d, db = L.nx * B.x + L.ny * B.y - L.d; return Math.max(Math.abs(da), Math.abs(db)) < tol / px && Math.abs(da - db) < (l * px > 2 ? 0.2 : 0.35) * l ? L : null; };
+    const RD = (g) => { const t = near(g, 9 * D2R); return t != null ? t : g; };
+    const chains = () => { inc(); const jn = (n) => { const o = nodes[n]; if (o.e.length !== 2) return true; const [e, f] = o.e; const pe = Math.min(e.k1, e.k2) + '|' + Math.max(e.k1, e.k2), pf = Math.min(f.k1, f.k2) + '|' + Math.max(f.k1, f.k2); return pe !== pf; }; const done = new Set(), add = []; let ch = 0;
+        const run = (n0, e0) => { const ns = [n0], es = []; let n = n0, e = e0; for (;;) { es.push(e); done.add(e); if (e.a !== n) flip(e); n = e.b; ns.push(n); if (n === n0 || jn(n)) break; const o = nodes[n].e; e = o[0] === e ? o[1] : o[0]; if (done.has(e)) break; } return { ns, es }; };
+        const one = (R) => { const m2 = R.ns.length; if (m2 <= 2) return; const pt = R.ns.map((n) => [nodes[n].x, nodes[n].y]), e0 = R.es[0], key = e0.k1 < e0.k2 ? e0.k1 + '|' + e0.k2 : e0.k2 + '|' + e0.k1, xl = R.es.filter((e) => e.l >= 0 && ML[e.l] && ML[e.l].t === 'x' && ML[e.l].p[key]).sort((a, b) => lenE(b) - lenE(a))[0], xs = xl ? R.es.reduce((t, e) => t + (e.l === xl.l ? lenE(e) : 0), 0) : 0, all = R.es.reduce((t, e) => t + lenE(e), 0);
+            const isX = xl && xs > all * 0.4, tol = (isX ? 0.62 : e0.k1 >= 0 && e0.k2 >= 0 ? 0.55 : 0.3) / px, keepI = [0]; const dp = (a, b) => { let bd = -1, bi = -1; for (let i = a + 1; i < b; i++) { const d = segDist(pt[i], pt[a], pt[b]).d * (R.es[i - 1].hx && R.es[i].hx ? 0.36 : 1); if (d > bd) { bd = d; bi = i; } } if (bd > tol) { dp(a, bi); keepI.push(bi); dp(bi, b); } };
+            if (R.ns[0] === R.ns[m2 - 1]) { let fi = 1, fd = -1; for (let i = 1; i < m2 - 1; i++) { const d = Math.hypot(pt[i][0] - pt[0][0], pt[i][1] - pt[0][1]); if (d > fd) { fd = d; fi = i; } } dp(0, fi); keepI.push(fi); dp(fi, m2 - 1); } else dp(0, m2 - 1); keepI.push(m2 - 1);
+            if (keepI.length === m2 || keepI.length < 2 || (R.ns[0] === R.ns[m2 - 1] && keepI.length < 4)) return; ch++; for (let q = 0; q + 1 < keepI.length; q++) { const a = keepI[q], b = keepI[q + 1]; if (b === a + 1) continue; const A = pt[a], B = pt[b], g = Math.atan2(B[1] - A[1], B[0] - A[0]); let l = -1, u; if (isX) { const L = ML[xl.l], ux = -L.ny, uy = L.nx; if (Math.abs((B[0] - A[0]) * uy - (B[1] - A[1]) * ux) < 0.14 * Math.hypot(B[0] - A[0], B[1] - A[1])) { l = xl.l; u = [ux, uy]; } } if (!u) { const t = RD(g); u = [Math.cos(t), Math.sin(t)]; } for (let i = a; i < b; i++) R.es[i].on = false; add.push({ a: R.ns[a], b: R.ns[b], k1: e0.k1, k2: e0.k2, l, u, on: true, hx: R.es[a].hx || R.es[b - 1].hx }); } };
+        nodes.forEach((o, n) => { if (o.e.length && jn(n)) o.e.slice().forEach((e) => { if (!done.has(e)) one(run(n, e)); }); }); edges2.slice().forEach((e) => { if (!done.has(e)) one(run(e.a, e)); }); edges2 = edges2.concat(add); inc(); return ch; };
+    const dirL = (e) => { if (e.l >= 0 && ML[e.l]) return [-ML[e.l].ny, ML[e.l].nx]; const A = nodes[e.a], B = nodes[e.b], l = Math.hypot(B.x - A.x, B.y - A.y) || 1; return [(B.x - A.x) / l, (B.y - A.y) / l]; };
+    edges2.forEach((e) => { e.u = dirL(e); });
+    const lenE0 = 0; const lenE = (e) => Math.hypot(nodes[e.a].x - nodes[e.b].x, nodes[e.a].y - nodes[e.b].y);
+    // short edges: their two ends are one corner
+    const relax = () => { const X0 = nodes.map((n) => [n.x, n.y]), an = nodes.map(() => 1); for (let tr = 0; tr < 4; tr++) { nodes.forEach((n, i) => { n.x = X0[i][0]; n.y = X0[i][1]; });
+        for (let it = 0; it < 300; it++) { let mv = 0; nodes.forEach((n, i) => { if (!n.e.length) return; let a = an[i], b = 0, c = an[i], p = an[i] * X0[i][0], q = an[i] * X0[i][1]; n.e.forEach((e) => { const o = nodes[e.a === i ? e.b : e.a], nx = -e.u[1], ny = e.u[0], w = 12 * Math.min(6, 0.5 + lenE(e) * px) * (e.at != null ? 3 : n.edge && e.xl ? 0.08 : 1); const d = e.xl ? e.xl.d * Math.sign(e.xl.nx * nx + e.xl.ny * ny) : e.at != null ? e.at : nx * o.x + ny * o.y; a += w * nx * nx; b += w * nx * ny; c += w * ny * ny; p += w * nx * d; q += w * ny * d; }); const det = a * c - b * b; if (Math.abs(det) < 1e-9) return; const x = (p * c - q * b) / det, y = (a * q - b * p) / det; mv = Math.max(mv, Math.abs(x - n.x), Math.abs(y - n.y)); n.x = x; n.y = y; }); if (mv < 0.002) break; }
+        let bad = 0; nodes.forEach((n, i) => { if (n.e.length && Math.hypot(n.x - X0[i][0], n.y - X0[i][1]) * px > 0.45) { an[i] = an[i] * 60; bad++; n.e.forEach((e) => { const o = e.a === i ? e.b : e.a; an[o] = Math.max(an[o], 20); }); } }); if (!bad) return; }
+        nodes.forEach((n, i) => { const d = Math.hypot(n.x - X0[i][0], n.y - X0[i][1]) * px; if (d > 0.6) { n.x = X0[i][0]; n.y = X0[i][1]; } }); };
+    // do two lines cross where they should not?
+    const crossings = () => { let c = 0; const o = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); for (let i = 0; i < edges2.length; i++) for (let j = i + 1; j < edges2.length; j++) { const e = edges2[i], f = edges2[j]; if (e.a === f.a || e.a === f.b || e.b === f.a || e.b === f.b) continue; const A = nodes[e.a], B = nodes[e.b], C = nodes[f.a], D = nodes[f.b]; if (o(A, B, C) * o(A, B, D) < -1e-6 && o(C, D, A) * o(C, D, B) < -1e-6) c++; } return c; };
+    for (let guard = 0; guard < 400; guard++) { let b = null, bl = 1e9; edges2.forEach((e) => { const l = lenE(e), out = e.k1 < 0 || e.k2 < 0, d1 = nodes[e.a].e.length, d2 = nodes[e.b].e.length, lim = (out && (d1 === 2) !== (d2 === 2) ? 0.7 : d1 > 2 && d2 > 2 ? 0.65 : 0.42) / px; if (l < lim && l < bl) { bl = l; b = e; } }); if (!b && guard < 390) { if (chains()) continue; } if (!b) break; const A = b.a, B = b.b, wt = (n) => nodes[n].e.reduce((s, e) => s + (e === b ? 0 : Math.min(60, lenE(e)) * (e.k1 >= 0 && e.k2 >= 0 && ML[e.l] && ML[e.l].t === 'x' ? 1 : 1.15)), 0), wa = wt(A), wb = wt(B);
+        // where the two strongest lines of both corners cross; otherwise the stronger corner
+        const S = nodes[A].e.concat(nodes[B].e).filter((e) => e !== b).sort((p, q) => lenE(q) - lenE(p)); let X = null; for (let i = 0; i < S.length && !X; i++) for (let j = i + 1; j < S.length && !X; j++) { const e = S[i], f = S[j]; if (Math.abs(e.u[0] * f.u[1] - e.u[1] * f.u[0]) < 0.3) continue; const p = nodes[e.a], q = nodes[f.a], x = lineX([p.x, p.y], [p.x + e.u[0], p.y + e.u[1]], [q.x, q.y], [q.x + f.u[0], q.y + f.u[1]]); if (x && Math.hypot(x[0] - nodes[A].x, x[1] - nodes[A].y) * px < 0.6 && Math.hypot(x[0] - nodes[B].x, x[1] - nodes[B].y) * px < 0.6) X = x; }
+        if (!X) { const n = wa >= wb ? nodes[A] : nodes[B]; X = [n.x, n.y]; }
+        b.on = false; edges2.forEach((e) => { if (e.a === B) e.a = A; if (e.b === B) e.b = A; }); nodes[A].x = X[0]; nodes[A].y = X[1];
+        inc(); // the same border twice (a sliver closed up): one of them goes, or both when nothing is between them
+        const by = {}; edges2.forEach((e) => { const key = Math.min(e.a, e.b) + '|' + Math.max(e.a, e.b); (by[key] = by[key] || []).push(e); }); Object.values(by).forEach((g) => { if (g.length < 2) return; for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) { const e = g[i], f = g[j]; if (!e.on || !f.on) continue; if (e.a !== f.a) flip(f); if (lenE(e) > 1.2 / px && !(Math.abs(e.u[0] * f.u[1] - e.u[1] * f.u[0]) < 0.12)) continue; if (e.k1 === f.k2) { e.k1 = f.k1; } else if (e.k2 === f.k1) { e.k2 = f.k2; } else continue; f.on = false; if (e.k1 === e.k2) e.on = false; } }); inc(); joinStraight(); edges2.forEach((e) => { if (!e.u) e.u = dirL(e); }); }
+    const keep = nodes.map((n) => [n.x, n.y]), cr0 = crossings(); edges2.forEach((e) => { const L = onPair(e, 0.75); if (L) { e.xl = L; e.u = [-L.ny, L.nx]; } }); relax(); st.cross = crossings(); if (st.cross > cr0) { nodes.forEach((n, i) => { n.x = keep[i][0]; n.y = keep[i][1]; }); st.cross = cr0; st.unrelaxed = 1; } edges2.forEach((e) => { e.u2 = [nodes[e.b].x - nodes[e.a].x, nodes[e.b].y - nodes[e.a].y]; });
+    // ---- the photo shows the edges sharper than the heights do: every straight run of the outline is laid on the edge in the photo, if there is a clear one
+    const nl0 = lab.slice(), sideOf = () => { let a = 0; edges2.forEach((e) => { if (e.k1 >= 0 && e.k2 >= 0) return; const A = nodes[e.a], B = nodes[e.b], s = (A.x * B.y - B.x * A.y) / 2; a += e.k1 >= 0 ? s : -s; }); return a < 0 ? -1 : 1; };
+    if (sideOf() < 0) edges2.forEach((e) => { const t = e.k1; e.k1 = e.k2; e.k2 = t; });      // k1 is always on the inside of a -> b
+    const live0 = new Uint8Array(N); for (let i = 0; i < N; i++) if (live(lab[i])) live0[i] = 1;
+    // the faces' spots, straight from the drawing (row by row, between the lines it crosses)
+    const paint = () => { const S = {}, X = new Map(); edges2.forEach((e) => { let A = nodes[e.a], B = nodes[e.b], lo = e.k1, hi = e.k2; if (A.y === B.y) return; if (A.y > B.y) { const t = A; A = B; B = t; lo = e.k2; hi = e.k1; } for (let r = Math.max(0, Math.ceil(A.y - 0.5)); r + 0.5 < B.y && r < H; r++) { const x = A.x + (r + 0.5 - A.y) * (B.x - A.x) / (B.y - A.y); if (!X.has(r)) X.set(r, []); X.get(r).push([x, lo, hi]); } });
+        for (let i = 0; i < N; i++) { lab[i] = live0[i] ? -1 : nl0[i]; }
+        X.forEach((q, r) => { q.sort((a, b) => a[0] - b[0]); for (let n = 0; n + 1 < q.length; n++) { const k = q[n][2]; if (k < 0) continue; for (let c = Math.max(0, Math.ceil(q[n][0] - 0.5)); c + 0.5 < q[n + 1][0] && c < W; c++) lab[r * W + c] = k; } }); };
+    paint(); st.photo = 0;
+    if (rgb && rgb.data && !opt.noPhoto) { let PP = null; try { const bs = m.box; m.box = [Math.max(0, ux0 - 6), Math.max(0, uy0 - 6), Math.min(W - 1, ux1 + 6), Math.min(H - 1, uy1 + 6)]; PP = photoPrep(m, rgb); m.box = bs; } catch (e) { PP = null; }
+        if (PP) { const O = edges2.filter((e) => e.k1 < 0 || e.k2 < 0), grp = O.map((_, i) => i), rt = (i) => { while (grp[i] !== i) i = grp[i]; return i; }; O.forEach((e, i) => { e.i = i; }); nodes.forEach((o) => { const q = o.e.filter((e) => e.i != null); for (let a = 0; a < q.length; a++) for (let b = a + 1; b < q.length; b++) if (Math.abs(q[a].u[0] * q[b].u[1] - q[a].u[1] * q[b].u[0]) < 0.03) grp[rt(q[a].i)] = rt(q[b].i); });
+            const G = {}; O.forEach((e, i) => { const A = nodes[e.a], B = nodes[e.b], f = e.k1 >= 0 ? e.k1 : e.k2, fa = faces[f], P0 = P[f], sv = [fa.a, fa.b, fa.c]; fa.a = P0.A; fa.b = P0.B / px; fa.c = -P0.C / px; let r = null; try { r = edgeInPhoto(m, PP, { x0: A.x, y0: A.y, x1: B.x, y1: B.y, f }); } catch (x) { r = null; } fa.a = sv[0]; fa.b = sv[1]; fa.c = sv[2]; const g = G[rt(i)] = G[rt(i)] || { w: 0, d: 0, mv: 0, n: 0 }; if (!r || !/moved|here/.test(r.why)) return; const l = lenE(e), nx = -e.u[1], ny = e.u[0], sg = r.nx != null ? Math.sign(r.nx * nx + r.ny * ny) : 1; g.w += l; g.d += (r.why === 'moved' ? r.d * sg * Math.sign(1) : 0) * l; if (r.why === 'moved') { g.mv += l; g.n++; } g.ref = g.ref || e; e.sg = Math.sign(e.u[0] * g.ref.u[0] + e.u[1] * g.ref.u[1]) || 1; if (e.sg < 0) g.d -= 2 * (r.why === 'moved' ? r.d * sg : 0) * l; });
+            nodes.forEach((o) => { const q = o.e.filter((e) => e.i != null); let sn = 0; for (let a = 0; a < q.length; a++) for (let b = a + 1; b < q.length; b++) sn = Math.max(sn, Math.abs(q[a].u[0] * q[b].u[1] - q[a].u[1] * q[b].u[0])); o.edge = sn > 0.3; });      // a corner of the outline is where its two edges meet; the hip runs to it
+            const k2 = nodes.map((n) => [n.x, n.y]), c0 = crossings(), len = {}; O.forEach((e, i) => { const r = rt(i); len[r] = (len[r] || 0) + lenE(e) * px; }); const mv = O.map((e, i) => { const g = G[rt(i)]; if (!(g && g.w > 0 && g.mv > g.w * 0.5)) return 0; const d = g.d / g.w; return g.ref ? d * (Math.sign(e.u[0] * g.ref.u[0] + e.u[1] * g.ref.u[1]) || 1) : d; });
+            for (const min of [0, 3, 6]) { st.photo = 0; O.forEach((e, i) => { const A = k2[e.a], B = k2[e.b], d = len[rt(i)] >= min ? mv[i] : 0; if (d) st.photo++; e.at = -e.u[1] * (A[0] + B[0]) / 2 + e.u[0] * (A[1] + B[1]) / 2 + d; }); relax(); if (crossings() <= c0) break; nodes.forEach((n, i) => { n.x = k2[i][0]; n.y = k2[i][1]; }); st.photo = -1; }      // when two lines would cross, only the long edges move
+            paint(); } }
+    // ---- the roof follows: the faces' sizes and middle
+    const area = {}; edges2.forEach((e) => { const A = nodes[e.a], B = nodes[e.b], s = (A.x * B.y - B.x * A.y) / 2; if (e.k1 >= 0) area[e.k1] = (area[e.k1] || 0) + s; if (e.k2 >= 0) area[e.k2] = (area[e.k2] || 0) - s; });
+    let a0 = 0, a1 = 0; for (let i = 0; i < N; i++) if (L1[i] >= 0) a0++; K.forEach((k) => { a1 += area[k] || 0; }); st.plan0 = Math.round(a0 * px * px * 10) / 10; st.plan1 = Math.round(a1 * px * px * 10) / 10; st.E = Math.round(E0);
+    if (!(a1 > a0 * 0.8 && a1 < a0 * 1.3)) { for (let i = 0; i < N; i++) lab[i] = nl0[i]; while (faces.length > cnt0) faces.pop(); return { ok: false, why: 'area ' + st.plan0 + ' -> ' + st.plan1, st }; }
+    const used = new Set(); edges2.forEach((e) => { used.add(e.a); used.add(e.b); }); const vm2 = {}, V2 = []; [...used].forEach((i) => { vm2[i] = V2.length; V2.push([nodes[i].x, nodes[i].y]); });
+    m.net = { V: V2, E: edges2.map((e) => ({ a: vm2[e.a], b: vm2[e.b], k1: e.k1, k2: e.k2, hid: e.hx ? 1 : 0 })), P, K, th, square, area, st };
+    const fl = m.fill || new Uint8Array(N); let x0 = W, y0 = H, x1 = 0, y1 = 0; const S = faces.map(() => [0, 0, 0, 1e9, -1e9]);
+    for (let i = 0; i < N; i++) { const k = lab[i]; if (k < 0) { if (live0[i] && m.B) m.B[i] = 0; continue; } const r = (i / W) | 0, c = i - r * W; if (c < x0) x0 = c; if (c > x1) x1 = c; if (r < y0) y0 = r; if (r > y1) y1 = r; if (!P[k]) continue; if (leaf(i) || !live0[i]) fl[i] = 1; if (m.B) m.B[i] = 1; const s = S[k], z = zP(k, c + 0.5, r + 0.5); s[0]++; s[1] += c; s[2] += r; if (z < s[3]) s[3] = z; if (z > s[4]) s[4] = z; }
+    m.fill = fl; m.box = [x0, y0, x1, y1]; faces.forEach((f, k) => { if (!P[k]) return; const s = S[k]; f.n = s[0]; if (s[0]) { f.cx = s[1] / s[0]; f.cy = s[2] / s[0]; f.zlo = f.zlo0 = s[3]; f.zhi = f.zhi0 = s[4]; } f.plan = Math.max(0, area[k] || 0) * px * px; f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); if (!f.n || !(f.plan > 0)) { f.n = 0; f.plan = 0; f.area = 0; f.gone = true; } });
+    faces.forEach((f, k) => { if (!off[k] && !f.notRoof && !P[k]) f.gone = true; });
+    deepest(m); return { ok: true, st, dbg: opt.dbg ? { ML: ML.map((l) => [l.t, +l.nx.toFixed(3), +l.ny.toFixed(3), +l.d.toFixed(1), Math.round(l.w), Object.keys(l.p).join(' ')]) } : null };
+}
+/* faces that ended up without a spot of their own go, and the numbers close up */
+function netCompact(m) { const F = m.faces, to = {}, keep = []; F.forEach((f, k) => { if (f.gone || !f.n) return; to[k] = keep.length; keep.push(f); }); if (keep.length === F.length) return to; for (let i = 0; i < m.lab.length; i++) if (m.lab[i] >= 0) m.lab[i] = to[m.lab[i]] != null ? to[m.lab[i]] : -1;
+    F.length = 0; keep.forEach((f, k) => { f.id = k; F.push(f); }); const G = m.net; if (G) { const P2 = {}, a2 = {}; Object.keys(G.P).forEach((k) => { if (to[k] != null) { P2[to[k]] = G.P[k]; P2[to[k]].k = to[k]; a2[to[k]] = G.area[k]; } }); G.P = P2; G.area = a2; G.K = Object.keys(P2).map(Number); G.E.forEach((e) => { e.k1 = e.k1 >= 0 && to[e.k1] != null ? to[e.k1] : -1; e.k2 = e.k2 >= 0 && to[e.k2] != null ? to[e.k2] : -1; }); G.E = G.E.filter((e) => e.k1 !== e.k2); } return to; }
+/* edgeInPhoto(): like alignLine(), but it knows about gutters and fascia: a light band along the edge gives two sharp lines, and the roof ends at the outer one */
+function edgeInPhoto(m, P, l) {
+    const px = m.px, dx = l.x1 - l.x0, dy = l.y1 - l.y0, L = Math.hypot(dx, dy); if (L * px < 1.2 || !m.faces[l.f]) return null;
+    const ux = dx / L, uy = dy / L; let nx = -uy, ny = ux; const f = m.faces[l.f], labAt = (x, y) => { const c = Math.floor(x), r = Math.floor(y); return c < 0 || r < 0 || c >= m.W || r >= m.H ? -9 : m.lab[r * m.W + c]; };
+    let inS = 0; for (const t of [0.2, 0.35, 0.5, 0.65, 0.8]) { const x = l.x0 + dx * t, y = l.y0 + dy * t; if (labAt(x + nx * 4, y + ny * 4) === l.f) inS++; if (labAt(x - nx * 4, y - ny * 4) === l.f) inS--; } if (!inS) return null; if (inS < 0) { nx = -nx; ny = -ny; }      // n points into the face
+    const N = Math.max(8, Math.floor(L / 0.6)), ts = []; for (let i = 0; i < N; i++) ts.push(0.1 + 0.8 * (i + 0.5) / N);
+    const score = (d) => { let s = 0; ts.forEach((t) => { const x = l.x0 + dx * t + nx * d, y = l.y0 + dy * t + ny * d; s += Math.abs(bil(P.gx, P, x, y) * nx + bil(P.gy, P, x, y) * ny); }); return s / ts.length; };
+    const st = 0.25, R = 0.45 / px, S = []; for (let d = -R - 1; d <= R + 1 + 1e-9; d += st) S.push([d, score(d)]); const s0 = score(0), zPl = (x, y) => f.a + f.b * x * px - f.c * y * px;
+    const okH = (db) => { let ok = 0, tot = 0; ts.filter((_, i) => i % 2 === 0).forEach((t) => { const x = l.x0 + dx * t + nx * db, y = l.y0 + dy * t + ny * db; tot++; const xi = x + nx * 3, yi = y + ny * 3, xo = x - nx * 3, yo = y - ny * 3, ci = Math.floor(xi), ri = Math.floor(yi), co = Math.floor(xo), ro = Math.floor(yo); if (ci < 0 || ri < 0 || co < 0 || ro < 0 || ci >= m.W || co >= m.W || ri >= m.H || ro >= m.H) return; const zi = m.Z[ri * m.W + ci], zo = m.Z[ro * m.W + co]; if (!isFinite(zi) || !isFinite(zo)) return; if (Math.abs(zi - zPl(xi, yi)) < 0.35 && (zi - zo > 0.35 || m.lab[ro * m.W + co] < 0)) ok++; }); return ok >= tot * 0.6; };
+    // the clear peaks: sharper than 30 cm to at least one side of them
+    const pk = []; for (let i = 1; i + 1 < S.length; i++) { const [d, v] = S[i]; if (Math.abs(d) > R || v < 7 || v < S[i - 1][1] || v < S[i + 1][1] || v < Math.min(score(d - 0.3 / px), score(d + 0.3 / px)) * 1.15) continue; pk.push([d, v]); } if (!pk.length) return { d: 0, s0, why: 'weak' };
+    let b = pk.slice().sort((p, q) => q[1] - p[1])[0]; if (b[1] < s0 * 1.05 && Math.abs(b[0]) < 0.75) return { d: 0, s0, sb: b[1], why: 'here' };
+    // a band outside the sharpest line: brighter than the roof, it is the gutter or the fascia and belongs to the roof; darker, it is the roof's shadow and does not
+    { let sg = 0; ts.forEach((t) => { const x = l.x0 + dx * t + nx * b[0], y = l.y0 + dy * t + ny * b[0]; sg += bil(P.gx, P, x, y) * nx + bil(P.gy, P, x, y) * ny; }); if (sg < 0) { const o = pk.filter((q) => q[0] < b[0] && b[0] - q[0] <= 0.32 / px && q[1] >= b[1] * 0.5).sort((p, q) => q[1] - p[1])[0]; if (o) b = o; } }
+    if (Math.abs(b[0]) < 0.5) return { d: 0, s0, sb: b[1], why: 'here' }; if (!okH(b[0])) return { d: 0, s0, sb: b[1], why: 'heights' }; return { d: b[0], s0, sb: b[1], why: 'moved', nx, ny };
+}
+/* the lines of the closed drawing: what each border is. A face you leave out counts as "not roof". */
+function netLines(m, off) {
+    off = off || {}; const G = m.net, { px, faces } = m, out = []; const inR = (k) => k >= 0 && !off[k] && faces[k] && faces[k].n > 0;
+    const zP = (k, p) => G.P[k].A + G.P[k].B * p[0] + G.P[k].C * p[1], grad = (k) => [G.P[k].B / px, G.P[k].C / px];
+    G.E.forEach((e, n) => { let k1 = inR(e.k1) ? e.k1 : -1, k2 = inR(e.k2) ? e.k2 : -1; if (k1 < 0 && k2 < 0) return; const a = G.V[e.a], b = G.V[e.b], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-6) return; const ux = dx / l, uy = dy / l, plan = l * px;
+        const push = (k, f, al, x) => { out.push(Object.assign({ k, f, x0: a[0], y0: a[1], x1: b[0], y1: b[1], plan, al, len: plan * Math.sqrt(1 + al * al), e: n }, x || {})); };
+        const outside = (k, nx, ny) => { const g = grad(k), s = Math.hypot(g[0], g[1]); if (s <= 0.1) return ['eave', 0]; const d = (-g[0] * nx - g[1] * ny) / s, al = g[0] * ux + g[1] * uy; return Math.abs(d) > 0.72 ? [d > 0 ? 'eave' : 'top', al] : ['rake', al]; };
+        // (nx, ny): from face k1 to face k2, across the line. k1 lies on the inside of a -> b
+        const nx = uy, ny = -ux;
+        if (k1 < 0 || k2 < 0) { const k = k1 >= 0 ? k1 : k2, s = k1 >= 0 ? 1 : -1, q = outside(k, nx * s, ny * s); push(q[0] === 'top' ? 'wall' : q[0], k, q[0] === 'rake' ? q[1] : 0); return; }
+        const da = zP(k1, a) - zP(k2, a), db = zP(k1, b) - zP(k2, b), big = Math.max(Math.abs(da), Math.abs(db)), mid = (da + db) / 2, g1 = grad(k1), g2 = grad(k2);
+        const gd = Math.hypot(g1[0] - g2[0], g1[1] - g2[1]); if (big > 0.42 && Math.abs(mid) > 0.2 && !(gd > 0.3 && (big / gd < 0.75 || (big / gd < 1.8 && Math.abs(da - db) / gd < 0.3 * plan)))) { const up = mid > 0 ? k1 : k2, lo = mid > 0 ? k2 : k1, s = up === k1 ? 1 : -1, q = outside(up, nx * s, ny * s); if (Math.abs(mid) > 0.4) push('wall', lo, 0, { a: up, b: lo }); if (q[0] !== 'top') push(q[0], up, q[0] === 'rake' ? q[1] : 0, { a: up, b: lo }); else if (Math.abs(mid) <= 0.4) push('wall', lo, 0, { a: up, b: lo }); return; }
+        const d1 = g1[0] * -nx + g1[1] * -ny, d2 = g2[0] * nx + g2[1] * ny, al = ((g1[0] + g2[0]) / 2) * ux + ((g1[1] + g2[1]) / 2) * uy;      // going away from the line, does each face go up or down?
+        if (d1 + d2 < -0.08) push(Math.abs(al) < 0.1 ? 'ridge' : 'hip', k1, al, { a: k1, b: k2 }); else if (d1 + d2 > 0.08) push('valley', k1, al, { a: k1, b: k2 });
+        else if (gd > 0.15) { const c = [faces[k1].cx + 0.5, faces[k1].cy + 0.5]; if (zP(k1, c) < zP(k2, c)) push(Math.abs(al) < 0.1 ? 'ridge' : 'hip', k1, al, { a: k1, b: k2 }); else push('valley', k1, al, { a: k1, b: k2 }); } });
+    out.forEach((l, i) => { l.id = 'a' + i; }); return out;
+}
+
+/* how well a finished drawing follows the heights, and how tidy it is (a roofer's drawing has few, long, square lines) */
+function netScore(m) {
+    const { W, H, px, lab, Z } = m, G = m.net, T = m.treeRep && m.treeRep.T, [x0, y0, x1, y1] = m.box; let s = 0, n = 0; const ok = (i) => { const z = Z[i]; return z > -1e6 && z < 1e6; };
+    for (let r = Math.max(3, y0); r <= Math.min(H - 4, y1); r++) for (let c = Math.max(3, x0); c <= Math.min(W - 4, x1); c++) { const i = r * W + c, k = lab[i]; if (k < 0 || !G.P[k] || (T && T[i] === 1)) continue; const p = G.P[k]; n++; s += Math.min(0.4, Math.abs(Z[i] - (p.A + p.B * (c + 0.5) + p.C * (r + 0.5))));
+        if (ok(i - 2) && ok(i + 2) && ok(i - 2 * W) && ok(i + 2 * W)) { const gx = (Z[i + 2] - Z[i - 2]) / 4, gy = (Z[i + 2 * W] - Z[i - 2 * W]) / 4, b = Math.abs(Z[i + 2] + Z[i - 2] - 2 * Z[i]) + Math.abs(Z[i + 2 * W] + Z[i - 2 * W] - 2 * Z[i]); if (b < 0.06) s += 0.25 * Math.min(1, Math.hypot(gx - p.B, gy - p.C) / px); } }
+    let short = 0, odd = 0, out = 0, oddIn = 0; const q = Math.PI / 2; G.E.forEach((e) => { const a = G.V[e.a], b = G.V[e.b], l = Math.hypot(b[0] - a[0], b[1] - a[1]) * px; if (l < 0.9) short++; const g = Math.atan2(b[1] - a[1], b[0] - a[0]) - G.th, d = Math.abs(g - Math.round(g / q) * q); if (e.k1 < 0 || e.k2 < 0) { out += l; if (d > 0.09) odd += l; } else { const p1 = G.P[e.k1], p2 = G.P[e.k2], dz = (v) => Math.abs((p1.A - p2.A) + (p1.B - p2.B) * v[0] + (p1.C - p2.C) * v[1]), z = Math.max(dz(a), dz(b)); if (z > 0.3 && d > 0.09) oddIn += l; } });
+    // a small face with neither a ridge nor a hip is half a dormer: its other side was not found
+    let half = 0; { const has = {}; netLines(m, {}).forEach((l) => { if (/ridge|hip/.test(l.k)) { has[l.a] = 1; has[l.b] = 1; } }); m.faces.forEach((f, k) => { if (G.P[k] && f.n > 0 && !f.notRoof && f.area > 1 && f.area < 9 && f.slope > 0.25 && !has[k]) half++; }); }
+    return { half, fit: n ? s / n : 9, short, odd, oddIn, lines: G.E.length, out };
+}
+
+/* The two drawings (from the faces as they were found, and from the faces grown again) are both finished, and the better one stays:
+   the one that follows the heights more closely with fewer, longer and squarer lines. */
+function bestDrawing(m, rgb, opt) {
+    opt = opt || {}; const { lab, B, faces } = m, S0 = { lab: lab.slice(), B: B ? B.slice() : null, F: faces.map((f) => Object.assign({}, f)), box: m.box.slice() }, rep = { tried: [] };
+    const back = (s) => { lab.set(s.lab); if (B) B.set(s.B); faces.length = 0; s.F.forEach((f) => faces.push(f)); m.box = s.box.slice(); m.fill = s.fill || null; m.treeRep = s.tree || null; m.net = s.net || null; };
+    const run = (grow, fine) => { back({ lab: S0.lab, B: S0.B, F: S0.F.map((f) => Object.assign({}, f)), box: S0.box }); let G = null;
+        if (grow) { try { G = regrow(m, { dbg: opt.dbg, fine }, rgb); } catch (e) { G = { err: String(e && e.message || e) }; } if (!G || !G.used) return { grow: true, G, no: true }; }
+        let T = null; if (!opt.noTrees) { try { T = treeComplete(m, rgb); } catch (e) { T = { err: String(e && e.message || e) }; } } m.treeRep = T; const o = { grow, G, tree: T };
+        if (!opt.noNet) { const off = {}; faces.forEach((f, k) => { if (f.notRoof) off[k] = true; if (f.b0 == null) { f.a0 = f.a; f.b0 = f.b; f.c0 = f.c; } }); let N = null; try { N = roofNet(m, off, rgb, opt); } catch (e) { N = { ok: false, why: String(e && e.stack || e) }; m.net = null; } o.N = N;
+            if (N && N.ok) { const to = netCompact(m); if (T && T.byFace) { const b2 = {}; Object.keys(T.byFace).forEach((k) => { if (to[k] != null) b2[to[k]] = T.byFace[k]; }); T.byFace = b2; } const q = netScore(m); o.q = q; o.score = q.fit * 100 + 0.15 * q.short + 0.05 * q.odd + 0.05 * q.oddIn + 0.035 * q.lines + 0.6 * q.half + (N.st.cross ? 1.5 * N.st.cross : 0); } else { m.net = null; o.why = N && N.why; if (N && !N.ok) { back({ lab: S0.lab, B: S0.B, F: S0.F.map((f) => Object.assign({}, f)), box: S0.box }); if (grow) { try { regrow(m, { fine }, rgb); } catch (e) { /* as found */ } } if (!opt.noTrees) { try { m.treeRep = treeComplete(m, rgb); } catch (e) { m.treeRep = null; } } } } }
+        faces.forEach((f) => { delete f.a0; delete f.b0; delete f.c0; delete f.zlo0; delete f.zhi0; }); o.S = { lab: lab.slice(), B: B ? B.slice() : null, F: faces.map((f) => f), box: m.box.slice(), fill: m.fill || null, tree: m.treeRep, net: m.net || null }; return o; };
+    const A = run(false), R = [A]; if (!opt.oldFaces) { R.push(run(true, false)); R.push(run(true, true)); } let best = A; R.forEach((o) => { if (o.no) return; if (o.score != null && (best.score == null || o.score < best.score - 1e-6)) best = o; });
+    if (best === A && A.score == null) best = R.find((o) => o.grow && !o.no) || A; back(best.S); rep.grown = !!best.grow; rep.net = !!m.net; rep.tried = R.map((o) => ({ grow: !!o.grow, score: o.score != null ? Math.round(o.score * 100) / 100 : null, q: o.q, why: o.why || (o.no ? 'no' : '') })); return rep;
+}
+/* edges() for a roof with a closed drawing: its own lines, plus the old way for a part you count as roof that is not in the drawing (a deck) */
+function edges(m, off) {
+    if (!m.net) return edgesOld(m, off); off = off || {}; const LN = netLines(m, off), inN = {}; m.net.K.forEach((k) => { inN[k] = 1; }); m.net.E.forEach((e) => { inN[e.k1] = 1; inN[e.k2] = 1; });
+    if (m.faces.some((f, k) => f && f.n > 0 && !inN[k] && !off[k])) { const o2 = Object.assign({}, off); m.faces.forEach((f, k) => { if (inN[k]) o2[k] = true; }); try { edgesOld(m, o2).lines.forEach((l) => { l.id = 'd' + l.id; LN.push(l); }); } catch (e) { /* the drawing alone */ } }
+    const T = { eaves: 0, rakes: 0, ridge: 0, hips: 0, valleys: 0, walls: 0 }, pl = { eave: 'eaves', rake: 'rakes', ridge: 'ridge', hip: 'hips', valley: 'valleys', wall: 'walls' }; LN.forEach((l) => { if (pl[l.k]) T[pl[l.k]] += l.len; });
+    return { m: T, ft: Object.fromEntries(Object.keys(T).map((k) => [k, T[k] * M2FT])), segs: [], lines: LN, pix: T, net: true };
+}
+/* a face of the closed drawing as rings of corners: the outside one first, then the holes in it */
+function netRings(m, k) {
+    const G = m.net, out = [], next = new Map(); G.E.forEach((e) => { if (e.k1 === k) { if (!next.has(e.a)) next.set(e.a, []); next.get(e.a).push(e.b); } if (e.k2 === k) { if (!next.has(e.b)) next.set(e.b, []); next.get(e.b).push(e.a); } });
+    let g = 0; while (next.size && g++ < 200) { const s = next.keys().next().value; let p = -1, c = s; const R = []; for (let n = 0; n < 2000; n++) { const q = next.get(c); if (!q || !q.length) break; let i = 0; if (q.length > 1 && p >= 0) { const a = G.V[p], b = G.V[c], th = Math.atan2(b[1] - a[1], b[0] - a[0]); let bt = 1e9; q.forEach((d, j) => { const v = G.V[d]; let t = Math.atan2(v[1] - b[1], v[0] - b[0]) - th; while (t <= -Math.PI) t += 2 * Math.PI; while (t > Math.PI) t -= 2 * Math.PI; if (-t < bt) { bt = -t; i = j; } }); } const d = q.splice(i, 1)[0]; if (!q.length) next.delete(c); R.push(G.V[c]); p = c; c = d; if (c === s) break; } if (R.length >= 3) out.push(R); }
+    out.sort((a, b) => Math.abs(polyArea(b)) - Math.abs(polyArea(a))); return out;
+}
+function faceShape(m, k, lines) {
+    if (!m.net || !m.net.P[k] || !m.faces[k] || !m.faces[k].n) return faceShapeOld(m, k, lines); const px = m.px, f = m.faces[k], R = netRings(m, k); if (!R.length) return faceShapeOld(m, k, lines);
+    const tidy = (Q) => { let P = Q.filter((q, i) => { const p = Q[(i + Q.length - 1) % Q.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.05 / px; }); for (let pass = 0; pass < 2; pass++) P = P.length > 3 ? P.filter((b, i) => { const a = P[(i + P.length - 1) % P.length], c = P[(i + 1) % P.length]; return segDist(b, a, c).d > 0.02 / px; }) : P; return P.map((q) => [q[0], q[1]]); };
+    const P2 = tidy(R[0]); if (P2.length < 3 || selfCross(P2)) return faceShapeOld(m, k, lines); const holes = R.slice(1).filter((h) => Math.abs(polyArea(h)) * px * px > 0.3).map(tidy).filter((h) => h.length >= 3);
+    const zAt = (q) => f.a + f.b * q[0] * px - f.c * q[1] * px - m.ground, tri = earcut(P2), plan = Math.max(0, Math.abs(polyArea(P2)) - holes.reduce((t, h) => t + Math.abs(polyArea(h)), 0)) * px * px, lab0 = [(f.lx != null ? f.lx : f.cx) + 0.5, (f.ly != null ? f.ly : f.cy) + 0.5];
+    const nx = -f.b, nz = f.c, l = Math.hypot(nx, 1, nz); return { k, poly: P2, holes, z: P2.map(zAt), tri, plan, planPix: f.plan, area: plan * Math.sqrt(1 + f.slope * f.slope), used: 'drawing', label: lab0, zLabel: zAt(lab0), normal: [nx / l, 1 / l, nz / l], loops: R.length };
+}
+
+/* ---------------------------------------------------------------- v192: the squares follow the lines you draw ----------------------------------------------------------------
+   roofRegions(): your lines (IncAtor's own, the ones you moved, the ones you drew) cut the roof into closed shapes. Every closed shape is a face:
+   - a shape that is mostly a face IncAtor measured keeps that face (its pitch, its number) and takes the new outline;
+   - a shape you cut off from a face is a face of its own; its plane comes from the heights there, or from the faces around it when a tree hides it;
+   - a shape you closed where there was no roof before counts as roof from now on.
+   A face whose outline is left open keeps the outline it had. lines = null: back to IncAtor's own drawing. */
+function roofRegions(m, lines) {
+    const px = m.px, W = m.W, H = m.H, N = W * H, clone1 = (f) => { const o = Object.assign({}, f); if (o.b0 != null) { o.a = o.a0; o.b = o.b0; o.c = o.c0; o.slope = Math.hypot(o.b, o.c); o.pitch12 = 12 * o.slope; o.deg = Math.atan(o.slope) * 180 / Math.PI; if (o.zlo0 != null) { o.zlo = o.zlo0; o.zhi = o.zhi0; } o.area = o.plan * Math.sqrt(1 + o.slope * o.slope); } delete o.snap; return o; };
+    if (!m.base0) { if (!m.net) return null; m.base0 = { lab: m.lab.slice(), B: m.B ? m.B.slice() : null, F: m.faces.map(clone1), net: m.net, box: m.box.slice() }; }
+    const S = m.base0, put = (F) => { m.faces.length = 0; F.forEach((f) => m.faces.push(f)); };
+    if (!lines) { m.lab.set(S.lab); if (m.B) m.B.set(S.B); put(S.F.map((f) => Object.assign({}, f))); m.net = S.net; m.box = S.box.slice(); return { ok: true, base: true }; }
+    // ---- 1. corners and the pieces of line between them
+    const V = [], T1 = 0.2 / px, T2 = 0.15 / px, vAt = (x, y, t) => { let b = -1, bd = t; for (let i = 0; i < V.length; i++) { const d = Math.hypot(V[i][0] - x, V[i][1] - y); if (d < bd) { bd = d; b = i; } } return b; }, vOf = (x, y) => { const i = vAt(x, y, T1); if (i >= 0) return i; V.push([x, y]); return V.length - 1; };
+    const SG = [], seenS = {}; lines.forEach((l, li) => { if (!l || l.del) return; const a = vOf(l.x0, l.y0), b = vOf(l.x1, l.y1); if (a === b) return; const key = Math.min(a, b) + '|' + Math.max(a, b), own = !!(l.user || l.mv); if (seenS[key]) { seenS[key].ls.push(l); seenS[key].own = seenS[key].own || own; return; } const s = { a, b, ls: [l], own, li }; seenS[key] = s; SG.push(s); });
+    if (SG.length < 3) return { ok: false, why: 'lines' };
+    for (let i = 0; i < SG.length; i++) for (let j = i + 1; j < SG.length; j++) { const p = SG[i], q = SG[j]; if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) continue; const A = V[p.a], B = V[p.b], C = V[q.a], D = V[q.b], rx = B[0] - A[0], ry = B[1] - A[1], sx = D[0] - C[0], sy = D[1] - C[1], den = rx * sy - ry * sx; if (Math.abs(den) < 1e-6) continue; const t = ((C[0] - A[0]) * sy - (C[1] - A[1]) * sx) / den, u = ((C[0] - A[0]) * ry - (C[1] - A[1]) * rx) / den; if (t > 0 && t < 1 && u > 0 && u < 1) vOf(A[0] + rx * t, A[1] + ry * t); }
+    const E = {}; SG.forEach((s) => { const A = V[s.a], B = V[s.b], on = [[0, s.a], [1, s.b]]; V.forEach((v, i) => { if (i === s.a || i === s.b) return; const r = segDist(v, A, B); if (r.d < T2 && r.t > 0 && r.t < 1) on.push([r.t, i]); }); on.sort((x, y) => x[0] - y[0]); for (let i = 0; i + 1 < on.length; i++) { const a = on[i][1], b = on[i + 1][1]; if (a === b) continue; const key = Math.min(a, b) + '|' + Math.max(a, b), o = E[key]; if (o) { o.ls.push(...s.ls); o.own = o.own || s.own; o.li = Math.max(o.li, s.own ? s.li : -1); } else E[key] = { a, b, ls: s.ls.slice(), own: s.own, li: s.own ? s.li : -1, k1: -1, k2: -1 }; } });
+    let L = Object.values(E); for (;;) { const deg = {}; L.forEach((e) => { deg[e.a] = (deg[e.a] || 0) + 1; deg[e.b] = (deg[e.b] || 0) + 1; }); const n = L.length; L = L.filter((e) => deg[e.a] > 1 && deg[e.b] > 1); if (L.length === n) break; }      // a line that ends in the open closes nothing
+    if (L.length < 3) return { ok: false, why: 'open' };
+    // ---- 2. the closed shapes (a -> b: the shape on the left is r1, on the right r2)
+    const out = {}; L.forEach((e) => { (out[e.a] = out[e.a] || []).push({ to: e.b, e, f: 0 }); (out[e.b] = out[e.b] || []).push({ to: e.a, e, f: 1 }); }); Object.keys(out).forEach((v) => { out[v].forEach((h) => { h.g = Math.atan2(V[h.to][1] - V[v][1], V[h.to][0] - V[v][0]); }); out[v].sort((p, q) => p.g - q.g); });
+    const loops = [], done = new Set(), idOf = (h) => h.e.a + '|' + h.e.b + '|' + h.f; Object.keys(out).forEach((v0) => out[v0].forEach((h0) => { if (done.has(idOf(h0))) return; const lp = { v: [], h: [] }; let v = +v0, h = h0; for (let g = 0; g < 5000; g++) { if (done.has(idOf(h))) break; done.add(idOf(h)); lp.v.push(v); lp.h.push(h); const w = h.to, q = out[w], bk = q.findIndex((x) => x.e === h.e && x.f !== h.f); v = w; h = q[(bk + q.length - 1) % q.length]; } lp.P = lp.v.map((i) => V[i]); lp.a = polyArea(lp.P); loops.push(lp); }));
+    const R = loops.filter((l) => l.a > 0.05 / (px * px)).map((l, i) => Object.assign(l, { i, holes: [], area: l.a })), inside = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    R.forEach((r) => r.h.forEach((h) => { if (h.f) h.e.k2 = r.i; else h.e.k1 = r.i; })); if (!R.length) return { ok: false, why: 'open' };
+    loops.filter((l) => l.a < 0).forEach((l) => { const own = new Set(l.v); let b = null; R.forEach((r) => { if (r.v.some((v) => own.has(v)) || r.a <= -l.a) return; const p = l.P[0]; if (inside(r.P, p[0], p[1]) && (!b || r.a < b.a)) b = r; }); if (!b) return; b.holes.push(l); b.area += l.a; l.h.forEach((h) => { if (h.f) h.e.k2 = b.i; else h.e.k1 = b.i; }); });
+    const rg = new Int16Array(N).fill(-1), X = new Map(); L.forEach((e) => { let A = V[e.a], B = V[e.b], lo = e.k1, hi = e.k2; if (A[1] === B[1]) return; if (A[1] > B[1]) { const t = A; A = B; B = t; lo = e.k2; hi = e.k1; } for (let r = Math.max(0, Math.ceil(A[1] - 0.5)); r + 0.5 < B[1] && r < H; r++) { if (!X.has(r)) X.set(r, []); X.get(r).push([A[0] + (r + 0.5 - A[1]) * (B[0] - A[0]) / (B[1] - A[1]), lo, hi]); } });
+    X.forEach((q, r) => { q.sort((a, b) => a[0] - b[0]); for (let n = 0; n + 1 < q.length; n++) { const k = q[n][2]; if (k < 0) continue; for (let c = Math.max(0, Math.ceil(q[n][0] - 0.5)); c + 0.5 < q[n + 1][0] && c < W; c++) rg[r * W + c] = k; } });
+    // ---- 3. which face is it?
+    R.forEach((r) => { r.n = 0; r.no = 0; r.vt = {}; }); for (let i = 0; i < N; i++) { const q = rg[i]; if (q < 0) continue; const r = R[q], k = S.lab[i]; r.n++; if (k >= 0 && S.net.P[k]) r.vt[k] = (r.vt[k] || 0) + 1; else r.no++; }
+    const F = S.F.map((f) => Object.assign({}, f)), nBase = F.length, byK = {}; R.forEach((r) => { const own = r.h.some((h) => h.e.own) || r.holes.some((l) => l.h.some((h) => h.e.own)), top = Object.keys(r.vt).sort((a, b) => r.vt[b] - r.vt[a])[0]; r.own = own; if (r.no > r.n * 0.6 && !own) { r.k = -1; return; } if (top != null && r.vt[top] >= r.n * 0.3) { r.k = +top; (byK[top] = byK[top] || []).push(r); } else r.k = -2; });
+    Object.keys(byK).forEach((k) => { const q = byK[k].sort((a, b) => b.vt[k] - a.vt[k]); q.slice(1).forEach((r) => { r.k = -2; r.from = +k; }); });
+    const news = R.filter((r) => r.k === -2 && r.area * px * px >= 0.15).sort((a, b) => Math.max(...a.h.map((h) => h.e.li)) - Math.max(...b.h.map((h) => h.e.li)) || a.P[0][1] - b.P[0][1]); R.forEach((r) => { if (r.k === -2 && news.indexOf(r) < 0) r.k = -1; });
+    const Z = m.Z, TT = m.treeRep && m.treeRep.T, P = {}; R.forEach((r) => { if (r.k >= 0) P[r.k] = S.net.P[r.k]; });
+    const zP = (p, v) => p.A + p.B * v[0] + p.C * v[1], main = (() => { let b = null; R.forEach((r) => { if (r.k >= 0 && P[r.k] && P[r.k].s > 0.1 && (!b || r.area > b.area)) b = r; }); return b ? P[b.k].s : 0.5; })(), th = S.net.th || 0;
+    news.forEach((r) => { r.k = F.length; const pts = []; let nT = 0; for (let i = 0; i < N; i++) if (rg[i] === r.i) { if ((TT && TT[i] === 1) || !isFinite(Z[i])) { nT++; continue; } pts.push(i); }
+        let p = null; const base = r.from != null ? S.net.P[r.from] : null, resid = (q) => { const e = pts.map((i) => { const y = (i / W) | 0; return Math.abs(Z[i] - (q.A + q.B * (i - y * W + 0.5) + q.C * (y + 0.5))); }).sort((a, b) => a - b); return e.length ? e[e.length >> 1] : 9; };
+        if (pts.length > 60 && pts.length > r.n * 0.55) { if (base && resid(base) < 0.07) p = Object.assign({}, base); else { let A = 0, B = 0, C = 0; for (let it = 0; it < 10; it++) { let s = 0, sx = 0, sy = 0, sz = 0, xx = 0, xy = 0, yy = 0, xz = 0, yz = 0; pts.forEach((i) => { const y = ((i / W) | 0) + 0.5, x = i % W + 0.5, z = Z[i], e = it ? Math.abs(z - A - B * x - C * y) : 0, w = e < 0.04 ? 1 : 0.04 / e; s += w; sx += w * x; sy += w * y; sz += w * z; xx += w * x * x; xy += w * x * y; yy += w * y * y; xz += w * x * z; yz += w * y * z; }); const mx = sx / s, my = sy / s, mz = sz / s, a = xx / s - mx * mx, b = xy / s - mx * my, c = yy / s - my * my, d = xz / s - mx * mz, e2 = yz / s - my * mz, det = a * c - b * b; if (!(Math.abs(det) > 1e-9)) break; B = (d * c - e2 * b) / det; C = (e2 * a - d * b) / det; A = mz - B * mx - C * my; } const q = { A, B, C, s: Math.hypot(B, C) / px }; if (resid(q) < 0.1 && q.s < 1.8) p = q; } }
+        if (!p) {                                                     // hidden: the pitch of the roof around it, looking the way its eave does, meeting its neighbours where they touch
+            const nb = [], ev = []; r.h.forEach((h) => { const o = h.f ? h.e.k1 : h.e.k2, A = V[h.e.a], B = V[h.e.b], l = Math.hypot(B[0] - A[0], B[1] - A[1]), kd = h.e.ls[0] && h.e.ls[0].k; if (o >= 0 && R[o].k >= 0 && P[R[o].k]) { if (kd !== 'wall') nb.push({ p: P[R[o].k], A, B, l, kd }); } else if (kd === 'eave') ev.push({ ux: (B[0] - A[0]) / l, uy: (B[1] - A[1]) / l, s: h.f ? -1 : 1, l }); });
+            const s = nb.length ? nb.slice().sort((a, b) => b.l - a.l)[0].p.s || main : main, D = []; for (let q = 0; q < 4; q++) D.push([Math.cos(th + q * Math.PI / 2), Math.sin(th + q * Math.PI / 2)]); ev.forEach((e) => D.push([e.uy * e.s, -e.ux * e.s])); let bs = 1e9; if (base) D.push([base.dx != null ? base.dx : 1, base.dy != null ? base.dy : 0]);
+            D.forEach((d) => { const B = -s * px * d[0], C = -s * px * d[1]; let w = 0, z = 0; nb.forEach((q) => { [q.A, q.B].forEach((v) => { w += q.l; z += q.l * (zP(q.p, v) - B * v[0] - C * v[1]); }); }); const A = w ? z / w : (() => { const i = Math.round(r.P[0][1]) * W + Math.round(r.P[0][0]); return (isFinite(Z[i]) ? Z[i] : m.ground + 3) - B * r.P[0][0] - C * r.P[0][1]; })(); let e2 = 0; nb.forEach((q) => { [q.A, q.B].forEach((v) => { e2 += q.l * Math.abs(zP(q.p, v) - A - B * v[0] - C * v[1]); }); if (q.kd && /ridge|hip|valley/.test(q.kd) && Math.hypot(q.p.B - B, q.p.C - C) < 0.1 * px) e2 += q.l * 2; }); ev.forEach((q) => { e2 += q.l * 1.5 * (1 - (d[0] * q.uy * q.s - d[1] * q.ux * q.s)); }); if (e2 < bs) { bs = e2; p = { A, B, C, s, dx: d[0], dy: d[1] }; } }); r.guess = true; }
+        // more roof on the same plane, with only IncAtor's old edge in between: it is that face, now bigger, and the old edge is gone
+        { let host = -1; const late = Math.max(...r.h.map((h) => h.e.li)); r.h.forEach((h) => { const o = h.f ? h.e.k1 : h.e.k2; if (host >= 0 || o < 0 || R[o].k < 0 || R[o] === r || !P[R[o].k] || h.e.ls.some((l) => l.user && !(/eave|rake|wall/.test(l.k) && lines.indexOf(l) < late))) return; const q = P[R[o].k]; if (Math.hypot(q.B - p.B, q.C - p.C) / px < 0.09 && Math.abs(zP(q, V[h.e.a]) - zP(p, V[h.e.a])) < 0.2 && Math.abs(zP(q, V[h.e.b]) - zP(p, V[h.e.b])) < 0.2) host = R[o].k; }); if (host >= 0) { r.k = host; return; } }
+        p.k = r.k; P[r.k] = p; const f0 = r.from != null ? S.F[r.from] : {}, sl = Math.hypot(p.B, p.C) / px; F.push(Object.assign({}, f0, { id: r.k, a: p.A, b: p.B / px, c: -p.C / px, a0: p.A, b0: p.B / px, c0: -p.C / px, slope: sl, pitch12: 12 * sl, p0: 12 * sl, deg: Math.atan(sl) * 180 / Math.PI, az: (Math.atan2(-p.B, p.C) * 180 / Math.PI + 360) % 360, found: true, yours: true, guess: !!r.guess, bump: false, turret: false, notRoof: undefined, rms: 0.05 })); });
+    // ---- 4. the roof follows
+    const lab = m.lab, lost = {}, cov = {}; for (let i = 0; i < N; i++) { const q = rg[i], k0 = S.lab[i]; let k = -1; if (q >= 0) k = R[q].k; if (k0 >= 0) { if (q < 0 || (k < 0 && !S.net.P[k0])) lost[k0] = (lost[k0] || 0) + 1; else cov[k0] = (cov[k0] || 0) + 1; } lab[i] = k; }
+    const area = {}; R.forEach((r) => { if (r.k >= 0) area[r.k] = (area[r.k] || 0) + r.area; }); const keep = {}; S.F.forEach((f, k) => { if (area[k] == null && (lost[k] || 0) > (cov[k] || 0)) keep[k] = 1; });      // its outline is open now: it stays as it was
+    for (let i = 0; i < N; i++) if (lab[i] < 0 && S.lab[i] >= 0 && keep[S.lab[i]] && (rg[i] < 0 || R[rg[i]].k < 0)) lab[i] = S.lab[i];
+    const c = F.map(() => [0, 0, 0, 1e9, -1e9]); let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let i = 0; i < N; i++) { const k = lab[i]; if (m.B) m.B[i] = k >= 0 ? 1 : 0; if (k < 0) continue; const y = (i / W) | 0, x = i - y * W, q = c[k], f = F[k], z = f.a + f.b * x * px - f.c * y * px; q[0]++; q[1] += x; q[2] += y; if (z < q[3]) q[3] = z; if (z > q[4]) q[4] = z; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    F.forEach((f, k) => { const q = c[k]; if (keep[k] && area[k] == null) { f.plan = f.n ? f.plan * q[0] / f.n : 0; f.n = q[0]; } else { f.n = q[0]; f.plan = (area[k] || 0) * px * px; } if (q[0]) { f.cx = q[1] / q[0]; f.cy = q[2] / q[0]; f.zlo = f.zlo0 = q[3]; f.zhi = f.zhi0 = q[4]; } f.area = f.plan * Math.sqrt(1 + f.slope * f.slope); f.gone = !(f.n > 0 || f.plan > 0); });
+    put(F); m.box = [Math.min(x0, S.box[0]), Math.min(y0, S.box[1]), Math.max(x1, S.box[2]), Math.max(y1, S.box[3])]; const kr = (i) => (i >= 0 ? R[i].k : -1);
+    m.net = { V, E: L.map((e) => ({ a: e.a, b: e.b, k1: kr(e.k1), k2: kr(e.k2), ls: e.ls })).filter((e) => e.k1 >= 0 || e.k2 >= 0), P, K: Object.keys(P).map(Number), th: S.net.th, square: S.net.square, area, yours: true, st: S.net.st || {} };
+    { const inn = new Map(); L.forEach((e) => { const a = kr(e.k1), b = kr(e.k2), same = a >= 0 && a === b; e.ls.forEach((l) => inn.set(l, (inn.has(l) ? inn.get(l) : true) && same)); }); lines.forEach((l) => { if (l) l.inn = inn.get(l) === true; }); }
+    m.net.E = m.net.E.filter((e) => e.k1 !== e.k2);
+    // a line you drew or moved: how steep it runs on its face
+    m.net.E.forEach((e) => { const A = V[e.a], B = V[e.b], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, ux = (B[0] - A[0]) / l, uy = (B[1] - A[1]) / l, g = (k) => (k >= 0 ? (F[k].b0 != null ? F[k].b0 : F[k].b) * ux - (F[k].c0 != null ? F[k].c0 : F[k].c) * uy : null), g1 = g(e.k1), g2 = g(e.k2); e.ls.forEach((q) => { if (!q.user && !q.mv) return; const k = e.k1 >= 0 && e.k2 >= 0 ? (F[e.k1].area >= F[e.k2].area ? e.k1 : e.k2) : Math.max(e.k1, e.k2); q.f = k; q.a = e.k1 >= 0 ? e.k1 : null; q.b = e.k2 >= 0 ? e.k2 : null; q.al = /rake|hip|valley/.test(q.k) ? Math.abs(g1 != null && g2 != null && q.k !== 'rake' ? (g1 + g2) / 2 : F[k].b0 != null ? g(k) : 0) : 0; }); });
+    deepest(m); return { ok: true, faces: F.length, added: F.length - nBase, open: Object.keys(keep).filter((k) => S.net.P[k]).length, regions: R.length };
+}
+
+window.IncRoofSat = { roofNet, netLines, netCompact, netScore, netRings, bestDrawing, regrow, edgesOld, roofRegions,  readTiff, squareUp, snapPitches, b64bytes, toUTM, fromUTM, grid, measure, edges, faceShape, cleanHeights, carefulFit, refineFace, treeEdge, setPlane, layers, buildOrder, photoPrep, photoAlign, modelCheck, totals, suggestWaste, facing, adjustPitch, adjustFace, M2FT, M2SQFT };
 })();
 
 } catch (e) { setTimeout(function () { throw e; }, 0); }   // one part failing never stops the others
@@ -42476,7 +42950,8 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         else step(2, 'done', 'Going straight to the faces');
         step(3, 'run', 'Splitting every part of the plan into flat faces from the real heights…');
         await wt(fromPhone ? 260 : 120);
-        const m = RS.measure(L, r.insights, seedPix ? { seedPix } : {});
+        let oldEd = false; if (cacheKey && !seedPix) { try { const r0 = await cacheGet(cacheKey); oldEd = !!(r0 && r0.edits && !r0.edits.eng); } catch (e) { /* new */ } }
+        const mopt = Object.assign(seedPix ? { seedPix } : {}, oldEd ? { classic: true } : {}, squareOn() ? {} : { noNet: true }), m = RS.measure(L, r.insights, mopt);
         if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
         res = r; M = m; off = {}; baseCache = {}; curKey = seedPix || r.demo ? null : (cacheKey || curKey);
         m.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; });        // sundecks, patios and bumpy bits start left out
@@ -42485,7 +42960,7 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         if (cacheKey && !seedPix) { try { const rec = await cacheGet(cacheKey); const ed = rec && rec.edits;
             if (ed) { ED.lines = ed.lines || null; if (ed.n === m.faces.length) { ED.faces = ed.faces || {}; if (ed.off) off = ed.off; } } } catch (e) { /* ignore */ } }
         applyFaces();
-        const live = (!fromPhone || !!(opts && opts.live)) && !seedPix && lvWatch() && !!window.WebGLRenderingContext; if (!live) { refineAll(); useModelAreas(); }   // the careful second look at every face (while you watch, face by face)
+        const live = (!fromPhone || !!(opts && opts.live)) && !seedPix && lvWatch() && !!window.WebGLRenderingContext; if (!live) { refineAll(); useModelAreas(); } if (ED.lines) follow();   // the careful second look at every face (while you watch, face by face)
         const Tq = RS.totals(m, off), nOut = m.faces.filter((f) => f.notRoof).length;
         step(3, 'done', m.faces.length + ' face' + (m.faces.length === 1 ? '' : 's') + ' · ' + n0(Tq.sqft) + ' sq ft · main pitch ' + Tq.pitch + '/12' + (m.bumps.length ? ' · ' + m.bumps.length + ' thing' + (m.bumps.length === 1 ? '' : 's') + ' sticking up' : '') + (m.fromHeights ? ' · found from heights' : '') + (nOut ? ' · ' + nOut + ' deck or flat area left out' : '') + (m.dbg && m.dbg.found ? ' · ' + m.dbg.found + ' extra face' + (m.dbg.found === 1 ? '' : 's') + ' found (dormers, lower roofs)' : ''));
         step(4, 'run', 'Following every edge between faces' + (squareOn() ? ', then squaring up the lines' : '') + '…');
@@ -42568,7 +43043,7 @@ function planCheck() {                                                  // every
 function paintPlan() {
     const el = $('rm-plan'); if (!el) return; const pc = planCheck(); if (!pc) { el.hidden = true; return; } el.hidden = false;
     const ic = { ok: '✓', check: '!', out: '–', miss: '✕', info: '•' }, mark = {}; pc.rows.forEach((r) => { if (r.st === 'check' || r.st === 'miss') mark[r.i] = 1; else if (r.st === 'out') mark[r.i] = 2; });
-    const sqL = E && E.sq && E.sq.n ? `<div class="rm-pln"><span class="rm-pst ok">✓</span><span><b>Lines squared up</b><small>${E.sq.n} of ${E.sq.of} lines turned onto the house’s square directions (corners moved ${Math.round((E.sq.moved || 0) * 100)} cm on average). Turn it off in Settings › RoofVision.</small></span></div>` : '';
+    const sqL = E && E.net ? `<div class="rm-pln"><span class="rm-pst ok">✓</span><span><b>A closed drawing</b><small>${curLines().length} lines that meet at every corner, ${M.faces.filter((f, k) => !off[k] && f.n > 0).length} faces with no gaps between them${M.net.E.some((e) => e.hid) ? '. Where a tree hides the roof, its lines run on under the leaves until they meet: check those on site' : ''}.</small></span></div>` : E && E.sq && E.sq.n ? `<div class="rm-pln"><span class="rm-pst ok">✓</span><span><b>Lines squared up</b><small>${E.sq.n} of ${E.sq.of} lines turned onto the house’s square directions (corners moved ${Math.round((E.sq.moved || 0) * 100)} cm on average). Turn it off in Settings › RoofVision.</small></span></div>` : '';
     el.innerHTML = `<div class="rm-ct">Roof plan check</div><p class="rm-plnote">Before measuring, IncAtor drew a plan of the whole house from its heights. Every part of it is checked here.</p><div class="rm-planbig"></div>` +
         pc.rows.map((r) => `<div class="rm-pln ${r.st}"><span class="rm-pst ${r.st}">${ic[r.st]}</span><span><b>${(r.p.no || r.i + 1) + '. '}${h(r.name)}</b><small>${n0(r.p.area * S().M2SQFT)} sq ft of plan · ${r.deck || r.p.pitch12 < 1.5 ? 'flat' : 'about ' + Math.round(r.p.pitch12) + '/12'}${r.fs.length ? ' · face' + (r.fs.length > 1 ? 's ' : ' ') + r.fs.map((k) => k + 1).join(', ') : ''}<br>${h(r.why)}</small></span>${r.st === 'out' && r.outF.length ? `<button type="button" class="rm-btn rm-plb" data-rm="planon" data-k="${r.outF.join(',')}">Count it</button>` : ''}</div>`).join('') +
         (pc.ups ? `<div class="rm-pln"><span class="rm-pst info">▢</span><span><b>${pc.ups} thing${pc.ups === 1 ? '' : 's'} sticking up through the roof</b><small>Chimney, vent or skylight: drawn as small squares on the plan. Not roof area, but count its flashing on site.</small></span></div>` : '') +
@@ -42790,9 +43265,9 @@ function pitchRing(T) {                                                  // v114
         + `<ul class="rm-rleg">${P.map((x, i) => `<li><i style="background:${RING_C[i % RING_C.length]}"></i><b>${n1(x.sqW)}</b> sq at ${x.p}/12</li>`).join('')}</ul>`;
 }
 function recalc() {
-    const RS = S(); E = RS.edges(M, off); mdV++;
-    if (L && L.rgb) { try { if (!M._pp) M._pp = RS.photoPrep(M, L.rgb); const A = RS.photoAlign(M, E.lines, M._pp, LV && !LV.done ? [...LV.built] : null); E.lines = A.lines; E.align = A.stats; } catch (e) { /* the photo is only a help */ } }
-    E.sq = null; if (squareOn()) { try { const Q = RS.squareUp(M, E.lines); E.lines = Q.lines; E.sq = Q; } catch (e) { /* the lines as measured */ } }   // v138
+    follow(); const RS = S(); E = RS.edges(M, off); mdV++;
+    if (E.net) { const st = M.net.st || {}; E.align = { tried: st.out || 0, moved: Math.max(0, st.photo || 0), sum: 0, max: 0, per: {} }; } else if (L && L.rgb) { try { if (!M._pp) M._pp = RS.photoPrep(M, L.rgb); const A = RS.photoAlign(M, E.lines, M._pp, LV && !LV.done ? [...LV.built] : null); E.lines = A.lines; E.align = A.stats; } catch (e) { /* the photo is only a help */ } }
+    E.sq = null; if (squareOn() && !E.net) { try { const Q = RS.squareUp(M, E.lines); E.lines = Q.lines; E.sq = Q; } catch (e) { /* the lines as measured */ } }   // v138
     const F = edgeTotals(), T = RS.totals(M, off), waste = wasteNow(F);
     $('rm-big').innerHTML = `<div><b data-to="${T.squares}" data-d="1">${n1(T.squares)}</b><span>squares</span></div><div><b data-to="${T.sqft}">${n0(T.sqft)}</b><span>sq ft roof</span></div><div><b data-to="${T.pitch}" data-s="/12">${T.pitch}/12</b><span>main pitch</span></div><button type="button" class="rm-wtile" data-rm="wtype" aria-label="Waste ${waste}%. Tap to type your own"><b data-to="${waste}" data-s="%">${waste}%</b><span>${wasteSet != null ? 'waste (yours) ✎' : 'waste suggested ✎'}</span></button>`;
     const sqW = T.squares * (1 + waste / 100), bundles = Math.ceil(sqW * 3 - 1e-9);
@@ -42970,25 +43445,30 @@ function draw0(opt) {
         if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 9 * dpr; ctx.shadowColor = KIND[l.k][1]; ctx.shadowBlur = 14 * dpr; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
         if (diag && !on) { ctx.strokeStyle = lm ? 'rgba(15,23,42,.55)' : 'rgba(0,0,0,.55)'; ctx.lineWidth = 6 * dpr; ctx.shadowBlur = 0; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); }
         ctx.strokeStyle = KIND[l.k][1]; ctx.lineWidth = (on ? 5 : diag ? 3.6 : editOn ? 3.5 : 3) * dpr; ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = diag ? 0 : 3 * dpr;
-        if (l.user && !on) ctx.setLineDash([7 * dpr, 4 * dpr]);
+        if (l.user && !on && (!M.net || lineOpen(l))) ctx.setLineDash([7 * dpr, 4 * dpr]);
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.setLineDash([]);
     });
     ctx.shadowBlur = 0;
     if (selL) [[selL.x0, selL.y0], [selL.x1, selL.y1]].forEach((q) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 9 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    if (selL && !addMode && Math.hypot(X(selL.x1) - X(selL.x0), Y(selL.y1) - Y(selL.y0)) > 84 * dpr) { const mx = X((selL.x0 + selL.x1) / 2), my = Y((selL.y0 + selL.y1) / 2), g = Math.atan2(selL.y1 - selL.y0, selL.x1 - selL.x0); ctx.save(); ctx.translate(mx, my); ctx.rotate(g); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; rr(ctx, -13 * dpr, -7 * dpr, 26 * dpr, 14 * dpr, 7 * dpr); ctx.fill(); ctx.stroke(); ctx.lineWidth = 2 * dpr; ctx.beginPath(); [-4, 0, 4].forEach((d) => { ctx.moveTo(d * dpr, -3 * dpr); ctx.lineTo(d * dpr, 3 * dpr); }); ctx.stroke(); ctx.restore(); }
+    if (addMode && !addMode.live) { const on = new Set(); lines.forEach((l) => { [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const kk = Math.round(q[0]) + ',' + Math.round(q[1]); if (on.has(kk)) return; on.add(kk); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 4.2 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); }); }
+    if (addMode && addMode.live) { const [a, b] = addMode.live, kd = guessKind(a, b), how = dSnap ? dSnap.how : ''; ctx.strokeStyle = '#fff'; ctx.lineWidth = 8 * dpr; ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke(); ctx.strokeStyle = KIND[kd][1]; ctx.lineWidth = 4.5 * dpr; ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
+        [a, b].forEach((q, n) => { const hit = n && (how === 'end' || how === 'line' || how === 'corner'); ctx.fillStyle = hit ? '#4ade80' : '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), (hit ? 9 : 7) * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+        const t2 = KIND[kd][0].replace(/s$/, '') + ' ' + Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * M.px * Math.sqrt(1 + alFor(kd) ** 2) * S().M2FT) + "'"; ctx.font = '700 ' + Math.round(13 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(t2).width + 16 * dpr, mx = (X(a[0]) + X(b[0])) / 2, my = (Y(a[1]) + Y(b[1])) / 2 - 20 * dpr; ctx.fillStyle = 'rgba(10,12,16,.86)'; rr(ctx, mx - tw / 2, my - 12 * dpr, tw, 24 * dpr, 12 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, mx, my + 0.5 * dpr); }
     if (addMode && addMode.pts.length) { const q = addMode.pts[0]; ctx.fillStyle = KIND[lastKind][1]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     // lengths on the lines
     ctx.globalAlpha = labA; if (labA <= 0) { ctx.globalAlpha = 1; return; }
     const zoom = k / (cv.width / w);
     ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < (diag ? 1.2 : 2.2) && l !== selL) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), ftv = L2 * f, t2 = diag ? Math.floor(ftv + 1 / 24) + "' " + Math.round((ftv - Math.floor(ftv + 1 / 24)) * 12 + 12) % 12 + '"' : Math.round(ftv) + "'";
+    lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < (diag ? 1.2 : 2.2) && l !== selL) return; if (l === selL || (addMode && addMode.live)) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), ftv = L2 * f, t2 = diag ? Math.floor(ftv + 1 / 24) + "' " + Math.round((ftv - Math.floor(ftv + 1 / 24)) * 12 + 12) % 12 + '"' : Math.round(ftv) + "'";
         const tw = ctx.measureText(t2).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.8)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t2, mx, my + 0.5 * dpr); });
     // face numbers and pitch (small faces only show their number)
-    const placed = [];
+    const placed = []; if (!opt) fDots = [];
     M.faces.forEach((f, i) => {
         let x = X((f.lx != null ? f.lx : f.cx) + 0.5), y = Y((f.ly != null ? f.ly : f.cy) + 0.5); const r = 13 * dpr;
-        if (x < -r || y < -r || x > cv.width + r || y > cv.height + r) return;
+        if (x < -r || y < -r || x > cv.width + r || y > cv.height + r) return; if (selL && !addMode && Math.hypot(x - (X(selL.x0) + X(selL.x1)) / 2, y - (Y(selL.y0) + Y(selL.y1)) / 2) < 30 * dpr) return;
         for (let t2 = 0; t2 < 6 && placed.some((p) => Math.abs(p[0] - x) < 2.3 * r && Math.abs(p[1] - y) < 3.4 * r); t2++) y += 1.2 * r * (t2 % 2 ? -t2 : t2);   // keep numbers apart
-        placed.push([x, y]);
+        placed.push([x, y]); if (!opt) fDots.push([i, x / k + V.x0, y / k + V.y0]);
         ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
@@ -43910,7 +44390,7 @@ function pfDraw(deg) {
 window.addEventListener('resize', () => { if (PFS) pfPaint(); });
 
 /* ---------------- v97: Adjust: pick a face or a line, the picture zooms to it, fix it; Undo, Discard changes, Done ---------------- */
-function curLines() { return ED.lines ? ED.lines.filter((l) => !l.del) : (E ? E.lines : []); }
+function curLines() { return ED.lines ? ED.lines.filter((l) => !l.del && !l.inn) : (E ? E.lines : []); }
 function lineLen(l) {                                                   // metres along the roof
     if (l.fixed) return l.fixed;
     const plan = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * M.px; let al = l.al || 0; const f = l.f != null ? M.faces[l.f] : null;
@@ -43926,37 +44406,36 @@ function snapOn() { try { return typeof appSettings === 'undefined' || !appSetti
 function applyFaces() { const RS = S(); RS.adjustPitch(M, M.pitchSet != null ? M.pitchSet : null); M.faces.forEach((f) => { delete f.snap; }); M.snapped = null; if (M.pitchSet == null && snapOn() && RS.snapPitches) { try { RS.snapPitches(M, off); } catch (e) { /* as measured */ } } Object.keys(ED.faces || {}).forEach((k) => { const o = ED.faces[k]; if (o && o.pitch != null && M.faces[+k]) RS.adjustFace(M, +k, o.pitch); }); }
 async function saveEdits(clear) {
     const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];
-    for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.faces.length, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
+    for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.base0 ? M.base0.F.length : M.faces.length, eng: M.net || M.base0 ? 192 : undefined, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
 }
 const KCH = [['eave', 'Eave'], ['rake', 'Rake'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall']];
-function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); const hn = $('rm-hint'); if (hn && view !== '3d' && editOn) hn.textContent = editOn ? (addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap where the new line starts.') : 'Tap a face or a line to fix it.') : hn.textContent; }
+function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); $('rm-sheet').classList.toggle('rme', !!editOn); const hn = $('rm-hint'); if (hn && view !== '3d' && editOn) hn.textContent = editOn ? (addMode ? (addMode.pts.length ? 'Now tap where the line ends, or slide from the dot.' : 'Slide your finger from where the line starts to where it ends.') : 'Tap a face or a line to fix it.') : hn.textContent; }
 function paintEdit() {
     const el = $('rm-edit'); if (!el) return; el.hidden = !editOn; if (!editOn) return;
-    const RS = S(), lines = curLines(), L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, f = sel && sel.t === 'face' ? M.faces[sel.k] : null;
-    let body = '';
-    if (L) {
-        const ft = lineLen(L) * RS.M2FT, fi = Math.floor(ft), ii = Math.round((ft - fi) * 12);
-        body = `<div class="rm-esel"><i style="background:${KIND[L.k][1]}"></i><b>${KIND[L.k][0].replace(/s$/, '')}</b><span>${ftTxt(ft)}${L.fixed ? ' · typed by you' : ''}</span></div>
-            <div class="rm-elab">What is this line?</div>
-            <div class="rm-kinds">${KCH.map((x) => `<button type="button" data-ek="${x[0]}" aria-pressed="${L.k === x[0]}" style="--kc:${KIND[x[0]][1]}">${x[1]}</button>`).join('')}<button type="button" data-ek="none" class="rm-kno">Not an edge</button></div>
-            <div class="rm-elab">Exact length (if you know it)</div>
-            <div class="rm-elen"><input id="rm-eft" type="number" inputmode="numeric" min="0" step="1" value="${fi}" aria-label="Feet"><span>ft</span><input id="rm-ein" type="number" inputmode="numeric" min="0" max="11" step="1" value="${ii === 12 ? 0 : ii}" aria-label="Inches"><span>in</span><button type="button" data-rm="elen">Set</button>${L.fixed ? '<button type="button" class="rm-plink" data-rm="eauto">Use the measured length</button>' : ''}</div>
-            <p class="rm-enote">Drag the white dots on the picture to move the ends.</p>`;
-    } else if (f) {
-        const k = sel.k, o = ED.faces[k] || {};
-        body = `<div class="rm-esel"><i style="background:${FACE_C[k % FACE_C.length]}"></i><b>Face ${k + 1}</b><span>${n0(f.area * RS.M2SQFT)} sq ft · faces ${RS.facing(f.az)}</span></div>
-            <div class="rm-erow"><button type="button" class="rm-ebtn${off[k] ? '' : ' on'}" data-rm="fin">${off[k] ? 'Left out · tap to count it' : '✓ Counted as roof'}</button></div>
-            <div class="rm-pr"><span><b>Pitch of this face</b><small>${o.pitch != null ? 'Set by you · measured ' + (f.p0 || 0).toFixed(1) + '/12' : 'Measured ' + f.pitch12.toFixed(1) + '/12'}</small></span><button type="button" data-rm="fp-" aria-label="Lower">−</button><b class="rm-pv">${Math.round(f.pitch12)}/12</b><button type="button" data-rm="fp+" aria-label="Higher">+</button></div>
-            ${o.pitch != null ? '<button type="button" class="rm-plink" data-rm="fp0">Back to the measured pitch</button>' : ''}<button type="button" class="rm-pfb" data-rm="pf-face">📱 Measure this face’s pitch with your phone</button>`;
-    } else body = `<p class="rm-enote big">${addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : 'Tap on the picture where the new line starts.') : 'Tap a face or a line on the picture. It zooms in so you can fix it.'}</p>`;
-    el.innerHTML = `<div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>
-        <div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>+ Draw a line</button><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button></div>${body}`;
+    const RS = S(), lines = curLines(), L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, f = sel && sel.t === 'face' ? M.faces[sel.k] : null, sx = el.querySelector('.rm-kinds') ? el.querySelector('.rm-kinds').scrollLeft : 0;
+    const sq = RS.totals(M, off).squares, dm = /^[+−]/.test(dMsg) ? dMsg.replace(/ squares.*/, '') : '', note = dMsg && !dm ? dMsg : addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : L ? 'Not right? Tap what it is. Then draw the next line.' : 'Put your finger where the line starts, slide to where it ends, let go. It jumps onto corners and lines. Two fingers zoom.') : L ? 'Drag a white dot to move that corner. Drag the middle to slide the whole line.' : f ? '' : flRep && flRep.open ? 'One face is open: close its outline to change its size.' : 'Tap a line or a face to fix it, or draw your own lines.';
+    let head = '', body = '';
+    if (L) { const ft = lineLen(L) * RS.M2FT, fi = Math.floor(ft), ii = Math.round((ft - fi) * 12);
+        head = `<span class="rm-els"><i style="background:${KIND[L.k][1]}"></i>${KIND[L.k][0].replace(/s$/, '')} ${ftTxt(ft)}</span>`;
+        body = `<div class="rm-kinds" role="group" aria-label="What is this line?">${KCH.map((x) => `<button type="button" data-ek="${x[0]}" aria-pressed="${L.k === x[0]}" style="--kc:${KIND[x[0]][1]}">${x[1]}</button>`).join('')}<button type="button" data-ek="none" class="rm-kno">Remove line</button></div>`; }
+    else if (f) head = `<span class="rm-els"><i style="background:${FACE_C[sel.k % FACE_C.length]}"></i>Face ${sel.k + 1}: ${n0(f.area * RS.M2SQFT)} sq ft</span>`;
+    let more = '';
+    if (L && !addMode) { const ft = lineLen(L) * RS.M2FT, fi = Math.floor(ft), ii = Math.round((ft - fi) * 12); more = `<div class="rm-elab">Exact length (if you know it)</div>
+            <div class="rm-elen"><input id="rm-eft" type="number" inputmode="numeric" min="0" step="1" value="${fi}" aria-label="Feet"><span>ft</span><input id="rm-ein" type="number" inputmode="numeric" min="0" max="11" step="1" value="${ii === 12 ? 0 : ii}" aria-label="Inches"><span>in</span><button type="button" data-rm="elen">Set</button>${L.fixed ? '<button type="button" class="rm-plink" data-rm="eauto">Use the measured length</button>' : ''}</div>`; }
+    if (f) { const k = sel.k, o = ED.faces[k] || {};
+        more = `<div class="rm-erow"><button type="button" class="rm-ebtn${off[k] ? '' : ' on'}" data-rm="fin">${off[k] ? 'Left out · tap to count it' : '✓ Counted as roof'}</button></div>
+            <div class="rm-pr"><span><b>Pitch of this face</b><small>${o.pitch != null ? 'Set by you · measured ' + (f.p0 || 0).toFixed(1) + '/12' : f.guess ? 'Hidden, so worked out from the roof around it' : 'Measured ' + f.pitch12.toFixed(1) + '/12'} · faces ${RS.facing(f.az)}</small></span><button type="button" data-rm="fp-" aria-label="Lower">−</button><b class="rm-pv">${Math.round(f.pitch12)}/12</b><button type="button" data-rm="fp+" aria-label="Higher">+</button></div>
+            ${o.pitch != null ? '<button type="button" class="rm-plink" data-rm="fp0">Back to the measured pitch</button>' : ''}<button type="button" class="rm-pfb" data-rm="pf-face">📱 Measure this face’s pitch with your phone</button>`; }
+    el.innerHTML = `<div class="rm-enow"><span><b>${n1(sq)}</b> squares${dm ? ` <em>${h(dm)}</em>` : ''}</span>${head}</div>${body}${note ? `<p class="rm-enote top">${h(note)}</p>` : ''}
+        <div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn${addMode ? ' rm-dron' : ''}" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>${addMode ? 'Stop' : 'Draw lines'}</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>
+        ${more}<div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard my changes</button></div>`;
+    if (sx) { const kd = el.querySelector('.rm-kinds'); if (kd) kd.scrollLeft = sx; }
 }
 function pushUndo() { undoSt.push(clone({ lines: ED.lines, faces: ED.faces, off })); if (undoSt.length > 80) undoSt.shift(); }
 function restoreState(st) { ED.lines = st.lines; ED.faces = st.faces; off = st.off; applyFaces(); baseCache = {}; faceCache = {}; recalc(); draw(); }
 function enterEdit() {
     if (!M) return; if (view === '3d' || view === 'lines') { view = 'photo'; paintTabs(); }
-    rxPick(null); editOn = true; rxSync(); revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null;
+    rxPick(null); editOn = true; rxSync(); revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null; dMsg = ''; if (!edited()) { if (M.net && M.net.yours) follow(); M.base0 = null; }
     if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: 'a' + i }));
     paintTools(); recalc(); draw(); const v = document.querySelector('#rm-res .rm-tabrow'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -44004,55 +44483,119 @@ function wireZoom(box) {
     box.addEventListener('gesturechange', (e) => { if (!gs || view === '3d') return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, gs.s * e.scale)); ZG.a = gs.a + e.rotation; zApply(); });
     box.addEventListener('gestureend', () => { gs = null; });
 }
-function snapPt(c, r, sc, skip) {                                       // land on a corner that is already there (within 14 screen points)
-    let best = null, bd = 14 / sc; curLines().forEach((l) => { if (l === skip) return; [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const d = Math.hypot(q[0] - c, q[1] - r); if (d < bd) { bd = d; best = q; } }); });
-    return best ? [best[0], best[1]] : [c, r];
-}
 function alFor(kind) { const T = S().totals(M, off), s = (T.pitch || 0) / 12; return kind === 'rake' ? s : kind === 'hip' || kind === 'valley' ? s / Math.SQRT2 : 0; }
+/* ---------------- v192: draw a line with your finger, from any point to any point ----------------
+   Put your finger down where the line starts, slide to where it ends, let go. Both ends jump onto corners and onto lines, and the line turns
+   square to the house by itself. Two taps (start, end) work too. IncAtor works out what the line is; one tap changes it.
+   The squares follow: every closed shape is a face of the roof. */
+let fDots = [], dSnap = null, dMsg = '', flSig = '', flRep = null;
+function rTh() { const n = M && (M.net || (M.base0 && M.base0.net)); return n && n.th != null ? n.th : null; }
+function snapTo(c, r, sc, o) {                                         // where a finger at (c, r) really means
+    o = o || {}; const R1 = 22 / sc, R2 = 18 / sc, lines = curLines().filter((l) => !(o.skip && o.skip(l))), from = o.from; let b = null, bd = R1;
+    const endAt = (q) => { if (from && Math.hypot(q[0] - from[0], q[1] - from[1]) * M.px < 0.25) return; const d = Math.hypot(q[0] - c, q[1] - r); if (d < bd) { bd = d; b = q; } };
+    lines.forEach((l) => { endAt([l.x0, l.y0]); endAt([l.x1, l.y1]); }); if (b) return { q: [b[0], b[1]], how: 'end' };
+    let on = null, od = R2, oq = null; lines.forEach((l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, L2 = dx * dx + dy * dy; if (L2 < 1e-6) return; const t = Math.max(0, Math.min(1, ((c - l.x0) * dx + (r - l.y0) * dy) / L2)), q = [l.x0 + dx * t, l.y0 + dy * t], d = Math.hypot(q[0] - c, q[1] - r); if (d < od) { od = d; on = l; oq = q; } });
+    const cross = (p, u, l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, den = u[0] * dy - u[1] * dx; if (Math.abs(den) < 0.17 * Math.hypot(dx, dy)) return null; const t = ((l.x0 - p[0]) * dy - (l.y0 - p[1]) * dx) / den; return [p[0] + u[0] * t, p[1] + u[1] * t]; };
+    if (from) {                                                        // square to the house, at 45 degrees to it (hips and valleys), or on in the direction of a line that ends here
+        const th = rTh(), a = Math.atan2(r - from[1], c - from[0]), len = Math.hypot(c - from[0], r - from[1]); if (len * M.px > 0.5) {
+            const D = []; if (th != null) for (let n = 0; n < 8; n++) D.push([th + n * Math.PI / 4, n % 2 ? 5 : 8]); lines.forEach((l) => { [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach((q) => { if (Math.hypot(q[0] - from[0], q[1] - from[1]) * M.px > 0.12) return; const g = Math.atan2(l.y1 - l.y0, l.x1 - l.x0); D.push([g, 5], [g + Math.PI, 5], [g + Math.PI / 2, 5], [g - Math.PI / 2, 5]); }); });
+            let bg = null, be = 9; D.forEach(([g, w]) => { let e = Math.abs(a - g) % (2 * Math.PI); if (e > Math.PI) e = 2 * Math.PI - e; if (e < w * Math.PI / 180 && e < be) { be = e; bg = g; } });
+            if (bg != null) { const u = [Math.cos(bg), Math.sin(bg)]; if (on) { const x = cross(from, u, on); if (x && Math.hypot(x[0] - c, x[1] - r) < R2 * 1.7) return { q: x, how: 'line', sq: true }; } else { const t = (c - from[0]) * u[0] + (r - from[1]) * u[1]; return { q: [from[0] + u[0] * t, from[1] + u[1] * t], how: 'sq', sq: true }; } } } }
+    if (on) return { q: oq, how: 'line' };
+    // where two edges of the roof would meet if they ran on (a corner a tree hides)
+    const ed = lines.filter((l) => /eave|rake/.test(l.k) && Math.hypot(l.x1 - l.x0, l.y1 - l.y0) * M.px > 1); let cb = null, cd = R2; for (let i = 0; i < ed.length; i++) for (let j = i + 1; j < ed.length; j++) { const p = ed[i], u = [p.x1 - p.x0, p.y1 - p.y0], l = Math.hypot(u[0], u[1]), x = cross([p.x0, p.y0], [u[0] / l, u[1] / l], ed[j]); if (!x) continue; const d = Math.hypot(x[0] - c, x[1] - r); if (d < cd) { cd = d; cb = x; } } if (cb) return { q: cb, how: 'corner' };
+    return { q: [c, r], how: 'free' };
+}
+function guessKind(a, b) {                                              // what a new line is, from what it touches, the way it runs, and the heights beside it
+    const px = M.px, L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, lines = curLines(), at = (p) => lines.filter((l) => Math.min(Math.hypot(l.x0 - p[0], l.y0 - p[1]), Math.hypot(l.x1 - p[0], l.y1 - p[1])) * px < 0.3);
+    const co = (l) => { const d = Math.hypot(l.x1 - l.x0, l.y1 - l.y0) || 1; return Math.abs(((l.x1 - l.x0) * ux + (l.y1 - l.y0) * uy) / d); }, par = (l) => co(l) > 0.97, perp = (l) => co(l) < 0.26, ta = at(a), tb = at(b), any = ta.concat(tb), th = rTh(), lb = M.lab, TT = M.treeRep && M.treeRep.T;
+    const zAt = (x, y) => { const c = Math.floor(x), r = Math.floor(y), i = r * M.W + c; return c < 0 || r < 0 || c >= M.W || r >= M.H || (TT && TT[i] === 1) || !isFinite(M.Z[i]) ? null : M.Z[i]; }, kAt = (x, y) => { const c = Math.floor(x), r = Math.floor(y); const k = c < 0 || r < 0 || c >= M.W || r >= M.H ? -1 : lb[r * M.W + c]; return k >= 0 && !off[k] ? k : -1; };
+    let bend = 0, nb = 0; const side = [{}, {}], w = 0.9 / px; for (let t = 0.15; t < 0.9; t += 0.07) { const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z0 = zAt(x, y), z1 = zAt(x - uy * w, y + ux * w), z2 = zAt(x + uy * w, y - ux * w); if (z0 != null && z1 != null && z2 != null && Math.abs(z1 - z2) < 1.5) { bend += (z1 + z2) / 2 - z0; nb++; } [[1, 0], [-1, 1]].forEach(([s, n]) => { const k = kAt(x - uy * s * 0.6 / px, y + ux * s * 0.6 / px); side[n][k] = (side[n][k] || 0) + 1; }); }
+    bend = nb > 2 ? bend / nb : 0; const top = (o) => +Object.keys(o).sort((p, q) => o[q] - o[p])[0], k1 = top(side[0]), k2 = top(side[1]);
+    let diag = false; if (th != null) { const g = Math.atan2(uy, ux) - th, q = Math.PI / 2, d = Math.abs(g - Math.round(g / q) * q); diag = d > 0.36; } else diag = !any.some((l) => par(l) || perp(l));
+    if (diag) { if (nb > 2 && Math.abs(bend) > 0.09) return bend < 0 ? 'hip' : 'valley';
+        for (const [p, q, s] of [[a, ta, 1], [b, tb, -1]]) { const E2 = q.filter((l) => /eave|rake/.test(l.k)).map((l) => { const f = Math.hypot(l.x0 - p[0], l.y0 - p[1]) < Math.hypot(l.x1 - p[0], l.y1 - p[1]), d = f ? [l.x1 - l.x0, l.y1 - l.y0] : [l.x0 - l.x1, l.y0 - l.y1], n = Math.hypot(d[0], d[1]) || 1; return [d[0] / n, d[1] / n]; }); for (let i = 0; i < E2.length; i++) for (let j = i + 1; j < E2.length; j++) { if (Math.abs(E2[i][0] * E2[j][1] - E2[i][1] * E2[j][0]) < 0.3) continue; const dx = ux * s, dy = uy * s, in2 = (E2[i][0] + E2[j][0]) * dx + (E2[i][1] + E2[j][1]) * dy; return in2 > 0 ? 'hip' : 'valley'; } }      // from a corner that sticks out: a hip. From an inside corner: a valley
+        return /hip|valley/.test(lastKind) ? lastKind : 'hip'; }
+    if (any.some((l) => l.k === 'ridge' && perp(l))) return 'rake'; if (any.some((l) => l.k === 'ridge' && par(l))) return 'ridge';
+    const one = k1 >= 0 && k2 < 0 ? k1 : k2 >= 0 && k1 < 0 ? k2 : -1; if (one >= 0) { const f = M.faces[one], s = Math.hypot(f.b, f.c); if (s > 0.08) return Math.abs((f.b * ux - f.c * uy) / s) > 0.7 ? 'rake' : 'eave'; }
+    if (any.some((l) => l.k === 'eave' && par(l))) return 'eave'; if (any.some((l) => l.k === 'rake' && par(l))) return 'rake'; if (any.some((l) => l.k === 'rake' && perp(l))) return 'eave'; if (any.some((l) => l.k === 'eave' && perp(l))) return 'rake';
+    if (k1 >= 0 && k2 >= 0) { if (nb > 2 && Math.abs(bend) > 0.07) return bend < 0 ? 'ridge' : 'valley'; const f = M.faces[k1], s = Math.hypot(f.b, f.c); if (k1 === k2 && s > 0.08) return Math.abs((f.b * ux - f.c * uy) / s) > 0.7 ? 'rake' : 'ridge'; }
+    return /eave|rake|ridge|wall/.test(lastKind) ? lastKind : 'eave';
+}
+function edited() { return !!(ED.lines && ED.lines.some((l) => l && (l.user || l.mv || l.del))); }
+function follow() {                                                     // the squares follow the lines: after any change to them, the faces are made again from the closed shapes
+    if (!M || !(M.net || M.base0)) return; const RS = S(), on = edited(); if (!on && !(M.net && M.net.yours)) { flSig = ''; flRep = null; if (ED.lines) ED.lines.forEach((l) => { l.inn = false; }); return; }
+    const sig = on ? ED.lines.map((l) => (l.del ? '-' : l.k[0] + (l.user || l.mv ? '*' : '') + [l.x0, l.y0, l.x1, l.y1].map((v) => Math.round(v * 20)).join(','))).join(';') : 'base'; if (sig === flSig && M._fl === sig) return;
+    let r = null; try { r = RS.roofRegions(M, on ? ED.lines : null); } catch (e) { r = null; } if (on && (!r || !r.ok)) { try { RS.roofRegions(M, null); } catch (e) { /* as it was */ } } if (ED.lines && !(on && r && r.ok)) ED.lines.forEach((l) => { l.inn = false; }); flSig = M._fl = sig; flRep = r; applyFaces(); baseCache = {}; faceCache = {}; MD = null;
+}
+function drawnLine(a, b) {                                              // a new line is there: what it is, and the squares with it
+    pushUndo(); const k = guessKind(a, b), was = S().totals(M, off).squares, l = { id: 'u' + Date.now().toString(36) + ED.lines.length, k, x0: a[0], y0: a[1], x1: b[0], y1: b[1], al: alFor(k), f: null, user: true };
+    ED.lines.push(l); lastKind = k; addMode = { pts: [], last: l.id }; sel = { t: 'line', id: l.id }; recalc(); const now = S().totals(M, off).squares, d = now - was, q = ED.lines.find((x) => x.id === l.id);
+    dMsg = Math.abs(d) >= 0.05 ? (d > 0 ? '+' : '−') + n1(Math.abs(d)) + ' squares with this line' : lineOpen(q) ? 'This line ends in the open, so it closes nothing yet. Draw on from its end.' : ''; paintTools(); paintEdit(); draw();
+}
+function lineOpen(l) { return !!(l && M.net && M.net.yours && !M.net.E.some((e) => e.ls && e.ls.indexOf(l) >= 0)); }
 function editTap(ev) {
     const P = toPix(ev), lines = curLines();
     if (addMode) {
-        const q = snapPt(P.c, P.r, P.sc); addMode.pts.push(q);
-        if (addMode.pts.length === 2) { const [a, b] = addMode.pts; if (Math.hypot(a[0] - b[0], a[1] - b[1]) * M.px < 0.2) { addMode.pts = [a]; return; }
-            pushUndo(); const mid = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)], fl = M.lab[mid[1] * M.W + mid[0]];
-            const l = { id: 'u' + Date.now().toString(36), k: lastKind, x0: a[0], y0: a[1], x1: b[0], y1: b[1], al: alFor(lastKind), f: fl >= 0 ? fl : null, user: true };
-            ED.lines.push(l); addMode = null; sel = { t: 'line', id: l.id }; recalc(); }
-        paintTools(); paintEdit(); draw(); return;
+        const q = snapTo(P.c, P.r, P.sc, { from: addMode.pts[0] }).q;
+        if (addMode.pts.length) { const a = addMode.pts[0]; if (Math.hypot(a[0] - q[0], a[1] - q[1]) * M.px < 0.2) { addMode.pts = []; paintTools(); paintEdit(); draw(); return; } drawnLine(a, q); return; }
+        addMode.pts = [q]; dMsg = ''; sel = null; paintTools(); paintEdit(); draw(); return;
     }
-    let best = null, bd = 18 / P.sc;
+    dMsg = ''; let best = null, bd = 18 / P.sc;
     lines.forEach((l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.c - l.x0) * dx + (P.r - l.y0) * dy) / L2)), d = Math.hypot(l.x0 + dx * t - P.c, l.y0 + dy * t - P.r); if (d < bd) { bd = d; best = l; } });
+    const dot = fDots.find((q) => M.faces[q[0]] && Math.hypot(q[1] - P.c, q[2] - P.r) * P.sc < 15 && !(off[q[0]] && best)); if (dot) { sel = { t: 'face', k: dot[0] }; zoomTo(boxOfFace(dot[0])); paintEdit(); draw(); return; }      // on a face's number: that face
     if (best) { sel = { t: 'line', id: best.id }; zoomTo([Math.min(best.x0, best.x1), Math.min(best.y0, best.y1), Math.max(best.x0, best.x1), Math.max(best.y0, best.y1)]); }
     else { const c = Math.floor(P.c), r = Math.floor(P.r), k = c >= 0 && r >= 0 && c < M.W && r < M.H ? M.lab[r * M.W + c] : -1;
         if (k >= 0) { sel = { t: 'face', k }; zoomTo(boxOfFace(k)); } else sel = null; }
     paintEdit(); draw();
 }
+/* a corner moves with every line that ends there; a whole line slides sideways and its neighbours reach for it */
+function grabEnd(L, end) { const p = end ? [L.x1, L.y1] : [L.x0, L.y0], att = []; ED.lines.forEach((l) => { if (l.del || l.inn) return; [[l.x0, l.y0, 0], [l.x1, l.y1, 1]].forEach((q) => { if (l === L ? q[2] === end : Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.6) att.push({ l, e: q[2] }); }); }); return att; }
+function setEnd(l, e, q) { if (e) { l.x1 = q[0]; l.y1 = q[1]; } else { l.x0 = q[0]; l.y0 = q[1]; } l.fixed = null; if (!l.user) l.mv = true; }
+function slideLine(g, c, r) {
+    const L = g.L, [ax, ay, bx, by] = g.at, l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l, ny = (bx - ax) / l; let d = (c - g.p[0]) * nx + (r - g.p[1]) * ny; if (Math.abs(d) * M.px < 0.08) d = 0;
+    [0, 1].forEach((e) => { const p = e ? [bx, by] : [ax, ay], att = g.ends[e], o = att.filter((q) => q.l !== L && Math.abs(((q.o[2] - q.o[0]) * (by - ay) - (q.o[3] - q.o[1]) * (bx - ax)) / (l * (Math.hypot(q.o[2] - q.o[0], q.o[3] - q.o[1]) || 1))) > 0.3).sort((s, t) => Math.hypot(t.o[2] - t.o[0], t.o[3] - t.o[1]) - Math.hypot(s.o[2] - s.o[0], s.o[3] - s.o[1]))[0]; let q = [p[0] + nx * d, p[1] + ny * d];
+        if (o && d) { const ux = o.o[2] - o.o[0], uy = o.o[3] - o.o[1], den = ux * (by - ay) - uy * (bx - ax), t = ((q[0] - o.o[0]) * (by - ay) - (q[1] - o.o[1]) * (bx - ax)) / den; q = [o.o[0] + ux * t, o.o[1] + uy * t]; } if (!d) q = p; att.forEach((s) => setEnd(s.l, s.e, q)); });
+}
+function loupe(ev, q) {                                                 // your finger hides the spot: a round glass in the corner shows it bigger
+    const box = $('rm-view'); let lp = $('rm-lp'); if (!ev) { if (lp) lp.hidden = true; return; } if (!lp) { lp = document.createElement('canvas'); lp.id = 'rm-lp'; box.appendChild(lp); }
+    const cv = $('rm-cv'), b = box.getBoundingClientRect(), D = 124, dpr = Math.min(3, window.devicePixelRatio || 1); lp.hidden = false; lp.width = lp.height = D * dpr; const right = ev.clientX - b.left < b.width / 2; lp.style.left = right ? 'auto' : '10px'; lp.style.right = right ? '10px' : 'auto';
+    const [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, k = cv.width / (V.x1 - V.x0), x = (q[0] - V.x0) * k, y = (q[1] - V.y0) * k, z = Math.max(2, 2.4 * ZG.s) , rad = D * dpr / 2, src = rad / z * (cv.width / (cv.offsetWidth || cv.width)) / dpr, c = lp.getContext('2d'); c.save(); c.beginPath(); c.arc(rad, rad, rad, 0, 7); c.clip(); c.fillStyle = '#000'; c.fillRect(0, 0, lp.width, lp.height); c.translate(rad, rad); c.rotate(ZG.a * Math.PI / 180); c.imageSmoothingQuality = 'high'; c.drawImage(cv, x - src, y - src, src * 2, src * 2, -rad, -rad, rad * 2, rad * 2); c.restore();
+    c.strokeStyle = dSnap && dSnap.how !== 'free' && dSnap.how !== 'sq' ? '#4ade80' : '#fff'; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(rad, rad, 9 * dpr, 0, 7); c.stroke(); c.lineWidth = 4 * dpr; c.strokeStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.arc(rad, rad, rad - 2 * dpr, 0, 7); c.stroke();
+}
 function wireCanvas(cv) {
-    let down = null, raf = 0;
+    let down = null, raf = 0, last = null; const frame = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(); if (drag && drag.started && last) loupe(last, drag.q || [0, 0]); if (drag && !drag.draw) paintEdit(); }); };
+    const stop = () => { drag = null; down = null; dSnap = null; loupe(null); };
     cv.addEventListener('pointerdown', (ev) => {
+        if (drag && ev.isPrimary === false) { const d = drag; if (d.draw) { if (addMode) addMode.live = null; stop(); draw(); } return; }      // a second finger: you want to zoom, not draw
         down = { x: ev.clientX, y: ev.clientY, moved: false };
-        if (!editOn || !sel || sel.t !== 'line' || view === '3d') return;
-        const L = curLines().find((l) => l.id === sel.id); if (!L) return; const P = toPix(ev);
-        const e0 = Math.hypot(P.c - L.x0, P.r - L.y0) * P.sc, e1 = Math.hypot(P.c - L.x1, P.r - L.y1) * P.sc;
-        if (Math.min(e0, e1) < 24) { drag = { L, end: e0 <= e1 ? 0 : 1, started: false }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); }
+        if (!editOn || view === '3d') return; const P = toPix(ev);
+        if (addMode) { const s = snapTo(P.c, P.r, P.sc); drag = { draw: true, a: s.q, how: s.how, started: false, x: ev.clientX, y: ev.clientY }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); return; }
+        if (!sel || sel.t !== 'line') return; const L = ED.lines.find((l) => l.id === sel.id && !l.del); if (!L) return;
+        const e0 = Math.hypot(P.c - L.x0, P.r - L.y0) * P.sc, e1 = Math.hypot(P.c - L.x1, P.r - L.y1) * P.sc, em = Math.hypot(P.c - (L.x0 + L.x1) / 2, P.r - (L.y0 + L.y1) / 2) * P.sc, long = Math.hypot(L.x1 - L.x0, L.y1 - L.y0) * P.sc > 84;
+        if (Math.min(e0, e1) < 26) drag = { id: L.id, end: e0 <= e1 ? 0 : 1, started: false }; else if (long && em < 24) drag = { id: L.id, mid: true, started: false, p: [P.c, P.r] }; else return; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault();
     });
     cv.addEventListener('pointermove', (ev) => {
-        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) down.moved = true;
-        if (!drag) return; ev.preventDefault();
-        if (!drag.started) { pushUndo(); drag.L = ED.lines.find((l) => l.id === drag.L.id); drag.started = true; }
-        const P = toPix(ev), q = snapPt(P.c, P.r, P.sc, drag.L); if (drag.end) { drag.L.x1 = q[0]; drag.L.y1 = q[1]; } else { drag.L.x0 = q[0]; drag.L.y0 = q[1]; }
-        drag.L.fixed = null;
-        if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); paintEdit(); });
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) down.moved = true; if (!drag) return; ev.preventDefault(); last = { clientX: ev.clientX, clientY: ev.clientY }; const P = toPix(ev);
+        if (drag.draw) { if (!drag.started && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 10) return; drag.started = true; if (!addMode) { stop(); return; } addMode.pts = []; dSnap = snapTo(P.c, P.r, P.sc, { from: drag.a }); drag.q = dSnap.q; addMode.live = [drag.a, dSnap.q]; frame(); return; }
+        if (!drag.started) { if (!down || !down.moved) return; pushUndo(); const L = ED.lines.find((l) => l.id === drag.id); if (!L) { stop(); return; } drag.L = L; drag.started = true; if (drag.mid) { drag.at = [L.x0, L.y0, L.x1, L.y1]; drag.ends = [0, 1].map((e) => grabEnd(L, e).map((q) => Object.assign(q, { o: [q.l.x0, q.l.y0, q.l.x1, q.l.y1] }))); } else drag.att = grabEnd(L, drag.end); }
+        if (drag.mid) { slideLine(drag, P.c, P.r); drag.q = [(drag.L.x0 + drag.L.x1) / 2, (drag.L.y0 + drag.L.y1) / 2]; }
+        else { const mine = new Set(drag.att.map((q) => q.l)), far = drag.end ? [drag.L.x0, drag.L.y0] : [drag.L.x1, drag.L.y1]; dSnap = snapTo(P.c, P.r, P.sc, { from: far, skip: (l) => mine.has(l) }); drag.q = dSnap.q; drag.att.forEach((q) => setEnd(q.l, q.e, dSnap.q)); }
+        frame();
     });
     const up = (ev) => {
-        if (drag) { const was = drag.started; drag = null; down = null; if (was) { recalc(); draw(); } return; }
+        if (drag) { const d = drag, live = addMode && addMode.live; if (addMode) addMode.live = null; const dn = down; stop();
+            if (d.draw) { if (d.started && live) { if (Math.hypot(live[0][0] - live[1][0], live[0][1] - live[1][1]) * M.px >= 0.3) drawnLine(live[0], live[1]); else draw(); } else if (dn && !dn.moved) editTap(ev); else draw(); return; }
+            if (d.started) { recalc(); draw(); return; } if (dn && !dn.moved) editTap(ev); return; }
         if (down && !down.moved && view !== '3d') { if (editOn) editTap(ev); else onTap(ev); }
         down = null;
     };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; down = null; });
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { const st = drag && drag.started && !drag.draw; if (addMode) addMode.live = null; stop(); if (st) recalc(); draw(); });
+    $('rm-view').addEventListener('touchmove', (e) => { if (drag && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 }
 async function editAction(a, b) {
     const lines = ED.lines || [], L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null;
-    if (a === 'ek' && L) { const kind = b.getAttribute('data-ek'); pushUndo(); if (kind === 'none') { L.del = true; sel = null; toast('Line removed (Undo brings it back)'); } else { L.k = kind; lastKind = kind; } recalc(); draw(); return; }
+    if (a === 'ek' && L) { const kind = b.getAttribute('data-ek'); pushUndo(); dMsg = ''; if (kind === 'none') { L.del = true; sel = null; toast('Line removed (Undo brings it back)'); } else { L.k = kind; lastKind = kind; } recalc(); draw(); return; }
     if (a === 'elen' && L) { const fv = parseFloat($('rm-eft').value) || 0, iv = parseFloat($('rm-ein').value) || 0, ft = fv + iv / 12; if (!(ft > 0)) { toast('Type the length in feet and inches'); return; } pushUndo(); L.fixed = ft / S().M2FT; recalc(); draw(); return; }
     if (a === 'eauto' && L) { pushUndo(); L.fixed = null; recalc(); draw(); return; }
     if (a === 'fin' && sel && sel.t === 'face') { pushUndo(); off[sel.k] = !off[sel.k]; baseCache = {}; recalc(); draw(); return; }
@@ -44060,7 +44603,7 @@ async function editAction(a, b) {
     if ((a === 'fp-' || a === 'fp+' || a === 'fp0') && sel && sel.t === 'face') { const k = sel.k, f = M.faces[k]; pushUndo();
         if (a === 'fp0') delete ED.faces[k]; else { const cur = ED.faces[k] && ED.faces[k].pitch != null ? ED.faces[k].pitch : Math.round(f.pitch12); ED.faces[k] = { pitch: Math.max(0, Math.min(24, cur + (a === 'fp+' ? 1 : -1))) }; }
         applyFaces(); recalc(); draw(); return; }
-    if (a === 'eadd') { addMode = addMode ? null : { pts: [] }; sel = null; paintTools(); paintEdit(); draw(); return; }
+    if (a === 'eadd') { addMode = addMode ? null : { pts: [] }; sel = null; dMsg = ''; if (addMode && view !== 'photo') { view = 'photo'; paintTabs(); } paintTools(); paintEdit(); draw(); return; }
     if (a === 'efit') { sel = null; zoomTo(null); paintEdit(); return; }
     if (a === 'eundo') { const st = undoSt.pop(); if (st) restoreState(st); return; }
     if (a === 'ediscard') { if (undoSt.length) { const ok = await ask({ title: 'Discard your changes?', message: 'Everything you changed since you tapped Adjust goes back the way it was.', confirmText: 'Discard', cancelText: 'Keep editing' }); if (!ok) return; } restoreState(editSnap); exitEdit(); return; }
@@ -44170,7 +44713,7 @@ async function remeasure(kk) {                                          // v111:
 }
 function area3d() { try { return typeof appSettings !== 'undefined' && appSettings && appSettings.roofArea3d === true; } catch (e) { return false; } }   // Settings > RoofVision
 function useModelAreas() {                                                // v111 (a setting): each face's area from its clean 3D shape instead of its height points
-    if (!M || !area3d() || M.area3d) return; const RS = S(); let e = RS.edges(M, off), lines = e.lines;
+    if (!M || !area3d() || M.area3d) return; if (M.net) { M.area3d = true; return; } const RS = S(); let e = RS.edges(M, off), lines = e.lines;   // v192: the closed drawing is that shape already
     if (L && L.rgb) { try { if (!M._pp) M._pp = RS.photoPrep(M, L.rgb); lines = RS.photoAlign(M, lines, M._pp).lines; } catch (x) { /* fine */ } }
     if (squareOn()) { try { lines = RS.squareUp(M, lines).lines; } catch (x) { /* fine */ } }   // v138: the face shapes follow the squared lines
     M.faces.forEach((f, k) => { if (off[k]) return; let sh = null; try { sh = RS.faceShape(M, k, lines); } catch (x) { sh = null; } if (sh && sh.plan > 0) { f.planPix = f.plan; f.plan = sh.plan; } });
@@ -44713,6 +45256,7 @@ css.textContent = [
 '.rm-elab { font-size: .74rem; font-weight: 700; opacity: .7; margin: 10px 0 6px; text-transform: uppercase; letter-spacing: .04em; }',
 '.rm-kinds { display: flex; flex-wrap: wrap; gap: 6px; } .rm-kinds button { padding: 8px 12px; border-radius: 999px; border: 2px solid var(--kc, rgba(127,127,127,.4)); background: transparent; color: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; } .rm-kinds button[aria-pressed="true"] { background: var(--kc); color: #0b0f14; }',
 '.rm-kinds .rm-kno { --kc: #ef4444; }',
+'#rm-lp { position: absolute; top: 10px; z-index: 6; width: 124px; height: 124px; border-radius: 50%; pointer-events: none; box-shadow: 0 6px 22px rgba(0,0,0,.45); max-width: none; } #rm-sheet.rme .rm-legend, #rm-sheet.rme #rm-hint { display: none !important; } .rm-enow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 8px; min-height: 34px; } .rm-enow > span { display: flex; align-items: baseline; gap: 6px; font-size: .92rem; min-width: 0; } .rm-enow > span > b { font-size: 1.5rem; font-weight: 700; } .rm-enow em { font-style: normal; font-weight: 650; padding: 3px 9px; border-radius: 99px; background: rgba(22,163,74,.2); font-size: .84rem; } .rm-enow .rm-els { align-items: center; font-size: .92rem; text-align: right; } .rm-enow .rm-els i { width: 14px; height: 14px; border-radius: 4px; flex: none; } #rm-sheet .rm-edit .rm-kinds { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; margin: 0 -4px 10px; padding: 2px 4px; gap: 7px; } #rm-sheet .rm-edit .rm-kinds::-webkit-scrollbar { display: none; } #rm-sheet .rm-edit .rm-kinds button { flex: none; min-height: 40px; padding: 8px 14px; } .rm-edit .rm-enote.top { margin: 0 2px 10px; font-size: .86rem; opacity: .85; } #rm-sheet .rm-ebtn.rm-dron { background: #16a34a !important; border-color: #16a34a !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }',
 '.rm-elen { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .rm-elen input { width: 64px; padding: 9px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.4); background: rgba(127,127,127,.1); color: inherit; font-size: 1rem; font-weight: 700; }',
 '.rm-elen button[data-rm="elen"] { padding: 9px 14px; border-radius: 10px; border: 0; background: #0ea5e9; color: #fff; font-weight: 700; cursor: pointer; }',
 '.rm-enote { margin: 8px 0 0; font-size: .78rem; opacity: .75; } .rm-enote.big { font-size: .88rem; opacity: .9; margin: 4px 0; } .rm-erow { margin: 6px 0 10px; } .rm-erow .rm-ebtn { width: 100%; }',
