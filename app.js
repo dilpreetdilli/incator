@@ -1,4 +1,4 @@
-/* IncAtor app.js · v193 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v194 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v193', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v194', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -29608,7 +29608,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2026.12.31 (v193)';
+var VERSION = '2026.12.31 (v194)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -46866,7 +46866,7 @@ function boot() {
     var n = 0, t = setInterval(function () {
         var ob = document.getElementById('opening-block'); if (++n > 200) { clearInterval(t); return; } if (!ob || !window.IncApMenu || !window.IncSplash || !IncSplash.looks) return; clearInterval(t);
         var L = S().looks, d = document.createElement('div'); d.className = 'setting-item rd-choices'; d.id = 'spl-looks'; d.style.cssText = 'flex-direction:column;align-items:stretch;';
-        d.innerHTML = '<div class="setting-header"><div class="setting-icon"><i class="fas fa-magic"></i></div><div class="setting-content"><h4 class="setting-title">Opening screen</h4><p class="setting-description">What you see while IncAtor opens and gets your newest data. Each device keeps its own. This is ' + (dev() === 'm' ? 'a phone' : dev() === 't' ? 'an iPad' : 'a computer') + '.</p></div></div><div class="hx-tabs spl-tabs" role="tablist" aria-label="Which device"></div><div class="rd-set"><div class="rd-opts spl-o" role="radiogroup" aria-label="Opening screen">' +
+        d.innerHTML = '<div class="setting-header"><div class="setting-icon"><i class="fas fa-magic"></i></div><div class="setting-content"><h4 class="setting-title">Opening screen</h4><p class="setting-description">What you see while IncAtor opens and gets your newest data. Each device keeps its own. This is ' + (dev() === 'm' ? 'a phone' : dev() === 't' ? 'an iPad' : 'a computer') + '.' + (function () { try { var q = (localStorage.getItem('incator:splfps') || '').split('|'); return +q[0] > 0 ? ' The last time it opened, it drew ' + (+q[0]) + ' pictures a second.' : ''; } catch (e) { return ''; } })() + '</p></div></div><div class="hx-tabs spl-tabs" role="tablist" aria-label="Which device"></div><div class="rd-set"><div class="rd-opts spl-o" role="radiogroup" aria-label="Opening screen">' +
             Object.keys(L).map(function (k) { return '<div class="rd-ch"><button type="button" role="radio" data-spl-set="' + k + '"><svg viewBox="0 0 80 96" aria-hidden="true">' + PIC[k] + '</svg><span>' + L[k] + '</span></button><button type="button" class="rd-pv" data-lkpv="splash:' + k + '" aria-label="Preview ' + L[k] + '">Preview</button></div>'; }).join('') + '</div></div>';
         ob.insertBefore(d, ob.firstChild); d.addEventListener('click', function (e) { var t = e.target.closest('[data-spl-dev]'); if (t) { tab = t.getAttribute('data-spl-dev'); paint(); var f = d.querySelector('[data-spl-dev="' + tab + '"]'); if (f) f.focus({ preventScroll: true }); return; } var b = e.target.closest('[data-spl-set]'); if (b) set(b.getAttribute('data-spl-set')); }); paint(); var q = 0, w = setInterval(function () { paint(); if (++q > 12) clearInterval(w); }, 1500);
     }, 250);
