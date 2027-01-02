@@ -15,6 +15,7 @@ self.addEventListener('fetch', function (e) {
   if (r.method !== 'GET') return;
   if (/(^|\.)(google|googleapis|gstatic|googleusercontent)\.com$/.test(u.hostname) && !/fonts\./.test(u.hostname)) return;   // never cache sign-in or Drive traffic
   if (/(^|\.)open-meteo\.com$/.test(u.hostname)) return;              // the weather outside his windows: always live
+  if (/(^|\.)arcgis\.com$/.test(u.hostname) || (u.origin !== self.location.origin && /\/rest\/services\//.test(u.pathname))) return;   // aerial photos of a city: RoofVision keeps the ones it needs itself
   var own = u.origin === self.location.origin && (r.mode === 'navigate' || OWN.test(u.pathname) || /\/$/.test(u.pathname));
   e.respondWith(
     fetch(own ? new Request(r.url, { cache: 'no-cache', credentials: 'same-origin' }) : r).then(function (res) {
