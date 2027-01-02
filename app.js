@@ -1,4 +1,4 @@
-/* IncAtor app.js · v208 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v209 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v208', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v209', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -29609,7 +29609,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2027.01.01 (v208)';
+var VERSION = '2027.01.01 (v209)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -43922,8 +43922,9 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         else step(2, 'done', 'Going straight to the faces');
         step(3, 'run', 'Splitting every part of the plan into flat faces from the real heights…');
         await wt(fromPhone ? 260 : 120);
-        let oldEd = false, ed192 = false, ed195 = false, ed199 = false; if (cacheKey && !seedPix) { try { const r0 = await cacheGet(cacheKey); oldEd = !!(r0 && r0.edits && !r0.edits.eng); ed192 = !!(r0 && r0.edits && r0.edits.eng === 192); ed195 = !!(r0 && r0.edits && r0.edits.eng === 195); ed199 = !!(r0 && r0.edits && r0.edits.eng === 199); } catch (e) { /* new */ } }
-        const mopt = Object.assign(seedPix ? { seedPix } : {}, oldEd ? { classic: true } : ed192 ? { noTrace: true } : ed195 ? { v195: true } : ed199 ? { v199: true } : {}, squareOn() ? {} : { noNet: true }), m = RS.measure(L, r.insights, mopt); if (m && !m.error) { m._v195 = ed195; m._v199 = ed199; }
+        let oldEd = false, ed192 = false, ed195 = false, ed199 = false, ed201 = 0; if (cacheKey && !seedPix) { try { const r0 = await cacheGet(cacheKey); oldEd = !!(r0 && r0.edits && !r0.edits.eng); ed192 = !!(r0 && r0.edits && r0.edits.eng === 192); ed195 = !!(r0 && r0.edits && r0.edits.eng === 195); ed199 = !!(r0 && r0.edits && r0.edits.eng === 199); ed201 = r0 && r0.edits && r0.edits.eng === 201 ? r0.edits.n || -1 : 0; } catch (e) { /* new */ } }
+        const mopt = Object.assign(seedPix ? { seedPix } : {}, oldEd ? { classic: true } : ed192 ? { noTrace: true } : ed195 ? { v195: true } : ed199 ? { v199: true } : {}, squareOn() ? {} : { noNet: true }), EX = [{ noParts: true, noTurret: true, noLow: true }, { noTurret: true, noLow: true }, {}]; let m = RS.measure(L, r.insights, ed201 ? Object.assign({}, mopt, EX[0]) : mopt), exN = 0;      // a roof you corrected before v207 comes back with the faces it had then
+        if (ed201 > 0) for (let x = 1; x < EX.length && m && !m.error && m.faces.length !== ed201; x++) { const m2 = RS.measure(L, r.insights, Object.assign({}, mopt, EX[x])); if (m2 && !m2.error && m2.faces.length === ed201) { m = m2; exN = x; } } if (m && !m.error) { m._v195 = ed195; m._v199 = ed199; m._v201e = !!ed201 && exN < 2; }
         if (m.error) { scanOn(false); msg((m.error === 'nobuilding' ? (seedPix ? 'No building there. Tap right on a roof.' : 'IncAtor could not find the house in Google’s data.') : 'That roof is too small or unclear to measure.') + (m.dbg ? '<br><small>Details for support: ' + h(m.dbg) + '</small>' : ''), 'warn'); return; }
         res = r; M = m; off = {}; baseCache = {}; curKey = seedPix || r.demo ? null : (cacheKey || curKey);
         m.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; });        // sundecks, patios and bumpy bits start left out
@@ -45417,7 +45418,7 @@ function snapOn() { try { return typeof appSettings === 'undefined' || !appSetti
 function applyFaces() { const RS = S(); RS.adjustPitch(M, M.pitchSet != null ? M.pitchSet : null); M.faces.forEach((f) => { delete f.snap; }); M.snapped = null; if (M.pitchSet == null && snapOn() && RS.snapPitches) { try { RS.snapPitches(M, off); } catch (e) { /* as measured */ } } Object.keys(ED.faces || {}).forEach((k) => { const o = ED.faces[k]; if (o && o.pitch != null && M.faces[+k]) RS.adjustFace(M, +k, o.pitch); }); }
 async function saveEdits(clear) {
     const keys = [...new Set([curKey, res && res.address ? keyOf(res.address) : null].filter(Boolean))];
-    for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.base0 ? M.base0.F.length : M.faces.length, eng: M.net || M.base0 ? (M.draw && M.draw.traced ? (M._v195 ? 195 : M._v199 ? 199 : 201) : 192) : undefined, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
+    for (const kk of keys) { try { const r = await cacheGet(kk); if (r) { r.edits = clear ? null : { lines: ED.lines, faces: ED.faces, off, n: M.base0 ? M.base0.F.length : M.faces.length, eng: M.net || M.base0 ? (M.draw && M.draw.traced ? (M._v195 ? 195 : M._v199 ? 199 : M._v201e ? 201 : 208) : 192) : undefined, at: Date.now() }; if (clear && r.res) r.res.pitchSet = null; await cachePut(kk, r); } } catch (e) { /* ignore */ } }
 }
 const KCH = [['eave', 'Eave'], ['rake', 'Rake'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall']];
 function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); $('rm-sheet').classList.toggle('rme', !!editOn); const hn = $('rm-hint'); if (hn && view !== '3d' && editOn) hn.textContent = editOn ? (sel && sel.t === 'line' && sel.end != null ? 'Slide anywhere to move the green end.' : addMode ? (addMode.pts.length ? 'Now tap where the line ends, or slide from the dot.' : 'Slide your finger from where the line starts to where it ends.') : 'Tap a face or a line to fix it.') : hn.textContent; }
