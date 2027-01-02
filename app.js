@@ -1,4 +1,4 @@
-/* IncAtor app.js · v204 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
+/* IncAtor app.js · v205 · all the code, made by build.py from the one tested IncAtor file. Change the code there, not here. */
 window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
 //@@INC-CHUNK {"n": 0, "attrs": " id=\"inc-addr\"", "body": false, "wrap": true}
 try {
@@ -494,7 +494,7 @@ try {
    same update, and lets the two parts that read the style text itself (the light look and the glass nav bar) read styles.css. */
 (function () {
     window.INC_APP_STARTED = window.INC_APP_STARTED || Date.now();
-    var MINE = 'v204', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
+    var MINE = 'v205', CSS_FP = 'bc67c048f978';            // build.py writes styles.css's fingerprint here
     var root = document.documentElement, page = root.getAttribute('data-build') || '';
     var link = document.querySelector('link[rel="stylesheet"][href*="styles.css"]');
     // the text of a style sheet: a <style> in the page, or styles.css (its own text once fetched, until then rebuilt from its rules)
@@ -29608,7 +29608,7 @@ window.IncPerf = { css: function () { return st.textContent; }, cardHeight: card
 /* Which version of IncAtor this is, at the bottom of Settings (to check the newest upload is on your phone) */
 (function () {
 'use strict';
-var VERSION = '2027.01.01 (v204)';
+var VERSION = '2027.01.01 (v205)';
 function put() {
     var pg = document.getElementById('settings-page'); if (!pg) return false;
     if (document.getElementById('inc-version')) return true;
@@ -43342,16 +43342,16 @@ const rxLook = (own) => { try { const v = own !== true && window.IncLk && IncLk.
 let rxHome = true, rxStep = 2, rxTab = 'mat', rxFace = null, rxSec = {}, rxMat = null, rxTr = false, rxPlain = false, rxMo = null, rxPicT = 0, rxKey = false;
 const rxView = () => (rxLook() === 'plan' ? 'diagram' : 'lines');
 const rxStreet = (a) => String(a || '').split(',')[0].trim() || 'This house';
-const RXI = { back: '<path d="M15 5l-7 7 7 7"/>', dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/>', pen: '<path d="M12 20h9"/><path d="M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4Z"/>', trace: '<path d="M4 17 9 6l6 9 5-8"/><circle cx="9" cy="6" r="1.700"/><circle cx="15" cy="15" r="1.700"/><circle cx="4" cy="17" r="1.700"/><circle cx="20" cy="7" r="1.700"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', down: '<path d="m6 9 6 6 6-6"/>', go: '<path d="m9 5 7 7-7 7"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>', plus: '<path d="M12 5v14M5 12h14"/>', redo: '<path d="M21 12a9 9 0 1 1-3-6.700L21 8"/><path d="M21 3v5h-5"/>', undo: '<path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>', num: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>', save: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>' };
+const RXI = { back: '<path d="M15 5l-7 7 7 7"/>', dots: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.6"/>', pen: '<path d="M12 20h9"/><path d="M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4Z"/>', trace: '<path d="M4 17 9 6l6 9 5-8"/><circle cx="9" cy="6" r="1.700"/><circle cx="15" cy="15" r="1.700"/><circle cx="4" cy="17" r="1.700"/><circle cx="20" cy="7" r="1.700"/>', share: '<path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', down: '<path d="m6 9 6 6 6-6"/>', go: '<path d="m9 5 7 7-7 7"/>', doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>', plus: '<path d="M12 5v14M5 12h14"/>', redo: '<path d="M21 12a9 9 0 1 1-3-6.700L21 8"/><path d="M21 3v5h-5"/>', undo: '<path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/>', num: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>', save: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>', bin: '<path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5"/>' };
 const rxI = (k, z) => `<svg viewBox="0 0 24 24" width="${z || 22}" height="${z || 22}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RXI[k]}</svg>`;
-function rxState() { const re = $('rm-res'), sc = $('rm-scan'); return trOn ? 'trace' : sc && !sc.hidden ? 'work' : re && !re.hidden && M && !rxHome ? 'result' : 'start'; }
+function rxState() { const re = $('rm-res'), sc = $('rm-scan'); return trOn ? 'trace' : sc && !sc.hidden ? 'work' : re && !re.hidden && M && !rxHome ? 'result' : rxClr && !rxHome ? 'clear' : 'start'; }
 function rxSync() {                                                     // what the page shows now
     const sh = $('rm-sheet'); if (!sh) return; const lk = rxLook(), st = rxState(), was = sh.getAttribute('data-st'), wl = sh.getAttribute('data-look');
-    sh.classList.add('rx'); sh.setAttribute('data-look', lk); sh.setAttribute('data-st', st); sh.setAttribute('data-step', String(st === 'result' ? rxStep : 1)); sh.classList.toggle('rx-ed', editOn);
-    const t = $('rx-title'), a = $('rm-addr'); if (t) t.textContent = st === 'trace' ? rxStreet(TR && TR.address) : st === 'result' ? rxStreet(res && res.address) : lk === 'plan' && st === 'start' ? 'Roof plans' : lk === 'steps' && st === 'start' ? '' : st === 'work' ? rxStreet(a && a.value) : '';
+    sh.classList.add('rx'); sh.setAttribute('data-look', lk); sh.setAttribute('data-st', st); sh.setAttribute('data-step', String(st === 'result' ? rxStep : 1)); if (st !== 'clear' && st !== 'work') rxClr = null; { const q = $('rx-clear'); if (q) q.hidden = st !== 'clear'; } svLive(); sh.classList.toggle('rx-ed', editOn);
+    const t = $('rx-title'), a = $('rm-addr'); if (t) t.textContent = st === 'trace' ? rxStreet(TR && TR.address) : st === 'result' ? rxStreet(res && res.address) : st === 'clear' ? rxClr.st : lk === 'plan' && st === 'start' ? 'Roof plans' : lk === 'steps' && st === 'start' ? '' : st === 'work' ? rxStreet(a && a.value) : '';
     const H = { plan: ['', ''], top: ['Measure a roof', 'Type an address and IncAtor measures it.'], steps: ['Which house?', ''] }[lk], hh = $('rx-h'), pp = $('rx-p'); if (hh) { hh.textContent = rxTr ? 'Trace a roof' : H[0]; hh.hidden = !hh.textContent; } if (pp) { pp.textContent = rxTr ? 'Type the address, or just the street. The satellite map opens and you draw the roof on it.' : H[1]; pp.hidden = !pp.textContent; }
     if (a) { a.placeholder = lk === 'plan' ? 'New address' : lk === 'steps' ? 'Type the address' : 'Job address'; sh.classList.toggle('rx-typed', !!a.value.trim()); } const gb = sh.querySelector('.rm-go'); if (gb) gb.textContent = rxTr ? 'Trace' : 'Measure'; const tb = sh.querySelector('.rm-trlink'); if (tb) tb.setAttribute('aria-pressed', String(rxTr));
-    const pr = $('rx-prog'); if (pr) { const n = st === 'result' ? rxStep : 1; pr.innerHTML = [1, 2, 3].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('') + `<span>Step ${n} of 3</span>`; }
+    const pr = $('rx-prog'); if (pr) { const n = st === 'result' ? rxStep : st === 'clear' ? 2 : 1; pr.innerHTML = [1, 2, 3].map((i) => `<i${i <= n ? ' class="on"' : ''}></i>`).join('') + `<span>Step ${n} of 3</span>`; }
     if (st !== 'result' && rxFace != null) rxPick(null);
     if (st === 'result' && (was !== 'result' || wl !== lk)) { baseCache = {}; faceCache = {}; if (wl && wl !== lk && view !== '3d' && !editOn) { view = rxView(); paintTabs(); } setTimeout(() => { if (rxState() === 'result') { draw(); rxPaint(); } }, 0); }
     if (st === 'start' && (was !== 'start' || wl !== lk)) paintRecent(); dockFit();
@@ -43363,7 +43363,7 @@ function rxWatch(el) {                                                  // the m
 function rxBack() {
     const m = $('rx-menu'); if (m && !m.hidden) { rxMenu(false); return; } if (rxFace != null) { rxPick(null); return; } if (editOn) { editAction('edone'); return; }
     const st = rxState(); if (st === 'trace') { closeTrace(); rxHome = true; rxTr = false; msg(''); rxSync(); return; }
-    if (st === 'result' && rxLook() === 'steps' && rxStep === 3) { rxGo(2); return; } if (st === 'result') { rxHome = true; const a = $('rm-addr'); a.value = ''; picked = null; $('rm-sheet').querySelector('.rm-clr').hidden = true; msg(''); stop3d(); rxSync(); $('rm-sheet').querySelector('.rm-body').scrollTop = 0; return; }
+    if (st === 'result' && rxLook() === 'steps' && rxStep === 3) { rxGo(2); return; } if (st === 'result' || st === 'clear') { rxHome = true; rxClr = null; const a = $('rm-addr'); a.value = ''; picked = null; $('rm-sheet').querySelector('.rm-clr').hidden = true; msg(''); stop3d(); rxSync(); $('rm-sheet').querySelector('.rm-body').scrollTop = 0; return; }
     if (rxTr) { rxTr = false; rxSync(); return; } close();
 }
 function rxGo(n) { rxStep = n; rxPick(null); rxSync(); rxPaint(); $('rm-sheet').querySelector('.rm-body').scrollTop = 0; if (n === 2) draw(); }
@@ -43372,7 +43372,7 @@ function rxMenu(on) {
     const m = $('rx-menu'), d = $('rx-dots'); if (!m) return; if (d) d.setAttribute('aria-expanded', String(!!on)); if (!on) { m.hidden = true; return; }
     const it = (a, ic, t, s, x) => `<button type="button" data-rm="${a}"${x || ''}>${rxI(ic, 20)}<span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></button>`;
     m.innerHTML = '<div class="rx-mb" data-rm="rxmenu"></div><div class="rx-ml" role="menu">' + it('report', 'doc', 'Roof report', 'To print or send') + it('mcopy', 'copy', 'Copy the material list') + it('add', 'plus', 'Add to my sections', 'Keeps the sections you already have') + it('adjust', 'pen', 'Fix lines and lengths')
-        + (view === 'diagram' ? it('nums', 'num', diagNums ? 'Hide the lengths' : 'Show the lengths') + it('dsave', 'save', 'Save the drawing') : '') + (view === 'lines' && L && L.rgb ? it('rxph', 'sun', 'Change the photo', 'Brightness and sharpness') : '') + (curKey ? it('again', 'redo', 'Measure again', 'Free, from the data already here') : '') + it('reset', 'undo', 'Undo all my changes') + it('trace', 'trace', 'Trace this roof by hand') + '</div>';
+        + (view === 'diagram' ? it('nums', 'num', diagNums ? 'Hide the lengths' : 'Show the lengths') + it('dsave', 'save', 'Save the drawing') : '') + (view === 'lines' && L && L.rgb ? it('rxph', 'sun', 'Change the photo', 'Brightness and sharpness') : '') + (curKey ? it('again', 'redo', 'Measure again', 'Free, from the data already here') : '') + it('reset', 'undo', 'Undo all my changes') + it('rxreset', 'bin', 'Reset this roof', 'Forgets it, so you can measure it again') + it('trace', 'trace', 'Trace this roof by hand') + '</div>';
     m.hidden = false; if (rxKey) { const f = m.querySelector('.rx-ml button'); if (f) f.focus({ preventScroll: true }); }
 }
 /* one face: tap it on the roof or in the list */
@@ -43526,17 +43526,18 @@ function sheet() {
           <div class="rm-sug" id="rm-sug" role="listbox" hidden></div></section>
         <div id="rm-msg" class="rm-msg" role="status"></div>
         <div class="rx-start rx-s2"><button type="button" class="rm-trlink" data-rm="trace">${rxI('trace', 20)}<span>Trace a roof by hand</span></button><div id="rm-recent"></div><small class="rm-use" id="rm-usage"></small></div>
-        <div class="rm-scan" id="rm-scan" hidden><b class="rx-sct">Measuring the roof</b><ol class="rm-steps" id="rm-steps"></ol></div>
+        <div class="rm-scan" id="rm-scan" hidden><b class="rx-sct">Measuring the roof</b><div class="sv-w" id="rx-sv1" hidden></div><ol class="rm-steps" id="rm-steps"></ol></div>
+        <section id="rx-clear" hidden></section>
         <div id="rm-res" hidden>
           <div class="rx-q" id="rx-q"></div>
-          <div class="rx-stage"><div class="rx-paper"><div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="rx-fnw"><button type="button" data-rm="fno" aria-pressed="false">Face numbers</button></div><div class="rm-zctl" id="rm-zctl"><button type="button" data-rm="z0" id="rm-z0" hidden>Whole roof</button></div></div><div class="rx-tb" id="rx-tb"></div></div>
+          <div class="rx-stage"><div class="rx-paper"><div class="rm-view" id="rm-view"><canvas id="rm-cv"></canvas><canvas id="rm-gl" hidden></canvas><div class="sv-p" id="rx-sv2" hidden></div><div class="rx-fnw"><button type="button" data-rm="fno" aria-pressed="false">Face numbers</button></div><div class="rm-zctl" id="rm-zctl"><button type="button" data-rm="evst" id="rm-zst" hidden>Straight</button><button type="button" data-rm="z0" id="rm-z0" hidden>Whole roof</button></div></div><div class="rx-tb" id="rx-tb"></div></div>
             <div class="rx-views" id="rx-views" role="group" aria-label="Picture"></div>
             <div class="rm-live" id="rm-live" hidden></div><div class="rm-phbar" id="rm-phbar" hidden></div><div class="rm-phenh rt-enh" id="rm-phenh" hidden></div>
             <div class="rm-hint" id="rm-hint"></div><div class="rm-legend" id="rm-legend"></div></div>
           <div class="rx-side"><div class="rm-edit" id="rm-edit" hidden></div><div hidden><div class="rm-big" id="rm-big"></div><div class="rm-order" id="rm-order"></div></div>
             <div class="rx-ask" id="rx-ask" aria-live="polite" hidden></div><div class="rx-sum" id="rx-sum"></div><div class="rx-tabs" id="rx-tabs" role="tablist" aria-label="Details"></div>
             ${[['areas', 'Areas', '<div id="rx-areas"></div>'], ['edges', 'Lines', '<div id="rm-edges"></div>'], ['mat', 'Materials', '<div class="rm-mat" id="rm-mat"></div><div class="rm-after" id="rm-after" hidden></div>'], ['faces', 'Faces <small id="rx-nf"></small>', '<div id="rm-faces"></div><div class="rm-pitch" id="rm-pitch"></div>'], ['checks', 'Checks', '<div class="rx-when"><b id="rm-where"></b><small id="rm-when"></small></div><div class="rm-ai" id="rm-ai" hidden></div><div class="rm-info" id="rm-info"></div><div class="rm-sv" id="rm-sv" hidden></div><div class="rm-plan" id="rm-plan" hidden></div><div class="rm-model" id="rm-model"></div><div class="rm-learn" id="rm-learn" hidden></div>']].map((x) => `<section class="rx-sec" data-s="${x[0]}"><button type="button" class="rx-sh" data-rm="rxsec" data-k="${x[0]}"><span>${x[1]}</span>${rxI('down', 18)}</button><div class="rx-in">${x[2]}</div></section>`).join('')}</div>
-          <div class="rm-acts"><button type="button" class="rm-btn rx-fix" data-rm="adjust">Fix it</button><button type="button" class="rm-btn rm-pri rx-yes" data-rm="rxnext">Yes, this is it</button><button type="button" class="rm-btn rm-pri rx-use" data-rm="use">Use in my estimate</button><button type="button" class="rm-btn rx-share" data-rm="report" aria-label="Roof report" title="Roof report">${rxI('share', 20)}</button></div>
+          <div class="rm-acts"><button type="button" class="rm-btn rx-rst" data-rm="rxreset">Reset</button><button type="button" class="rm-btn rx-fix" data-rm="adjust">Fix it</button><button type="button" class="rm-btn rm-pri rx-yes" data-rm="rxnext">Yes, this is it</button><button type="button" class="rm-btn rm-pri rx-use" data-rm="use">Use in my estimate</button><button type="button" class="rm-btn rx-share" data-rm="report" aria-label="Roof report" title="Roof report">${rxI('share', 20)}</button></div>
         </div>
       </div>
       <div class="rx-face" id="rx-face" hidden role="dialog" aria-label="This part of the roof"></div><div class="rx-menu" id="rx-menu" hidden></div>
@@ -43552,7 +43553,7 @@ function sheet() {
     el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.defaultPrevented && e.target.id !== 'rm-addr' && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); rxBack(); } }); rxWatch(el);
     ai.addEventListener('focus', () => { session = session || rid(); if (ai.value.length >= 3 && sugList.length) paintSug(); });
     ai.addEventListener('blur', () => setTimeout(hideSug, 180));
-    wireCanvas($('rm-cv')); wireZoom($('rm-view')); fnoPaint();
+    wireCanvas($('rm-cv')); wireCanvas($('rm-gl')); wireZoom($('rm-view')); fnoPaint();
     return el;
 }
 function brightPr() {                                                  // v125: does white text read on the theme's own colour?
@@ -43725,11 +43726,11 @@ function demo(on) {
 }
 async function show(r, fromPhone, seedPix, cacheKey, opts) {
     if (!seedPix && !r.tapped && farFrom(r) > 60) { scanOn(false); $('rm-res').hidden = true; fail({ error: 'nocover', far: Math.round(farFrom(r)), year: r.insights && r.insights.imageryDate && r.insights.imageryDate.year }); return; }
-    const RS = S(), wt = r.demo ? () => wait(0) : wait; closeTrace(); rxHome = false; rxStep = 2; rxFace = null; rxSec = {}; rxMat = null; $('rm-res').hidden = true; scanOn(true); msg(''); resetMat(); closeReport();
+    const RS = S(), wt = r.demo ? () => wait(0) : wait; lastSeed = seedPix || null; rxClr = null; mvOn = false; if (LV) { clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); LV = null; } closeTrace(); rxHome = false; rxStep = 2; rxFace = null; rxSec = {}; rxMat = null; $('rm-res').hidden = true; scanOn(true); msg(''); resetMat(); closeReport();
     const ll = r.lat != null ? r.lat.toFixed(5) + '°, ' + r.lng.toFixed(5) + '°' : '';
     step(0, 'done', h(r.address || '') + (ll ? ' <em>' + ll + '</em>' : '') + (fromPhone ? ' <em>saved on this phone</em>' : ''));
     const d0 = r.insights && r.insights.imageryDate, q0 = r.quality || '';
-    step(1, 'run', 'Opening the files…');
+    step(1, 'run', 'Opening the files…'); svSoon(seedPix ? null : r);
     await wt(fromPhone ? 220 : 60);
     try {
         if (r.demo) L = demoHouse();
@@ -43770,7 +43771,7 @@ async function show(r, fromPhone, seedPix, cacheKey, opts) {
         { const pc = planCheck(); step(5, 'done', pc ? pc.line : 'Done'); }
         await wt(fromPhone ? 250 : 550);
         scanOn(false);
-        $('rm-res').hidden = false; svLoad(); phAI = null; { const pk = curKeyOf(); cacheGet('phai:' + pk).then((q) => { if (q && q.ai && pk === curKeyOf()) { const im = new Image(); im.onload = () => { phAI = { im, key: pk }; baseCache = {}; draw(); }; im.src = q.ai; } }); } { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
+        svWait = null; $('rm-res').hidden = false; svLoad(); phAI = null; { const pk = curKeyOf(); cacheGet('phai:' + pk).then((q) => { if (q && q.ai && pk === curKeyOf()) { const im = new Image(); im.onload = () => { phAI = { im, key: pk }; baseCache = {}; draw(); }; im.src = q.ai; } }); } { const note = seedPix ? '' : r.nearby > 0 ? 'Google’s point for this address was not on a house, so IncAtor measured the nearest house, about ' + Math.round(r.nearby * 3.281) + ' ft away. Check the photo shows the right house. If not, tap the right building.' : r.approx ? 'Google only knows roughly where this address is. Check the photo shows the right house. If not, tap the right building.' : ''; msg(note, note ? 'warn' : ''); }   // v103
         const d = r.insights && r.insights.imageryDate, q = r.quality || (r.insights && r.insights.imageryQuality);
         zReset(); $('rm-where').textContent = r.address || 'This house';
         { const ag = $('rm-again'); if (ag) ag.hidden = !(fromPhone && cacheKey && !(opts && opts.live)); }   // v114: a saved house: what it measured, and a button to measure it all again
@@ -44200,7 +44201,7 @@ async function saveThumb(cacheKey) {
 function draw(opt) { const w = rxPlain; if (opt && opt.cw) rxPlain = true; try { return draw0(opt); } finally { rxPlain = w; } }      // a picture for the report is always just the house
 function draw0(opt) {
     if (!M) return;
-    { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) nb.hidden = view !== 'diagram'; const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d'; }
+    { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) nb.hidden = view !== 'diagram'; const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d' && !editOn; }
     if (!opt) phBar();
     if (view === '3d') { draw3d(); return; }
     stop3d();
@@ -44255,14 +44256,14 @@ function draw0(opt) {
     if (addMode && addMode.poly) { const Q = addMode.poly; [[8, '#fff'], [4.5, '#4ade80']].forEach(([w2, c2]) => { ctx.strokeStyle = c2; ctx.lineWidth = w2 * dpr; ctx.beginPath(); Q.forEach((q, n) => (n ? ctx.lineTo(X(q[0]), Y(q[1])) : ctx.moveTo(X(q[0]), Y(q[1])))); ctx.stroke(); }); Q.forEach((q) => { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 7 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }); }
     else if (addMode && addMode.live) { const [a, b] = addMode.live, kd = guessKind(a, b), how = dSnap ? dSnap.how : ''; ctx.strokeStyle = '#fff'; ctx.lineWidth = 8 * dpr; ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke(); ctx.strokeStyle = KIND[kd][1]; ctx.lineWidth = 4.5 * dpr; ctx.beginPath(); ctx.moveTo(X(a[0]), Y(a[1])); ctx.lineTo(X(b[0]), Y(b[1])); ctx.stroke();
         [a, b].forEach((q, n) => { const hit = n && (how === 'end' || how === 'line' || how === 'corner'); ctx.fillStyle = hit ? '#4ade80' : '#fff'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), (hit ? 9 : 7) * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
-        const t2 = KIND[kd][0].replace(/s$/, '') + ' ' + Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * M.px * Math.sqrt(1 + alFor(kd) ** 2) * S().M2FT) + "'"; ctx.font = '700 ' + Math.round(13 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(t2).width + 16 * dpr, mx = (X(a[0]) + X(b[0])) / 2, my = (Y(a[1]) + Y(b[1])) / 2 - 20 * dpr; ctx.fillStyle = 'rgba(10,12,16,.86)'; rr(ctx, mx - tw / 2, my - 12 * dpr, tw, 24 * dpr, 12 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, mx, my + 0.5 * dpr); }
+        const t2 = KIND[kd][0].replace(/s$/, '') + ' ' + Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * M.px * Math.sqrt(1 + alFor(kd) ** 2) * S().M2FT) + "'"; ctx.font = '700 ' + Math.round(13 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(t2).width + 16 * dpr, mx = (X(a[0]) + X(b[0])) / 2, my = (Y(a[1]) + Y(b[1])) / 2; upr(ctx, mx, my, () => { ctx.fillStyle = 'rgba(10,12,16,.86)'; rr(ctx, -tw / 2, -32 * dpr, tw, 24 * dpr, 12 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, 0, -19.5 * dpr); }); }
     if (addMode && addMode.pts.length) { const q = addMode.pts[0]; ctx.fillStyle = KIND[lastKind][1]; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5 * dpr; ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), 8 * dpr, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
     // lengths on the lines
     ctx.globalAlpha = labA; if (labA <= 0) { ctx.globalAlpha = 1; return; }
     const zoom = k / (cv.width / w);
     ctx.font = '600 ' + Math.round(11 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     lines.forEach((l) => { const L2 = lineLen(l); if (L2 * zoom < (diag ? 1.2 : 2.2) && l !== selL) return; if (l === selL || (addMode && addMode.live)) return; const f = S().M2FT, mx = X((l.x0 + l.x1) / 2), my = Y((l.y0 + l.y1) / 2), ftv = L2 * f, t2 = diag ? Math.floor(ftv + 1 / 24) + "' " + Math.round((ftv - Math.floor(ftv + 1 / 24)) * 12 + 12) % 12 + '"' : Math.round(ftv) + "'";
-        const tw = ctx.measureText(t2).width + 8 * dpr; ctx.fillStyle = 'rgba(10,12,16,.8)'; rr(ctx, mx - tw / 2, my - 8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t2, mx, my + 0.5 * dpr); });
+        const tw = ctx.measureText(t2).width + 8 * dpr; upr(ctx, mx, my, () => { ctx.fillStyle = 'rgba(10,12,16,.8)'; rr(ctx, -tw / 2, -8 * dpr, tw, 16 * dpr, 8 * dpr); ctx.fill(); ctx.fillStyle = KIND[l.k][1]; ctx.fillText(t2, 0, 0.5 * dpr); }); });
     // face numbers and pitch (small faces only show their number)
     const placed = []; if (!opt) fDots = [];
     if (faceNo()) M.faces.forEach((f, i) => {
@@ -44272,9 +44273,9 @@ function draw0(opt) {
         placed.push([x, y]); if (!opt) fDots.push([i, x / k + V.x0, y / k + V.y0]);
         ctx.fillStyle = off[i] ? 'rgba(60,60,60,.9)' : FACE_C[i % FACE_C.length]; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
         ctx.lineWidth = 2 * dpr; ctx.strokeStyle = '#fff'; ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; ctx.fillText(String(i + 1), x, y + 0.5 * dpr);
+        ctx.fillStyle = '#fff'; ctx.font = '800 ' + Math.round(12 * dpr) + 'px -apple-system, system-ui, sans-serif'; upr(ctx, x, y, () => ctx.fillText(String(i + 1), 0, 0.5 * dpr));
         if (!off[i] && (f.area * S().M2SQFT * zoom * zoom >= 40 || (sel && sel.t === 'face' && sel.k === i))) { const t2 = Math.round(f.pitch12) + '/12' + (diag ? ' · ' + n0(f.area * S().M2SQFT) + ' sf' : ''); ctx.font = '700 ' + Math.round(10.5 * dpr) + 'px -apple-system, system-ui, sans-serif'; const tw = ctx.measureText(t2).width + 8 * dpr;
-            ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, x - tw / 2, y + r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, x, y + r + 9.5 * dpr); }
+            upr(ctx, x, y, () => { ctx.fillStyle = 'rgba(10,12,16,.75)'; rr(ctx, -tw / 2, r + 2 * dpr, tw, 15 * dpr, 7 * dpr); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(t2, 0, r + 9.5 * dpr); }); }
     });
     M.bumps.forEach((b) => { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5 * dpr; ctx.setLineDash([3 * dpr, 2 * dpr]); ctx.beginPath(); ctx.arc(X(b.c), Y(b.r), 9 * dpr, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); });
     // north arrow
@@ -44290,8 +44291,8 @@ function draw0(opt) {
 }
 async function saveDiagram() {                                          // v104: the report as one picture: header, the diagram, totals, squares by pitch, material list
     const SR = SRC(); if (!SR) return;
-    const C = matCalc(), T = C.T, F = C.F, src = SR.diagram(900), co = company();
-    const W2 = 1400, P = 56, sc = (W2 - 2 * P) / src.width, dh = Math.round(src.height * sc);
+    const C = matCalc(), T = C.T, F = C.F, pics = repSafe(1288), co = company(); if (!pics) return;
+    const W2 = 1400, P = 56, hp = pics.photo ? Math.round(pics.photo.height * (W2 - 2 * P) / pics.photo.width) + 56 : 0, hd = Math.round(pics.plan.height * (W2 - 2 * P) / pics.plan.width) + 44, dh = hp + hd;
     const rowsL = EDGE_ROWS.length + 2, rowsP = C.pitch.length + (C.flat > 1 ? 1 : 0) + 2, twoH = 70 + Math.max(rowsL, rowsP) * 40, matH = 80 + Math.max(1, C.rows.length) * 42;
     const H2 = 190 + dh + 40 + 150 + twoH + 30 + matH + 90, out = document.createElement('canvas'); out.width = W2; out.height = H2;
     const x = out.getContext('2d'), fg = '#0f172a', mut = '#64748b', line = '#e2e8f0', acc = '#0284c7', F0 = '-apple-system, system-ui, sans-serif';
@@ -44304,7 +44305,9 @@ async function saveDiagram() {                                          // v104:
     x.fillStyle = mut; font('500', 24); x.fillText(String(SR.address || ''), P, y + 60);
     x.textAlign = 'right'; font('700', 22); x.fillStyle = fg; x.fillText(new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }), W2 - P, 70);
     font('500', 18); x.fillStyle = mut; if (SR.when) x.fillText(SR.when, W2 - P, 98); x.fillText('IncAtor RoofVision', W2 - P, 124); x.textAlign = 'left';
-    y = 190; x.imageSmoothingQuality = 'high'; x.drawImage(src, P, y, W2 - 2 * P, dh); x.strokeStyle = line; x.lineWidth = 2; x.strokeRect(P, y, W2 - 2 * P, dh); y += dh + 40;
+    y = 190; x.imageSmoothingQuality = 'high'; const pic = (c, hh) => { x.drawImage(c, P, y, W2 - 2 * P, hh); x.strokeStyle = line; x.lineWidth = 2; x.strokeRect(P, y, W2 - 2 * P, hh); y += hh; };      // v205: the photo with its numbered faces, then the drawing with its measurements
+    if (hp) { pic(pics.photo, hp - 56); x.fillStyle = fg; font('700', 20); x.fillText(repCount(SR, SR.faces), P, y + 30); y += 56; }
+    pic(pics.plan, hd - 44); { let lx = P; font('600', 18); SR.kinds.forEach((k) => { x.fillStyle = REP_C[k]; x.fillRect(lx, y + 22, 24, 7); x.fillStyle = mut; x.fillText(KIND[k][0], lx + 32, y + 32); lx += 32 + x.measureText(KIND[k][0]).width + 26; }); } y += 44 + 40;
     const tiles = [[n0(T.sqft), 'sq ft of roof'], [n1(T.squares), 'squares'], [n1(T.squares * C.wf), 'squares with ' + C.waste + '% waste'], [T.pitch + '/12', 'main pitch'], [String(SR.faces.length), SR.kind === 'trace' ? 'roof sections' : 'roof faces']];
     const tw = (W2 - 2 * P - 4 * 16) / 5;
     tiles.forEach((t, i) => { const tx = P + i * (tw + 16); x.fillStyle = i === 2 ? '#e0f2fe' : '#f8fafc'; rr(x, tx, y, tw, 120, 16); x.fill(); x.fillStyle = i === 2 ? acc : fg; font('800', 40); x.fillText(t[0], tx + 20, y + 58); x.fillStyle = mut; font('600', 18); x.fillText(t[1], tx + 20, y + 94); });
@@ -44313,7 +44316,7 @@ async function saveDiagram() {                                          // v104:
     const row = (hx, hy, wdt, a, b2, bold, sw) => { x.strokeStyle = line; x.lineWidth = 1.5; x.beginPath(); x.moveTo(hx, hy + 14); x.lineTo(hx + wdt, hy + 14); x.stroke();
         if (sw) { x.fillStyle = sw; x.fillRect(hx, hy - 10, 22, 8); } x.fillStyle = bold ? fg : '#334155'; font(bold ? '700' : '500', 21); x.fillText(a, hx + (sw ? 32 : 0), hy); x.textAlign = 'right'; font('700', 21); x.fillStyle = fg; x.fillText(b2, hx + wdt, hy); x.textAlign = 'left'; };
     head('Lines', P, y + 30); let ly = y + 76;
-    EDGE_ROWS.forEach((e) => { row(P, ly, cw2, e[1], F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—', false, KIND[e[2]][1]); ly += 40; });
+    EDGE_ROWS.forEach((e) => { row(P, ly, cw2, e[1], F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—', false, REP_C[e[2]]); ly += 40; });
     row(P, ly, cw2, 'Starter edge (eaves + rakes)', ftTxt(F.eaves + F.rakes), true); ly += 40; row(P, ly, cw2, 'Cap (hips + ridges)', ftTxt(F.hips + F.ridge), true);
     const px2 = P + cw2 + 40; head('Squares by pitch (with ' + C.waste + '% waste)', px2, y + 30); let py = y + 76;
     C.pitch.forEach((q) => { row(px2, py, cw2, q.p + '/12 · ' + n0(q.sqft) + ' sq ft', q.sqW.toFixed(2) + ' sq'); py += 40; });
@@ -44491,9 +44494,7 @@ function imgWhen() { const d = res && res.insights && res.insights.imageryDate; 
 function openReport() {
     const SR = SRC(); if (!SR) return;
     closeReport();
-    const C = matCalc(), T = C.T, F = C.F, cv = SR.diagram(900), img = cv.toDataURL('image/png'), co = company();
-    let img0 = ''; if (SR.kind === 'sat') { try { img0 = linesPicture(1000).toDataURL('image/jpeg', 0.9); } catch (e) { img0 = ''; } }   // v138: the lines on the aerial photo
-    let img2 = ''; { const wn = diagNums; diagNums = false; try { img2 = SR.diagram(900).toDataURL('image/png'); } catch (e) { img2 = ''; } diagNums = wn; if (img2 === img) img2 = ''; }   // v117: the clean drawing too
+    const C = matCalc(), T = C.T, F = C.F, co = company(), pics = repSafe(1400), img0 = pics && pics.photo ? pics.photo.toDataURL('image/jpeg', 0.9) : '', img = pics ? pics.plan.toDataURL('image/png') : '';      // v205: the photo with its numbered faces, and the drawing with its measurements
     const dt = new Date().toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
     const faces = SR.faces, sv = svNow();
     const el = document.createElement('div'); el.id = 'rm-rep'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Roof report');
@@ -44505,18 +44506,18 @@ function openReport() {
           <section class="rr-tiles">
             <div><b>${n0(T.sqft)}</b><span>sq ft of roof</span></div><div><b>${n1(T.squares)}</b><span>squares</span></div>
             <div class="hi"><b>${n1(T.squares * C.wf)}</b><span>squares with ${C.waste}% waste</span></div><div><b>${T.pitch}/12</b><span>main pitch</span></div><div><b>${faces.length}</b><span>${SR.kind === 'trace' ? 'roof sections' : 'roof faces'}</span></div></section>
-          ${img0 ? `<figure class="rr-fig rr-photo"><img src="${img0}" alt="Every roof line drawn on the aerial photo, with its length in feet"><figcaption><span>Every line on the aerial photo · lengths in feet along the roof</span><span>${SR.when ? h(SR.when) : ''}</span></figcaption></figure>` : ''}
-          <figure class="rr-fig"><img src="${img}" alt="Roof diagram with every line length and face pitch">${img2 ? `<img class="rr-clean" src="${img2}" alt="Clean drawing of the roof, no numbers">` : ''}
-            <figcaption><span class="rr-leg">${SR.kinds.map((k) => `<span><i style="background:${KIND[k][1]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>${h(SR.note)}</span></figcaption></figure>
+          ${img0 ? `<figure class="rr-fig rr-photo"><img src="${img0}" alt="The house from above, every roof face with its number"><figcaption><span><b>${repCount(SR, faces)}</b> · the numbers are the same as in the list of ${SR.kind === 'trace' ? 'roof sections' : 'roof faces'}</span><span>${SR.when ? h(SR.when) : ''}</span></figcaption></figure>` : ''}
+          <figure class="rr-fig rr-meas"><img src="${img}" alt="Drawing of the roof with the length of its lines">
+            <figcaption><span class="rr-leg">${SR.kinds.map((k) => `<span><i style="background:${REP_C[k]}"></i>${KIND[k][0]}</span>`).join('')}</span><span>Lengths along the roof in feet and inches · North is up</span></figcaption></figure>
           ${sv ? `<figure class="rr-fig rr-sv"><img src="${sv.img}" alt="The house from the road, Google Street View"><figcaption><span>The house from the road · Google Street View${svDate(sv.date) ? ', photo taken ' + h(svDate(sv.date)) : ''}</span><span>© Google</span></figcaption></figure>` : ''}
           <div class="rr-two">
-            <section><h2>Lines</h2><table class="rr-t"><tbody>${EDGE_ROWS.map((e) => `<tr><td><i class="rr-sw" style="background:${KIND[e[2]][1]}"></i>${e[1]}</td><td class="r">${F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—'}</td></tr>`).join('')}
+            <section><h2>Lines</h2><table class="rr-t"><tbody>${EDGE_ROWS.map((e) => `<tr><td><i class="rr-sw" style="background:${REP_C[e[2]]}"></i>${e[1]}</td><td class="r">${F[e[0]] > 0.4 ? ftTxt(F[e[0]]) : '—'}</td></tr>`).join('')}
               <tr class="sum"><td>Starter edge (eaves + rakes)</td><td class="r">${ftTxt(F.eaves + F.rakes)}</td></tr><tr class="sum"><td>Cap (hips + ridges)</td><td class="r">${ftTxt(F.hips + F.ridge)}</td></tr></tbody></table></section>
             <section><h2>Squares by pitch</h2><table class="rr-t"><thead><tr><th>Pitch</th><th class="r">Sq ft</th><th class="r">Squares</th><th class="r">With ${C.waste}%</th></tr></thead><tbody>${C.pitch.map((p) => `<tr><td>${p.p}/12</td><td class="r">${n0(p.sqft)}</td><td class="r">${p.sq.toFixed(2)}</td><td class="r"><b>${p.sqW.toFixed(2)}</b></td></tr>`).join('')}
               ${C.flat > 1 ? `<tr><td>Flat / low slope</td><td class="r">${n0(C.flat)}</td><td class="r">${(C.flat / 100).toFixed(2)}</td><td class="r"><b>${(C.flat * C.wf / 100).toFixed(2)}</b></td></tr>` : ''}
               <tr class="sum"><td>Total</td><td class="r">${n0(T.sqft)}</td><td class="r">${T.squares.toFixed(2)}</td><td class="r"><b>${(T.squares * C.wf).toFixed(2)}</b></td></tr></tbody></table></section></div>
           <section><h2>Material list to order</h2><table class="rr-t rr-mat"><thead><tr><th class="r">Qty</th><th>Unit</th><th>Item</th><th>Worked out from</th></tr></thead><tbody>${C.rows.map((r) => `<tr><td class="r"><b>${r.q}</b></td><td>${h(unitTxt(r.unit, r.q))}</td><td>${h(r.name)}</td><td class="m">${h(r.why)}${r.q !== r.auto ? ' · set by you' : ''}</td></tr>`).join('')}</tbody></table></section>
-          <section><h2>${SR.facesName}</h2><table class="rr-t rr-faces"><thead><tr><th>#</th><th>Pitch</th><th>${SR.kind === 'trace' ? 'Section' : 'Faces'}</th><th class="r">Sq ft</th></tr></thead><tbody>${faces.map((x) => `<tr><td><i class="rr-num" style="background:${x.color}">${x.n}</i></td><td>${x.label}</td><td>${h(x.facing)}</td><td class="r">${n0(x.area)}</td></tr>`).join('')}</tbody></table></section>
+          <section><h2>${SR.facesName}</h2><table class="rr-t rr-faces"><thead><tr><th>#</th><th>Pitch</th><th>${SR.kind === 'trace' ? 'Section' : 'Faces'}</th><th class="r">Sq ft</th></tr></thead><tbody>${faces.map((x) => `<tr><td><i class="rr-num" style="background:#17171a">${x.n}</i></td><td>${x.label}</td><td>${h(x.facing)}</td><td class="r">${n0(x.area)}</td></tr>`).join('')}</tbody></table></section>
           <footer class="rr-foot">${h(SR.source)}${SR.when ? ' (' + h(SR.when.toLowerCase()) + ')' : ''}. Lengths include the overhang. Vent and flashing counts are suggestions. Check the pitch, the counts and anything under trees on site before ordering.</footer>
         </article></div>`;
     document.body.appendChild(el); document.documentElement.classList.add('rr-open');   // while it is open, printing prints only the report
@@ -44532,7 +44533,7 @@ function printReport() { setTimeout(() => { try { window.print(); } catch (e) { 
    the camera 45 degrees (one more photo each, also kept). Walk around in Google Maps opens the real Street View, free. */
 let SV = null, svSeq = 0;
 const svBase = (lat, lng) => 'sv:' + Number(lat).toFixed(5) + ',' + Number(lng).toFixed(5);
-function svHere() { if (trOn && TR) return TR.lat != null ? { lat: TR.lat, lng: TR.lng, address: TR.address } : null; return res && res.lat != null ? { lat: res.lat, lng: res.lng, address: res.address || '' } : null; }
+function svHere() { if (trOn && TR) return TR.lat != null ? { lat: TR.lat, lng: TR.lng, address: TR.address } : null; if (svWait) return svWait; return res && res.lat != null ? { lat: res.lat, lng: res.lng, address: res.address || '' } : null; }
 function svBox() { return $(trOn ? 'rt-sv' : 'rm-sv'); }
 function svNow() { const at = svHere(); return at && SV && SV.img && SV.base === svBase(at.lat, at.lng) ? SV : null; }
 async function svTrim() { try { const all = ((await dbDo('readonly', (s2) => s2.getAll())) || []).filter((x) => x && (x.sv || x.trace)).sort((a, b) => b.at - a.at);
@@ -44543,7 +44544,7 @@ async function svLoad(turn) {
     let heading = null;
     if (turn) { if (!prev || prev.heading == null) return; heading = ((prev.heading + turn) % 360 + 360) % 360; }
     const k = base + (heading == null ? ':house' : ':' + Math.round(heading));
-    if (prev && prev.k === k && prev.img && !prev.loading) { svPaint(); return; }
+    if (prev && prev.k === k && (prev.loading || prev.img)) { svPaint(); return; }      // v205: already here, or already on its way (never asked for twice)
     const seq = ++svSeq, old = await cacheGet(k); if (seq !== svSeq) return;
     if (old && old.sv) { SV = old.sv; svPaint(); return; }
     if (!window.IncMail || !IncMail.api) { SV = { k, base, err: 'offline' }; svPaint(); return; }
@@ -44561,6 +44562,7 @@ async function svLoad(turn) {
 function svSize() { try { const v = typeof appSettings !== 'undefined' && appSettings && appSettings.roofSvSize; return v === 'm' || v === 'l' ? v : 's'; } catch (e) { return 's'; } }   // Settings > RoofVision
 function svDate(d) { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleDateString('en-CA', { month: 'long', year: 'numeric' }) : ''; }
 function svPaint() {
+    svLive();
     const el = svBox(); if (!el) return; const at = svHere();
     if (!at || !SV || SV.base !== svBase(at.lat, at.lng)) { el.innerHTML = ''; el.hidden = true; return; }
     el.hidden = false; el.setAttribute('data-size', svSize());
@@ -45246,9 +45248,9 @@ async function saveEdits(clear) {
 const KCH = [['eave', 'Eave'], ['rake', 'Rake'], ['ridge', 'Ridge'], ['hip', 'Hip'], ['valley', 'Valley'], ['wall', 'Wall']];
 function paintTools() { const a = document.querySelector('#rm-sheet .rm-adj'); if (a) a.setAttribute('aria-pressed', String(editOn)); $('rm-sheet').classList.toggle('rme', !!editOn); const hn = $('rm-hint'); if (hn && view !== '3d' && editOn) hn.textContent = editOn ? (sel && sel.t === 'line' && sel.end != null ? 'Slide anywhere to move the green end.' : addMode ? (addMode.pts.length ? 'Now tap where the line ends, or slide from the dot.' : 'Slide your finger from where the line starts to where it ends.') : 'Tap a face or a line to fix it.') : hn.textContent; }
 function paintEdit() {
-    const el = $('rm-edit'); if (!el) return; el.hidden = !editOn; if (!editOn) return;
+    const el = $('rm-edit'); if (!el) return; el.hidden = !editOn; if (!editOn) return; $('rm-sheet').setAttribute('data-ev', mvOn ? 'move' : addMode ? 'draw' : 'pick');
     const RS = S(), lines = curLines(), L = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, f = sel && sel.t === 'face' ? M.faces[sel.k] : null, sx = el.querySelector('.rm-kinds') ? el.querySelector('.rm-kinds').scrollLeft : 0;
-    const sq = RS.totals(M, off).squares, dm = /^[+−]/.test(dMsg) ? dMsg.replace(/ squares.*/, '') : '', held = L && sel.end != null, note = held ? (dMsg && !dm ? dMsg + ' ' : '') + 'Slide your finger anywhere: the green end moves with it. Tap the other end to move that one.' : dMsg && !dm ? dMsg : addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : L ? 'Not right? Tap what it is, or tap an end of the line to move it. Then draw the next line.' : 'Put your finger where the line starts, slide to where it ends, let go. It jumps onto corners and lines. Two fingers zoom.') : L ? 'Tap an end to move it from anywhere on the picture. Drag the middle to slide the whole line.' : f ? '' : flRep && flRep.open ? 'One face is open: close its outline to change its size.' : 'Tap a line or a face to fix it, or draw your own lines.';
+    const sq = RS.totals(M, off).squares, dm = /^[+−]/.test(dMsg) ? dMsg.replace(/ squares.*/, '') : '', held = L && sel.end != null, note = evNote() && !held && !(dMsg && !dm) ? evNote() : held ? (dMsg && !dm ? dMsg + ' ' : '') + 'Slide your finger anywhere: the green end moves with it. Tap the other end to move that one.' : dMsg && !dm ? dMsg : addMode ? (addMode.pts.length ? 'Now tap where the line ends.' : L ? 'Not right? Tap what it is, or tap an end of the line to move it. Then draw the next line.' : 'Put your finger where the line starts, slide to where it ends, let go. It jumps onto corners and lines. Two fingers zoom.') : L ? 'Tap an end to move it from anywhere on the picture. Drag the middle to slide the whole line.' : f ? '' : flRep && flRep.open ? 'One face is open: close its outline to change its size.' : 'Tap a line or a face to fix it, or draw your own lines.';
     let head = '', body = '';
     if (L) { const ft = lineLen(L) * RS.M2FT, fi = Math.floor(ft), ii = Math.round((ft - fi) * 12);
         head = `<span class="rm-els"><i style="background:${KIND[L.k][1]}"></i>${KIND[L.k][0].replace(/s$/, '')} ${ftTxt(ft)}</span>`;
@@ -45261,20 +45263,20 @@ function paintEdit() {
         more = `<div class="rm-erow"><button type="button" class="rm-ebtn${off[k] ? '' : ' on'}" data-rm="fin">${off[k] ? 'Left out · tap to count it' : '✓ Counted as roof'}</button></div>
             <div class="rm-pr"><span><b>Pitch of this face</b><small>${o.pitch != null ? 'Set by you · measured ' + (f.p0 || 0).toFixed(1) + '/12' : f.guess ? 'Hidden, so worked out from the roof around it' : 'Measured ' + f.pitch12.toFixed(1) + '/12'} · faces ${RS.facing(f.az)}</small></span><button type="button" data-rm="fp-" aria-label="Lower">−</button><b class="rm-pv">${Math.round(f.pitch12)}/12</b><button type="button" data-rm="fp+" aria-label="Higher">+</button></div>
             ${o.pitch != null ? '<button type="button" class="rm-plink" data-rm="fp0">Back to the measured pitch</button>' : ''}<button type="button" class="rm-pfb" data-rm="pf-face">📱 Measure this face’s pitch with your phone</button>`; }
-    el.innerHTML = `<div class="rm-enow"><span><b>${n1(sq)}</b> squares${dm ? ` <em>${h(dm)}</em>` : ''}</span>${head}</div>${body}${note ? `<p class="rm-enote top">${h(note)}</p>` : ''}
-        <div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn${addMode ? ' rm-dron' : ''}" data-rm="eadd"${addMode ? ' aria-pressed="true"' : ''}>${addMode ? 'Stop' : 'Draw lines'}</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>
+    el.innerHTML = evBars() + `<div class="rm-enow"><span><b>${n1(sq)}</b> squares${dm ? ` <em>${h(dm)}</em>` : ''}</span>${head}</div>${body}${note ? `<p class="rm-enote top">${h(note)}</p>` : ''}
+        <div class="rm-efoot"><button type="button" class="rm-ebtn" data-rm="eundo"${undoSt.length ? '' : ' disabled'}>↶ Undo${undoSt.length ? ' (' + undoSt.length + ')' : ''}</button><button type="button" class="rm-ebtn rm-pri" data-rm="edone">Done</button></div>
         ${more}<div class="rm-ebar"><button type="button" class="rm-ebtn" data-rm="efit">Whole roof</button><button type="button" class="rm-ebtn" data-rm="fno" aria-pressed="${faceNo()}">${faceNo() ? "Hide face numbers" : "Face numbers"}</button><button type="button" class="rm-ebtn" data-rm="ediscard">Discard my changes</button></div>`;
     if (sx) { const kd = el.querySelector('.rm-kinds'); if (kd) kd.scrollLeft = sx; }
 }
 function pushUndo() { undoSt.push(clone({ lines: ED.lines, faces: ED.faces, off })); if (undoSt.length > 80) undoSt.shift(); }
 function restoreState(st) { ED.lines = st.lines; ED.faces = st.faces; off = st.off; applyFaces(); baseCache = {}; faceCache = {}; recalc(); draw(); }
 function enterEdit() {
-    if (!M) return; if (view === '3d' || view === 'lines') { view = 'photo'; paintTabs(); }
+    if (!M) return; mvOn = false; ed3Seen = false; if (view !== 'photo' && !(view === '3d' && (!LV || LV.done) && gl3)) { view = 'photo'; } if (gl3) { gl3.spin = false; gl3.pan = null; gl3.aim = null; if (view === '3d') ed3Seen = true; } zaT = ZG.a;
     rxPick(null); rxQ = null; rxHL = null; { const q = $('rx-ask'); if (q) q.hidden = true; } editOn = true; rxSync(); revT = 1; editSnap = clone({ lines: ED.lines, faces: ED.faces, off }); undoSt = []; sel = null; addMode = null; dMsg = ''; if (!edited()) { if (M.net && M.net.yours) follow(); M.base0 = null; }
     if (!ED.lines) ED.lines = clone(E.lines).map((l, i) => Object.assign(l, { id: 'a' + i }));
-    paintTools(); recalc(); draw(); const v = document.querySelector('#rm-res .rm-tabrow'); if (v && v.scrollIntoView) v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    paintTabs(); recalc(); draw(); zPills(); { const v = document.querySelector('#rm-sheet .rm-body'); if (v && v.scrollTop > 60 && innerWidth < 900) v.scrollTo({ top: 0, behavior: 'smooth' }); }
 }
-function exitEdit() { editOn = false; if (view === 'photo') view = rxView(); paintTabs(); rxSync(); sel = null; addMode = null; $('rm-edit').hidden = true; paintTools(); zoomTo(null); recalc(); flash = null; sureSoon(900); }
+function exitEdit() { editOn = false; mvOn = false; cancelAnimationFrame(turnRaf); vp = null; ZG = { s: 1, a: 0, tx: 0, ty: 0 }; zaT = 0; zApply(); if (gl3) gl3.pan = null; if (view === 'photo') view = rxView(); paintTabs(); rxSync(); sel = null; addMode = null; $('rm-edit').hidden = true; paintTools(); zoomTo(null); recalc(); flash = null; sureSoon(900); }
 let faceCache = {};
 function faceCanvas(k) {                                                // the picked face, lit up, as a picture the size of the crop
     const fk = k + '|' + crop(); if (faceCache[fk]) return faceCache[fk];
@@ -45287,6 +45289,7 @@ function faceCanvas(k) {                                                // the p
 }
 function boxOfFace(k) { let a = 1e9, b = 1e9, c2 = -1, d = -1; const [c0, r0, c1, r1] = M.box; for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (M.lab[r * M.W + c] === k) { if (c < a) a = c; if (c > c2) c2 = c; if (r < b) b = r; if (r > d) d = r; } return c2 < 0 ? null : [a, b, c2 + 1, d + 1]; }
 function zoomTo(bx) {                                                   // glide to a box (null = the whole roof)
+    if (view === '3d' && editOn) { if (!bx && gl3) { gl3.dist = 1; gl3.pan = null; zPills(); } return; } if (bx && mvOn) { draw(); return; }
     const [x0, y0, x1, y1] = crop(), full = { x0, y0, x1: x1 + 1, y1: y1 + 1 }, fw = full.x1 - full.x0, fh = full.y1 - full.y0;
     let to = full;
     if (bx) { const mg = Math.max(2 / M.px, 0.3 * Math.max(bx[2] - bx[0], bx[3] - bx[1])); let w = Math.max(9 / M.px, bx[2] - bx[0] + 2 * mg), h = Math.max(9 / M.px, bx[3] - bx[1] + 2 * mg);
@@ -45297,25 +45300,25 @@ function zoomTo(bx) {                                                   // glide
     const step2 = (now) => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3); vp = { x0: from.x0 + (to.x0 - from.x0) * e, y0: from.y0 + (to.y0 - from.y0) * e, x1: from.x1 + (to.x1 - from.x1) * e, y1: from.y1 + (to.y1 - from.y1) * e }; draw(); if (p < 1) vpRaf = requestAnimationFrame(step2); else if (!bx) { vp = null; draw(); } };
     vpRaf = requestAnimationFrame(step2);
 }
-function toPix(ev) { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0), q = zInv(ev.clientX, ev.clientY); return { c: V.x0 + q[0] / sc, r: V.y0 + q[1] / sc, sc: sc * ZG.s }; }
+function toPix(ev) { if (view === '3d') return toPix3(ev); const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0), q = zInv(ev.clientX, ev.clientY); return { c: V.x0 + q[0] / sc, r: V.y0 + q[1] / sc, sc: sc * ZG.s }; }
 /* v117: pinch to zoom, twist to turn, drag to move: the photo and the diagram */
 let ZG = { s: 1, a: 0, tx: 0, ty: 0 }, diagNums = true;
 function zCenter() { const cv = $('rm-cv'), b = $('rm-view').getBoundingClientRect(), bx = $('rm-view'); return [b.left + bx.clientLeft + cv.offsetLeft + cv.offsetWidth / 2 + ZG.tx, b.top + bx.clientTop + cv.offsetTop + cv.offsetHeight / 2 + ZG.ty]; }
 function zInv(x, y) { const cv = $('rm-cv'), [cx, cy] = zCenter(), a = -ZG.a * Math.PI / 180, dx = (x - cx) / ZG.s, dy = (y - cy) / ZG.s; return [cv.offsetWidth / 2 + dx * Math.cos(a) - dy * Math.sin(a), cv.offsetHeight / 2 + dx * Math.sin(a) + dy * Math.cos(a)]; }
 function zFwd(lx, ly) { const cv = $('rm-cv'), [cx, cy] = zCenter(), a = ZG.a * Math.PI / 180, dx = (lx - cv.offsetWidth / 2) * ZG.s, dy = (ly - cv.offsetHeight / 2) * ZG.s; return [cx + dx * Math.cos(a) - dy * Math.sin(a), cy + dx * Math.sin(a) + dy * Math.cos(a)]; }
-function zApply() { const cv = $('rm-cv'); if (!cv) return; if (ZG.s <= 1.01 && Math.abs(ZG.a) < 0.5) { ZG.s = 1; ZG.tx = 0; ZG.ty = 0; ZG.a = Math.abs(ZG.a) < 0.5 ? 0 : ZG.a; }
-    const id = ZG.s === 1 && !ZG.a && !ZG.tx && !ZG.ty; cv.style.transform = id ? '' : `translate(${ZG.tx}px, ${ZG.ty}px) rotate(${ZG.a}deg) scale(${ZG.s})`; const z0 = $('rm-z0'); if (z0) z0.hidden = id; }
-function zReset() { if (typeof rxHL !== 'undefined' && rxHL && !rxQ) rxHL = null; ZG = { s: 1, a: 0, tx: 0, ty: 0 }; zApply(); }
+function zApply() { const cv = $('rm-cv'); if (!cv) return; if (!ZG.free && ZG.s <= 1.01 && Math.abs(ZG.a) < 0.5) { ZG.s = 1; ZG.tx = 0; ZG.ty = 0; ZG.a = Math.abs(ZG.a) < 0.5 ? 0 : ZG.a; }
+    const id = ZG.s === 1 && !ZG.a && !ZG.tx && !ZG.ty; cv.style.transform = id ? '' : `translate(${ZG.tx}px, ${ZG.ty}px) rotate(${ZG.a}deg) scale(${ZG.s})`; zPills(); }
+function zReset() { if (typeof rxHL !== 'undefined' && rxHL && !rxQ) rxHL = null; ZG = { s: 1, a: 0, tx: 0, ty: 0 }; zaT = 0; zApply(); }
 function wireZoom(box) {
     let zt = null; const two = (e) => { const a = e.touches[0], b = e.touches[1]; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), ang: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), mx: (a.clientX + b.clientX) / 2, my: (a.clientY + b.clientY) / 2 }; };
-    box.addEventListener('touchstart', (e) => { if (view === '3d') return; if (e.touches.length === 2) { zt = Object.assign(two(e), { Z: Object.assign({}, ZG) }); e.preventDefault(); } else if (e.touches.length === 1 && ZG.s > 1.02 && !drag) zt = { pan: true, x: e.touches[0].clientX, y: e.touches[0].clientY, Z: Object.assign({}, ZG) }; else zt = null; }, { passive: false });
+    box.addEventListener('touchstart', (e) => { if (view === '3d') return; if (e.touches.length === 2) { cancelAnimationFrame(turnRaf); zt = Object.assign(two(e), { Z: Object.assign({}, ZG) }); { const cv = $('rm-cv'), C = zCenter(), q = zInv(zt.mx, zt.my); zt.C = [C[0] - ZG.tx, C[1] - ZG.ty]; zt.q = [q[0] - cv.offsetWidth / 2, q[1] - cv.offsetHeight / 2]; } e.preventDefault(); } else if (e.touches.length === 1 && ZG.s > 1.02 && !drag && !(editOn && mvOn)) zt = { pan: true, x: e.touches[0].clientX, y: e.touches[0].clientY, Z: Object.assign({}, ZG) }; else zt = null; }, { passive: false });
     box.addEventListener('touchmove', (e) => { if (!zt || view === '3d') return;
-        if (e.touches.length === 2 && zt.d) { const t = two(e); ZG.s = Math.max(1, Math.min(6, zt.Z.s * t.d / zt.d)); ZG.a = zt.Z.a + (t.ang - zt.ang) * 180 / Math.PI; ZG.tx = zt.Z.tx + t.mx - zt.mx; ZG.ty = zt.Z.ty + t.my - zt.my; e.preventDefault(); zApply(); }
+        if (e.touches.length === 2 && zt.d) { const t = two(e); let da = (t.ang - zt.ang) * 180 / Math.PI; if (da > 180) da -= 360; if (da < -180) da += 360; ZG.s = Math.max(Math.min(1, zt.Z.s), Math.min(6, zt.Z.s * t.d / zt.d)); ZG.a = zaT = zt.Z.a + da; { const r = ZG.a * Math.PI / 180, x = zt.q[0] * ZG.s, y = zt.q[1] * ZG.s; ZG.tx = t.mx - zt.C[0] - (x * Math.cos(r) - y * Math.sin(r)); ZG.ty = t.my - zt.C[1] - (x * Math.sin(r) + y * Math.cos(r)); } zClamp(); e.preventDefault(); zApply(); if (editOn && Math.abs(zaT - zaL) > 3) { zaL = zaT; cancelAnimationFrame(zlRaf); zlRaf = requestAnimationFrame(() => draw()); } }
         else if (zt.pan && e.touches.length === 1 && !drag) { ZG.tx = zt.Z.tx + e.touches[0].clientX - zt.x; ZG.ty = zt.Z.ty + e.touches[0].clientY - zt.y; e.preventDefault(); zApply(); } }, { passive: false });
-    box.addEventListener('touchend', (e) => { if (e.touches.length < 2 && zt && zt.d) zt = null; if (!e.touches.length) zt = null; });
+    box.addEventListener('touchend', (e) => { if (e.touches.length < 2 && zt && zt.d) { zt = null; if (editOn && view !== '3d') draw(); } if (!e.touches.length) zt = null; });
     box.addEventListener('wheel', (e) => { if (view === '3d' || !e.ctrlKey) return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, ZG.s * (e.deltaY < 0 ? 1.08 : 0.93))); zApply(); }, { passive: false });   // a Mac trackpad pinch
     let gs = null; box.addEventListener('gesturestart', (e) => { if (view === '3d') return; e.preventDefault(); gs = Object.assign({}, ZG); });   // Safari on the Mac: pinch and twist
-    box.addEventListener('gesturechange', (e) => { if (!gs || view === '3d') return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, gs.s * e.scale)); ZG.a = gs.a + e.rotation; zApply(); });
+    box.addEventListener('gesturechange', (e) => { if (!gs || view === '3d') return; e.preventDefault(); ZG.s = Math.max(1, Math.min(6, gs.s * e.scale)); ZG.a = zaT = gs.a + e.rotation; zApply(); if (editOn) draw(); });
     box.addEventListener('gestureend', () => { gs = null; });
 }
 function alFor(kind) { const T = S().totals(M, off), s = (T.pitch || 0) / 12; return kind === 'rake' ? s : kind === 'hip' || kind === 'valley' ? s / Math.SQRT2 : 0; }
@@ -45428,14 +45431,14 @@ function endMoved(l, e, was) {                                          // the e
 function lineOpen(l) { return !!(l && M.net && M.net.yours && !M.net.E.some((e) => e.ls && e.ls.indexOf(l) >= 0)); }
 function editTap(ev) {
     const P = toPix(ev), lines = curLines(); dScale = P.sc;
-    if (sel && sel.t === 'line' && !(addMode && addMode.pts.length)) { const K = lines.find((l) => l.id === sel.id); if (K) { const d = [0, 1].map((e) => Math.hypot(P.c - endOf(K, e)[0], P.r - endOf(K, e)[1]) * P.sc), e = d[0] <= d[1] ? 0 : 1; if (d[e] < 22) { holdEnd(e); return; } } }      // on an end of the picked line: hold that end
+    if (sel && sel.t === 'line' && !(addMode && addMode.pts.length)) { const K = lines.find((l) => l.id === sel.id); if (K) { const d = [0, 1].map((e) => pDist(P, endOf(K, e), K)), e = d[0] <= d[1] ? 0 : 1; if (d[e] < 22 && !mvOn) { holdEnd(e); return; } } }      // on an end of the picked line: hold that end
     if (addMode) {
         const q2 = snapTo(P.c, P.r, P.sc, { from: addMode.pts[0] }), q = q2.q;
         if (addMode.pts.length) { const a = addMode.pts[0]; if (Math.hypot(a[0] - q[0], a[1] - q[1]) * M.px < 0.2) { addMode.pts = []; paintTools(); paintEdit(); draw(); return; } drawnLines([a, q], [addMode.how || 'free', q2.how]); return; }
         addMode.pts = [q]; addMode.how = q2.how; dMsg = ''; sel = null; paintTools(); paintEdit(); draw(); return;
     }
     dMsg = ''; let best = null, bd = 18 / P.sc;
-    lines.forEach((l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.c - l.x0) * dx + (P.r - l.y0) * dy) / L2)), d = Math.hypot(l.x0 + dx * t - P.c, l.y0 + dy * t - P.r); if (d < bd) { bd = d; best = l; } });
+    lines.forEach((l) => { const dx = l.x1 - l.x0, dy = l.y1 - l.y0, L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((P.c - l.x0) * dx + (P.r - l.y0) * dy) / L2)), d = P.ld ? P.ld(l) * 1.4 / P.sc : Math.hypot(l.x0 + dx * t - P.c, l.y0 + dy * t - P.r); if (d < bd) { bd = d; best = l; } });
     const dot = fDots.find((q) => M.faces[q[0]] && Math.hypot(q[1] - P.c, q[2] - P.r) * P.sc < 15 && !(off[q[0]] && best)); if (dot) { sel = { t: 'face', k: dot[0] }; zoomTo(boxOfFace(dot[0])); paintEdit(); draw(); return; }      // on a face's number: that face
     if (best) { sel = { t: 'line', id: best.id }; zoomTo([Math.min(best.x0, best.x1), Math.min(best.y0, best.y1), Math.max(best.x0, best.x1), Math.max(best.y0, best.y1)]); }
     else { const c = Math.floor(P.c), r = Math.floor(P.r), k = c >= 0 && r >= 0 && c < M.W && r < M.H ? M.lab[r * M.W + c] : -1;
@@ -45451,26 +45454,26 @@ function slideLine(g, c, r) {
         if (o && d) { const ux = o.o[2] - o.o[0], uy = o.o[3] - o.o[1], den = ux * (by - ay) - uy * (bx - ax), t = ((q[0] - o.o[0]) * (by - ay) - (q[1] - o.o[1]) * (bx - ax)) / den; q = [o.o[0] + ux * t, o.o[1] + uy * t]; } if (!d) q = p; att.forEach((s) => setEnd(s.l, s.e, q)); });
 }
 function loupe(ev, q) {                                                 // your finger hides the spot: a round glass in the corner shows it bigger
-    const box = $('rm-view'); let lp = $('rm-lp'); if (!ev) { if (lp) lp.hidden = true; return; } if (!lp) { lp = document.createElement('canvas'); lp.id = 'rm-lp'; box.appendChild(lp); }
+    const box = $('rm-view'); let lp = $('rm-lp'); if (!ev) { if (lp) lp.hidden = true; return; } if (view === '3d') { loupe3(ev, q); return; } if (!lp) { lp = document.createElement('canvas'); lp.id = 'rm-lp'; box.appendChild(lp); }
     const cv = $('rm-cv'), b = box.getBoundingClientRect(), D = 124, dpr = Math.min(3, window.devicePixelRatio || 1); lp.hidden = false; lp.width = lp.height = D * dpr; const right = ev.clientX - b.left < b.width / 2; lp.style.left = right ? 'auto' : '10px'; lp.style.right = right ? '10px' : 'auto';
     const [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, k = cv.width / (V.x1 - V.x0), x = (q[0] - V.x0) * k, y = (q[1] - V.y0) * k, z = Math.max(2, 2.4 * ZG.s) , rad = D * dpr / 2, src = rad / z * (cv.width / (cv.offsetWidth || cv.width)) / dpr, c = lp.getContext('2d'); c.save(); c.beginPath(); c.arc(rad, rad, rad, 0, 7); c.clip(); c.fillStyle = '#000'; c.fillRect(0, 0, lp.width, lp.height); c.translate(rad, rad); c.rotate(ZG.a * Math.PI / 180); c.imageSmoothingQuality = 'high'; c.drawImage(cv, x - src, y - src, src * 2, src * 2, -rad, -rad, rad * 2, rad * 2); c.restore();
     c.strokeStyle = dSnap && dSnap.how !== 'free' && dSnap.how !== 'sq' ? '#4ade80' : '#fff'; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(rad, rad, 9 * dpr, 0, 7); c.stroke(); c.lineWidth = 4 * dpr; c.strokeStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.arc(rad, rad, rad - 2 * dpr, 0, 7); c.stroke();
 }
 function wireCanvas(cv) {
     let down = null, raf = 0, last = null; const frame = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; draw(); if (drag && drag.started && last) loupe(last, drag.q || [0, 0]); if (drag && !drag.draw) paintEdit(); }); };
-    const stop = () => { drag = null; down = null; dSnap = null; loupe(null); }, pick = () => (sel && sel.t === 'line' ? ED.lines.find((l) => l.id === sel.id && !l.del) : null), dEnd = (l, e, P) => Math.hypot(P.c - endOf(l, e)[0], P.r - endOf(l, e)[1]) * P.sc;
+    const stop = () => { drag = null; down = null; dSnap = null; loupe(null); }, pick = () => (sel && sel.t === 'line' ? ED.lines.find((l) => l.id === sel.id && !l.del) : null), dEnd = (l, e, P) => pDist(P, endOf(l, e), l), own = () => (cv.id === 'rm-gl') === (view === '3d'); let pan = null;
     cv.addEventListener('pointerdown', (ev) => {
-        if (drag && ev.isPrimary === false) { const d = drag; if (d.draw) { if (addMode) addMode.live = null; stop(); draw(); } else if (d.rel && !d.started) stop(); return; }      // a second finger: you want to zoom, not draw
+        if (drag && ev.isPrimary === false) { const d = drag; if (d.draw) { if (addMode) addMode.live = null; stop(); draw(); } else if (d.rel && !d.started) stop(); return; } if (ev.isPrimary === false) { down = null; pan = null; return; }      // a second finger: you want to zoom, not draw
         down = { x: ev.clientX, y: ev.clientY, moved: false };
-        if (!editOn || view === '3d') return; const P = toPix(ev), K = pick(); dScale = P.sc; const take = () => { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); };
+        if (!editOn || !own()) return; if (mvOn) { if (view !== '3d') { pan = { x: ev.clientX, y: ev.clientY }; try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } } return; } const P = toPix(ev), K = pick(); dScale = P.sc; const take = () => { try { cv.setPointerCapture(ev.pointerId); } catch (e) { /* ignore */ } ev.preventDefault(); };
         if (K && sel.end != null) {                                    // an end is held: the finger moves it from anywhere. On the other end: that one
             const o = 1 - sel.end, sw = dEnd(K, o, P) < 26 && dEnd(K, o, P) < dEnd(K, sel.end, P); if (sw) { sel.end = o; draw(); paintEdit(); } drag = { id: K.id, end: sel.end, rel: true, sw, own: dEnd(K, sel.end, P) < 22, p: [P.c, P.r], q0: endOf(K, sel.end), started: false }; take(); return; }
         if (addMode) { const s = snapTo(P.c, P.r, P.sc); drag = { draw: true, a: s.q, how: s.how, path: [[P.c, P.r]], started: false, x: ev.clientX, y: ev.clientY }; take(); return; }
-        if (!K) return; const e0 = dEnd(K, 0, P), e1 = dEnd(K, 1, P), em = Math.hypot(P.c - (K.x0 + K.x1) / 2, P.r - (K.y0 + K.y1) / 2) * P.sc, long = lnLen(K) * P.sc > 84;
+        if (!K) return; const e0 = dEnd(K, 0, P), e1 = dEnd(K, 1, P), em = pDist(P, [(K.x0 + K.x1) / 2, (K.y0 + K.y1) / 2], K), long = lnLen(K) * P.sc > 84;
         if (Math.min(e0, e1) < 26) drag = { id: K.id, end: e0 <= e1 ? 0 : 1, started: false }; else if (long && em < 24) drag = { id: K.id, mid: true, started: false, p: [P.c, P.r] }; else return; take();
     });
     cv.addEventListener('pointermove', (ev) => {
-        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) down.moved = true; if (!drag) return; ev.preventDefault(); last = { clientX: ev.clientX, clientY: ev.clientY }; const P = toPix(ev);
+        if (down && Math.hypot(ev.clientX - down.x, ev.clientY - down.y) > 6) down.moved = true; if (pan && ev.isPrimary !== false && (!down || down.moved)) { panBy(ev.clientX - pan.x, ev.clientY - pan.y); pan = { x: ev.clientX, y: ev.clientY }; ev.preventDefault(); return; } if (!drag || !own()) return; ev.preventDefault(); last = { clientX: ev.clientX, clientY: ev.clientY }; const P = toPix(ev);
         if (drag.draw) { if (!drag.started && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) < 10) return; drag.started = true; if (!addMode) { stop(); return; } addMode.pts = []; const z = drag.path[drag.path.length - 1]; if (Math.hypot(z[0] - P.c, z[1] - P.r) * P.sc > 3) drag.path.push([P.c, P.r]); dSnap = snapTo(P.c, P.r, P.sc, { from: drag.a }); drag.q = dSnap.q; const Q = strokePieces(drag.path.concat([[P.c, P.r]]), P.sc); drag.poly = Q ? squareUpStroke(Q, P.sc) : null; addMode.live = [drag.a, dSnap.q]; addMode.poly = drag.poly; frame(); return; }
         if (!drag.started) { if (!down || !down.moved) return; pushUndo(); const K = ED.lines.find((l) => l.id === drag.id); if (!K) { stop(); return; } drag.L = K; drag.started = true; drag.was = faceAreas(); if (drag.mid) { drag.at = [K.x0, K.y0, K.x1, K.y1]; drag.ends = [0, 1].map((e) => grabEnd(K, e).map((q) => Object.assign(q, { o: [q.l.x0, q.l.y0, q.l.x1, q.l.y1] }))); } else { if (sel.all == null) sel.all = !K.user; drag.att = endParts(K, drag.end); } }
         if (drag.mid) { slideLine(drag, P.c, P.r); drag.q = [(drag.L.x0 + drag.L.x1) / 2, (drag.L.y0 + drag.L.y1) / 2]; }
@@ -45478,16 +45481,16 @@ function wireCanvas(cv) {
         frame();
     });
     const up = (ev) => {
-        if (drag) { const d = drag, live = addMode && addMode.live, sn = dSnap; if (addMode) { addMode.live = null; addMode.poly = null; } const dn = down; stop();
+        pan = null; if (drag && own()) { const d = drag, live = addMode && addMode.live, sn = dSnap; if (addMode) { addMode.live = null; addMode.poly = null; } const dn = down; stop();
             if (d.draw) { if (d.started && live) { if (d.poly) drawnLines(d.poly, []); else if (Math.hypot(live[0][0] - live[1][0], live[0][1] - live[1][1]) * M.px >= 0.3) drawnLines(live, [d.how, sn ? sn.how : 'free']); else draw(); } else if (dn && !dn.moved) editTap(ev); else draw(); return; }
             if (d.started) { if (d.mid) { recalc(); if (autoKinds()) recalc(); closedNow(d.was); draw(); return; } if (sel) sel.end = d.end; endMoved(d.L, d.end, d.was); return; }
             if (d.rel) { if (dn && dn.moved) { draw(); return; } if (d.sw) { paintEdit(); draw(); return; } if (d.own) { sel.end = null; paintTools(); paintEdit(); draw(); return; }      // a tap on the end you hold lets it go
                 const K = pick(); if (!K) return; const P = toPix(ev); pushUndo(); const was = faceAreas(), att = endParts(K, d.end), mine = new Set(att.map((q) => q.l)), s = snapTo(P.c, P.r, P.sc, { from: endOf(K, 1 - d.end), skip: (l) => mine.has(l) }); att.forEach((q) => setEnd(q.l, q.e, s.q)); endMoved(K, d.end, was); return; }      // a tap anywhere else puts the end there
             if (dn && !dn.moved) editTap(ev); return; }
-        if (down && !down.moved && view !== '3d') { if (editOn) editTap(ev); else onTap(ev); }
+        if (down && !down.moved && own() && (view !== '3d' || editOn)) { if (editOn) editTap(ev); else onTap(ev); }
         down = null;
     };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { const st = drag && drag.started && !drag.draw; if (addMode) { addMode.live = null; addMode.poly = null; } stop(); if (st) recalc(); draw(); });
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { pan = null; if (!own()) return; const st = drag && drag.started && !drag.draw; if (addMode) { addMode.live = null; addMode.poly = null; } stop(); if (st) recalc(); draw(); });
     $('rm-view').addEventListener('touchmove', (e) => { if (drag && e.touches.length === 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 }
 /* ---------------- v199: how sure IncAtor is, and what it asks you ----------------
@@ -45541,8 +45544,8 @@ async function editAction(a, b) {
         if (a === 'fp0') delete ED.faces[k]; else { const cur = ED.faces[k] && ED.faces[k].pitch != null ? ED.faces[k].pitch : Math.round(f.pitch12); ED.faces[k] = { pitch: Math.max(0, Math.min(24, cur + (a === 'fp+' ? 1 : -1))) }; }
         applyFaces(); recalc(); draw(); return; }
     if (a === 'eall' || a === 'eone') { if (sel) { sel.all = a === 'eall'; paintEdit(); draw(); } return; } if (a === 'elet') { if (sel) sel.end = null; paintTools(); paintEdit(); draw(); return; }
-    if (a === 'eadd') { addMode = addMode ? null : { pts: [] }; sel = null; dMsg = ''; if (addMode && view !== 'photo') { view = 'photo'; paintTabs(); } paintTools(); paintEdit(); draw(); return; }
-    if (a === 'efit') { sel = null; zoomTo(null); paintEdit(); return; }
+    if (a === 'eadd') { const was = !!addMode; evMode(was ? 'pick' : 'draw'); if (was) { sel = null; paintEdit(); draw(); } return; } if (a === 'epick' || a === 'emove') { evMode(a === 'emove' ? 'move' : 'pick'); return; } if (a === 'evph' || a === 'ev3d') { evView(a === 'ev3d' ? '3d' : 'photo'); return; } if (a === 'evl' || a === 'evr' || a === 'evst') { evTurn(a === 'evl' ? -1 : a === 'evr' ? 1 : 0); return; }
+    if (a === 'efit') { sel = null; if (ZG.s !== 1 || ZG.tx || ZG.ty) { ZG.s = 1; ZG.tx = ZG.ty = 0; ZG.free = false; ZG.s = zFit(ZG.a); zApply(); } zoomTo(null); paintEdit(); draw(); return; }
     if (a === 'eundo') { const st = undoSt.pop(); if (st) restoreState(st); return; }
     if (a === 'ediscard') { if (undoSt.length) { const ok = await ask({ title: 'Discard your changes?', message: 'Everything you changed since you tapped Adjust goes back the way it was.', confirmText: 'Discard', cancelText: 'Keep editing' }); if (!ok) return; } restoreState(editSnap); exitEdit(); return; }
     if (a === 'edone') { await saveEdits(false); exitEdit(); toast('Saved your changes to this house', 'success'); return; }
@@ -45668,7 +45671,7 @@ async function resetHouse() {
     const ok = await ask({ title: 'Reset this house?', message: 'Go back to IncAtor’s own measurement: your line changes, faces you left out or added, and pitches you set for this house are cleared.', confirmText: 'Reset', cancelText: 'Cancel' });
     if (!ok) return;
     ED = { lines: null, faces: {} }; off = {}; M.faces.forEach((f, k) => { if (f.notRoof) off[k] = true; }); M.pitchSet = null; if (res) res.pitchSet = null;
-    editOn = false; sel = null; addMode = null; undoSt = []; $('rm-edit').hidden = true; vp = null;
+    editOn = false; mvOn = false; sel = null; addMode = null; undoSt = []; $('rm-edit').hidden = true; vp = null;
     applyFaces(); baseCache = {}; faceCache = {}; paintTools(); recalc(); draw(); await saveEdits(true); if (aiState && aiState.applied) { aiState.applied = {}; paintAI(); } toast('Back to IncAtor’s measurement', 'success');
 }
 async function onTap(ev) {
@@ -45718,12 +45721,13 @@ function robustPitch(k) {                                               // a sec
 // -------- the 3D drawing --------
 function draw3d() {
     const cv = $('rm-gl'), box = $('rm-view'); $('rm-cv').hidden = true; cv.hidden = false;
-    const dpr = Math.min(2.5, window.devicePixelRatio || 1) * ((gl3 && gl3.q) || 1), cw = Math.max(260, box.clientWidth || 360), ch = Math.round(Math.min(cw * 1.1, window.innerHeight * 0.62));
+    const old0 = editOn && MD && MD.geo ? MD.geo : null;
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1) * ((gl3 && gl3.q) || 1), cw = Math.max(260, box.clientWidth || 360), ch = Math.round(editOn ? Math.min(cw * 0.97, window.innerHeight * 0.5) : Math.min(cw * 1.1, window.innerHeight * 0.62)); if (editOn && gl3 && gl3.cv === cv && gl3.raf && md3Ok() && cv.style.width === cw + 'px' && cv.style.height === ch + 'px') return;      // v205: nothing new in it: the running picture shows the line you draw
     cv.style.width = cw + 'px'; cv.style.height = ch + 'px'; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
     const ov = gl2El(); ov.style.width = cw + 'px'; ov.style.height = ch + 'px'; ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr); ov.hidden = false;
     if (!gl3 || gl3.cv !== cv) gl3 = make3d(cv);
     if (!gl3) { view = 'photo'; paintTabs(); draw(); toast('3D needs a newer phone or browser.'); return; }
-    const md = model(); if (md && (!md.geo || md.geo.gl !== gl3.gl)) build3d(md); else if (!md) return;
+    const md = model(); if (md && (!md.geo || md.geo.gl !== gl3.gl)) { build3d(md); if (old0 && old0 !== md.geo && !lvOldGeo) { lvOldGeo = old0; freeGeo(md); } } else if (!md) return;
     if (!gl3.raf) loop3d();
     lvPaint();
 }
@@ -45771,13 +45775,13 @@ function make3d(cv) {
     const o = { cv, gl, pr, lp, pp, dp, bp, quad, fb, st, SN, yaw: -0.6, tilt: 0.62, dist: 1, raf: 0, spin: true, aniso: gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic') };
     let px = null, py = null, pd = null;
     const pt = (e) => e.touches ? [e.touches[0].clientX, e.touches[0].clientY] : [e.clientX, e.clientY];
-    const down = (e) => { o.spin = false; o.userT = performance.now(); const p = pt(e); px = p[0]; py = p[1]; if (e.touches && e.touches.length === 2) pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); };
-    const move = (e) => { if (px == null) return; if (e.touches && e.touches.length === 2 && pd) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); o.userT = performance.now(); o.dist = Math.max(0.22, Math.min(2.4, o.dist * pd / d)); pd = d; e.preventDefault(); return; }
+    const down = (e) => { if (editOn && drag && !(e.touches && e.touches.length > 1)) { px = null; return; } if (e.touches && e.touches.length > 1) { const a = e.touches[0], b = e.touches[1]; o.tw = { a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; } o.spin = false; o.userT = performance.now(); const p = pt(e); px = p[0]; py = p[1]; if (e.touches && e.touches.length === 2) pd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); };
+    const move = (e) => { if (px == null) return; if (e.touches && e.touches.length === 2 && pd) { const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); o.userT = performance.now(); o.dist = Math.max(0.22, Math.min(2.4, o.dist * pd / d)); pd = d; if (editOn) two3(o, e); e.preventDefault(); return; }
         const p = pt(e); o.userT = performance.now(); o.yaw -= (p[0] - px) * 0.01; o.tilt = Math.max(0.12, Math.min(1.5, o.tilt + (p[1] - py) * 0.008)); px = p[0]; py = p[1]; e.preventDefault(); };
-    const up = () => { px = py = pd = null; };
+    const up = (e) => { px = py = pd = null; if (editOn && view === '3d') zPills(); };
     cv.addEventListener('touchstart', down, { passive: true }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', up);
     cv.addEventListener('mousedown', down); window.addEventListener('mousemove', move); window.addEventListener('mouseup', up);
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); o.dist = Math.max(0.22, Math.min(2.4, o.dist * (e.deltaY > 0 ? 1.08 : 0.93))); o.spin = false; }, { passive: false });
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); o.dist = Math.max(0.22, Math.min(2.4, o.dist * (e.deltaY > 0 ? 1.08 : 0.93))); o.spin = false; zPills(); }, { passive: false });
     return o;
 }
 function potCanvas(src, max) {                                          // the photo on a power-of-two canvas, so it stays sharp when far away (mipmaps)
@@ -45837,7 +45841,7 @@ function cam3d(o, G) {
     const fz = [eye[0] - tgt[0], eye[1] - tgt[1], eye[2] - tgt[2]], fl = Math.hypot(...fz); fz[0] /= fl; fz[1] /= fl; fz[2] /= fl;
     let sx = [fz[2], 0, -fz[0]]; const sl = Math.hypot(...sx) || 1; sx = sx.map((v) => v / sl); const ux = [fz[1] * sx[2] - fz[2] * sx[1], fz[2] * sx[0] - fz[0] * sx[2], fz[0] * sx[1] - fz[1] * sx[0]];
     const V = new Float32Array([sx[0], ux[0], fz[0], 0, sx[1], ux[1], fz[1], 0, sx[2], ux[2], fz[2], 0, -(sx[0] * eye[0] + sx[1] * eye[1] + sx[2] * eye[2]), -(ux[0] * eye[0] + ux[1] * eye[1] + ux[2] * eye[2]), -(fz[0] * eye[0] + fz[1] * eye[1] + fz[2] * eye[2]), 1]);
-    return { MV: mul(Pm, V), eye, d };
+    return { MV: mul(Pm, V), eye, d, sx, ux, fz, f, asp };
 }
 function sunView(G, L) {                                                // the house as the sun sees it: what the sun does not see is in the shade
     const R = G.rad * 1.25 + 1.5, z = L, l = Math.hypot(z[2], z[0]) || 1, x = [z[2] / l, 0, -z[0] / l], y = [z[1] * x[2], z[2] * x[0] - z[0] * x[2], -z[1] * x[0]], c = G.ctr, e = (v) => v[0] * c[0] + v[1] * c[1] + v[2] * c[2], q = 1 / (R * 1.6); return new Float32Array([x[0] / R, y[0] / R, -z[0] * q, 0, x[1] / R, y[1] / R, -z[1] * q, 0, x[2] / R, y[2] / R, -z[2] * q, 0, -e(x) / R, -e(y) / R, e(z) * q, 1]);
@@ -45855,11 +45859,11 @@ function loop3d() {
     const dt = Math.min(0.1, Math.max(0, now - (o.ft || now)) / 1000), to = (r) => 1 - Math.exp(-dt * r); o.ft = now; if (o.fM !== M) { o.fM = M; o.fc = G.ctr.slice(); o.fz = live ? 1.3 : 1; o.work = live ? 1 : 0; o.t1 = 0; o.dirty = true; } if (live && !o.was) { o.fz = 1.25; o.fc = G.ctr.slice(); o.t1 = 0; } if (o.was && !live) { o.t1 = now; } o.was = live; o.work += ((live && !(LV.info && LV.info.check) ? 1 : 0) - o.work) * to(live ? 3 : 1.6);
     const mine = o.userT && now - o.userT < 4000, cur = live && LV.cur >= 0 && G.faces[LV.cur] ? LV.cur : -1, st0 = cur >= 0 ? lvSteps(cur, now) : null;
     // ---- the camera goes to the face it is working on, round it a little, and back out when the roof is done (never while you turn it yourself)
-    let tc = G.ctr, tz = 1; if (cur >= 0) { const F = G.faces[cur]; if (!F.mid) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; F.s.poly.forEach((q) => { const p = G.P3(q[0], q[1], G.zf(cur, q[0], q[1])); for (let n = 0; n < 3; n++) { a[n] = Math.min(a[n], p[n]); b[n] = Math.max(b[n], p[n]); } }); F.mid = [0, 1, 2].map((n) => (a[n] + b[n]) / 2); F.r = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; } tc = F.mid; tz = Math.max(quick ? 0.55 : 0.26, Math.min(0.95, (F.r * 1.18 + 0.9) / G.rad)); }
+    let tc = o.pan && editOn ? G.ctr.map((v, n) => v + o.pan[n]) : G.ctr, tz = 1; if (cur >= 0) { const F = G.faces[cur]; if (!F.mid) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; F.s.poly.forEach((q) => { const p = G.P3(q[0], q[1], G.zf(cur, q[0], q[1])); for (let n = 0; n < 3; n++) { a[n] = Math.min(a[n], p[n]); b[n] = Math.max(b[n], p[n]); } }); F.mid = [0, 1, 2].map((n) => (a[n] + b[n]) / 2); F.r = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; } tc = F.mid; tz = Math.max(quick ? 0.55 : 0.26, Math.min(0.95, (F.r * 1.18 + 0.9) / G.rad)); }
     if (!mine || !LV || LV.done) { const e = to(quick ? 5 : 2.6); for (let n = 0; n < 3; n++) o.fc[n] += (tc[n] - o.fc[n]) * e; o.fz += (tz - o.fz) * e; }
     if (live && !mine) { if (o.aim != null) { const am = o.aim + 0.34 - 0.5 * Math.min(1.2, st0 ? st0.all : 0), d = Math.atan2(Math.sin(am - o.yaw), Math.cos(am - o.yaw)); o.yaw += d * to(quick ? 5 : 2.4); } else o.yaw += dt * 0.16; o.tilt += ((cur >= 0 ? 0.78 : 0.7) - o.tilt) * to(1.6); o.dist += (1 - o.dist) * to(2); }
     else if (!live && o.spin) { o.yaw += dt * 0.17; if (o.t1) o.tilt += (0.56 - o.tilt) * to(1.2); }
-    const { MV, eye, d: far } = cam3d(o, G);
+    const CQ = cam3d(o, G), { MV, eye, d: far } = CQ;
     // ---- the sun: it stands in the south west. When the roof is done it comes up and travels there, and the shadows travel with it
     const sp = o.t1 ? Math.min(1, (now - o.t1) / 3000) : 1, se = 1 - Math.pow(1 - sp, 3), saz = -2.3 + (2.3 - 0.72) * se + 0.0, hgt = 0.16 + 0.62 * se; let Ls = [Math.sin(saz) * Math.cos(hgt * 1.15), Math.sin(hgt * 1.15), Math.cos(saz) * Math.cos(hgt * 1.15)]; const warm = 1 - se; { const l = Math.hypot(...Ls); Ls = Ls.map((v) => v / l); }
     const sunC = [2.05 + 0.75 * warm, 1.92 - 0.55 * warm, 1.70 - 1.15 * warm].map((v) => v * (1 - 0.42 * o.work)), skyC = (lm ? [0.50, 0.58, 0.72] : [0.40, 0.48, 0.64]).map((v, n) => v * (1 - 0.35 * o.work) * (1 - 0.35 * warm)), bounce = [0.20, 0.19, 0.17];
@@ -45881,12 +45885,12 @@ function loop3d() {
     if (live) { const P = o.pp, u = P.u; gl.blendFunc(gl.SRC_ALPHA, gl.ONE); use(P); gl.uniformMatrix4fv(u.mv, false, MV); gl.uniform1f(u.size, cv.height * 0.135); gl.uniform1f(u.now, now / 1000 % 1000); Object.keys(G.pts).forEach((ks) => { const k = +ks, x = X[k], q = G.pts[k]; if (x && (!x.s || x.s.scan >= 1 && x.s.t > x.s.T * 0.6)) return; bind(P, 'p', q.p, 3); bind(P, 'q', q.q, 3); gl.uniform1f(u.scan, x ? (x.scan > 900 ? G.faces[k].len + (x.s.t / x.s.T - 0.2) * 9 : x.scan) : -50); gl.uniform1f(u.seen, x ? 1 : 0); gl.drawArrays(gl.POINTS, 0, q.count); }); }
     // ---- the lines: a soft glow and a bright core while they are measured, thin and white on the finished house
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); { const P = o.lp, u = P.u; use(P); gl.uniformMatrix4fv(u.mv, false, MV); gl.uniform2f(u.res, cv.width, cv.height); const calm = live ? 0 : o.t1 ? ez3((now - o.t1 - 400) / 1400) : 1;
-      G.lines.forEach((L) => { const t0 = live ? lvLineStart(L) : 0; if (t0 == null) return; const old = live && t0 === 0, grow = live && t0 ? ez3((now - t0) / 460) : 1; if (grow <= 0) return; const q = L.geo, hot = live && t0 ? 1 - ez3((now - t0 - 500) / 1500) : 0, col = q.rgb.map((v) => v + (1 - v) * calm * 0.92); bind(P, 'a', q.a, 3); bind(P, 'b', q.b, 3); bind(P, 'side', q.s, 1); bind(P, 'along', q.al, 1); gl.uniform1f(u.grow, grow); gl.uniform3fv(u.col, col);
+      if (!editOn) G.lines.forEach((L) => { const t0 = live ? lvLineStart(L) : 0; if (t0 == null) return; const old = live && t0 === 0, grow = live && t0 ? ez3((now - t0) / 460) : 1; if (grow <= 0) return; const q = L.geo, hot = live && t0 ? 1 - ez3((now - t0 - 500) / 1500) : 0, col = q.rgb.map((v) => v + (1 - v) * calm * 0.92); bind(P, 'a', q.a, 3); bind(P, 'b', q.b, 3); bind(P, 'side', q.s, 1); bind(P, 'along', q.al, 1); gl.uniform1f(u.grow, grow); gl.uniform3fv(u.col, col);
         const go = (wd, al, soft, head) => { if (al <= 0.01) return; gl.uniform1f(u.width, wd * dpr); gl.uniform1f(u.alpha, al); gl.uniform1f(u.soft, soft); gl.uniform1f(u.head, head); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }; if (!live || old) { gl.uniform3fv(u.col, [0.02, 0.03, 0.05]); go(3.2, 0.34, 1, 0); gl.uniform3fv(u.col, col); } go(10, (live ? (old ? 0.14 : 0.36) : 0.3 * (1 - calm)) + 0.5 * hot, 1, 0); go(live ? (old ? 1.5 : 2.2) : 2.1 - 0.6 * calm, live ? (old ? 0.5 : 1) : 1 - 0.14 * calm, 0, grow < 1 ? 1.4 : 0); }); }
     gl.depthMask(true); gl.disable(gl.BLEND);
     // ---- labels
     const ov = $('rm-gl2'); if (ov) { const x = ov.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, ov.width, ov.height); if (o.snap) { x.drawImage(o.snap, 0, 0, ov.width, ov.height); if (--o.hold <= 0) o.snap = null; } x.textAlign = 'center'; x.textBaseline = 'middle'; const ff = 'px -apple-system, system-ui, sans-serif';
-        let shownN = 0; const used = [], free = (x0, y0, w0, h0) => { if (used.some((u) => x0 < u[0] + u[2] && u[0] < x0 + w0 && y0 < u[1] + u[3] && u[1] < y0 + h0)) return false; used.push([x0, y0, w0, h0]); return true; }, fo = $('rm-view').querySelector('.rx-fnw'); if (fo && fo.offsetParent) { const a = fo.getBoundingClientRect(), b = cv.getBoundingClientRect(); used.push([(a.left - b.left) * dpr, (a.top - b.top) * dpr, a.width * dpr, a.height * dpr]); } used.push([ov.width - 46 * dpr, 0, 46 * dpr, 48 * dpr]);
+        let shownN = 0; const used = [], free = (x0, y0, w0, h0) => { if (used.some((u) => x0 < u[0] + u[2] && u[0] < x0 + w0 && y0 < u[1] + u[3] && u[1] < y0 + h0)) return false; used.push([x0, y0, w0, h0]); return true; }, fo = $('rm-view').querySelector('.rx-fnw'); if (fo && fo.offsetParent) { const a = fo.getBoundingClientRect(), b = cv.getBoundingClientRect(); used.push([(a.left - b.left) * dpr, (a.top - b.top) * dpr, a.width * dpr, a.height * dpr]); } used.push([ov.width - 46 * dpr, 0, 46 * dpr, 48 * dpr]); if (editOn) { edit3(x, cv, CQ, dpr, used); trNorth(x, ov.width - 24 * dpr, 26 * dpr, dpr, o.yaw); o.raf = requestAnimationFrame(loop3d); return; }
         const shown = (p3, n) => { const v = [eye[0] - p3[0], eye[1] - p3[1], eye[2] - p3[2]]; return v[0] * n[0] + v[1] * n[1] + v[2] * n[2] > 0; };
         if (st0 && st0.scan > 0.55) { const F = G.faces[cur], f = M.faces[cur], s = F.s, p3 = G.P3(s.label[0], s.label[1], s.zLabel), q = proj(MV, p3, cv), a = ez3((st0.scan - 0.55) / 0.45) * (1 - ez3((st0.all - 0.94) / 0.06)), c = ez3((st0.all - 0.15) / 0.55); if (q && a > 0) { const t1 = (f.pitch12 * ez3((st0.scan - 0.5) * 2)).toFixed(c < 1 ? 1 : 0).replace(/\.0$/, '') + '/12', t2 = n0(f.area * S().M2SQFT * c) + ' sq ft'; x.globalAlpha = a; x.font = '750 ' + Math.round(19 * dpr) + ff; const w1 = x.measureText(t1).width; x.font = '600 ' + Math.round(12 * dpr) + ff; const wd = Math.max(w1, x.measureText(t2).width) + 26 * dpr, hg = 50 * dpr; used.push([q[0] - wd / 2, q[1] - hg / 2, wd, hg]); x.fillStyle = 'rgba(8,12,20,.74)'; rr(x, q[0] - wd / 2, q[1] - hg / 2, wd, hg, 13 * dpr); x.fill(); x.lineWidth = 1 * dpr; x.strokeStyle = 'rgba(120,220,255,.45)'; x.stroke(); x.fillStyle = '#fff'; x.font = '750 ' + Math.round(19 * dpr) + ff; x.fillText(t1, q[0], q[1] - 8.5 * dpr); x.fillStyle = 'rgba(255,255,255,.82)'; x.font = '600 ' + Math.round(12 * dpr) + ff; x.fillText(t2, q[0], q[1] + 12 * dpr); x.globalAlpha = 1; } }
         if (faceNo()) Object.keys(G.faces).forEach((ks) => { const k = +ks, F = G.faces[k]; if ((built && !built.has(k)) || k === cur) return; const s = F.s, p3 = G.P3(s.label[0], s.label[1], s.zLabel), q = proj(MV, p3, cv); if (!q || !shown(p3, s.normal)) return; const r = 12 * dpr; if (!free(q[0] - r - 2, q[1] - r - 2, 2 * r + 4, 2 * r + 4)) return; x.fillStyle = '#17171a'; x.beginPath(); x.arc(q[0], q[1], r, 0, Math.PI * 2); x.fill(); x.lineWidth = 1.8 * dpr; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = '800 ' + Math.round(11.5 * dpr) + ff; x.fillText(String(k + 1), q[0], q[1] + 0.5 * dpr); });
@@ -45961,7 +45965,7 @@ function lvWhy(rep) {
     return out.join(' ');
 }
 function lvPaint() {
-    const el = $('rm-live'); if (!el) return; const on = view === '3d' && MD && LV; el.hidden = !on; if (!on) return;
+    svLive(); const el = $('rm-live'); if (!el) return; const on = view === '3d' && MD && LV && !editOn; el.hidden = !on; if (!on) return;
     const md = MD, ck = md.check, al = md.align || { moved: 0 }, lay = md.ly.groups, extra = lay.filter((g) => g.kind !== 'main').map((g) => g.name), dorm = md.ly.dormers || [];
     const reps = Object.values(LV.rep || {}).filter(Boolean), refits = reps.filter((r) => r.refit).length, trees = reps.filter((r) => r.tree && (r.tree.px || r.tree.cut)).length;
     if (LV.done) {
@@ -45982,7 +45986,7 @@ function lvPaint() {
       <small>${h(lvWhy(I.rep))} Outline: ${I.poly} corners${I.used === 'snapped' ? ', put exactly on the measured lines' : ''}.${I.ph ? ' ' + I.ph + ' edge' + (I.ph === 1 ? '' : 's') + ' lined up with the photo.' : ''} Worked out in ${(I.work / 1000).toFixed(2)} s.</small>${ed ? '<div class="rm-lved">' + ed + '</div>' : ''}` + btn;
 }
 
-function paintTabs() { setTimeout(lvPaint, 0); { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) { nb.hidden = view !== 'diagram'; nb.setAttribute('aria-pressed', String(diagNums)); } const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d'; } document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : view === 'diagram' ? 'Tap a part of the roof to change it or leave it out.' : 'Tap a part of the roof to change it. Tap another building to measure that one.'; rxViews(); const ds = document.querySelector('#rm-sheet .rm-dsave'); if (ds) ds.hidden = view !== 'diagram'; paintTools(); }
+function paintTabs() { setTimeout(lvPaint, 0); { const nb = document.querySelector('#rm-sheet .rm-nums'); if (nb) { nb.hidden = view !== 'diagram'; nb.setAttribute('aria-pressed', String(diagNums)); } const zc = $('rm-zctl'); if (zc) zc.hidden = view === '3d' && !editOn; zPills(); } document.querySelectorAll('#rm-sheet [data-rmv]').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-rmv') === view))); const hn = $('rm-hint'); if (hn) hn.textContent = view === '3d' ? 'Drag to turn it. Pinch to zoom.' : view === 'diagram' ? 'Tap a part of the roof to change it or leave it out.' : 'Tap a part of the roof to change it. Tap another building to measure that one.'; rxViews(); const ds = document.querySelector('#rm-sheet .rm-dsave'); if (ds) ds.hidden = view !== 'diagram'; paintTools(); }
 
 /* ---------------- into the RoofVision estimate ---------------- */
 async function useIt(add) {
@@ -46049,7 +46053,7 @@ async function paintRecent() {
 function rxClick(e) {                                                  // true: done here
     const b = e.target.closest('[data-rm]'), m = $('rx-menu'); if (!b) { if (rxFace != null && !e.target.closest('#rx-face, #rm-view')) rxPick(null); return false; } const a = b.getAttribute('data-rm'), k = b.getAttribute('data-k');
     if (m && !m.hidden && a !== 'rxmenu') rxMenu(false);
-    if (a === 'rxmenu') { rxMenu(m.hidden); return true; } if (a === 'rxback') { rxBack(); return true; } if (a === 'rxnext') { rxGo(3); return true; }
+    if (a === 'rxmenu') { rxMenu(m.hidden); return true; } if (a === 'rxback') { rxBack(); return true; } if (a === 'rxnext') { rxGo(3); return true; } if (a === 'rxreset') { rxReset(); return true; } if (a === 'rxagain') { rxAgain(); return true; } if (a === 'rxundo') { rxUndo(); return true; } if (a === 'svbig') { svBig = !svBig; svLive(); return true; }
     if (a === 'rxsec') { rxSec[k] = !rxSec[k]; rxPaint(); if (k === 'checks') { paintPlan(); } return true; } if (a === 'rxtab') { rxTab = k; rxPaint(); if (k === 'checks') paintPlan(); return true; }
     if (a === 'rxface') { rxPick(+k === rxFace ? null : +k); const v = document.querySelector('#rm-sheet .rm-body'); if (rxFace != null && v && innerWidth < 900) v.scrollTo({ top: 0, behavior: 'smooth' }); return true; } if (a === 'rxfx') { rxPick(null); return true; } if (a === 'rxout' || a === 'rxp0' || a === 'rxp-' || a === 'rxp+') { rxFaceDo(a); return true; }
     if (a === 'rxjob') { $('rm-addr').value = b.getAttribute('data-a') || ''; picked = null; go(); return true; } if (a === 'rxmat') { const id = b.getAttribute('data-id'); rxMat = rxMat === id ? null : id; paintMat(); return true; }
@@ -46062,15 +46066,15 @@ async function onClick(e) {
     if (b.hasAttribute('data-aiok')) { const it = aiItems().find((x) => x.id === b.getAttribute('data-aiok')); if (it) aiApply([it]); return; }
     if (b.hasAttribute('data-aigo')) { aiShow(b.getAttribute('data-aigo')); return; }
     if (b.hasAttribute('data-ek')) { editAction('ek', b); return; }
-    if (b.hasAttribute('data-rmv')) { viewPicks++; if (editOn && b.getAttribute('data-rmv') === '3d') { toast('Tap Done first, then 3D'); return; } view = b.getAttribute('data-rmv'); revT = 1; baseCache = {}; paintTabs(); draw(); return; }
+    if (b.hasAttribute('data-rmv')) { viewPicks++; if (editOn && b.getAttribute('data-rmv') === '3d') { evView('3d'); return; } view = b.getAttribute('data-rmv'); revT = 1; baseCache = {}; paintTabs(); draw(); return; }
     if (b.hasAttribute('data-face')) { const k = +b.getAttribute('data-face'); if (editOn) pushUndo(); off[k] = !off[k]; revT = 1; recalc(); draw(); if (ED.lines && !editOn) saveEdits(false); return; }
     if (b.hasAttribute('data-sug')) { pick(+b.getAttribute('data-sug')); return; }
     if (b.hasAttribute('data-rec')) { openSaved(b.getAttribute('data-rec')); return; }
     if (b.hasAttribute('data-hrec')) { openSaved(b.getAttribute('data-hrec')); return; }
     const a = b.getAttribute('data-rm');
-    if (a === 'fno') { setFaceNo(!faceNo()); fnoPaint(); if (editOn) paintEdit(); if (view !== '3d') draw(); return; }
+    if (a === 'fno') { setFaceNo(!faceNo()); fnoPaint(); if (editOn) paintEdit(); if (view !== '3d') draw(); else if (!faceNo()) fDots = []; return; }
     if (a === 'rxasks') { askGo(0); return; } if (a === 'rxans') { askAnswer(b.getAttribute('data-k')); return; } if (a === 'rxshow') { const q = SU && (b.getAttribute('data-k') === 'cut' ? SU.cut[0] : SU.spot); if (q) askShow(q.box, { box: q.box }); return; }
-    if (a === 'nums') { diagNums = !diagNums; paintTabs(); draw(); return; } if (a === 'zl' || a === 'zr') { ZG.a += a === 'zl' ? -15 : 15; if (ZG.s < 1.001) ZG.s = 1.0001; zApply(); return; } if (a === 'z0') { zReset(); return; }
+    if (a === 'nums') { diagNums = !diagNums; paintTabs(); draw(); return; } if (a === 'zl' || a === 'zr') { ZG.a += a === 'zl' ? -15 : 15; zaT = ZG.a; if (ZG.s < 1.001) ZG.s = 1.0001; zApply(); return; } if (a === 'z0') { if (view === '3d' && editOn) { if (gl3) { gl3.dist = 1; gl3.pan = null; zPills(); } return; } if (editOn) { const q = ZG.a; zReset(); zoomTo(null); if (q) { ZG.a = zaT = q; ZG.s = zFit(q); zApply(); } return; } zReset(); return; }
     if (a === 'planon') { (b.getAttribute('data-k') || '').split(',').forEach((k) => { if (k !== '') off[+k] = false; }); revT = 1; recalc(); draw(); if (ED.lines) saveEdits(false); toast('Counted as roof', 'success'); return; }   // v138
     if (a === 'plannear') { const n = M && M.plan && M.plan.near && M.plan.near[+b.getAttribute('data-i')]; if (n && res) { stop3d(); show(res, true, [n.c, n.r], null); } return; }
     if (a === 'teach') { teachRun(true).then((o) => { if (o && o.err) toast(({ today: 'Today’s RoofVision lookups are nearly used up. Teaching waits until tomorrow.', month: 'This month’s free RoofVision lookups are mostly used. Teaching waits for next month.', server: 'Your IncAtor server is not reachable right now.', far: 'Google’s 3D data for that address is for another building, so it was skipped.', nolayers: 'Google has no 3D heights for that address, so it was skipped.', nocover: 'Google has no 3D heights for that address, so it was skipped.' })[o.err] || 'That house could not be measured, so it was skipped.'); else if (o && o.feat) toast('Measured ' + (o.address || 'one more job') + ' and learned from it', 'success'); }); paintTeachBtn(); return; }
@@ -46091,12 +46095,183 @@ async function onClick(e) {
     else if (a === 'trrec') { const r = await cacheGet(b.getAttribute('data-k')); if (r && r.trace) { $('rm-addr').value = r.trace.address || ''; openTrace(r.trace); } }
     else if (a === 'airun') aiRun(true);
     else if (a === 'aiall') aiApply(aiItems().filter((x) => !aiState.applied[x.id] && !x.gone));
-    else if (/^(elen|eauto|fin|fp-|fp\+|fp0|pf-face|eadd|efit|eundo|ediscard|edone|eall|eone|elet)$/.test(a)) editAction(a, b);
+    else if (/^(epick|emove|evph|ev3d|evl|evr|evst|elen|eauto|fin|fp-|fp\+|fp0|pf-face|eadd|efit|eundo|ediscard|edone|eall|eone|elet)$/.test(a)) editAction(a, b);
     else if (a === 'pf-main') pfOpen({ title: 'the main roof', onPick: (p) => setPitchTo(p) });
     else if (a === 'p-') setPitch(-1); else if (a === 'p+') setPitch(1); else if (a === 'p0') setPitch(0); else if (a === 'data') saveData();
     else if (a === 'clear') { const ai = $('rm-addr'); ai.value = ''; picked = null; sugList = []; hideSug(); b.hidden = true; ai.focus(); }
 }
 
+/* ---------------- v205: Fix it: Pick, Draw line or Move; turn the photo; the same lines on the 3D house ----------------
+   Draw line: one finger draws. Move: one finger moves the photo (or turns the 3D house) and never draws. Pick: tap a line or a face.
+   The photo turns in steps, with its labels upright. On the 3D house a finger means the spot of the roof under it, so every tool
+   (snapping to corners, square lines, faces that close by themselves, Undo) works there just as on the photo, and both show the same lines. */
+let mvOn = false, zlRaf = 0, zaL = 0, zaT = 0, turnRaf = 0, last3 = null, pan0 = null, ed3Seen = false;
+const EVI = { pick: '<path d="M6 3l12 8.200-5.400 1.200L16 19l-2.600 1.200-3.300-6.600L6 17Z"/>', draw: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="2.200"/><circle cx="19" cy="5" r="2.200"/>', move: '<path d="M12 3v18M3 12h18M12 3 9.500 5.500M12 3l2.500 2.500M12 21l-2.500-2.500M12 21l2.500-2.500M3 12l2.500-2.500M3 12l2.500 2.500M21 12l-2.500-2.500M21 12l-2.500 2.500"/>' };
+const evI = (k) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${EVI[k]}</svg>`;
+function evBars() {                                                     // the two rows right under the picture
+    const m = mvOn ? 'move' : addMode ? 'draw' : 'pick', b = (a, k, t) => `<button type="button" data-rm="${a}" aria-pressed="${m === k}">${evI(k)}<span>${t}</span></button>`, d3 = view === '3d';
+    return `<div class="rm-seg ev-mode" role="group" aria-label="What your finger does">${b('epick', 'pick', 'Pick')}${b('eadd', 'draw', 'Draw line')}${b('emove', 'move', 'Move')}</div>
+        <div class="ev-row"><div class="rm-seg ev-pic" role="group" aria-label="Picture"><button type="button" data-rm="evph" aria-pressed="${!d3}">Photo</button><button type="button" data-rm="ev3d" aria-pressed="${d3}">3D view</button></div><button type="button" class="rm-ebtn ev-t" data-rm="evl">Turn left</button><button type="button" class="rm-ebtn ev-t" data-rm="evr">Turn right</button></div>`;
+}
+function evMode(m) { mvOn = m === 'move'; addMode = m === 'draw' ? { pts: [] } : null; if (m === 'draw') sel = null; else if (sel) sel.end = null; dMsg = ''; if (view !== '3d' && view !== 'photo') { view = 'photo'; paintTabs(); } paintTools(); paintEdit(); draw(); }
+function evNote() { const d3 = view === '3d'; return mvOn ? (d3 ? 'One finger turns the house. Two fingers zoom and move it. Nothing is drawn.' : 'One finger moves the photo. Two fingers zoom and turn it. Nothing is drawn.') : d3 && addMode && !addMode.pts.length ? 'Put your finger on the roof where the line starts, slide to where it ends, let go. Two fingers turn and zoom the house.' : ''; }
+function evView(v) {
+    if (v === view) return; if (addMode) { addMode.pts = []; addMode.live = null; } const keep = vp; view = v; revT = 1; baseCache = {}; paintTabs(); draw(); vp = keep;
+    if (v === '3d' && gl3) { gl3.spin = false; gl3.aim = null; gl3.t1 = 0; if (!ed3Seen) { ed3Seen = true; gl3.pan = null; gl3.yaw = ZG.a * Math.PI / 180; gl3.tilt = 0.95; gl3.dist = 1; } } paintTools(); paintEdit(); zPills();
+}
+/* ---- turning */
+function zPills() {                                                     // "Straight" when the picture is turned, "Whole roof" when it is moved or zoomed
+    const a = $('rm-zst'), b = $('rm-z0'); if (!a || !b) return; const d3 = view === '3d' && editOn && gl3;
+    const turned = d3 ? Math.abs(Math.sin(gl3.yaw / 2)) > 0.03 : Math.abs(Math.sin(zaT * Math.PI / 360)) > 0.01, off1 = d3 ? gl3.dist < 0.96 || gl3.dist > 1.04 || !!gl3.pan : ZG.s > 1.01 || Math.abs(ZG.tx) > 1 || Math.abs(ZG.ty) > 1 || (!editOn && !!ZG.a);
+    if (a.hidden !== !(editOn && turned)) a.hidden = !(editOn && turned); if (b.hidden === off1) b.hidden = !off1;
+}
+function zFit(a) {                                                      // how small the photo must be so the whole house is still in the picture when it is turned
+    const cv = $('rm-cv'), box = $('rm-view'); if (!cv || !box || vp || ZG.s > 1.01) return ZG.s; const [x0, y0, x1, y1] = crop(), k = cv.offsetWidth / (x1 - x0 + 1), t = a * Math.PI / 180, W = box.clientWidth / 2 - 6, H = cv.offsetHeight / 2 - 6, mx = (x0 + x1 + 1) / 2, my = (y0 + y1 + 1) / 2; let s = 1;
+    curLines().forEach((l) => [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const dx = (q[0] - mx) * k, dy = (q[1] - my) * k, X = Math.abs(dx * Math.cos(t) - dy * Math.sin(t)), Y = Math.abs(dx * Math.sin(t) + dy * Math.cos(t)); if (X > 1) s = Math.min(s, W / X); if (Y > 1) s = Math.min(s, H / Y); })); return Math.max(0.55, s);
+}
+function zTurn(d, to) {                                                 // the photo turns round the middle of what you see; the labels stay upright
+    cancelAnimationFrame(turnRaf); const a0 = ZG.a, a1 = to != null ? a0 + ((to - a0) % 360 + 540) % 360 - 180 : zaT + d, s0 = ZG.s, x0 = ZG.tx, y0 = ZG.ty, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 260; zaT = a1; const s1 = zFit(a1); draw();
+    const go = (now) => { const p = Math.max(0, Math.min(1, (now - t0) / D)), e = 1 - Math.pow(1 - p, 3), g = (a1 - a0) * e, r = g * Math.PI / 180; ZG.a = a0 + g; ZG.s = s0 + (s1 - s0) * e; ZG.tx = x0 * Math.cos(r) - y0 * Math.sin(r); ZG.ty = x0 * Math.sin(r) + y0 * Math.cos(r); if (p >= 1) { ZG.a = zaT = ((a1 + 180) % 360 + 360) % 360 - 180; if (Math.abs(ZG.a) < 0.3) ZG.a = zaT = 0; } zApply(); if (p < 1) turnRaf = requestAnimationFrame(go); else draw(); }; turnRaf = requestAnimationFrame(go);
+}
+function turn3(d, to) { const o = gl3; if (!o) return; cancelAnimationFrame(turnRaf); const y0 = o.yaw, y1 = to != null ? y0 + Math.atan2(Math.sin(to - y0), Math.cos(to - y0)) : (o.yawT != null && Math.abs(o.yawT - y0) < 1.6 ? o.yawT : y0) + d, t0 = performance.now(), D = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 320; o.yawT = y1; o.spin = false; o.userT = t0; const go = (now) => { const p = Math.max(0, Math.min(1, (now - t0) / D)); o.yaw = y0 + (y1 - y0) * (1 - Math.pow(1 - p, 3)); o.userT = now; if (p < 1) turnRaf = requestAnimationFrame(go); else { o.yawT = null; zPills(); } }; turnRaf = requestAnimationFrame(go); }
+function evTurn(d) { if (view === '3d') { if (d) turn3(d * Math.PI / 4); else turn3(0, 0); } else if (d) zTurn(d * 45); else zTurn(0, 0); }
+function upr(ctx, x, y, fn) { ctx.save(); ctx.translate(x, y); if (editOn && zaT) ctx.rotate(-zaT * Math.PI / 180); fn(); ctx.restore(); }      // a label that stays upright when the photo is turned
+/* ---- moving the photo with one finger */
+function zClamp() { const cv = $('rm-cv'); if (!cv) return; const mx = cv.offsetWidth * (0.32 + Math.max(0, ZG.s - 1) / 2 + 0.1), my = cv.offsetHeight * (0.32 + Math.max(0, ZG.s - 1) / 2 + 0.1); ZG.tx = Math.max(-mx, Math.min(mx, ZG.tx)); ZG.ty = Math.max(-my, Math.min(my, ZG.ty)); }
+function panBy(dx, dy) {                                                // what you see goes with the finger: first inside the photo, then the photo itself
+    const cv = $('rm-cv'); if (vp) { const [x0, y0, x1, y1] = crop(), k = cv.offsetWidth / (vp.x1 - vp.x0) * ZG.s, t = -ZG.a * Math.PI / 180, ix = (dx * Math.cos(t) - dy * Math.sin(t)) / k, iy = (dx * Math.sin(t) + dy * Math.cos(t)) / k, w = vp.x1 - vp.x0, hh = vp.y1 - vp.y0; cancelAnimationFrame(vpRaf);
+        const a = Math.max(x0, Math.min(x1 + 1 - w, vp.x0 - ix)), b = Math.max(y0, Math.min(y1 + 1 - hh, vp.y0 - iy)), rx = (ix - (vp.x0 - a)) * k, ry = (iy - (vp.y0 - b)) * k; vp = { x0: a, y0: b, x1: a + w, y1: b + hh }; dx = rx * Math.cos(-t) - ry * Math.sin(-t); dy = rx * Math.sin(-t) + ry * Math.cos(-t); if (Math.hypot(dx, dy) < 0.01 && !ZG.tx && !ZG.ty) { draw(); return; } draw(); }
+    ZG.free = true; ZG.tx += dx; ZG.ty += dy; zClamp(); zApply();
+}
+function two3(o, e) {                                                  // two fingers on the 3D house: twist turns it, sliding moves it (pinch zooms)
+    const a = e.touches[0], b = e.touches[1], t = { a: Math.atan2(b.clientY - a.clientY, b.clientX - a.clientX), x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }, w = o.tw; o.tw = t; if (!w || !MD || !MD.geo) return; let da = t.a - w.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; o.yaw += da;
+    const C = cam3d(o, MD.geo), k = 2 * C.d / C.f / (o.cv.clientHeight || 1), dx = (t.x - w.x) * k, dy = (t.y - w.y) * k, lim = MD.geo.rad, p = [0, 1, 2].map((n) => Math.max(-lim, Math.min(lim, (o.pan ? o.pan[n] : 0) - C.sx[n] * dx + C.ux[n] * dy))); o.fc = o.fc.map((v, n) => v + p[n] - (o.pan ? o.pan[n] : 0)); o.pan = p;
+}
+/* ---- the 3D house under your finger */
+function cam3() { const o = gl3, G = MD && MD.geo; return o && G ? cam3d(o, G) : null; }
+function ray3(C, b, x, y) { const e = (1 - 2 * (y - b.top) / b.height) / C.f, a = (2 * (x - b.left) / b.width - 1) * C.asp / C.f; return [0, 1, 2].map((n) => C.sx[n] * a + C.ux[n] * e - C.fz[n]); }
+function hit3(o, d, k) { const f = M.faces[k], G = MD.geo, P = G.P3(0, 0, 0), A = f.a - f.b * P[0] + f.c * P[2] - M.ground, den = d[1] - f.b * d[0] + f.c * d[2]; if (Math.abs(den) < 1e-5) return null; const t = (A + f.b * o[0] - f.c * o[2] - o[1]) / den; return { k, t, c: (o[0] + t * d[0] - P[0]) / M.px, r: (o[2] + t * d[2] - P[2]) / M.px }; }
+function top3(o, d) { let b = null; Object.keys(MD.geo.faces).forEach((ks) => { const q = hit3(o, d, +ks); if (!q || q.t <= 0 || (b && q.t >= b.t)) return; const c = Math.floor(q.c), r = Math.floor(q.r); if (c < 0 || r < 0 || c >= M.W || r >= M.H || M.lab[r * M.W + c] !== q.k) return; b = q; }); return b; }
+function z3(c, r, k) {                                                  // how high the roof is there (the highest face right at the spot)
+    const G = MD.geo; if (k != null && M.faces[k]) return G.zf(k, c, r); let z = null, kk = null; for (const R of [0, 1.6, 4]) { for (const [a, b] of R ? [[R, 0], [-R, 0], [0, R], [0, -R]] : [[0, 0]]) { const x = Math.floor(c + a), y = Math.floor(r + b); if (x < 0 || y < 0 || x >= M.W || y >= M.H) continue; const j = M.lab[y * M.W + x]; if (j >= 0 && G.faces[j]) { const v = G.zf(j, c, r); if (z == null || v > z) { z = v; kk = j; } } } if (z != null) break; }
+    if (z != null) return z; if (last3 != null && M.faces[last3]) return Math.max(0, G.zf(last3, c, r)); return G.zmax * 0.5;
+}
+function lk3(l) { const G = MD && MD.geo; if (!G || l.user || l.mv) return null; if (!G.zk) { G.zk = new Map(); G.lines.forEach((q) => G.zk.set(q.l.id || q.l, q.k)); } const k = G.zk.get(l.id || l); return k != null && M.faces[k] && G.faces[k] ? k : null; }
+function at3(C, b, c, r, k) { const G = MD.geo; return proj(C.MV, G.P3(c, r, z3(c, r, k)), { width: b.width, height: b.height }); }
+function toPix3(ev) {
+    const cv = $('rm-gl'), C = cam3(); if (!C || !cv) return { c: -1e6, r: -1e6, sc: 1, no: true }; const b = cv.getBoundingClientRect(), x = ev.clientX, y = ev.clientY, d = ray3(C, b, x, y); let q = top3(C.eye, d);
+    if (!q) { let k = null; for (const R of [6, 12, 19, 27]) { for (let n = 0; n < 8 && k == null; n++) { const p = top3(C.eye, ray3(C, b, x + R * Math.cos(n * Math.PI / 4), y + R * Math.sin(n * Math.PI / 4))); if (p) k = p.k; } if (k != null) break; } if (k == null && drag) k = last3; if (k != null && M.faces[k]) { q = hit3(C.eye, d, k); if (q && (q.t <= 0 || q.c < -40 || q.r < -40 || q.c > M.W + 40 || q.r > M.H + 40)) q = null; } }      // just beside the roof: its face, run on
+    if (!q) { const G = MD.geo, zs = Object.values(G.faces).map((f) => Math.min(...f.s.z)).sort((a, e) => a - e), z = zs.length ? zs[zs.length >> 1] : 2, t = d[1] < -1e-4 ? (z - C.eye[1]) / d[1] : 1e3, P = G.P3(0, 0, 0); q = { k: null, t, c: (C.eye[0] + t * d[0] - P[0]) / M.px, r: (C.eye[2] + t * d[2] - P[2]) / M.px }; } else last3 = q.k;      // beside the house: at the height of its eaves
+    const p0 = at3(C, b, q.c, q.r, q.k), p1 = at3(C, b, q.c + 4, q.r, q.k), p2 = at3(C, b, q.c, q.r + 4, q.k); let sc = 1; if (p0 && p1 && p2) { const u = [(p1[0] - p0[0]) / 4, (p1[1] - p0[1]) / 4], v = [(p2[0] - p0[0]) / 4, (p2[1] - p0[1]) / 4]; sc = Math.max(Math.sqrt(Math.abs(u[0] * v[1] - u[1] * v[0])), 0.55 * Math.max(Math.hypot(u[0], u[1]), Math.hypot(v[0], v[1]))) || 1; }
+    const mx = x - b.left, my = y - b.top, X = (c, r, l) => { const p = at3(C, b, c, r, l ? lk3(l) : null); return p ? p : [-1e5, -1e5]; };
+    return { c: q.c, r: q.r, k: q.k, sc, pd: (e, l) => { const p = X(e[0], e[1], l); return Math.hypot(p[0] - mx, p[1] - my); }, ld: (l) => { const A = X(l.x0, l.y0, l), B = X(l.x1, l.y1, l), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((mx - A[0]) * dx + (my - A[1]) * dy) / L2)), gd = Math.hypot(A[0] + dx * t - mx, A[1] + dy * t - my); return gd < 30 && !seen3(C, l.x0 + (l.x1 - l.x0) * t, l.y0 + (l.y1 - l.y0) * t, lk3(l)) ? 1e5 : gd; } };
+}
+const pDist = (P, q, l) => (P.pd ? P.pd(q, l) : Math.hypot(P.c - q[0], P.r - q[1]) * P.sc);
+function seen3(C, c, r, k) {                                            // is that spot in view, or behind another part of the roof?
+    const G = MD.geo, p = G.P3(c, r, z3(c, r, k) + 0.03), e = C.eye, d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], n = Math.hypot(d[0], d[1], d[2]) || 1, lim = 1 - 0.28 / n;
+    for (const ks in G.faces) { const q = hit3(e, d, +ks); if (!q || q.t <= 0 || q.t > lim) continue; const a = Math.floor(q.c), b = Math.floor(q.r); if (a >= 0 && b >= 0 && a < M.W && b < M.H && M.lab[b * M.W + a] === q.k) return false; } return true;
+}
+function edit3(x, cv, C, dpr, used) {                                   // the lines, the picked line or face, and the line you are drawing, on the 3D house
+    const G = MD.geo, PJ = (c, r, k) => proj(C.MV, G.P3(c, r, z3(c, r, k) + 0.05), cv), lines = curLines(), selL = sel && sel.t === 'line' ? lines.find((l) => l.id === sel.id) : null, lm = lightMode();
+    const path = (a, b, k) => { const n = Math.max(2, Math.min(36, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * M.px / (k == null ? 0.35 : 0.8)))), P = []; for (let i = 0; i <= n; i++) { const c = a[0] + (b[0] - a[0]) * i / n, r = a[1] + (b[1] - a[1]) * i / n, p = PJ(c, r, k); if (p) P.push([p[0], p[1], seen3(C, c, r, k)]); } return P; };
+    const stroke = (P, col, w, all) => { x.strokeStyle = col; x.lineWidth = w * dpr; for (const vis of all ? [1] : [0, 1]) { x.globalAlpha = vis ? 1 : 0.34; if (!vis) x.setLineDash([2 * dpr, 5 * dpr]); else x.setLineDash([]); x.beginPath(); for (let i = 1; i < P.length; i++) { if (!all && (P[i][2] && P[i - 1][2] ? 1 : 0) !== vis) continue; x.moveTo(P[i - 1][0], P[i - 1][1]); x.lineTo(P[i][0], P[i][1]); } x.stroke(); } x.globalAlpha = 1; x.setLineDash([]); };
+    const poly = (k, col) => { const F = G.faces[k]; if (!F) return; x.fillStyle = col; x.beginPath(); [F.s.poly].concat(F.s.holes || []).forEach((Q) => { let on = false; Q.forEach((q) => { const p = PJ(q[0], q[1], k); if (!p) return; if (on) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); on = true; }); x.closePath(); }); x.fill('evenodd'); };
+    const dot = (p, r, fill, ring) => { if (!p) return; x.fillStyle = fill; x.strokeStyle = ring || '#0f172a'; x.lineWidth = 2.5 * dpr; x.beginPath(); x.arc(p[0], p[1], r * dpr, 0, Math.PI * 2); x.fill(); x.stroke(); }, fnt = (w, z) => { x.font = w + ' ' + Math.round(z * dpr) + 'px -apple-system, system-ui, sans-serif'; };
+    const pill = (t, p, col) => { fnt(700, 11.5); const tw = x.measureText(t).width + 11 * dpr, a = [p[0] - tw / 2, p[1] - 9 * dpr, tw, 18 * dpr]; if (used.some((u) => a[0] < u[0] + u[2] && u[0] < a[0] + a[2] && a[1] < u[1] + u[3] && u[1] < a[1] + a[3])) return; used.push(a); x.fillStyle = 'rgba(10,12,16,.84)'; rr(x, a[0], a[1], a[2], a[3], 9 * dpr); x.fill(); x.fillStyle = col; x.fillText(t, p[0], p[1] + 0.5 * dpr); };
+    x.save(); x.fillStyle = lm ? 'rgba(20,24,40,.16)' : 'rgba(6,8,16,.3)'; x.fillRect(0, 0, cv.width, cv.height); x.lineCap = 'round'; x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle';      // a little darker, so the lines stand out
+    if (flash) { const a = Math.max(0, 1 - (performance.now() - flash.t0) / 1500); flash.ks.forEach((k) => poly(k, `rgba(74,222,128,${(0.6 * a).toFixed(3)})`)); } if (sel && sel.t === 'face') poly(sel.k, 'rgba(74,222,128,.42)');
+    const PT = lines.map((l) => { const k = lk3(l); return { l, k, P: path([l.x0, l.y0], [l.x1, l.y1], k) }; });
+    PT.forEach((q) => { if (q.l !== selL) { stroke(q.P, 'rgba(6,9,16,.62)', 5.6); stroke(q.P, KIND[q.l.k][1], 3.2); } }); if (selL) { const q = PT.find((v) => v.l === selL); stroke(q.P, '#fff', 9, true); stroke(q.P, KIND[selL.k][1], 5, true); }
+    const ends = new Map(); if (addMode && !addMode.live) lines.forEach((l) => [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { const kk = Math.round(q[0]) + ',' + Math.round(q[1]); if (!ends.has(kk)) ends.set(kk, [q, lk3(l)]); })); ends.forEach(([q, k]) => { if (seen3(C, q[0], q[1], k)) dot(PJ(q[0], q[1], k), 4, '#fff'); });
+    if (selL) { const k = lk3(selL); [0, 1].forEach((e) => { const q = endOf(selL, e), p = PJ(q[0], q[1], k), hd = sel.end === e; if (hd && p) { x.strokeStyle = 'rgba(74,222,128,.6)'; x.lineWidth = 5 * dpr; x.beginPath(); x.arc(p[0], p[1], 17 * dpr, 0, Math.PI * 2); x.stroke(); } dot(p, hd ? 10 : 9, hd ? '#4ade80' : '#fff'); }); const q = PT.find((v) => v.l === selL), A = q.P[0], B = q.P[q.P.length - 1]; if (!mvOn && A && B && Math.hypot(A[0] - B[0], A[1] - B[1]) > 84 * dpr) { const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2; x.save(); x.translate(mx, my); x.rotate(Math.atan2(B[1] - A[1], B[0] - A[0])); x.fillStyle = '#fff'; x.strokeStyle = '#0f172a'; x.lineWidth = 2.5 * dpr; rr(x, -13 * dpr, -7 * dpr, 26 * dpr, 14 * dpr, 7 * dpr); x.fill(); x.stroke(); x.restore(); } }
+    if (addMode && addMode.poly) { const Q = addMode.poly; for (let i = 1; i < Q.length; i++) { const P = path(Q[i - 1], Q[i], null); stroke(P, '#fff', 8, true); stroke(P, '#4ade80', 4.5, true); } Q.forEach((q) => dot(PJ(q[0], q[1], null), 7, '#fff')); }
+    else if (addMode && addMode.live) { const [a, b] = addMode.live, kd = guessKind(a, b), how = dSnap ? dSnap.how : '', P = path(a, b, null); stroke(P, '#fff', 8, true); stroke(P, KIND[kd][1], 4.5, true); [a, b].forEach((q, n) => { const hit = n && /end|line|corner/.test(how); dot(PJ(q[0], q[1], null), hit ? 9 : 7, hit ? '#4ade80' : '#fff'); }); const m = P[P.length >> 1]; if (m) { used.length = 0; pill(KIND[kd][0].replace(/s$/, '') + ' ' + Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) * M.px * Math.sqrt(1 + alFor(kd) ** 2) * S().M2FT) + "'", [m[0], m[1] - 24 * dpr], '#fff'); } }
+    if (addMode && addMode.pts.length) dot(PJ(addMode.pts[0][0], addMode.pts[0][1], null), 8, KIND[lastKind][1], '#fff');
+    if (faceNo()) Object.keys(G.faces).forEach((ks) => { const s = G.faces[ks].s, c = s.label[0], r = s.label[1], p = PJ(c, r, +ks); if (!p || !seen3(C, c, r, +ks)) return; x.lineWidth = 1.8 * dpr; x.fillStyle = '#17171a'; x.strokeStyle = '#fff'; x.beginPath(); x.arc(p[0], p[1], 12 * dpr, 0, Math.PI * 2); x.fill(); x.stroke(); x.fillStyle = '#fff'; fnt(800, 11.5); x.fillText(String(+ks + 1), p[0], p[1] + 0.5 * dpr); used.push([p[0] - 14 * dpr, p[1] - 14 * dpr, 28 * dpr, 28 * dpr]); });
+    if (!(addMode && addMode.live)) PT.slice().sort((a, b) => lineLen(b.l) - lineLen(a.l)).forEach((q) => { if (q.l === selL) return; const ft = lineLen(q.l) * S().M2FT, A = q.P[0], B = q.P[q.P.length - 1], m = q.P[q.P.length >> 1]; if (ft < 3 || !m || !m[2] || Math.hypot(A[0] - B[0], A[1] - B[1]) < 34 * dpr) return; pill(Math.round(ft) + "'", m, KIND[q.l.k][1]); });
+    x.restore();
+}
+function loupe3(ev, q) {                                                // the round glass over the 3D house
+    const box = $('rm-view'), gl = $('rm-gl'), ov = $('rm-gl2'), lp = $('rm-lp') || (() => { const c = document.createElement('canvas'); c.id = 'rm-lp'; box.appendChild(c); return c; })(), C = cam3(); if (!C || !gl) { lp.hidden = true; return; }
+    const b = box.getBoundingClientRect(), g = gl.getBoundingClientRect(), D = 124, dpr = Math.min(3, window.devicePixelRatio || 1), p = at3(C, g, q[0], q[1], null); if (!p) { lp.hidden = true; return; } lp.hidden = false; lp.width = lp.height = D * dpr; const right = ev.clientX - b.left < b.width / 2; lp.style.left = right ? 'auto' : '10px'; lp.style.right = right ? '10px' : 'auto';
+    const k = gl.width / g.width, c = lp.getContext('2d'), rad = D * dpr / 2, src = D / 2 / 2.3 * k, x = p[0] * k, y = p[1] * k; c.save(); c.beginPath(); c.arc(rad, rad, rad, 0, 7); c.clip(); c.fillStyle = '#10131c'; c.fillRect(0, 0, lp.width, lp.height); c.imageSmoothingQuality = 'high'; try { c.drawImage(gl, x - src, y - src, src * 2, src * 2, 0, 0, rad * 2, rad * 2); if (ov) c.drawImage(ov, x - src, y - src, src * 2, src * 2, 0, 0, rad * 2, rad * 2); } catch (e) { /* no glass this time */ } c.restore();
+    c.strokeStyle = dSnap && dSnap.how !== 'free' && dSnap.how !== 'sq' ? '#4ade80' : '#fff'; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(rad, rad, 9 * dpr, 0, 7); c.stroke(); c.lineWidth = 4 * dpr; c.strokeStyle = 'rgba(255,255,255,.92)'; c.beginPath(); c.arc(rad, rad, rad - 2 * dpr, 0, 7); c.stroke();
+}
+function md3Ok() { return !!(MD && MD.geo && gl3 && MD.geo.gl === gl3.gl && MD.M === M && MD.sig === mdV + '|' + JSON.stringify(off) + '|' + (ED.lines ? ED.lines.length : 'a')); }      // the 3D house on screen is still the one of now
+/* ---------------- v205: Reset, then Measure roof again ----------------
+   Reset forgets everything measured for this one house: the drawing, your changes, your answers, its place in the list, its pictures
+   and street photos. Google's own height files stay on the phone ('g:'), so measuring again starts from nothing but costs nothing.
+   Nothing is measured until you tap Measure roof again. What already went into a quote or a job is not touched. */
+let rxClr = null, lastSeed = null;
+async function rxReset() {
+    if (!M || !res || res.demo || (LV && !LV.done && view === '3d' && !curKey)) return; const st = rxStreet(res.address);
+    const ok = await ask({ title: 'Reset this roof?', message: 'IncAtor forgets everything it measured at ' + st + ': the drawing, the squares, your changes, your answers and the street photos. What you already put into a quote or a job stays there.', confirmText: 'Reset', cancelText: 'Keep it' }); if (!ok || !res) return;
+    const r0 = res, K = new Set([curKey, curKey && r0.address ? keyOf(r0.address) : null].filter(Boolean)), sv0 = r0.lat != null ? svBase(r0.lat, r0.lng) + ':' : null, recs = []; let ks = [], vs = [];
+    if (curKey) { try { ks = (await dbDo('readonly', (s) => s.getAllKeys())) || []; vs = (await dbDo('readonly', (s) => s.getAll())) || []; } catch (e) { ks = []; }
+        for (let i = 0; i < ks.length; i++) { const k = String(ks[i]), v = vs[i]; if (/^g:/.test(k)) continue; const same = v && v.res && r0.lat != null && v.res.lat === r0.lat && v.res.lng === r0.lng, mine = K.has(k) || same || (sv0 && k.indexOf(sv0) === 0) || [...K].some((q) => k === 'phai:' + q); if (!mine) continue; recs.push([ks[i], v]);
+            try { if (v && v.res && v.res.layers) { const g = { key: 'g:' + k, at: Date.now(), res: Object.assign({}, v.res, { pitchSet: null }) }; await cachePut('g:' + k, g); const k2 = v.res.address ? 'g:' + keyOf(v.res.address) : null; if (k2 && k2 !== 'g:' + k) await cachePut(k2, Object.assign({}, g, { key: k2 })); } await dbDo('readwrite', (s) => s.delete(ks[i])); } catch (e) { /* the next one */ } } }
+    const key = curKey, seed = key ? null : lastSeed; rxClr = { addr: r0.address || '', st, key, seed, res: key ? null : r0, recs };
+    if (LV) { clearTimeout(LV.t); (LV.t2 || []).forEach(clearTimeout); } stop3d(); LV = null; aiSeq++; aiState = null; SU = null; rxQ = null; rxHL = null; rxAsked = {}; suKey = ''; SV = null; svSeq++; res = null; M = null; E = null; if (key) L = null; off = {}; ED = { lines: null, faces: {} }; curKey = null; editOn = false; mvOn = false; sel = null; addMode = null; undoSt = []; vp = null; baseCache = {}; faceCache = {}; rxFace = null; rxCard(); phAI = null; ZG = { s: 1, a: 0, tx: 0, ty: 0 }; zaT = 0; resetMat(); closeReport(); msg('');
+    $('rm-res').hidden = true; rxClrPaint(); rxSync(); paintRecent(); $('rm-sheet').querySelector('.rm-body').scrollTop = 0; toast('The roof is reset', 'success');
+}
+function rxClrPaint() {
+    const el = $('rx-clear'); if (!el || !rxClr) return; el.innerHTML = `<div class="rc-box"><svg viewBox="0 0 120 92" width="120" height="92" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 7" aria-hidden="true"><path d="M8 50 60 10l52 40"/><path d="M22 42v42h76V42"/></svg><h2>The roof is reset</h2><p>IncAtor forgot what it measured at ${h(rxClr.st)}, with your changes, your answers and the photos. What you already put into a quote or a job stays there.</p><button type="button" class="rx-lk" data-rm="rxundo">Undo the reset</button></div>
+      <div class="rm-acts"><button type="button" class="rm-btn rm-pri" data-rm="rxagain">Measure roof again</button></div>`;
+}
+async function rxUndo() { const c = rxClr; if (!c) return; rxClr = null; for (const [k, v] of c.recs) await cachePut(k, v); toast('It is back as it was', 'success'); if (c.key) openSaved(c.key); else if (c.res) show(c.res, true, c.seed, null); else { rxHome = true; rxSync(); } }
+async function rxAgain() {
+    const c = rxClr; if (!c || busy) return; rxClr = null; const ai = $('rm-addr'); if (ai) ai.value = c.addr; if (!c.key) { show(c.res, true, c.seed, null); return; } const g = await googleCopy(c.key);
+    if (g) { const r = { key: c.key, at: Date.now(), res: Object.assign({}, g, { pitchSet: null }) }; await cachePut(c.key, r); const k2 = g.address ? keyOf(g.address) : null; if (k2 && k2 !== c.key) await cachePut(k2, Object.assign({}, r, { key: k2 })); show(r.res, true, null, c.key, { live: true }); return; }
+    const m = /^ll:([-\d.]+),([-\d.]+)$/.exec(c.key); go(m ? { lat: +m[1], lng: +m[2] } : undefined);
+}
+/* ---------------- v205: the house from the road, while IncAtor measures ----------------
+   The same one photo as before, only asked for at the start instead of at the end. No photo for an address: nothing is shown. */
+let svWait = null, svBig = false;
+function svSoon(r) { svWait = r && !r.demo && r.lat != null ? { lat: r.lat, lng: r.lng, address: r.address || '' } : null; svBig = false; svLive(); if (svWait) svLoad(); }
+function svLive() {
+    const a = $('rx-sv1'), b = $('rx-sv2'); if (!a || !b) return; const at = svHere(), ok = at && SV && SV.img && SV.base === svBase(at.lat, at.lng) ? SV : null, cap = ok ? 'Google Street View' + (svDate(ok.date) ? ', ' + svDate(ok.date) : '') : '';
+    const put = (el, on, html) => { const k = on ? ok.k + '|' + svBig : ''; if (el.getAttribute('data-k') !== k) { el.setAttribute('data-k', k); if (on) el.innerHTML = html; } if (el.classList.contains('on') !== !!on) { if (on) requestAnimationFrame(() => el.classList.add('on')); else el.classList.remove('on'); } el.hidden = !on; };
+    put(a, !!ok && !($('rm-scan') || {}).hidden, ok ? `<figure><img src="${ok.img}" alt="The house from the road, Google Street View"><figcaption><span>The house from the road</span><span>${h(cap)}</span></figcaption></figure>` : '');
+    put(b, !!ok && !trOn && view === '3d' && !!LV && !editOn && !($('rm-res') || {}).hidden, ok ? `<button type="button" data-rm="svbig" aria-pressed="${svBig}" aria-label="${svBig ? 'Make the street photo small' : 'Show the street photo big'}"><img src="${ok.img}" alt="The house from the road, Google Street View"><span>${svBig ? h(cap) : '© Google'}</span></button>` : ''); b.classList.toggle('big', svBig);
+}
+/* ---------------- v205: the roof report: the photo with its numbered faces, and the drawing with its measurements ---------------- */
+const REP_C = { eave: '#0369a1', rake: '#be185d', ridge: '#c2410c', hip: '#6d28d9', valley: '#047857', wall: '#475569' };      // on white paper
+function repCanvas(cw, asp) { const cv = document.createElement('canvas'); cv.width = cw; cv.height = Math.round(cw * asp); const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.lineCap = 'round'; x.lineJoin = 'round'; x.textAlign = 'center'; x.textBaseline = 'middle'; return [cv, x]; }
+function repBadge(x, n, px, py, r) { x.fillStyle = '#17171a'; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill(); x.lineWidth = r * 0.17; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = '#fff'; x.font = '800 ' + Math.round(r * 1.06) + 'px -apple-system, system-ui, sans-serif'; x.fillText(String(n), px, py + r * 0.04); }
+function repSpots(list, r) { const put = []; return list.map((q) => { let x = q.x, y = q.y; for (let t = 1; t < 9 && put.some((p) => Math.hypot(p[0] - x, p[1] - y) < 2.25 * r); t++) { const a = t * 2.4; const c = [q.x + Math.cos(a) * r * 0.5 * t, q.y + Math.sin(a) * r * 0.5 * t]; if (!q.in || q.in(c[0], c[1]) || t > 7) { x = c[0]; y = c[1]; } } put.push([x, y]); return [q.n, x, y]; }); }
+function repSeg(x, a, b, c, w) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); }
+function repLens(x, segs, W) {                                          // every length where there is room for it: outside lines get theirs outside, none on top of another
+    const F = W / 46, put = [], ft = (v) => { const t = ftTxt(v).replace(' ft', '′').replace(' in', '″'); return t; }; let miss = 0;
+    const sd = (px, py, g) => { const dx = g.b[0] - g.a[0], dy = g.b[1] - g.a[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - g.a[0]) * dx + (py - g.a[1]) * dy) / L2)); return Math.hypot(px - g.a[0] - t * dx, py - g.a[1] - t * dy); };
+    const twin = (g, s) => { const a = Math.atan2(g.b[1] - g.a[1], g.b[0] - g.a[0]) - Math.atan2(s.b[1] - s.a[1], s.b[0] - s.a[0]); return Math.abs(Math.sin(a)) < 0.12 && Math.min(sd((g.a[0] + g.b[0]) / 2, (g.a[1] + g.b[1]) / 2, s), sd((s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2, g)) < F * 0.55; }, done0 = [];      // two lines on top of each other (an edge over a lower roof): one length
+    segs.slice().sort((p, q) => q.ft - p.ft).forEach((g) => { if (g.ft < 1) return; if (done0.some((s) => twin(g, s) && Math.abs(s.ft - g.ft) < 0.12 * s.ft + 0.5)) return; const sl = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]) || 1, nx = -(g.b[1] - g.a[1]) / sl, ny = (g.b[0] - g.a[0]) / sl, side = g.out || 0; let done = false;
+        for (const [t, z] of [[ft(g.ft), 1], [Math.round(g.ft) + '′', 1], [Math.round(g.ft) + '′', 0.8]]) { if (done) break; x.font = '700 ' + Math.round(F * z) + 'px -apple-system, system-ui, sans-serif'; const w2 = x.measureText(t).width / 2 + F * 0.26, h2 = F * 0.62 * z; if (!side && sl < w2 * 1.5) continue;
+            const spots = [0.5, 0.36, 0.64, 0.24, 0.76].map((q) => { const px = g.a[0] + (g.b[0] - g.a[0]) * q, py = g.a[1] + (g.b[1] - g.a[1]) * q; if (!side) return [px, py]; const d = Math.abs(nx) * w2 + Math.abs(ny) * h2 + F * 0.28; return [px + nx * side * d, py + ny * side * d]; });
+            const at = spots.find((p) => p[0] > w2 && p[0] < W - w2 && p[1] > h2 && !put.some((u) => Math.abs(u[0] - p[0]) < u[2] + w2 && Math.abs(u[1] - p[1]) < u[3] + h2) && !segs.some((s) => s !== g && !twin(g, s) && sd(p[0], p[1], s) < h2 * (side ? 0.9 : 0.6))); if (!at) continue; done = true; done0.push(g); put.push([at[0], at[1], w2, h2, t, z, g.c, side]); }
+        if (!done) miss++; });
+    put.forEach(([px, py, w2, h2, t, z, c, side]) => { x.font = '700 ' + Math.round(F * z) + 'px -apple-system, system-ui, sans-serif'; if (!side) { x.fillStyle = '#fff'; rr(x, px - w2, py - h2, w2 * 2, h2 * 2, h2 * 0.5); x.fill(); } x.fillStyle = c; x.fillText(t, px, py + 1); }); return { n: put.length, miss };
+}
+let repLast = null;
+function repSafe(W) { const was = rxPlain; rxPlain = true; try { return repPics(W); } catch (e) { return null; } finally { rxPlain = was; } }
+function repCount(SR, F2) { const t = SR.kind === 'trace' ? 'roof section' : 'roof face'; return F2.length + ' ' + t + (F2.length === 1 ? '' : 's'); }
+function repPics(cw) {                                                  // { photo, plan, miss }: canvases; photo is null when there is no photo
+    const W = cw || 1400; if (trOn && TR) return repTrace(W); if (!M) return null; const [x0, y0, x1, y1] = crop(), pad = Math.round((x1 - x0) * 0.02), b = [1e9, 1e9, -1e9, -1e9]; curLines().forEach((l) => [[l.x0, l.y0], [l.x1, l.y1]].forEach((q) => { b[0] = Math.min(b[0], q[0]); b[1] = Math.min(b[1], q[1]); b[2] = Math.max(b[2], q[0]); b[3] = Math.max(b[3], q[1]); }));
+    const pw = x1 - x0 + 1, ph = y1 - y0 + 1; let photo = null; const on = M.faces.map((f, k) => (f && f.n > 0 && !off[k] ? k : -1)).filter((k) => k >= 0);
+    { const [cv, x] = repCanvas(W, ph / pw), k = W / pw, X = (c) => (c - x0) * k, Y = (r) => (r - y0) * k; let im = null; try { im = photoHi(); } catch (e) { im = null; } if (!im) { try { im = baseCanvas(false, false, true); } catch (e) { im = null; } }
+        if (im) { x.drawImage(im, 0, 0, cv.width, cv.height); curLines().forEach((l) => repSeg(x, [X(l.x0), Y(l.y0)], [X(l.x1), Y(l.y1)], 'rgba(0,0,0,.45)', W / 160)); curLines().forEach((l) => repSeg(x, [X(l.x0), Y(l.y0)], [X(l.x1), Y(l.y1)], '#fff', W / 290)); const r = W / 46;
+            repSpots(on.map((i) => { const f = M.faces[i]; return { n: i + 1, x: X((f.lx != null ? f.lx : f.cx) + 0.5), y: Y((f.ly != null ? f.ly : f.cy) + 0.5), in: (px, py) => M.lab[Math.floor(py / k + y0) * M.W + Math.floor(px / k + x0)] === i }; }), r).forEach((q) => repBadge(x, q[0], q[1], q[2], r)); photo = cv; } }
+    const m = Math.max(b[2] - b[0], b[3] - b[1]) * 0.1 + pad, bx = [b[0] - m, b[1] - m * 0.8, b[2] + m, b[3] + m * 0.8], [pc, x] = repCanvas(W, (bx[3] - bx[1]) / (bx[2] - bx[0])), k = W / (bx[2] - bx[0]), P = (c, r) => [(c - bx[0]) * k, (r - bx[1]) * k]; x.fillStyle = '#fff'; x.fillRect(0, 0, pc.width, pc.height); let sh = null; try { sh = model().shapes; } catch (e) { sh = null; }
+    on.forEach((i) => { const f = M.faces[i], s = sh && sh[i], v = Math.round(240 + 9 * Math.cos((f.az - 200) * Math.PI / 180)); if (!s || !s.poly) return; x.fillStyle = `rgb(${v},${v + 1},${v + 3})`; x.beginPath(); [s.poly].concat(s.holes || []).forEach((Q) => { Q.forEach((q, j) => { const p = P(q[0], q[1]); if (j) x.lineTo(p[0], p[1]); else x.moveTo(p[0], p[1]); }); x.closePath(); }); x.fill('evenodd'); });
+    const segs = lineRuns(curLines()).map((l) => { const a = P(l.x0, l.y0), e = P(l.x1, l.y1), edge = l.k === 'eave' || l.k === 'rake', nx = -(e[1] - a[1]), ny = e[0] - a[0], n = Math.hypot(nx, ny) || 1; let out = 0; if (edge) { let s = 0; [0.25, 0.5, 0.75].forEach((t) => [2, 5].forEach((d) => { const c = l.x0 + (l.x1 - l.x0) * t, r = l.y0 + (l.y1 - l.y0) * t, at = (g) => { const u = Math.floor(c + nx / n * d * g), w = Math.floor(r + ny / n * d * g), j = u < 0 || w < 0 || u >= M.W || w >= M.H ? -1 : M.lab[w * M.W + u]; return j >= 0 && !off[j] ? 1 : 0; }; s += at(-1) - at(1); })); out = s > 2 ? 1 : s < -2 ? -1 : 0; } return { a, b: e, c: REP_C[l.k] || '#17171a', ft: l.len * S().M2FT, out }; });
+    curLines().forEach((l) => { const o = /eave|rake/.test(l.k); repSeg(x, P(l.x0, l.y0), P(l.x1, l.y1), REP_C[l.k] || '#17171a', W / (o ? 230 : 330)); }); const q = repLens(x, segs, W); return (repLast = { photo, plan: pc, n: on.length, miss: q.miss, lens: q.n });
+}
+function repTrace(W) {
+    const SH = TR.shapes.map((s, i) => ({ s, i })).filter((q) => !q.s.open && q.s.pts.length > 2), pts = []; TR.shapes.forEach((s) => s.pts.forEach((q) => pts.push(q))); TR.lines.forEach((l) => pts.push(l.a, l.b)); if (!pts.length) return null; const b = [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1])), Math.max(...pts.map((q) => q[0])), Math.max(...pts.map((q) => q[1]))], m = Math.max(b[2] - b[0], b[3] - b[1]) * 0.12, bx = [b[0] - m, b[1] - m, b[2] + m, b[3] + m], asp = (bx[3] - bx[1]) / (bx[2] - bx[0]), k = W / (bx[2] - bx[0]), P = (q) => [(q[0] - bx[0]) * k, (q[1] - bx[1]) * k], segs = [];
+    TR.shapes.forEach((s, si) => s.pts.forEach((a, j) => { if (s.pts.length < 2 || (s.open && j === s.pts.length - 1) || (!s.open && trDup(si, j))) return; const e = s.pts[(j + 1) % s.pts.length], kd = s.edges[j] || 'eave', A = P(a), B = P(e), n = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, t = [(a[0] + e[0]) / 2 - (B[1] - A[1]) / n * 3, (a[1] + e[1]) / 2 + (B[0] - A[0]) / n * 3]; segs.push({ a: A, b: B, k: kd, c: REP_C[kd], ft: trLenFt(kd, a, e, s.pitch), out: /eave|rake/.test(kd) && !s.open ? (trInside(t, s.pts) ? -1 : 1) : 0 }); })); TR.lines.forEach((l) => segs.push({ a: P(l.a), b: P(l.b), k: l.k, c: REP_C[l.k], ft: trLenFt(l.k, l.a, l.b, trPitchAt([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2])), out: 0 }));
+    const mid = (s) => { let cx = 0, cy = 0; s.pts.forEach((q) => { cx += q[0]; cy += q[1]; }); cx /= s.pts.length; cy /= s.pts.length; if (!trInside([cx, cy], s.pts)) { const [p, q, r] = s.pts; cx = (p[0] + q[0] + r[0]) / 3; cy = (p[1] + q[1] + r[1]) / 3; } return [cx, cy]; }, r = W / 46, nums = (x) => repSpots(SH.map((q) => { const p = P(mid(q.s)); return { n: q.i + 1, x: p[0], y: p[1] }; }), r).forEach((q) => repBadge(x, q[0], q[1], q[2], r));
+    let photo = null; const was = TR.area; try { TR.area = { x0: bx[0], y0: bx[1], x1: bx[2], y1: bx[3] }; const im = trAreaCanvas(2048); if (im) { const [cv, x] = repCanvas(W, asp); x.drawImage(im, 0, 0, cv.width, cv.height); segs.forEach((s) => repSeg(x, s.a, s.b, 'rgba(0,0,0,.45)', W / 160)); segs.forEach((s) => repSeg(x, s.a, s.b, '#fff', W / 290)); nums(x); cv.toDataURL('image/jpeg', 0.1); photo = cv; } } catch (e) { photo = null; } TR.area = was;
+    const [pc, x] = repCanvas(W, asp); x.fillStyle = '#fff'; x.fillRect(0, 0, pc.width, pc.height); SH.forEach((q) => { x.fillStyle = '#f1f2f5'; x.beginPath(); q.s.pts.forEach((p, j) => { const g = P(p); if (j) x.lineTo(g[0], g[1]); else x.moveTo(g[0], g[1]); }); x.closePath(); x.fill(); }); segs.forEach((s) => repSeg(x, s.a, s.b, s.c, W / (/eave|rake/.test(s.k) ? 230 : 330))); const q = repLens(x, segs, W); return (repLast = { photo, plan: pc, n: SH.length, miss: q.miss, lens: q.n });
+}
 /* ---------------- the button in RoofVision ---------------- */
 function inject() {
     const card = $('rf-secs'), tools = $('rf-tools'); if (!card || document.querySelector('#roofcalc-page .rm-launch')) return;
@@ -46262,7 +46437,7 @@ css.textContent = [
 '.rm-view { touch-action: pan-y; } .rm-view canvas#rm-cv { transform-origin: 50% 50%; will-change: transform; }',
 '.rm-zctl { position: absolute; left: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; } .rm-zctl button { min-width: 34px; height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(10,14,25,.62); color: #fff; font: inherit; font-weight: 700; font-size: .95rem; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; }',
 '.rm-tool.rm-nums[aria-pressed="false"] { opacity: .6; text-decoration: line-through; }',
-'.rr-clean { margin-top: 14px; }',
+'.rr-meas { margin-top: 20px; } .rr-fig figcaption b { color: #0f172a; font-weight: 700; }',
 '.rm-anote { font-size: .82rem; opacity: .75; margin: 4px 0 10px; line-height: 1.4; } .rm-arow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .rm-arow label { display: grid; gap: 6px; font-size: .8rem; font-weight: 700; } .rm-arow small { font-weight: 500; opacity: .7; }',
 '.rm-arow input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid rgba(127,127,127,.3); background: rgba(127,127,127,.08); color: inherit; font: inherit; font-size: 16px; } .rm-asave { width: 100%; margin-top: 10px; }',
 '.rm-ares { font-size: .86rem; margin: 10px 0 0; line-height: 1.45; } .rm-aavg { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: rgba(var(--pr2, 56, 189, 248), .1); }',
@@ -46488,8 +46663,9 @@ const t0 = setInterval(inject, 700); setTimeout(() => clearInterval(t0), 120000)
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[onclick*="roofcalc"], .mh-trv, [data-pg="roofcalc"]')) setTimeout(inject, 200); }, true);
 window.addEventListener('resize', () => { if (!$('rm-sheet') || !$('rm-sheet').classList.contains('on')) return; if (trOn && TR) trDraw(); else if (M) draw(); });
 window.IncRoofMeasure = { _demo: demo, _repaint: (n) => { rxFace = null; rxTab = 'mat'; rxStep = n || 2; if ($('rm-sheet')) { rxSync(); if (M && !rxHome) { view = rxView(); paintTabs(); draw(); rxPaint(); } const v = document.querySelector('#rm-sheet .rm-body'); if (v) v.scrollTop = 0; } }, looks: RXL, look: rxLook, setLook: (v) => { if (!RXL[v]) return; appSettings.rvLook = v; try { appStore.setItem('appSettings', JSON.stringify(appSettings)); } catch (e) { /* storage full */ } rxFace = null; if ($('rm-sheet')) { rxSync(); paintRecent(); } }, _rx: () => ({ st: rxState(), step: rxStep, face: rxFace, view }), _crop: () => crop(), _closeReport: closeReport, _cam: () => gl3 ? { yaw: gl3.yaw, aim: gl3.aim, tilt: gl3.tilt } : null, _dbg: () => ({ ED, sel, vp, editOn, undo: undoSt.length, lines: curLines().map((l) => Object.assign({}, l, { L: lineLen(l) })), totals: edgeTotals(), area: M ? S().totals(M, off).sqft : 0 }),
-    _zoom: (z) => { if (z) { ZG = Object.assign({ s: 1, a: 0, tx: 0, ty: 0 }, z); zApply(); } return Object.assign({}, ZG); },
-    _scr: (c, r) => { const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
+    _zoom: (z) => { if (z) { ZG = Object.assign({ s: 1, a: 0, tx: 0, ty: 0 }, z); zaT = ZG.a; zApply(); } return Object.assign({}, ZG); },
+    _rep: () => repLast && { n: repLast.n, lens: repLast.lens, miss: repLast.miss, photo: !!repLast.photo }, _tp: (x, y) => { const q = toPix({ clientX: x, clientY: y }); return { c: q.c, r: q.r, k: q.k, sc: q.sc }; }, _seen: (c, r) => { const C = cam3(); return C ? seen3(C, c, r, null) : null; }, _ev: () => ({ mode: mvOn ? 'move' : addMode ? 'draw' : 'pick', view, a: ZG.a, clr: !!rxClr, yaw: gl3 && gl3.yaw, dist: gl3 && gl3.dist, pan: gl3 && gl3.pan, rot: zaT }),
+    _scr: (c, r) => { if (view === '3d') { const g = $('rm-gl').getBoundingClientRect(), C = cam3(), p = C && at3(C, g, c, r, null); return p ? [g.left + p[0], g.top + p[1]] : null; } const cv = $('rm-cv'), [x0, y0, x1, y1] = crop(), V = vp || { x0, y0, x1: x1 + 1, y1: y1 + 1 }, sc = cv.offsetWidth / (V.x1 - V.x0); if (ZG.s !== 1 || ZG.a || ZG.tx || ZG.ty) return zFwd((c - V.x0) * sc, (r - V.y0) * sc); const b = cv.getBoundingClientRect(); return [b.left + (c - V.x0) * sc, b.top + (r - V.y0) * sc]; },
     open, close, show: (r) => show(r, true), state: () => ({ res, M, off, E }), useIt, trace: () => ({ TR, trOn, trMode, trSel, trCur: !!trCur, totals: TR ? trTotals() : null, scr: (q) => trS(q), V: trV, tiles: trT.size, enh: trEnh, enhCv: !!trEnhCv, ai: !!trAI, lab: trLab, err: trMapErr }), pf: pfOpen, pfs: () => PFS, trOpen: openTrace, sv: () => SV, model: () => { const md = model(); return md && { refRep: M.refRep, refined: !!M.refined, dormers: md.ly.dormers, order: md.order, check: md.check, layers: md.ly.groups.map((g) => ({ kind: g.kind, name: g.name, ks: g.ks })), shapes: Object.keys(md.shapes).length, align: E && E.align, live: LV && { done: LV.done, i: LV.i, built: LV.built.size, secs: LV.secs, cur: LV.cur, work: LV.work, reps: Object.keys(LV.rep).length }, geo: !!md.geo }; }, lv: () => LV, ph: () => { const ed = (cv) => { if (!cv) return 0; const x = cv.getContext('2d'), d = x.getImageData(0, 0, cv.width, cv.height).data; let e = 0; for (let i = 0; i < d.length - 4; i += 4) e += Math.abs(d[i] - d[i + 4]); return e / (d.length / 4); }; return { phEnh, ai: !!phAI, k: (bases().plain || {}).k, edRaw: ed(photoRaw()), edHi: ed(photoHi()) }; }, mat: () => (SRC() ? matCalc() : null), listText: () => (SRC() ? listText() : ''), report: openReport, key: () => (res ? curKey : '') || '',
     reopen: async (k) => { if (window.IncAccess && IncAccess.stop('roofcalc')) return; if (typeof window.showPage === 'function' && document.body.getAttribute('data-pg') !== 'roofcalc') window.showPage('roofcalc'); open(); if (k && k !== 'open') { revT = 1; openSaved(k); } } };
 window.IncRoofMeasure.woc = {                                            // v156: RoofVision > Work Order Check
@@ -47271,6 +47447,19 @@ c.textContent = [
 '#rm-sheet.rx #rm-res > .rm-acts, #rm-sheet.rx #rm-tr > .rm-acts { position: fixed; z-index: 6; box-sizing: border-box; display: flex !important; gap: 10px; left: var(--rmd-l, 12px); width: var(--rmd-w, calc(100vw - 24px)); bottom: calc(var(--rmd-b, 12px) + 10px); margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; } #rm-sheet.rx.rmd-flat #rm-res > .rm-acts, #rm-sheet.rx.rmd-flat #rm-tr > .rm-acts { padding: 0 16px; } #rm-sheet.rx #rm-res > .rm-acts .rm-btn, #rm-sheet.rx #rm-tr > .rm-acts .rm-btn { flex: 1 1 0; width: auto; min-height: 54px; height: 54px; border-radius: 99px; background: var(--x-card) !important; box-shadow: 0 6px 20px rgba(0,0,0,.16) !important; } #rm-sheet.rx .rm-acts .rx-share { flex: 0 0 54px !important; display: grid; place-items: center; padding: 0 !important; } #rm-sheet.rx .rm-acts .rx-yes { flex-grow: 1.7 !important; }',
 '#rm-sheet.rx .rx-fix, #rm-sheet.rx .rx-yes { display: none; } #rm-sheet.rx[data-look="steps"][data-step="2"] .rx-fix, #rm-sheet.rx[data-look="steps"][data-step="2"] .rx-yes { display: block; } #rm-sheet.rx[data-look="steps"][data-step="2"] .rx-use, #rm-sheet.rx[data-look="steps"][data-step="2"] .rx-share { display: none; }',
 '#rm-sheet.rx::before { z-index: 0; }',
+'/* v205 */',
+'#rm-sheet.rx .rx-rst { display: none; } #rm-sheet.rx[data-look="steps"][data-step="2"] .rx-rst { display: block; } #rm-sheet.rx #rm-res > .rm-acts .rx-rst, #rm-sheet.rx #rm-res > .rm-acts .rx-fix { flex: 0 1 auto !important; min-width: 84px; padding: 0 17px !important; } #rm-sheet.rx #rm-res > .rm-acts .rx-yes { flex: 1 1 0 !important; min-width: 0; padding: 0 8px !important; white-space: nowrap; }',
+'@media (max-width: 374px) { #rm-sheet.rx #rm-res > .rm-acts { gap: 7px; } #rm-sheet.rx #rm-res > .rm-acts .rm-btn { font-size: .92rem; } #rm-sheet.rx #rm-res > .rm-acts .rx-rst, #rm-sheet.rx #rm-res > .rm-acts .rx-fix { min-width: 66px; padding: 0 12px !important; } }',
+'#rm-sheet.rx #rx-clear { max-width: 760px; } #rm-sheet.rx .rc-box { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 26px 0 0; padding: 40px 22px 30px; border-radius: 26px; border: 1.5px dashed var(--x-l); background: var(--x-s); } #rm-sheet.rx .rc-box svg { opacity: .55; } #rm-sheet.rx .rc-box h2 { margin: 20px 0 0; font-size: 1.5rem; font-weight: 740; letter-spacing: -.025em; color: inherit; background: none; -webkit-text-fill-color: currentColor; } #rm-sheet.rx .rc-box p { margin: 9px 0 0; max-width: 34em; font-size: 1rem; line-height: 1.5; color: var(--x-m); } #rm-sheet.rx .rc-box .rx-lk { display: inline-flex; align-items: center; min-height: 46px; margin-top: 10px; font-size: 1rem; }',
+'#rm-sheet.rx #rx-clear > .rm-acts { position: fixed; z-index: 6; box-sizing: border-box; display: flex !important; left: var(--rmd-l, 12px); width: var(--rmd-w, calc(100vw - 24px)); bottom: calc(var(--rmd-b, 12px) + 10px); margin: 0; padding: 0; } #rm-sheet.rx.rmd-flat #rx-clear > .rm-acts { padding: 0 16px; } #rm-sheet.rx #rx-clear > .rm-acts .rm-btn { flex: 1 1 0; min-height: 54px; height: 54px; border-radius: 99px; box-shadow: 0 6px 20px rgba(0,0,0,.16) !important; } @media (min-width: 900px) { #rm-sheet.rx #rx-clear > .rm-acts { left: 50%; transform: translateX(-50%); width: min(440px, 90vw); } }',
+'#rm-sheet.rx[data-st="clear"] .rm-body { padding-bottom: calc(var(--rmd-b, 12px) + 96px) !important; }',
+'#rm-sheet.rx .rm-edit .rm-seg { flex: none; display: flex; padding: 4px; border-radius: 99px; background: var(--x-s); } #rm-sheet.rx .rm-edit .rm-seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 8px; font-size: .95rem; -webkit-tap-highlight-color: transparent; } #rm-sheet.rx .rm-edit .rm-seg button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; } #rm-sheet.rx .rm-edit .rm-seg svg { flex: none; } #rm-sheet.rx .rm-edit .rm-hold .rm-seg { flex: 2.2; }',
+'#rm-sheet.rx .ev-mode button[aria-pressed="true"] { background: #16a34a; color: #fff !important; -webkit-text-fill-color: #fff; } #rm-sheet.rx .ev-row { display: flex; flex-wrap: nowrap; gap: 7px; margin: 9px 0 12px; } #rm-sheet.rx .rm-edit .ev-pic { flex: 1 1 146px; } #rm-sheet.rx .rm-edit .ev-pic button { flex: 1 1 auto; white-space: nowrap; } #rm-sheet.rx .rm-edit .ev-pic button[aria-pressed="true"] { background: var(--x-sel, var(--x-card)); color: inherit !important; -webkit-text-fill-color: currentColor; box-shadow: 0 1px 4px rgba(0,0,0,.18); } #rm-sheet.rx .rm-edit .ev-row .ev-t { flex: 1 1 84px; min-height: 52px; padding: 0 4px; font-size: .88rem; white-space: nowrap; -webkit-tap-highlight-color: transparent; } #rm-sheet.rx .ev-t:active { background: var(--x-s); } #rm-sheet.rx .rm-edit .ev-pic button { font-size: .88rem; }',
+'@media (max-width: 389px) { #rm-sheet.rx .rm-edit .ev-pic { flex-basis: 128px; } #rm-sheet.rx .rm-edit .ev-pic button, #rm-sheet.rx .rm-edit .ev-row .ev-t { font-size: .82rem; } #rm-sheet.rx .rm-edit .ev-row { gap: 6px; } #rm-sheet.rx .rm-edit .ev-row .ev-t { flex-basis: 72px; } #rm-sheet.rx .rm-edit .ev-mode button { font-size: .88rem; gap: 4px; } } @media (max-width: 340px) { #rm-sheet.rx .rm-edit .ev-mode svg { display: none; } } @media (min-width: 900px) { #rm-sheet.rx .rm-edit { max-width: 480px; } }',
+'#rm-sheet.rx .rm-zctl { left: auto; } #rm-sheet.rx.rme .rm-zctl { z-index: 5; } #rm-sheet.rx.rme .rm-view canvas { cursor: default; } #rm-sheet.rx.rme[data-ev="move"] .rm-view canvas { cursor: grab; } #rm-sheet.rx.rme[data-ev="draw"] .rm-view canvas { cursor: crosshair; }',
+'#rm-sheet.rx .sv-w { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .45s cubic-bezier(.2,.8,.2,1), opacity .4s ease .1s; } #rm-sheet.rx .sv-w.on { grid-template-rows: 1fr; opacity: 1; } #rm-sheet.rx .sv-w figure { min-height: 0; overflow: hidden; margin: 0; } #rm-sheet.rx .sv-w img { display: block; width: 100%; aspect-ratio: 3 / 2; max-height: 42vh; object-fit: cover; border-radius: 22px; } #rm-sheet.rx .sv-w figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; margin: 9px 2px 16px; font-size: .92rem; } #rm-sheet.rx .sv-w figcaption span + span { color: var(--x-m); }',
+'#rm-sheet.rx .sv-p { position: absolute; z-index: 4; left: 10px; top: 10px; width: 36%; max-width: 190px; opacity: 0; transform: scale(.9); transform-origin: 0 0; transition: opacity .35s ease, transform .35s cubic-bezier(.2,.8,.2,1), width .35s cubic-bezier(.2,.8,.2,1), max-width .35s cubic-bezier(.2,.8,.2,1); } #rm-sheet.rx .sv-p.on { opacity: 1; transform: none; } #rm-sheet.rx .sv-p.big { width: calc(100% - 20px); max-width: 620px; } #rm-sheet.rx .sv-p button { all: unset; position: relative; display: block; width: 100%; border-radius: 16px; overflow: hidden; cursor: pointer; box-shadow: 0 6px 22px rgba(0,0,0,.38), 0 0 0 2px rgba(255,255,255,.85); } #rm-sheet.rx .sv-p button:focus-visible { outline: 3px solid #4ade80; outline-offset: 2px; } #rm-sheet.rx .sv-p img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; } #rm-sheet.rx .sv-p span { position: absolute; right: 7px; bottom: 5px; font-size: .68rem; color: #fff; -webkit-text-fill-color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.9); }',
+'@media (prefers-reduced-motion: reduce) { #rm-sheet.rx .sv-w, #rm-sheet.rx .sv-p { transition: none; } }',
 '#rm-sheet.rx .rm-acts::before { content: ""; position: absolute; z-index: -1; left: -30px; right: -30px; top: -26px; bottom: -14px; background: linear-gradient(transparent, var(--x-sheet) 62%); opacity: .92; pointer-events: none; }',
 '#rm-sheet.rx .rx-face { position: absolute; z-index: 8; box-sizing: border-box; left: var(--rmd-l, 12px); width: var(--rmd-w, calc(100vw - 24px)); bottom: calc(var(--rmd-b, 12px) + 10px); padding: 16px 18px 18px; border-radius: 26px; border: 1px solid var(--x-l); background: var(--x-card); box-shadow: 0 14px 44px rgba(0,0,0,.28); animation: rxUp .26s cubic-bezier(.2,.8,.2,1); } @keyframes rxUp { from { transform: translateY(18px); opacity: 0; } } #rm-sheet.rx .rx-ft { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; } #rm-sheet.rx .rx-ft b { font-size: 1.22rem; font-weight: 700; letter-spacing: -.015em; } #rm-sheet.rx .rx-ft .rx-ic { width: 40px; height: 40px; } #rm-sheet.rx .rx-fw { margin: 0 0 8px; font-size: .94rem; color: var(--x-warn); } #rm-sheet.rx .rx-face .rm-btn { width: 100%; margin: 12px 0 0; } #rm-sheet.rx.rx-fc .rm-acts { visibility: hidden; }',
 '#rm-sheet.rx .rx-menu { position: absolute; inset: 0; z-index: 20; } #rm-sheet.rx .rx-mb { position: absolute; inset: 0; background: rgba(0,0,0,.28); } #rm-sheet.rx .rx-ml { position: absolute; right: 14px; top: calc(env(safe-area-inset-top, 0px) + 66px); width: min(330px, calc(100vw - 28px)); max-height: calc(100vh - 190px); overflow: auto; padding: 8px; border-radius: 24px; border: 1px solid var(--x-l); background: var(--x-card); box-shadow: 0 18px 50px rgba(0,0,0,.32); animation: rxIn .2s ease; transform-origin: 100% 0; } @keyframes rxIn { from { transform: scale(.94); opacity: 0; } } #rm-sheet.rx .rx-ml button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; padding: 8px 13px; border-radius: 16px; cursor: pointer; } #rm-sheet.rx .rx-ml button:active { background: var(--x-s); } #rm-sheet.rx .rx-ml button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; } #rm-sheet.rx .rx-ml svg { flex: none; opacity: .8; } #rm-sheet.rx .rx-ml b { display: block; font-size: 1.02rem; font-weight: 610; line-height: 1.3; } #rm-sheet.rx .rx-ml small { display: block; font-size: .88rem; color: var(--x-m); }',
